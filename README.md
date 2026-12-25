@@ -36,6 +36,21 @@ The example prints:
 hello from bloodgram (Telegram Bot API 10.5)
 ```
 
+## Using bloodgram in your project
+
+Install the library from GitHub (the package tag `v0.1.0` is published once the first release is tagged):
+
+```sh
+blood pkg add github:BlindMaster24/bloodgram@v0.1.0
+```
+
+Validate the workspace and build the echo example entry point:
+
+```sh
+blood check && blood test && blood lint
+blood build bloodgram.examples.echo.main -o echo
+```
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
