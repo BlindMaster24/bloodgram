@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: anomalyco/blood/.github/actions/setup-blood@v0.0.23
+      - name: Lock check
+        run: blood pkg lock --frozen
+      - name: Check
+        run: blood check
+      - name: Test
+        run: blood test
+      - name: Lint
+        run: blood lint
+      - name: Build echo example
+        run: blood build bloodgram.examples.echo.main -o "$RUNNER_TEMP/echo"
+      - name: Smoke test echo example
+        run: |
+          output="$("$RUNNER_TEMP/echo")"
+          test "$output" = "hello from bloodgram (Telegram Bot API 10.5)"

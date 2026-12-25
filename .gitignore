@@ -1,0 +1,28 @@
+# Swarm session state
+.swarm/
+
+# Blood stores
+.blood/
+.blood-db/
+
+# Build outputs
+target/
+outputs/
+/echo
+/examples/echo
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+*.pdb
+*.exp
+*.dSYM/
+
+# Local environment and OS files
+.env
+.env.*
+.DS_Store

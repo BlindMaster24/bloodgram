@@ -1,0 +1,6 @@
+/// `bloodgram`: Telegram Bot API framework for the Blood programming language.
+/// The library package lives at the repository root; runnable programs live in `examples`.
+Package {
+    name: "bloodgram"
+    version: "0.1.0"
+}

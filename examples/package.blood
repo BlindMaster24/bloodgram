@@ -1,0 +1,9 @@
+/// `bloodgram.examples`: runnable programs built on the `bloodgram` library.
+///
+/// Each example lives in its own sub-namespace (`bloodgram.examples.echo`) with its own `main`.
+Package {
+    name: "bloodgram.examples"
+    version: "0.1.0"
+    entry: "bloodgram.examples.echo.main"
+    deps: [Dep { name: "bloodgram" }]
+}

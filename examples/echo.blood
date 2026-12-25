@@ -1,0 +1,16 @@
+/// Echo example: prints a greeting built with the `bloodgram` library.
+namespace bloodgram.examples.echo
+
+/// Returns the line the echo example writes to stdout.
+pub fn message() -> str {
+    let version = bloodgram.api_version()
+    "hello from bloodgram (Telegram Bot API $version)"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("${message()}\n")?
+}
+
+test "the echo message names the targeted Bot API version" {
+    assert message() == "hello from bloodgram (Telegram Bot API 10.5)"
+}

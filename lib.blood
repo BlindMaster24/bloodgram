@@ -1,0 +1,14 @@
+/// Telegram Bot API framework for the Blood programming language.
+///
+/// This is the library root of the `bloodgram` workspace. Runnable programs live in the
+/// `examples` member.
+namespace bloodgram
+
+/// Returns the Telegram Bot API version this framework targets.
+pub fn api_version() -> str {
+    "10.5"
+}
+
+test "api_version reports the targeted Bot API version" {
+    assert api_version() == "10.5"
+}
