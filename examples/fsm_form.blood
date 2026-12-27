@@ -1,0 +1,64 @@
+/// FSM form example: asks for a name and an age in a scene, then confirms.
+///
+/// Run with TELEGRAM_BOT_TOKEN set in the environment.
+namespace bloodgram.examples.fsm_form
+
+priv fn in_step(ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message, step: str) -> bool {
+    match bloodgram.fsm.parse_scene_state(ctx.state ?? "") {
+        .Some(parsed) => parsed.scene == "form" && parsed.step == step,
+        .None => false,
+    }
+}
+
+priv fn in_name_step(ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bool {
+    in_step(ctx, msg, "name")
+}
+
+priv fn in_age_step(ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bool {
+    in_step(ctx, msg, "age")
+}
+
+priv fn on_start(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let out = bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "What is your name?")
+    out.fsm.push(bloodgram.fsm.scene_enter("form", "name"))
+    out
+}
+
+priv fn on_name(ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let name = msg.text ?? ""
+    let out = bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "How old are you, ${name}?")
+    out.fsm.push(bloodgram.fsm.FsmChange.SetData { field: "name", value: std.json.Value.Str { value: name.clone() } })
+    out.fsm.push(bloodgram.fsm.scene_enter("form", "age"))
+    let _ = ctx
+    out
+}
+
+priv fn on_age(ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let saved = match ctx.fsm_data.lookup("name") {
+        .Some(v) => v.as_str() ?? "friend",
+        .None => "friend",
+    }
+    let age = msg.text ?? ""
+    let text = "Thanks, ${saved}! You are ${age}."
+    let out = bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), text)
+    out.fsm.push(bloodgram.fsm.FsmChange.ClearData)
+    out.fsm.push(bloodgram.fsm.FsmChange.ClearState)
+    out
+}
+
+/// Entry point: long-poll updates and run the form scene.
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloodgram.errors.BotError } {
+    let token = std.sys.Env.var_non_empty("TELEGRAM_BOT_TOKEN") ?? ""
+    if token.len() == 0 {
+        std.sys.Stdio.eprintln("set TELEGRAM_BOT_TOKEN to run the form bot")
+        return
+    }
+    provide { http.Client.Host, bloodgram.fsm.MemoryStorage } {
+        let bot = bloodgram.bot.Bot.new(token)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "start" }, on_start)
+        d.on_message(bloodgram.dispatcher.MessageFilter.Custom { func: in_name_step }, on_name)
+        d.on_message(bloodgram.dispatcher.MessageFilter.Custom { func: in_age_step }, on_age)
+        let _ = bloodgram.polling.run_polling(d, bot, bloodgram.polling.PollingConfig {}, 0)?
+    }
+}

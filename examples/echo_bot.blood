@@ -1,0 +1,25 @@
+/// Long-polling echo bot example.
+///
+/// Run with TELEGRAM_BOT_TOKEN set in the environment.
+namespace bloodgram.examples.echo_bot
+
+priv fn on_message(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let text = msg.text ?? ""
+    let reply = "echo: ${text}"
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), reply)
+}
+
+/// Entry point: long-poll Telegram updates and echo text messages.
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloodgram.errors.BotError } {
+    let token = std.sys.Env.var_non_empty("TELEGRAM_BOT_TOKEN") ?? ""
+    if token.len() == 0 {
+        std.sys.Stdio.eprintln("set TELEGRAM_BOT_TOKEN to run the echo bot")
+        return
+    }
+    provide { http.Client.Host, bloodgram.fsm.MemoryStorage } {
+        let bot = bloodgram.bot.Bot.new(token)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, on_message)
+        let _ = bloodgram.polling.run_polling(d, bot, bloodgram.polling.PollingConfig {}, 0)?
+    }
+}

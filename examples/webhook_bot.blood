@@ -1,0 +1,36 @@
+/// Webhook bot example using the bloodgram.webhook.WebhookApp layer.
+///
+/// Set TELEGRAM_BOT_TOKEN and optionally TELEGRAM_WEBHOOK_SECRET, then expose port 8080.
+namespace bloodgram.examples.webhook_bot
+
+priv fn on_message(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let text = msg.text ?? ""
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "webhook echo: ${text}")
+}
+
+priv fn build_dispatcher() -> bloodgram.dispatcher.Dispatcher {
+    let d = bloodgram.dispatcher.Dispatcher.new()
+    d.on_message(bloodgram.dispatcher.MessageFilter.Any, on_message)
+    d
+}
+
+priv layer EchoRouter: bloodgram.webhook.WebhookRouter {
+    fn build() -> bloodgram.dispatcher.Dispatcher {
+        build_dispatcher()
+    }
+}
+
+/// Entry point: serve POST /webhook on port 8080.
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloodgram.errors.BotError, http.RouteConflict } {
+    let token = std.sys.Env.var_non_empty("TELEGRAM_BOT_TOKEN") ?? ""
+    if token.len() == 0 {
+        std.sys.Stdio.eprintln("set TELEGRAM_BOT_TOKEN to run the webhook bot")
+        return
+    }
+    let secret = std.sys.Env.var_non_empty("TELEGRAM_WEBHOOK_SECRET") ?? ""
+    let bot = bloodgram.bot.Bot.new(token)
+    provide { http.Client.Host, bloodgram.fsm.MemoryStorage, EchoRouter, bloodgram.webhook.WebhookApp(bot, secret) } {
+        std.sys.Stdio.eprintln("listening on http://127.0.0.1:8080/webhook")
+        http.serve(8080)?
+    }
+}
