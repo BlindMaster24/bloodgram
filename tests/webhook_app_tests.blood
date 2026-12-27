@@ -1,0 +1,47 @@
+namespace bloodgram.tests
+
+const WHA_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const WHA_SEND_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1700000000,"chat":{"id":10,"type":"private"},"text":"ok"}}"#
+const WHA_BODY: str = r#"{"update_id":1,"message":{"message_id":5,"date":1,"chat":{"id":10,"type":"private"},"text":"/ping"}}"#
+
+priv fn wha_on_msg(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "webhook ok")
+}
+
+priv layer WhaRouter: bloodgram.webhook.WebhookRouter {
+    fn build() -> bloodgram.dispatcher.Dispatcher {
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, wha_on_msg)
+        d
+    }
+}
+
+test "WebhookApp layer dispatches a signed update and returns ok" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, WhaRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(WHA_TOKEN), "s3cret") } {
+        http.ClientStubCtrl.on_post("/bot${WHA_TOKEN}/sendMessage", 200, WHA_SEND_JSON)
+        let resp = http.call(http.Method.Post, "/webhook", "X-Telegram-Bot-Api-Secret-Token: s3cret", WHA_BODY)
+        assert resp.status == 200u16
+        assert std.text.from_utf8_slice(resp.body.as_bytes())? == "ok"
+        assert http.ClientStubCtrl.request_count() == 1
+        let reqs = http.ClientStubCtrl.requests()
+        let ok = match reqs[0].body { .Json { data } => data.contains("webhook ok"), _ => false }
+        assert ok
+    }
+}
+
+test "WebhookApp layer rejects a wrong secret header" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, WhaRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(WHA_TOKEN), "s3cret") } {
+        let resp = http.call(http.Method.Post, "/webhook", "X-Telegram-Bot-Api-Secret-Token: wrong", WHA_BODY)
+        assert resp.status == 403u16
+        assert http.ClientStubCtrl.request_count() == 0
+    }
+}
+
+test "WebhookApp layer returns 400 for malformed body and 404 for other routes" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, WhaRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(WHA_TOKEN), "s3cret") } {
+        let bad = http.call(http.Method.Post, "/webhook", "X-Telegram-Bot-Api-Secret-Token: s3cret", "not json")
+        assert bad.status == 400u16
+        let missing = http.call(http.Method.Post, "/other", "X-Telegram-Bot-Api-Secret-Token: s3cret", WHA_BODY)
+        assert missing.status == 404u16
+    }
+}
