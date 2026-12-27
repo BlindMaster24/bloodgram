@@ -7,7 +7,7 @@ const PW_GET_TWO_JSON: str = r#"{"ok":true,"result":[{"update_id":5,"message":{"
 const PW_UPDATE_BODY: str = r#"{"update_id":1,"message":{"message_id":5,"date":1,"chat":{"id":10,"type":"private"},"text":"/ping"}}"#
 
 priv fn pw_on_msg(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
-    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "ack".clone())
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "ack")
 }
 
 test "poll_once dispatches updates and advances the offset" {

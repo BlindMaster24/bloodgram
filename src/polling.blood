@@ -65,7 +65,7 @@ pub fn run_polling(
     let batches: u64 = 0
     loop {
         if max_batches > 0 && batches >= max_batches { break }
-        let out = poll_once(d, b, cfg.clone(), offset)?
+        let out = poll_once(d, b, cfg, offset)?
         offset = out.next_offset
         for i in 0..out.reports.len() { all.push(out.reports[i]) }
         batches += 1

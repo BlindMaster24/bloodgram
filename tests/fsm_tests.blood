@@ -15,11 +15,11 @@ priv fn fsm_update(text: str) -> bloodgram.types.Update {
 }
 
 priv fn fsm_h_start(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
-    bloodgram.dispatcher.HandlerOutput { result: .Handled, actions: [], fsm: [bloodgram.fsm.FsmChange.SetState { state: "waiting_name".clone() }] }
+    bloodgram.dispatcher.HandlerOutput { result: .Handled, actions: [], fsm: [bloodgram.fsm.FsmChange.SetState { state: "waiting_name" }] }
 }
 
 priv fn fsm_h_set_data(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
-    bloodgram.dispatcher.HandlerOutput { result: .Handled, actions: [], fsm: [bloodgram.fsm.FsmChange.SetData { field: "name".clone(), value: std.json.Value.from_i64(7) }] }
+    bloodgram.dispatcher.HandlerOutput { result: .Handled, actions: [], fsm: [bloodgram.fsm.FsmChange.SetData { field: "name", value: std.json.Value.from_i64(7) }] }
 }
 
 priv fn fsm_h_report(ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
@@ -33,7 +33,7 @@ priv fn fsm_h_report(ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.typ
 }
 
 priv fn fsm_h_skip_set(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
-    bloodgram.dispatcher.HandlerOutput { result: .Skip, actions: [], fsm: [bloodgram.fsm.FsmChange.SetState { state: "from_skip".clone() }] }
+    bloodgram.dispatcher.HandlerOutput { result: .Skip, actions: [], fsm: [bloodgram.fsm.FsmChange.SetState { state: "from_skip" }] }
 }
 
 priv fn fsm_h_handled(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
@@ -60,9 +60,9 @@ test "MemoryStorage stores state and data fields independently" {
     provide { bloodgram.fsm.MemoryStorage } {
         let key = fsm_key()
         assert bloodgram.fsm.FsmStorage.load(key)? is .None
-        bloodgram.fsm.FsmStorage.set_state(key, .Some("waiting".clone()))?
-        bloodgram.fsm.FsmStorage.set_data(key, "a".clone(), std.json.Value.from_i64(1))?
-        bloodgram.fsm.FsmStorage.set_data(key, "b".clone(), std.json.Value.Str { value: "x".clone() })?
+        bloodgram.fsm.FsmStorage.set_state(key, .Some("waiting"))?
+        bloodgram.fsm.FsmStorage.set_data(key, "a", std.json.Value.from_i64(1))?
+        bloodgram.fsm.FsmStorage.set_data(key, "b", std.json.Value.Str { value: "x" })?
         let rec = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
         assert rec.state == .Some("waiting")
         assert rec.data.len() == 2
@@ -78,10 +78,10 @@ test "MemoryStorage stores state and data fields independently" {
 test "MemoryStorage save and set_state preserve the other half of the record" {
     provide { bloodgram.fsm.MemoryStorage } {
         let key = fsm_key()
-        let rec = bloodgram.fsm.FsmRecord { state: .Some("s1".clone()), data: Map.new<str, std.json.Value>() }
-        rec.data.insert("k".clone(), std.json.Value.from_i64(5))
+        let rec = bloodgram.fsm.FsmRecord { state: .Some("s1"), data: Map.new<str, std.json.Value>() }
+        rec.data.insert("k", std.json.Value.from_i64(5))
         bloodgram.fsm.FsmStorage.save(key, rec)?
-        bloodgram.fsm.FsmStorage.set_state(key, .Some("s2".clone()))?
+        bloodgram.fsm.FsmStorage.set_state(key, .Some("s2"))?
         let loaded = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
         assert loaded.state == .Some("s2")
         assert loaded.data.len() == 1
@@ -104,8 +104,8 @@ test "dispatcher loads state and data into the handler context" {
     provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
         http.ClientStubCtrl.on_post("/bot${FSM_TOKEN}/sendMessage", 200, FSM_SEND_JSON)
         let key = fsm_key()
-        bloodgram.fsm.FsmStorage.set_state(key, .Some("waiting_name".clone()))?
-        bloodgram.fsm.FsmStorage.set_data(key, "name".clone(), std.json.Value.from_i64(7))?
+        bloodgram.fsm.FsmStorage.set_state(key, .Some("waiting_name"))?
+        bloodgram.fsm.FsmStorage.set_data(key, "name", std.json.Value.from_i64(7))?
         let bot = bloodgram.bot.Bot.new(FSM_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.on_message(bloodgram.dispatcher.MessageFilter.Any, fsm_h_report)
@@ -121,8 +121,8 @@ test "dispatcher persists SetData and ClearState changes" {
     provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
         let bot = bloodgram.bot.Bot.new(FSM_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
-        d.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "set".clone() }, fsm_h_set_data)
-        d.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "clear".clone() }, fsm_h_clear)
+        d.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "set" }, fsm_h_set_data)
+        d.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "clear" }, fsm_h_clear)
         let _ = d.dispatch(bot.clone(), fsm_update("set"))?
         let rec = bloodgram.fsm.FsmStorage.load(fsm_key())? ?? bloodgram.fsm.FsmRecord {}
         assert rec.data.lookup("name") is .Some(v) && v.as_i64() == .Some(7)

@@ -173,9 +173,9 @@ priv fn emit_defaults(mut wrappers: std.bytes.Bytes, it: std.json.Value, struct_
         if fnm == "parse_mode" {
             wrappers.push_str("    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }\n")
         } else if fnm == "disable_notification" {
-            wrappers.push_str("    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }\n")
+            wrappers.push_str("    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }\n")
         } else if fnm == "protect_content" {
-            wrappers.push_str("    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }\n")
+            wrappers.push_str("    if p.protect_content is .None { p.protect_content = b.defaults.protect_content }\n")
         }
     }
 }

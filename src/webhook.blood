@@ -20,7 +20,7 @@ pub fn handle_webhook(
     if secret.len() > 0 && header_secret != secret {
         return WebhookReply { status: 403, body: "forbidden" }
     }
-    let update = try { std.json.decode<bloodgram.types.Update>(body)? } catch { _ => return WebhookReply { status: 400, body: "bad update" } }
+    let update = try { std.json.decode<bloodgram.types.Update>(body)? } catch { std.json.Bad { .. } => return WebhookReply { status: 400, body: "bad update" } }
     let outcome: Result<bloodgram.dispatcher.DispatchReport, bloodgram.errors.BotError> = try {
         .Ok(d.dispatch(b, update)?)
     } catch { e => .Err(e) }
@@ -39,7 +39,7 @@ pub layer WebhookApp(move bot: bloodgram.bot.Bot, move dispatcher: bloodgram.dis
     fn handle(mut req: http.Request) -> http.Response {
         if http.unmatched_response(req) is .Some(res) { return res }
         let header = req.header("X-Telegram-Bot-Api-Secret-Token") ?? ""
-        let body = try { std.text.from_utf8_slice(req.body_bytes())? } catch { _ => "" }
+        let body = try { std.text.from_utf8_slice(req.body_bytes())? } catch { std.Malformed { .. } => return http.Response.text(400, "bad utf-8") }
         let reply = handle_webhook(dispatcher, bot, secret, header, body)
         http.Response.text(reply.status, reply.body)
     }

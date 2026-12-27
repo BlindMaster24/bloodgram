@@ -39,7 +39,7 @@ pub fn context_for(bot_id: i64, bot_username: str, update: bloodgram.types.Updat
             .Some(m) => {
                 ctx.user = m.from.clone()
                 ctx.chat = .Some(m.chat.clone())
-                ctx.thread_id = m.message_thread_id.clone()
+                ctx.thread_id = m.message_thread_id
             }
             .None => {}
         }

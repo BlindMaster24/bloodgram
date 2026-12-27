@@ -38,7 +38,7 @@ test "multipart preserves UTF-8 file bytes" {
 }
 
 test "multipart rejects non-object parameters" {
-    let failed = try { let _ = bloodgram.multipart.build("[1,2]", [], "B")?; false } catch { _ => true }
+    let failed = try { let _ = bloodgram.multipart.build("[1,2]", [], "B")?; false } catch { std.Malformed { .. } => true, std.json.Bad { .. } => false }
     assert failed
 }
 

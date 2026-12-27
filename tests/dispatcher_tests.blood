@@ -46,7 +46,7 @@ priv fn disp_h_state(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.typ
 }
 
 priv fn disp_h_callback(_ctx: bloodgram.dispatcher.EventContext, cq: bloodgram.types.CallbackQuery) -> bloodgram.dispatcher.HandlerOutput {
-    let params = bloodgram.methods.AnswerCallbackQuery { callback_query_id: cq.id.clone(), text: .Some("ack".clone()) }
+    let params = bloodgram.methods.AnswerCallbackQuery { callback_query_id: cq.id.clone(), text: .Some("ack") }
     bloodgram.dispatcher.HandlerOutput { result: .Handled, actions: [bloodgram.dispatcher.Action.call("answerCallbackQuery", params)] }
 }
 
@@ -126,11 +126,11 @@ test "Callback and update filters match their data" {
     let update = bloodgram.types.Update { update_id: 9 }
     let ctx = bloodgram.dispatcher.context_for(1, "b", update.clone())
     assert bloodgram.dispatcher.matches_update(bloodgram.dispatcher.UpdateFilter.Kind { kind: .Other }, ctx, update) == true
-    let cq = bloodgram.types.CallbackQuery { id: "cb1", from: disp_user(), chat_instance: "ci", data: .Some("action:go".clone()) }
-    assert bloodgram.dispatcher.matches_callback(bloodgram.dispatcher.CallbackFilter.Equals { data: "action:go".clone() }, ctx, cq) == true
-    assert bloodgram.dispatcher.matches_callback(bloodgram.dispatcher.CallbackFilter.Prefix { prefix: "action:".clone() }, ctx, cq) == true
-    let cq_other = bloodgram.types.CallbackQuery { id: "cb2", from: disp_user(), chat_instance: "ci", data: .Some("other".clone()) }
-    assert bloodgram.dispatcher.matches_callback(bloodgram.dispatcher.CallbackFilter.Prefix { prefix: "action:".clone() }, ctx, cq_other) == false
+    let cq = bloodgram.types.CallbackQuery { id: "cb1", from: disp_user(), chat_instance: "ci", data: .Some("action:go") }
+    assert bloodgram.dispatcher.matches_callback(bloodgram.dispatcher.CallbackFilter.Equals { data: "action:go" }, ctx, cq) == true
+    assert bloodgram.dispatcher.matches_callback(bloodgram.dispatcher.CallbackFilter.Prefix { prefix: "action:" }, ctx, cq) == true
+    let cq_other = bloodgram.types.CallbackQuery { id: "cb2", from: disp_user(), chat_instance: "ci", data: .Some("other") }
+    assert bloodgram.dispatcher.matches_callback(bloodgram.dispatcher.CallbackFilter.Prefix { prefix: "action:" }, ctx, cq_other) == false
 }
 
 test "dispatcher routes a command to a handler and runs its action" {
@@ -211,8 +211,8 @@ test "callback query handler runs answerCallbackQuery" {
         http.ClientStubCtrl.on_post("/bot${DISP_TOKEN}/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
         let bot = bloodgram.bot.Bot.new(DISP_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
-        d.on_callback_query(bloodgram.dispatcher.CallbackFilter.Prefix { prefix: "go:".clone() }, disp_h_callback)
-        let cq = bloodgram.types.CallbackQuery { id: "cb1", from: disp_user(), chat_instance: "ci", data: .Some("go:now".clone()) }
+        d.on_callback_query(bloodgram.dispatcher.CallbackFilter.Prefix { prefix: "go:" }, disp_h_callback)
+        let cq = bloodgram.types.CallbackQuery { id: "cb1", from: disp_user(), chat_instance: "ci", data: .Some("go:now") }
         let update = bloodgram.types.Update { update_id: 2, callback_query: .Some(cq) }
         let report = d.dispatch(bot, update)?
         assert report.handled == true
@@ -227,8 +227,8 @@ test "inline query handler runs answerInlineQuery" {
         http.ClientStubCtrl.on_post("/bot${DISP_TOKEN}/answerInlineQuery", 200, r#"{"ok":true,"result":true}"#)
         let bot = bloodgram.bot.Bot.new(DISP_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
-        d.on_inline_query(bloodgram.dispatcher.InlineFilter.QueryPrefix { prefix: "go".clone() }, disp_h_inline)
-        let iq = bloodgram.types.InlineQuery { id: "iq1", from: disp_user(), query: "gogo".clone(), offset: "".clone() }
+        d.on_inline_query(bloodgram.dispatcher.InlineFilter.QueryPrefix { prefix: "go" }, disp_h_inline)
+        let iq = bloodgram.types.InlineQuery { id: "iq1", from: disp_user(), query: "gogo", offset: "" }
         let update = bloodgram.types.Update { update_id: 3, inline_query: .Some(iq) }
         let report = d.dispatch(bot, update)?
         assert report.handled == true
@@ -254,7 +254,7 @@ test "chat member handler matches both my_chat_member and chat_member" {
         let bot = bloodgram.bot.Bot.new(DISP_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.on_chat_member(bloodgram.dispatcher.BasicFilter.Any, disp_h_chat_member)
-        let left = bloodgram.types.ChatMemberLeft { status: "left".clone(), user: disp_user() }
+        let left = bloodgram.types.ChatMemberLeft { status: "left", user: disp_user() }
         let member = bloodgram.types.ChatMemberUnion.ChatMemberLeft(left)
         let upd = bloodgram.types.ChatMemberUpdated { chat: disp_private_chat(), from: disp_user(), date: 1, old_chat_member: member.clone(), new_chat_member: member }
         let update = bloodgram.types.Update { update_id: 4, chat_member: .Some(upd) }
