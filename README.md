@@ -6,7 +6,7 @@ Telegram Bot API framework for the Blood programming language (Bot API 10.5 base
 
 ## Status
 
-Work toward `v0.1.0`: the Bot API 10.5 code generator (38 enums, 393 structs, 37 unions, 194 method parameter structs), typed `Bot` client with 193 generated method wrappers, HTTP transport with multipart uploads and retries, long polling, webhook `WebhookApp` layer, typed dispatcher with filters/middleware/actions, FSM with Memory and SQLite storage, scene helpers, formatting/keyboard/callback/deep-link/WebApp utilities and offline testing helpers are implemented and covered by tests.
+`v0.1.0` (pre-alpha): the Bot API 10.5 code generator (38 enums, 393 structs, 37 unions, 194 method parameter structs), typed `Bot` client with 193 generated method wrappers, HTTP transport with multipart uploads and retries, long polling, webhook `WebhookApp` layer, typed dispatcher with filters/middleware/actions, FSM with Memory and SQLite storage, scene helpers, formatting/keyboard/callback/deep-link/WebApp utilities and offline testing helpers are implemented and covered by tests.
 
 ## Requirements
 
@@ -103,7 +103,7 @@ rm .tools-gen.exe
 
 ## Inspiration
 
-API design is inspired by [aiogram](https://github.com/aiogram/aiogram) (Telegram Bot API framework for Python). The implementation is idiomatic Blood with compile-time typing and no runtime introspection; intentional deviations are recorded in [docs/DESIGN.md](docs/DESIGN.md).
+API design is inspired by [aiogram](https://github.com/aiogram/aiogram) (Telegram Bot API framework for Python). The implementation is idiomatic Blood with compile-time typing and no runtime introspection; intentional deviations are recorded in [docs/DESIGN.md](docs/DESIGN.md). See [CHANGELOG.md](CHANGELOG.md) for the 0.1.0 scope and known limitations.
 
 ## License
 
