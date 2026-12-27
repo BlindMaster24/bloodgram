@@ -5,7 +5,7 @@ Status legend: [x] done, [~] in progress, [ ] pending.
 ## Phase 1 — Foundation and Bot API 10.5 codegen
 - [x] 1.1 Workspace scaffold: Blood library, examples member, CI, tests, build.
 - [x] 1.2 Pinned Bot API 10.5 schema snapshot (`schema/botapi-10.5.json`, `schema/enums.json`, `schema/unions.json`) and deterministic generator `tools/botapi_gen`.
-- [x] 1.3 Generate string enums, structs and unions under `enums/` and `types/` with JSON roundtrip tests (38 enums, 393 structs, 37 unions; 20 tests).
+- [x] 1.3 Generate string enums, structs and unions under `src/generated/enums/` and `src/generated/types/` with JSON roundtrip tests (38 enums, 393 structs, 37 unions; 20 tests).
 - [x] 1.4 Generate 194 Bot API method parameter structs and catalog (return types, ALL_METHODS); 12 new tests cover catalog, encoding, required fields, InputFile attach URIs.
 
 ## Phase 2 — Transport and Bot client
@@ -18,7 +18,7 @@ Status legend: [x] done, [~] in progress, [ ] pending.
 - [~] 3.2 Dispatcher: typed handlers, Skip/Stop bubbling, middleware chain, workflow data on EventContext; nested routers and error handlers pending.
 - [~] 3.3 Filters: Command/CommandStart, Text, ChatType, UpdateKind, Callback Equals/Prefix, Inline QueryPrefix, Custom predicates; StateFilter/CallbackData/ChatMemberUpdatedFilter/combinators pending.
 - [~] 3.4 Middleware chain and typed EventContext (user/chat/state/data); error middleware pending.
-- [x] 3.5 Long polling (`poll_once`, `run_polling`) and webhook handling with secret-token validation and `http.App` layer; 9 tests.
+- [x] 3.5 Long polling (`poll_once`, `run_polling`), `handle_webhook` with secret-token validation and `WebhookApp` layer with `WebhookRouter` service; 12 tests.
 
 ## Phase 4 — FSM, scenes, storage
 - [x] 4.1 FSM: EventContext.state/fsm_data, FsmChange on HandlerOutput, strategies, dispatcher load/apply, FsmContext API; 6 tests.

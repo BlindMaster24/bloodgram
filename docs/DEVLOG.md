@@ -19,3 +19,9 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Utilities: UTF-16 helpers, HTML/MarkdownV2 escaping, entity builders, keyboards, callback data codec, deep links, WebApp initData HMAC. Verified: 12 tests; lint clean.
 - Awesome Blood PR #137 opened and issue #1 answered.
 - In progress: offline testing helpers (src/test/fake.blood) — action accessors were adjusted to return owned values; waiting for check.
+
+## 2026-12-27 — testing helpers, examples, docs
+- Added bloodgram.test update builders and action assertions (5 tests). Reason: offline tests without HTTP boilerplate. Verified: blood check/test/lint.
+- Closed Awesome Blood tracking issue #1 after opening PR #137.
+- Added real examples echo_bot, fsm_form, webhook_bot; fixed webhook example to provide http.Client.Host. Reason: smoke example alone did not show real usage. Verified: blood check, lint clean, echo_bot/fsm_form/webhook_bot build.
+- Added blood-resource.json manifest for Awesome Blood and rewrote README with layout, examples, library tour and aiogram inspiration note.

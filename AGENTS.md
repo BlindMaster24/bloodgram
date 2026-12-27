@@ -25,6 +25,7 @@ Telegram Bot API framework for the Blood programming language (Bot API 10.5 base
 ## Conventions
 
 - Write all files, comments, docs, and test titles in English.
+- No simplifications: implement the complete, correct design; never trade correctness, safety, or coverage for brevity. Defer only with an entry in `docs/PLAN.md`.
 - Write `pub` on exported items and `pub struct` fields, and `priv` on hidden items and fields; never leave new helpers bare.
 - Zero `unsafe`; no trailing semicolons.
 - The namespace is the first word of every path (`bloodgram`, `bloodgram.examples.echo`). Keep library code under the root `bloodgram` package and runnable programs under `examples/`.

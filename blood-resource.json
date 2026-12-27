@@ -1,0 +1,48 @@
+{
+  "$schema": "https://raw.githubusercontent.com/hashgraph-online/awesome-blood/main/schema/blood-resource-v1.1.0.schema.json",
+  "specVersion": "1.1.0",
+  "name": "bloodgram",
+  "version": "0.1.0",
+  "kind": "package",
+  "summary": "Telegram Bot API framework for Blood with a typed Bot client, generated Bot API 10.5 wrappers, dispatcher, FSM and webhook server.",
+  "url": "https://github.com/BlindMaster24/bloodgram",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BlindMaster24/bloodgram"
+  },
+  "license": "MIT",
+  "blood": {
+    "testedVersions": [
+      "0.0.23"
+    ],
+    "notes": "Tested against the pinned Blood 0.0.23 pre-alpha compiler."
+  },
+  "maturity": "experimental",
+  "topics": [
+    "telegram",
+    "bot",
+    "api",
+    "http",
+    "webhook",
+    "fsm"
+  ],
+  "maintainers": [
+    {
+      "github": "BlindMaster24"
+    }
+  ],
+  "usage": {
+    "summary": "Add the library from Git, then use bloodgram.bot.Bot, bloodgram.dispatcher.Dispatcher and bloodgram.polling.run_polling as shown in the README and examples.",
+    "commands": [
+      {
+        "label": "Add dependency",
+        "command": "blood pkg add github:BlindMaster24/bloodgram@v0.1.0"
+      }
+    ]
+  },
+  "safety": {
+    "notes": [
+      "Pre-alpha software; depends on Blood's unaudited pre-alpha HTTP/TLS and cryptography packages."
+    ]
+  }
+}
