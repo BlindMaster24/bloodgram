@@ -44,3 +44,21 @@ pub fn callback_unpack(prefix: str, data: str) -> Option<Vec<str>> {
     out.push(rest[start..n].clone())
     .Some(out)
 }
+
+/// Pack a prefix and one i64 value into callback_data (<=64 bytes).
+pub fn callback_pack_i64(prefix: str, value: i64) -> Option<str> {
+    let parts: Vec<str> = Vec.new()
+    parts.push("${value}")
+    callback_pack(prefix, parts)
+}
+
+/// Unpack a single i64 value after prefix from callback_data.
+pub fn callback_unpack_i64(prefix: str, data: str) -> Option<i64> {
+    match callback_unpack(prefix, data) {
+        .Some(parts) => {
+            if parts.len() != 1u64 { return Option<i64>.None }
+            try { Option.Some(parts[0u64].parse_i64()?) } catch { std.Malformed { .. } => Option<i64>.None, std.Overflow { .. } => Option<i64>.None }
+        }
+        .None => Option<i64>.None,
+    }
+}

@@ -1,0 +1,9 @@
+namespace bloodgram.tests
+
+test "callback numeric codec roundtrips" {
+    let packed = bloodgram.util.callback_pack_i64("user", 123456789i64) ?? return
+    assert packed == "user:123456789"
+    assert bloodgram.util.callback_unpack_i64("user", packed) is .Some(123456789i64)
+    assert bloodgram.util.callback_unpack_i64("other", packed) is .None
+    assert bloodgram.util.callback_unpack_i64("user", "user:abc") is .None
+}

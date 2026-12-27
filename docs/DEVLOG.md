@@ -47,3 +47,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added Bot.send_html and Bot.send_markdown_v2 parse_mode helpers; 1 test (171 total).
 - Added FsmContext.set_bool/get_bool helpers; 1 test (172 total); README feature summary updated.
 - Added Bot.set_webhook_url and Bot.remove_webhook helpers; 1 test (173 total).
+- Added callback_pack_i64/callback_unpack_i64 helpers; 1 test (174 total).
