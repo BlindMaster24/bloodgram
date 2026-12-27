@@ -79,3 +79,13 @@ pub fn callback_parts(data: str) -> Vec<str> {
     parts.push(data[start..data.len()].clone())
     parts
 }
+
+/// First segment of callback_data (before ':'), or None for empty data.
+pub fn callback_prefix(data: str) -> Option<str> {
+    if data.len() == 0u64 { return Option<str>.None }
+    let colon: Option<u64> = try { .Some(data.find(":")?) } catch { std.NotFound { .. } => Option<u64>.None }
+    match colon {
+        .Some(pos) => Option.Some(data[0..pos].clone()),
+        .None => Option.Some(data.clone()),
+    }
+}

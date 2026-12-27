@@ -1,0 +1,7 @@
+namespace bloodgram.tests
+
+test "callback_prefix extracts first segment" {
+    assert bloodgram.util.callback_prefix("act:1:2") is .Some("act")
+    assert bloodgram.util.callback_prefix("solo") is .Some("solo")
+    assert bloodgram.util.callback_prefix("") is .None
+}

@@ -52,3 +52,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added HTML/MarkdownV2 entity roundtrip tests with emoji; 2 tests (177 total).
 - Refreshed docs/PLAN.md roadmap and CHANGELOG Unreleased; tests refreshed.
 - - Entity helpers underline/strikethrough/spoiler; roadmap/changelog refreshed.
+- Added callback_prefix helper; 1 test (179 total).
