@@ -1,0 +1,43 @@
+# bloodgram roadmap
+
+Status legend: [x] done, [~] in progress, [ ] pending.
+
+## Phase 1 — Foundation and Bot API 10.5 codegen
+- [x] 1.1 Workspace scaffold: Blood library, examples member, CI, tests, build.
+- [~] 1.2 Pinned Bot API 10.5 schema snapshot (`schema/botapi-10.5.json`, `schema/enums.json`, `schema/unions.json`) and deterministic generator `tools/botapi_gen`.
+- [ ] 1.3 Generate string enums, structs and unions under `enums/` and `types/` with JSON roundtrip tests.
+- [ ] 1.4 Generate 194 Bot API method parameter structs and typed method dispatch, with schema coverage tests.
+
+## Phase 2 — Transport and Bot client
+- [ ] 2.1 Typed Telegram API errors (TelegramError with code/description/retry_after/parameters), token validation and redaction.
+- [ ] 2.2 HTTP/2 + TLS session on `pkg/http` / `pkg/tls`: JSON and multipart bodies, upload/download, timeouts, retries with backoff; local server and fault-injection tests.
+- [ ] 2.3 `Bot`: default properties, cached getMe/getWebhookInfo, generated method wrappers, file download/upload, raw call.
+
+## Phase 3 — Dispatcher, filters, middleware
+- [ ] 3.1 Update model helpers: event kinds for every update type, unknown update handling.
+- [ ] 3.2 Dispatcher and Router: nested routers, handlers priority, bubbling, Skip/Cancel, error handlers, startup/shutdown, workflow data.
+- [ ] 3.3 Filters: Command/CommandStart, StateFilter, CallbackData, ChatMemberUpdatedFilter, exception filter, logical combinators, typed custom filters.
+- [ ] 3.4 Middleware and typed DI: outer/inner/error middleware, user/chat context, flags, no runtime introspection.
+- [ ] 3.5 Long polling and webhook server (`pkg/http`) with secret token validation.
+
+## Phase 4 — FSM, scenes, storage
+- [ ] 4.1 FSM: states, FSMContext, strategies (user/chat/chat_topic), isolation locks, middleware.
+- [ ] 4.2 Storage contract + Memory storage.
+- [ ] 4.3 Sqlite storage on `pkg/bsqlite` (atomic updates, TTL, migrations).
+- [ ] 4.4 Optional Redis storage on `pkg/redis`.
+- [ ] 4.5 Scenes: transitions, history, actions, wizard.
+
+## Phase 5 — Utilities and test world
+- [ ] 5.1 Formatting and entities: UTF-16 offsets, HTML/MarkdownV2 parse/escape/unparse, property tests.
+- [ ] 5.2 Keyboards, callback-data codec, media groups, deep links, WebApp HMAC validation, auth widget, backoff, callback-answer and chat-action middleware.
+- [ ] 5.3 `bloodgram.test`: fake Telegram world (updates, call log, overrides, actors), offline run through real dispatcher.
+
+## Phase 6 — Docs, examples, release
+- [ ] 6.1 Examples (echo bot, FSM bot, webhook bot), docs, CHANGELOG; tests compile examples.
+- [ ] 6.2 Hardening: fuzz/property/differential tests, audit unsafe/caps/secrets, CI matrix, tag `v0.1.0`, git dependency check.
+
+## Principles
+- Zero `std.Unsafe`; explicit `pub`/`priv`; English code, docs, commits; no placeholders.
+- Every feature has meaningful tests (behavior, edge cases, failures, roundtrips).
+- aiogram is a design reference; Blood-specific redesigns are recorded in `docs/DESIGN.md`.
+- Separate `bloodmt` (MTProto) repository follows after bloodgram foundation.

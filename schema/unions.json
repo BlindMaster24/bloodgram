@@ -1,0 +1,1446 @@
+{
+ "schema_version": 1,
+ "source": "aiogram 5071b9ba0c982d369ef000334b7c51434c8475b6 (Bot API 10.5)",
+ "schema_type_to_union": {
+  "BackgroundFill": "BackgroundFillUnion",
+  "BackgroundType": "BackgroundTypeUnion",
+  "BotCommandScope": "BotCommandScopeUnion",
+  "ChatBoostSource": "ChatBoostSourceUnion",
+  "ChatMember": "ChatMemberUnion",
+  "ChatShareTheme": "ChatShareThemeUnion",
+  "EmojiType": "EmojiTypeUnion",
+  "InlineQueryResult": "InlineQueryResultUnion",
+  "InputFile": "InputFileUnion",
+  "InputMedia": "InputMediaUnion",
+  "InputMessageContent": "InputMessageContentUnion",
+  "InputPaidMedia": "InputPaidMediaUnion",
+  "InputPollMedia": "InputPollMediaUnion",
+  "InputPollOptionMedia": "InputPollOptionMediaUnion",
+  "InputProfilePhoto": "InputProfilePhotoUnion",
+  "InputRichBlock": "InputRichBlockUnion",
+  "InputRichMessageMedia": "InputRichMessageMediaUnion",
+  "InputStoryContent": "InputStoryContentUnion",
+  "MaybeInaccessibleMessage": "MaybeInaccessibleMessageUnion",
+  "MenuButton": "MenuButtonUnion",
+  "MessageOrigin": "MessageOriginUnion",
+  "OwnedGift": "OwnedGiftUnion",
+  "PaidMedia": "PaidMediaUnion",
+  "PassportElementError": "PassportElementErrorUnion",
+  "ReactionType": "ReactionTypeUnion",
+  "RevenueWithdrawalState": "RevenueWithdrawalStateUnion",
+  "RichBlock": "RichBlockUnion",
+  "RichText": "RichTextUnion",
+  "StoryAreaType": "StoryAreaTypeUnion",
+  "TransactionPartner": "TransactionPartnerUnion",
+  "WidgetQueryType": "WidgetQueryTypeUnion"
+ },
+ "unions": [
+  {
+   "name": "BackgroundFillUnion",
+   "schema_type": "BackgroundFill",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "BackgroundFillSolid",
+     "type": "BackgroundFillSolid",
+     "tag": "solid"
+    },
+    {
+     "name": "BackgroundFillGradient",
+     "type": "BackgroundFillGradient",
+     "tag": "gradient"
+    },
+    {
+     "name": "BackgroundFillFreeformGradient",
+     "type": "BackgroundFillFreeformGradient",
+     "tag": "freeform_gradient"
+    }
+   ]
+  },
+  {
+   "name": "BackgroundTypeUnion",
+   "schema_type": "BackgroundType",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "BackgroundTypeFill",
+     "type": "BackgroundTypeFill",
+     "tag": "fill"
+    },
+    {
+     "name": "BackgroundTypeWallpaper",
+     "type": "BackgroundTypeWallpaper",
+     "tag": "wallpaper"
+    },
+    {
+     "name": "BackgroundTypePattern",
+     "type": "BackgroundTypePattern",
+     "tag": "pattern"
+    },
+    {
+     "name": "BackgroundTypeChatTheme",
+     "type": "BackgroundTypeChatTheme",
+     "tag": "chat_theme"
+    }
+   ]
+  },
+  {
+   "name": "BotCommandScopeUnion",
+   "schema_type": "BotCommandScope",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "BotCommandScopeDefault",
+     "type": "BotCommandScopeDefault",
+     "tag": "default"
+    },
+    {
+     "name": "BotCommandScopeAllPrivateChats",
+     "type": "BotCommandScopeAllPrivateChats",
+     "tag": "all_private_chats"
+    },
+    {
+     "name": "BotCommandScopeAllGroupChats",
+     "type": "BotCommandScopeAllGroupChats",
+     "tag": "all_group_chats"
+    },
+    {
+     "name": "BotCommandScopeAllChatAdministrators",
+     "type": "BotCommandScopeAllChatAdministrators",
+     "tag": "all_chat_administrators"
+    },
+    {
+     "name": "BotCommandScopeChat",
+     "type": "BotCommandScopeChat",
+     "tag": "chat"
+    },
+    {
+     "name": "BotCommandScopeChatAdministrators",
+     "type": "BotCommandScopeChatAdministrators",
+     "tag": "chat_administrators"
+    },
+    {
+     "name": "BotCommandScopeChatMember",
+     "type": "BotCommandScopeChatMember",
+     "tag": "chat_member"
+    }
+   ]
+  },
+  {
+   "name": "ChatBoostSourceUnion",
+   "schema_type": "ChatBoostSource",
+   "kind": "tagged",
+   "discriminator": "source",
+   "variants": [
+    {
+     "name": "ChatBoostSourcePremium",
+     "type": "ChatBoostSourcePremium",
+     "tag": "premium"
+    },
+    {
+     "name": "ChatBoostSourceGiftCode",
+     "type": "ChatBoostSourceGiftCode",
+     "tag": "gift_code"
+    },
+    {
+     "name": "ChatBoostSourceGiveaway",
+     "type": "ChatBoostSourceGiveaway",
+     "tag": "giveaway"
+    }
+   ]
+  },
+  {
+   "name": "ChatIdUnion",
+   "schema_type": null,
+   "kind": "chat_id",
+   "discriminator": null,
+   "variants": [
+    {
+     "name": "Integer",
+     "type": "i64"
+    },
+    {
+     "name": "String",
+     "type": "str"
+    }
+   ]
+  },
+  {
+   "name": "ChatMemberUnion",
+   "schema_type": "ChatMember",
+   "kind": "tagged",
+   "discriminator": "status",
+   "variants": [
+    {
+     "name": "ChatMemberOwner",
+     "type": "ChatMemberOwner",
+     "tag": "creator"
+    },
+    {
+     "name": "ChatMemberAdministrator",
+     "type": "ChatMemberAdministrator",
+     "tag": "administrator"
+    },
+    {
+     "name": "ChatMemberMember",
+     "type": "ChatMemberMember",
+     "tag": "member"
+    },
+    {
+     "name": "ChatMemberRestricted",
+     "type": "ChatMemberRestricted",
+     "tag": "restricted"
+    },
+    {
+     "name": "ChatMemberLeft",
+     "type": "ChatMemberLeft",
+     "tag": "left"
+    },
+    {
+     "name": "ChatMemberBanned",
+     "type": "ChatMemberBanned",
+     "tag": "kicked"
+    }
+   ]
+  },
+  {
+   "name": "ChatShareThemeUnion",
+   "schema_type": "ChatShareTheme",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "ChatShareThemeEmoji",
+     "type": "ChatShareThemeEmoji",
+     "tag": "emoji"
+    },
+    {
+     "name": "ChatShareThemeUniqueGift",
+     "type": "ChatShareThemeUniqueGift",
+     "tag": "unique_gift"
+    }
+   ]
+  },
+  {
+   "name": "EmojiTypeUnion",
+   "schema_type": "EmojiType",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "EmojiTypeEmoji",
+     "type": "EmojiTypeEmoji",
+     "tag": "emoji"
+    },
+    {
+     "name": "EmojiTypeCustomEmoji",
+     "type": "EmojiTypeCustomEmoji",
+     "tag": "custom_emoji"
+    }
+   ]
+  },
+  {
+   "name": "InlineQueryResultUnion",
+   "schema_type": "InlineQueryResult",
+   "kind": "untagged",
+   "discriminator": null,
+   "variants": [
+    {
+     "name": "InlineQueryResultCachedAudio",
+     "type": "InlineQueryResultCachedAudio"
+    },
+    {
+     "name": "InlineQueryResultCachedDocument",
+     "type": "InlineQueryResultCachedDocument"
+    },
+    {
+     "name": "InlineQueryResultCachedGif",
+     "type": "InlineQueryResultCachedGif"
+    },
+    {
+     "name": "InlineQueryResultCachedMpeg4Gif",
+     "type": "InlineQueryResultCachedMpeg4Gif"
+    },
+    {
+     "name": "InlineQueryResultCachedPhoto",
+     "type": "InlineQueryResultCachedPhoto"
+    },
+    {
+     "name": "InlineQueryResultCachedSticker",
+     "type": "InlineQueryResultCachedSticker"
+    },
+    {
+     "name": "InlineQueryResultCachedVideo",
+     "type": "InlineQueryResultCachedVideo"
+    },
+    {
+     "name": "InlineQueryResultCachedVoice",
+     "type": "InlineQueryResultCachedVoice"
+    },
+    {
+     "name": "InlineQueryResultArticle",
+     "type": "InlineQueryResultArticle"
+    },
+    {
+     "name": "InlineQueryResultAudio",
+     "type": "InlineQueryResultAudio"
+    },
+    {
+     "name": "InlineQueryResultContact",
+     "type": "InlineQueryResultContact"
+    },
+    {
+     "name": "InlineQueryResultGame",
+     "type": "InlineQueryResultGame"
+    },
+    {
+     "name": "InlineQueryResultDocument",
+     "type": "InlineQueryResultDocument"
+    },
+    {
+     "name": "InlineQueryResultGif",
+     "type": "InlineQueryResultGif"
+    },
+    {
+     "name": "InlineQueryResultLocation",
+     "type": "InlineQueryResultLocation"
+    },
+    {
+     "name": "InlineQueryResultMpeg4Gif",
+     "type": "InlineQueryResultMpeg4Gif"
+    },
+    {
+     "name": "InlineQueryResultPhoto",
+     "type": "InlineQueryResultPhoto"
+    },
+    {
+     "name": "InlineQueryResultVenue",
+     "type": "InlineQueryResultVenue"
+    },
+    {
+     "name": "InlineQueryResultVideo",
+     "type": "InlineQueryResultVideo"
+    },
+    {
+     "name": "InlineQueryResultVoice",
+     "type": "InlineQueryResultVoice"
+    }
+   ]
+  },
+  {
+   "name": "InputFileUnion",
+   "schema_type": "InputFile",
+   "kind": "input_file",
+   "discriminator": null,
+   "variants": [
+    {
+     "name": "String",
+     "type": "str"
+    },
+    {
+     "name": "File",
+     "type": "InputFile"
+    }
+   ]
+  },
+  {
+   "name": "InputMediaUnion",
+   "schema_type": "InputMedia",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "InputMediaAnimation",
+     "type": "InputMediaAnimation",
+     "tag": "animation"
+    },
+    {
+     "name": "InputMediaAudio",
+     "type": "InputMediaAudio",
+     "tag": "audio"
+    },
+    {
+     "name": "InputMediaDocument",
+     "type": "InputMediaDocument",
+     "tag": "document"
+    },
+    {
+     "name": "InputMediaLivePhoto",
+     "type": "InputMediaLivePhoto",
+     "tag": "live_photo"
+    },
+    {
+     "name": "InputMediaPhoto",
+     "type": "InputMediaPhoto",
+     "tag": "photo"
+    },
+    {
+     "name": "InputMediaVideo",
+     "type": "InputMediaVideo",
+     "tag": "video"
+    }
+   ]
+  },
+  {
+   "name": "InputMessageContentUnion",
+   "schema_type": "InputMessageContent",
+   "kind": "untagged",
+   "discriminator": null,
+   "variants": [
+    {
+     "name": "InputTextMessageContent",
+     "type": "InputTextMessageContent"
+    },
+    {
+     "name": "InputRichMessageContent",
+     "type": "InputRichMessageContent"
+    },
+    {
+     "name": "InputLocationMessageContent",
+     "type": "InputLocationMessageContent"
+    },
+    {
+     "name": "InputVenueMessageContent",
+     "type": "InputVenueMessageContent"
+    },
+    {
+     "name": "InputContactMessageContent",
+     "type": "InputContactMessageContent"
+    },
+    {
+     "name": "InputInvoiceMessageContent",
+     "type": "InputInvoiceMessageContent"
+    },
+    {
+     "name": "InputWidgetMessageContent",
+     "type": "InputWidgetMessageContent"
+    },
+    {
+     "name": "InputSharedWidgetMessageContent",
+     "type": "InputSharedWidgetMessageContent"
+    }
+   ]
+  },
+  {
+   "name": "InputPaidMediaUnion",
+   "schema_type": "InputPaidMedia",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "InputPaidMediaLivePhoto",
+     "type": "InputPaidMediaLivePhoto",
+     "tag": "live_photo"
+    },
+    {
+     "name": "InputPaidMediaPhoto",
+     "type": "InputPaidMediaPhoto",
+     "tag": "photo"
+    },
+    {
+     "name": "InputPaidMediaVideo",
+     "type": "InputPaidMediaVideo",
+     "tag": "video"
+    }
+   ]
+  },
+  {
+   "name": "InputPollMediaUnion",
+   "schema_type": "InputPollMedia",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "InputMediaAnimation",
+     "type": "InputMediaAnimation",
+     "tag": "animation"
+    },
+    {
+     "name": "InputMediaAudio",
+     "type": "InputMediaAudio",
+     "tag": "audio"
+    },
+    {
+     "name": "InputMediaDocument",
+     "type": "InputMediaDocument",
+     "tag": "document"
+    },
+    {
+     "name": "InputMediaLivePhoto",
+     "type": "InputMediaLivePhoto",
+     "tag": "live_photo"
+    },
+    {
+     "name": "InputMediaLocation",
+     "type": "InputMediaLocation",
+     "tag": "location"
+    },
+    {
+     "name": "InputMediaPhoto",
+     "type": "InputMediaPhoto",
+     "tag": "photo"
+    },
+    {
+     "name": "InputMediaVenue",
+     "type": "InputMediaVenue",
+     "tag": "venue"
+    },
+    {
+     "name": "InputMediaVideo",
+     "type": "InputMediaVideo",
+     "tag": "video"
+    }
+   ]
+  },
+  {
+   "name": "InputPollOptionMediaUnion",
+   "schema_type": "InputPollOptionMedia",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "InputMediaAnimation",
+     "type": "InputMediaAnimation",
+     "tag": "animation"
+    },
+    {
+     "name": "InputMediaLink",
+     "type": "InputMediaLink",
+     "tag": "link"
+    },
+    {
+     "name": "InputMediaLivePhoto",
+     "type": "InputMediaLivePhoto",
+     "tag": "live_photo"
+    },
+    {
+     "name": "InputMediaLocation",
+     "type": "InputMediaLocation",
+     "tag": "location"
+    },
+    {
+     "name": "InputMediaPhoto",
+     "type": "InputMediaPhoto",
+     "tag": "photo"
+    },
+    {
+     "name": "InputMediaSticker",
+     "type": "InputMediaSticker",
+     "tag": "sticker"
+    },
+    {
+     "name": "InputMediaVenue",
+     "type": "InputMediaVenue",
+     "tag": "venue"
+    },
+    {
+     "name": "InputMediaVideo",
+     "type": "InputMediaVideo",
+     "tag": "video"
+    }
+   ]
+  },
+  {
+   "name": "InputPollOptionUnion",
+   "schema_type": null,
+   "kind": "untagged",
+   "discriminator": null,
+   "variants": [
+    {
+     "name": "InputPollOption",
+     "type": "InputPollOption"
+    },
+    {
+     "name": "String",
+     "type": "str"
+    }
+   ]
+  },
+  {
+   "name": "InputProfilePhotoUnion",
+   "schema_type": "InputProfilePhoto",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "InputProfilePhotoStatic",
+     "type": "InputProfilePhotoStatic",
+     "tag": "static"
+    },
+    {
+     "name": "InputProfilePhotoAnimated",
+     "type": "InputProfilePhotoAnimated",
+     "tag": "animated"
+    }
+   ]
+  },
+  {
+   "name": "InputRichBlockUnion",
+   "schema_type": "InputRichBlock",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "InputRichBlockParagraph",
+     "type": "InputRichBlockParagraph",
+     "tag": "paragraph"
+    },
+    {
+     "name": "InputRichBlockSectionHeading",
+     "type": "InputRichBlockSectionHeading",
+     "tag": "heading"
+    },
+    {
+     "name": "InputRichBlockPreformatted",
+     "type": "InputRichBlockPreformatted",
+     "tag": "pre"
+    },
+    {
+     "name": "InputRichBlockFooter",
+     "type": "InputRichBlockFooter",
+     "tag": "footer"
+    },
+    {
+     "name": "InputRichBlockDivider",
+     "type": "InputRichBlockDivider",
+     "tag": "divider"
+    },
+    {
+     "name": "InputRichBlockMathematicalExpression",
+     "type": "InputRichBlockMathematicalExpression",
+     "tag": "mathematical_expression"
+    },
+    {
+     "name": "InputRichBlockAnchor",
+     "type": "InputRichBlockAnchor",
+     "tag": "anchor"
+    },
+    {
+     "name": "InputRichBlockList",
+     "type": "InputRichBlockList",
+     "tag": "list"
+    },
+    {
+     "name": "InputRichBlockBlockQuotation",
+     "type": "InputRichBlockBlockQuotation",
+     "tag": "blockquote"
+    },
+    {
+     "name": "InputRichBlockExpandableBlockQuotation",
+     "type": "InputRichBlockExpandableBlockQuotation",
+     "tag": "expandable_blockquote"
+    },
+    {
+     "name": "InputRichBlockPullQuotation",
+     "type": "InputRichBlockPullQuotation",
+     "tag": "pullquote"
+    },
+    {
+     "name": "InputRichBlockCollage",
+     "type": "InputRichBlockCollage",
+     "tag": "collage"
+    },
+    {
+     "name": "InputRichBlockSlideshow",
+     "type": "InputRichBlockSlideshow",
+     "tag": "slideshow"
+    },
+    {
+     "name": "InputRichBlockTable",
+     "type": "InputRichBlockTable",
+     "tag": "table"
+    },
+    {
+     "name": "InputRichBlockDetails",
+     "type": "InputRichBlockDetails",
+     "tag": "details"
+    },
+    {
+     "name": "InputRichBlockMap",
+     "type": "InputRichBlockMap",
+     "tag": "map"
+    },
+    {
+     "name": "InputRichBlockButtons",
+     "type": "InputRichBlockButtons",
+     "tag": "buttons"
+    },
+    {
+     "name": "InputRichBlockAnimation",
+     "type": "InputRichBlockAnimation",
+     "tag": "animation"
+    },
+    {
+     "name": "InputRichBlockAudio",
+     "type": "InputRichBlockAudio",
+     "tag": "audio"
+    },
+    {
+     "name": "InputRichBlockDocument",
+     "type": "InputRichBlockDocument",
+     "tag": "document"
+    },
+    {
+     "name": "InputRichBlockPhoto",
+     "type": "InputRichBlockPhoto",
+     "tag": "photo"
+    },
+    {
+     "name": "InputRichBlockVideo",
+     "type": "InputRichBlockVideo",
+     "tag": "video"
+    },
+    {
+     "name": "InputRichBlockVoiceNote",
+     "type": "InputRichBlockVoiceNote",
+     "tag": "voice_note"
+    },
+    {
+     "name": "InputRichBlockThinking",
+     "type": "InputRichBlockThinking",
+     "tag": "thinking"
+    }
+   ]
+  },
+  {
+   "name": "InputRichMessageMediaUnion",
+   "schema_type": "InputRichMessageMedia",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "InputMediaAnimation",
+     "type": "InputMediaAnimation",
+     "tag": "animation"
+    },
+    {
+     "name": "InputMediaAudio",
+     "type": "InputMediaAudio",
+     "tag": "audio"
+    },
+    {
+     "name": "InputMediaDocument",
+     "type": "InputMediaDocument",
+     "tag": "document"
+    },
+    {
+     "name": "InputMediaPhoto",
+     "type": "InputMediaPhoto",
+     "tag": "photo"
+    },
+    {
+     "name": "InputMediaVideo",
+     "type": "InputMediaVideo",
+     "tag": "video"
+    },
+    {
+     "name": "InputMediaVoiceNote",
+     "type": "InputMediaVoiceNote",
+     "tag": "voice_note"
+    }
+   ]
+  },
+  {
+   "name": "InputStoryContentUnion",
+   "schema_type": "InputStoryContent",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "InputStoryContentPhoto",
+     "type": "InputStoryContentPhoto",
+     "tag": "photo"
+    },
+    {
+     "name": "InputStoryContentVideo",
+     "type": "InputStoryContentVideo",
+     "tag": "video"
+    }
+   ]
+  },
+  {
+   "name": "MaybeInaccessibleMessageUnion",
+   "schema_type": "MaybeInaccessibleMessage",
+   "kind": "maybe_inaccessible",
+   "discriminator": null,
+   "variants": [
+    {
+     "name": "Message",
+     "type": "Message"
+    },
+    {
+     "name": "InaccessibleMessage",
+     "type": "InaccessibleMessage"
+    }
+   ]
+  },
+  {
+   "name": "MediaUnion",
+   "schema_type": null,
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "InputMediaAudio",
+     "type": "InputMediaAudio",
+     "tag": "audio"
+    },
+    {
+     "name": "InputMediaDocument",
+     "type": "InputMediaDocument",
+     "tag": "document"
+    },
+    {
+     "name": "InputMediaLivePhoto",
+     "type": "InputMediaLivePhoto",
+     "tag": "live_photo"
+    },
+    {
+     "name": "InputMediaPhoto",
+     "type": "InputMediaPhoto",
+     "tag": "photo"
+    },
+    {
+     "name": "InputMediaVideo",
+     "type": "InputMediaVideo",
+     "tag": "video"
+    }
+   ]
+  },
+  {
+   "name": "MenuButtonUnion",
+   "schema_type": "MenuButton",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "MenuButtonCommands",
+     "type": "MenuButtonCommands",
+     "tag": "commands"
+    },
+    {
+     "name": "MenuButtonWebApp",
+     "type": "MenuButtonWebApp",
+     "tag": "web_app"
+    },
+    {
+     "name": "MenuButtonDefault",
+     "type": "MenuButtonDefault",
+     "tag": "default"
+    }
+   ]
+  },
+  {
+   "name": "MessageOriginUnion",
+   "schema_type": "MessageOrigin",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "MessageOriginUser",
+     "type": "MessageOriginUser",
+     "tag": "user"
+    },
+    {
+     "name": "MessageOriginHiddenUser",
+     "type": "MessageOriginHiddenUser",
+     "tag": "hidden_user"
+    },
+    {
+     "name": "MessageOriginChat",
+     "type": "MessageOriginChat",
+     "tag": "chat"
+    },
+    {
+     "name": "MessageOriginChannel",
+     "type": "MessageOriginChannel",
+     "tag": "channel"
+    }
+   ]
+  },
+  {
+   "name": "OwnedGiftUnion",
+   "schema_type": "OwnedGift",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "OwnedGiftRegular",
+     "type": "OwnedGiftRegular",
+     "tag": "regular"
+    },
+    {
+     "name": "OwnedGiftUnique",
+     "type": "OwnedGiftUnique",
+     "tag": "unique"
+    }
+   ]
+  },
+  {
+   "name": "PaidMediaUnion",
+   "schema_type": "PaidMedia",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "PaidMediaLivePhoto",
+     "type": "PaidMediaLivePhoto",
+     "tag": "live_photo"
+    },
+    {
+     "name": "PaidMediaPhoto",
+     "type": "PaidMediaPhoto",
+     "tag": "photo"
+    },
+    {
+     "name": "PaidMediaPreview",
+     "type": "PaidMediaPreview",
+     "tag": "preview"
+    },
+    {
+     "name": "PaidMediaVideo",
+     "type": "PaidMediaVideo",
+     "tag": "video"
+    }
+   ]
+  },
+  {
+   "name": "PassportElementErrorUnion",
+   "schema_type": "PassportElementError",
+   "kind": "tagged",
+   "discriminator": "source",
+   "variants": [
+    {
+     "name": "PassportElementErrorDataField",
+     "type": "PassportElementErrorDataField",
+     "tag": "data"
+    },
+    {
+     "name": "PassportElementErrorFrontSide",
+     "type": "PassportElementErrorFrontSide",
+     "tag": "front_side"
+    },
+    {
+     "name": "PassportElementErrorReverseSide",
+     "type": "PassportElementErrorReverseSide",
+     "tag": "reverse_side"
+    },
+    {
+     "name": "PassportElementErrorSelfie",
+     "type": "PassportElementErrorSelfie",
+     "tag": "selfie"
+    },
+    {
+     "name": "PassportElementErrorFile",
+     "type": "PassportElementErrorFile",
+     "tag": "file"
+    },
+    {
+     "name": "PassportElementErrorFiles",
+     "type": "PassportElementErrorFiles",
+     "tag": "files"
+    },
+    {
+     "name": "PassportElementErrorTranslationFile",
+     "type": "PassportElementErrorTranslationFile",
+     "tag": "translation_file"
+    },
+    {
+     "name": "PassportElementErrorTranslationFiles",
+     "type": "PassportElementErrorTranslationFiles",
+     "tag": "translation_files"
+    },
+    {
+     "name": "PassportElementErrorUnspecified",
+     "type": "PassportElementErrorUnspecified",
+     "tag": "unspecified"
+    }
+   ]
+  },
+  {
+   "name": "ReactionTypeUnion",
+   "schema_type": "ReactionType",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "ReactionTypeEmoji",
+     "type": "ReactionTypeEmoji",
+     "tag": "emoji"
+    },
+    {
+     "name": "ReactionTypeCustomEmoji",
+     "type": "ReactionTypeCustomEmoji",
+     "tag": "custom_emoji"
+    },
+    {
+     "name": "ReactionTypePaid",
+     "type": "ReactionTypePaid",
+     "tag": "paid"
+    }
+   ]
+  },
+  {
+   "name": "ReplyMarkupUnion",
+   "schema_type": null,
+   "kind": "untagged",
+   "discriminator": null,
+   "variants": [
+    {
+     "name": "InlineKeyboardMarkup",
+     "type": "InlineKeyboardMarkup"
+    },
+    {
+     "name": "ReplyKeyboardMarkup",
+     "type": "ReplyKeyboardMarkup"
+    },
+    {
+     "name": "ReplyKeyboardRemove",
+     "type": "ReplyKeyboardRemove"
+    },
+    {
+     "name": "ForceReply",
+     "type": "ForceReply"
+    }
+   ]
+  },
+  {
+   "name": "ResultChatMemberUnion",
+   "schema_type": null,
+   "kind": "tagged",
+   "discriminator": "status",
+   "variants": [
+    {
+     "name": "ChatMemberOwner",
+     "type": "ChatMemberOwner",
+     "tag": "creator"
+    },
+    {
+     "name": "ChatMemberAdministrator",
+     "type": "ChatMemberAdministrator",
+     "tag": "administrator"
+    },
+    {
+     "name": "ChatMemberMember",
+     "type": "ChatMemberMember",
+     "tag": "member"
+    },
+    {
+     "name": "ChatMemberRestricted",
+     "type": "ChatMemberRestricted",
+     "tag": "restricted"
+    },
+    {
+     "name": "ChatMemberLeft",
+     "type": "ChatMemberLeft",
+     "tag": "left"
+    },
+    {
+     "name": "ChatMemberBanned",
+     "type": "ChatMemberBanned",
+     "tag": "kicked"
+    }
+   ]
+  },
+  {
+   "name": "ResultMenuButtonUnion",
+   "schema_type": null,
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "MenuButtonDefault",
+     "type": "MenuButtonDefault",
+     "tag": "default"
+    },
+    {
+     "name": "MenuButtonWebApp",
+     "type": "MenuButtonWebApp",
+     "tag": "web_app"
+    },
+    {
+     "name": "MenuButtonCommands",
+     "type": "MenuButtonCommands",
+     "tag": "commands"
+    }
+   ]
+  },
+  {
+   "name": "RevenueWithdrawalStateUnion",
+   "schema_type": "RevenueWithdrawalState",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "RevenueWithdrawalStatePending",
+     "type": "RevenueWithdrawalStatePending",
+     "tag": "pending"
+    },
+    {
+     "name": "RevenueWithdrawalStateSucceeded",
+     "type": "RevenueWithdrawalStateSucceeded",
+     "tag": "succeeded"
+    },
+    {
+     "name": "RevenueWithdrawalStateFailed",
+     "type": "RevenueWithdrawalStateFailed",
+     "tag": "failed"
+    }
+   ]
+  },
+  {
+   "name": "RichBlockUnion",
+   "schema_type": "RichBlock",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "RichBlockParagraph",
+     "type": "RichBlockParagraph",
+     "tag": "paragraph"
+    },
+    {
+     "name": "RichBlockSectionHeading",
+     "type": "RichBlockSectionHeading",
+     "tag": "heading"
+    },
+    {
+     "name": "RichBlockPreformatted",
+     "type": "RichBlockPreformatted",
+     "tag": "pre"
+    },
+    {
+     "name": "RichBlockFooter",
+     "type": "RichBlockFooter",
+     "tag": "footer"
+    },
+    {
+     "name": "RichBlockDivider",
+     "type": "RichBlockDivider",
+     "tag": "divider"
+    },
+    {
+     "name": "RichBlockMathematicalExpression",
+     "type": "RichBlockMathematicalExpression",
+     "tag": "mathematical_expression"
+    },
+    {
+     "name": "RichBlockAnchor",
+     "type": "RichBlockAnchor",
+     "tag": "anchor"
+    },
+    {
+     "name": "RichBlockList",
+     "type": "RichBlockList",
+     "tag": "list"
+    },
+    {
+     "name": "RichBlockBlockQuotation",
+     "type": "RichBlockBlockQuotation",
+     "tag": "blockquote"
+    },
+    {
+     "name": "RichBlockExpandableBlockQuotation",
+     "type": "RichBlockExpandableBlockQuotation",
+     "tag": "expandable_blockquote"
+    },
+    {
+     "name": "RichBlockPullQuotation",
+     "type": "RichBlockPullQuotation",
+     "tag": "pullquote"
+    },
+    {
+     "name": "RichBlockCollage",
+     "type": "RichBlockCollage",
+     "tag": "collage"
+    },
+    {
+     "name": "RichBlockSlideshow",
+     "type": "RichBlockSlideshow",
+     "tag": "slideshow"
+    },
+    {
+     "name": "RichBlockTable",
+     "type": "RichBlockTable",
+     "tag": "table"
+    },
+    {
+     "name": "RichBlockDetails",
+     "type": "RichBlockDetails",
+     "tag": "details"
+    },
+    {
+     "name": "RichBlockMap",
+     "type": "RichBlockMap",
+     "tag": "map"
+    },
+    {
+     "name": "RichBlockButtons",
+     "type": "RichBlockButtons",
+     "tag": "buttons"
+    },
+    {
+     "name": "RichBlockAnimation",
+     "type": "RichBlockAnimation",
+     "tag": "animation"
+    },
+    {
+     "name": "RichBlockAudio",
+     "type": "RichBlockAudio",
+     "tag": "audio"
+    },
+    {
+     "name": "RichBlockDocument",
+     "type": "RichBlockDocument",
+     "tag": "document"
+    },
+    {
+     "name": "RichBlockPhoto",
+     "type": "RichBlockPhoto",
+     "tag": "photo"
+    },
+    {
+     "name": "RichBlockVideo",
+     "type": "RichBlockVideo",
+     "tag": "video"
+    },
+    {
+     "name": "RichBlockVoiceNote",
+     "type": "RichBlockVoiceNote",
+     "tag": "voice_note"
+    },
+    {
+     "name": "RichBlockThinking",
+     "type": "RichBlockThinking",
+     "tag": "thinking"
+    }
+   ]
+  },
+  {
+   "name": "RichTextUnion",
+   "schema_type": "RichText",
+   "kind": "rich_text",
+   "discriminator": null,
+   "variants": [
+    {
+     "name": "String",
+     "type": "str"
+    },
+    {
+     "name": "List",
+     "type": "Vec<RichTextUnion>"
+    },
+    {
+     "name": "RichTextBold",
+     "type": "RichTextBold"
+    },
+    {
+     "name": "RichTextItalic",
+     "type": "RichTextItalic"
+    },
+    {
+     "name": "RichTextUnderline",
+     "type": "RichTextUnderline"
+    },
+    {
+     "name": "RichTextStrikethrough",
+     "type": "RichTextStrikethrough"
+    },
+    {
+     "name": "RichTextSpoiler",
+     "type": "RichTextSpoiler"
+    },
+    {
+     "name": "RichTextDateTime",
+     "type": "RichTextDateTime"
+    },
+    {
+     "name": "RichTextTextMention",
+     "type": "RichTextTextMention"
+    },
+    {
+     "name": "RichTextSubscript",
+     "type": "RichTextSubscript"
+    },
+    {
+     "name": "RichTextSuperscript",
+     "type": "RichTextSuperscript"
+    },
+    {
+     "name": "RichTextMarked",
+     "type": "RichTextMarked"
+    },
+    {
+     "name": "RichTextCode",
+     "type": "RichTextCode"
+    },
+    {
+     "name": "RichTextCustomEmoji",
+     "type": "RichTextCustomEmoji"
+    },
+    {
+     "name": "RichTextMathematicalExpression",
+     "type": "RichTextMathematicalExpression"
+    },
+    {
+     "name": "RichTextUrl",
+     "type": "RichTextUrl"
+    },
+    {
+     "name": "RichTextEmailAddress",
+     "type": "RichTextEmailAddress"
+    },
+    {
+     "name": "RichTextPhoneNumber",
+     "type": "RichTextPhoneNumber"
+    },
+    {
+     "name": "RichTextBankCardNumber",
+     "type": "RichTextBankCardNumber"
+    },
+    {
+     "name": "RichTextTonAddress",
+     "type": "RichTextTonAddress"
+    },
+    {
+     "name": "RichTextMention",
+     "type": "RichTextMention"
+    },
+    {
+     "name": "RichTextHashtag",
+     "type": "RichTextHashtag"
+    },
+    {
+     "name": "RichTextCashtag",
+     "type": "RichTextCashtag"
+    },
+    {
+     "name": "RichTextBotCommand",
+     "type": "RichTextBotCommand"
+    },
+    {
+     "name": "RichTextButton",
+     "type": "RichTextButton"
+    },
+    {
+     "name": "RichTextAnchor",
+     "type": "RichTextAnchor"
+    },
+    {
+     "name": "RichTextAnchorLink",
+     "type": "RichTextAnchorLink"
+    },
+    {
+     "name": "RichTextReference",
+     "type": "RichTextReference"
+    },
+    {
+     "name": "RichTextReferenceLink",
+     "type": "RichTextReferenceLink"
+    }
+   ]
+  },
+  {
+   "name": "StoryAreaTypeUnion",
+   "schema_type": "StoryAreaType",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "StoryAreaTypeLocation",
+     "type": "StoryAreaTypeLocation",
+     "tag": "location"
+    },
+    {
+     "name": "StoryAreaTypeSuggestedReaction",
+     "type": "StoryAreaTypeSuggestedReaction",
+     "tag": "suggested_reaction"
+    },
+    {
+     "name": "StoryAreaTypeLink",
+     "type": "StoryAreaTypeLink",
+     "tag": "link"
+    },
+    {
+     "name": "StoryAreaTypeWeather",
+     "type": "StoryAreaTypeWeather",
+     "tag": "weather"
+    },
+    {
+     "name": "StoryAreaTypeUniqueGift",
+     "type": "StoryAreaTypeUniqueGift",
+     "tag": "unique_gift"
+    }
+   ]
+  },
+  {
+   "name": "TransactionPartnerUnion",
+   "schema_type": "TransactionPartner",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "TransactionPartnerUser",
+     "type": "TransactionPartnerUser",
+     "tag": "user"
+    },
+    {
+     "name": "TransactionPartnerChat",
+     "type": "TransactionPartnerChat",
+     "tag": "chat"
+    },
+    {
+     "name": "TransactionPartnerAffiliateProgram",
+     "type": "TransactionPartnerAffiliateProgram",
+     "tag": "affiliate_program"
+    },
+    {
+     "name": "TransactionPartnerFragment",
+     "type": "TransactionPartnerFragment",
+     "tag": "fragment"
+    },
+    {
+     "name": "TransactionPartnerTelegramAds",
+     "type": "TransactionPartnerTelegramAds",
+     "tag": "telegram_ads"
+    },
+    {
+     "name": "TransactionPartnerTelegramApi",
+     "type": "TransactionPartnerTelegramApi",
+     "tag": "telegram_api"
+    },
+    {
+     "name": "TransactionPartnerOther",
+     "type": "TransactionPartnerOther",
+     "tag": "other"
+    }
+   ]
+  },
+  {
+   "name": "WidgetQueryTypeUnion",
+   "schema_type": "WidgetQueryType",
+   "kind": "tagged",
+   "discriminator": "type",
+   "variants": [
+    {
+     "name": "WidgetQueryTypeData",
+     "type": "WidgetQueryTypeData",
+     "tag": "data"
+    },
+    {
+     "name": "WidgetQueryTypeSignData",
+     "type": "WidgetQueryTypeSignData",
+     "tag": "sign_data"
+    },
+    {
+     "name": "WidgetQueryTypeSentTransaction",
+     "type": "WidgetQueryTypeSentTransaction",
+     "tag": "sent_transaction"
+    }
+   ]
+  }
+ ]
+}

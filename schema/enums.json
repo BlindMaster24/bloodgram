@@ -1,0 +1,2076 @@
+{
+ "schema_version": 1,
+ "source": "aiogram 5071b9ba0c982d369ef000334b7c51434c8475b6 (Bot API 10.5)",
+ "enums": [
+  {
+   "name": "BotCommandScopeType",
+   "py_name": "BotCommandScopeType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Default",
+     "wire": "default"
+    },
+    {
+     "name": "AllPrivateChats",
+     "wire": "all_private_chats"
+    },
+    {
+     "name": "AllGroupChats",
+     "wire": "all_group_chats"
+    },
+    {
+     "name": "AllChatAdministrators",
+     "wire": "all_chat_administrators"
+    },
+    {
+     "name": "Chat",
+     "wire": "chat"
+    },
+    {
+     "name": "ChatAdministrators",
+     "wire": "chat_administrators"
+    },
+    {
+     "name": "ChatMember",
+     "wire": "chat_member"
+    }
+   ]
+  },
+  {
+   "name": "BotSubscriptionUpdatedState",
+   "py_name": "BotSubscriptionUpdatedState",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Canceled",
+     "wire": "canceled"
+    },
+    {
+     "name": "Active",
+     "wire": "active"
+    },
+    {
+     "name": "Failed",
+     "wire": "failed"
+    }
+   ]
+  },
+  {
+   "name": "ButtonStyle",
+   "py_name": "ButtonStyle",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Danger",
+     "wire": "danger"
+    },
+    {
+     "name": "Success",
+     "wire": "success"
+    },
+    {
+     "name": "Primary",
+     "wire": "primary"
+    },
+    {
+     "name": "Link",
+     "wire": "link"
+    }
+   ]
+  },
+  {
+   "name": "ChatAction",
+   "py_name": "ChatAction",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Typing",
+     "wire": "typing"
+    },
+    {
+     "name": "UploadPhoto",
+     "wire": "upload_photo"
+    },
+    {
+     "name": "RecordVideo",
+     "wire": "record_video"
+    },
+    {
+     "name": "UploadVideo",
+     "wire": "upload_video"
+    },
+    {
+     "name": "RecordVoice",
+     "wire": "record_voice"
+    },
+    {
+     "name": "UploadVoice",
+     "wire": "upload_voice"
+    },
+    {
+     "name": "UploadDocument",
+     "wire": "upload_document"
+    },
+    {
+     "name": "ChooseSticker",
+     "wire": "choose_sticker"
+    },
+    {
+     "name": "FindLocation",
+     "wire": "find_location"
+    },
+    {
+     "name": "RecordVideoNote",
+     "wire": "record_video_note"
+    },
+    {
+     "name": "UploadVideoNote",
+     "wire": "upload_video_note"
+    }
+   ]
+  },
+  {
+   "name": "ChatBoostSourceType",
+   "py_name": "ChatBoostSourceType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Premium",
+     "wire": "premium"
+    },
+    {
+     "name": "GiftCode",
+     "wire": "gift_code"
+    },
+    {
+     "name": "Giveaway",
+     "wire": "giveaway"
+    }
+   ]
+  },
+  {
+   "name": "ChatMemberStatus",
+   "py_name": "ChatMemberStatus",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Creator",
+     "wire": "creator"
+    },
+    {
+     "name": "Administrator",
+     "wire": "administrator"
+    },
+    {
+     "name": "Member",
+     "wire": "member"
+    },
+    {
+     "name": "Restricted",
+     "wire": "restricted"
+    },
+    {
+     "name": "Left",
+     "wire": "left"
+    },
+    {
+     "name": "Kicked",
+     "wire": "kicked"
+    }
+   ]
+  },
+  {
+   "name": "ChatType",
+   "py_name": "ChatType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Sender",
+     "wire": "sender"
+    },
+    {
+     "name": "Private",
+     "wire": "private"
+    },
+    {
+     "name": "Group",
+     "wire": "group"
+    },
+    {
+     "name": "Supergroup",
+     "wire": "supergroup"
+    },
+    {
+     "name": "Channel",
+     "wire": "channel"
+    }
+   ]
+  },
+  {
+   "name": "ContentType",
+   "py_name": "ContentType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Unknown",
+     "wire": "unknown"
+    },
+    {
+     "name": "Any",
+     "wire": "any"
+    },
+    {
+     "name": "Text",
+     "wire": "text"
+    },
+    {
+     "name": "Animation",
+     "wire": "animation"
+    },
+    {
+     "name": "Audio",
+     "wire": "audio"
+    },
+    {
+     "name": "Document",
+     "wire": "document"
+    },
+    {
+     "name": "LivePhoto",
+     "wire": "live_photo"
+    },
+    {
+     "name": "PaidMedia",
+     "wire": "paid_media"
+    },
+    {
+     "name": "Photo",
+     "wire": "photo"
+    },
+    {
+     "name": "Sticker",
+     "wire": "sticker"
+    },
+    {
+     "name": "Story",
+     "wire": "story"
+    },
+    {
+     "name": "Video",
+     "wire": "video"
+    },
+    {
+     "name": "VideoNote",
+     "wire": "video_note"
+    },
+    {
+     "name": "Voice",
+     "wire": "voice"
+    },
+    {
+     "name": "Checklist",
+     "wire": "checklist"
+    },
+    {
+     "name": "Contact",
+     "wire": "contact"
+    },
+    {
+     "name": "Dice",
+     "wire": "dice"
+    },
+    {
+     "name": "Game",
+     "wire": "game"
+    },
+    {
+     "name": "Poll",
+     "wire": "poll"
+    },
+    {
+     "name": "Venue",
+     "wire": "venue"
+    },
+    {
+     "name": "Location",
+     "wire": "location"
+    },
+    {
+     "name": "NewChatMembers",
+     "wire": "new_chat_members"
+    },
+    {
+     "name": "LeftChatMember",
+     "wire": "left_chat_member"
+    },
+    {
+     "name": "ChatOwnerLeft",
+     "wire": "chat_owner_left"
+    },
+    {
+     "name": "ChatOwnerChanged",
+     "wire": "chat_owner_changed"
+    },
+    {
+     "name": "NewChatTitle",
+     "wire": "new_chat_title"
+    },
+    {
+     "name": "NewChatPhoto",
+     "wire": "new_chat_photo"
+    },
+    {
+     "name": "DeleteChatPhoto",
+     "wire": "delete_chat_photo"
+    },
+    {
+     "name": "GroupChatCreated",
+     "wire": "group_chat_created"
+    },
+    {
+     "name": "SupergroupChatCreated",
+     "wire": "supergroup_chat_created"
+    },
+    {
+     "name": "ChannelChatCreated",
+     "wire": "channel_chat_created"
+    },
+    {
+     "name": "MessageAutoDeleteTimerChanged",
+     "wire": "message_auto_delete_timer_changed"
+    },
+    {
+     "name": "MigrateToChatId",
+     "wire": "migrate_to_chat_id"
+    },
+    {
+     "name": "MigrateFromChatId",
+     "wire": "migrate_from_chat_id"
+    },
+    {
+     "name": "PinnedMessage",
+     "wire": "pinned_message"
+    },
+    {
+     "name": "Invoice",
+     "wire": "invoice"
+    },
+    {
+     "name": "SuccessfulPayment",
+     "wire": "successful_payment"
+    },
+    {
+     "name": "RefundedPayment",
+     "wire": "refunded_payment"
+    },
+    {
+     "name": "UsersShared",
+     "wire": "users_shared"
+    },
+    {
+     "name": "ChatShared",
+     "wire": "chat_shared"
+    },
+    {
+     "name": "Gift",
+     "wire": "gift"
+    },
+    {
+     "name": "UniqueGift",
+     "wire": "unique_gift"
+    },
+    {
+     "name": "GiftUpgradeSent",
+     "wire": "gift_upgrade_sent"
+    },
+    {
+     "name": "ConnectedWebsite",
+     "wire": "connected_website"
+    },
+    {
+     "name": "WriteAccessAllowed",
+     "wire": "write_access_allowed"
+    },
+    {
+     "name": "PassportData",
+     "wire": "passport_data"
+    },
+    {
+     "name": "ProximityAlertTriggered",
+     "wire": "proximity_alert_triggered"
+    },
+    {
+     "name": "BoostAdded",
+     "wire": "boost_added"
+    },
+    {
+     "name": "ChatBackgroundSet",
+     "wire": "chat_background_set"
+    },
+    {
+     "name": "ChecklistTasksDone",
+     "wire": "checklist_tasks_done"
+    },
+    {
+     "name": "ChecklistTasksAdded",
+     "wire": "checklist_tasks_added"
+    },
+    {
+     "name": "DirectMessagePriceChanged",
+     "wire": "direct_message_price_changed"
+    },
+    {
+     "name": "ForumTopicCreated",
+     "wire": "forum_topic_created"
+    },
+    {
+     "name": "ForumTopicEdited",
+     "wire": "forum_topic_edited"
+    },
+    {
+     "name": "ForumTopicClosed",
+     "wire": "forum_topic_closed"
+    },
+    {
+     "name": "ForumTopicReopened",
+     "wire": "forum_topic_reopened"
+    },
+    {
+     "name": "GeneralForumTopicHidden",
+     "wire": "general_forum_topic_hidden"
+    },
+    {
+     "name": "GeneralForumTopicUnhidden",
+     "wire": "general_forum_topic_unhidden"
+    },
+    {
+     "name": "GiveawayCreated",
+     "wire": "giveaway_created"
+    },
+    {
+     "name": "Giveaway",
+     "wire": "giveaway"
+    },
+    {
+     "name": "GiveawayWinners",
+     "wire": "giveaway_winners"
+    },
+    {
+     "name": "GiveawayCompleted",
+     "wire": "giveaway_completed"
+    },
+    {
+     "name": "ManagedBotCreated",
+     "wire": "managed_bot_created"
+    },
+    {
+     "name": "PaidMessagePriceChanged",
+     "wire": "paid_message_price_changed"
+    },
+    {
+     "name": "PollOptionAdded",
+     "wire": "poll_option_added"
+    },
+    {
+     "name": "PollOptionDeleted",
+     "wire": "poll_option_deleted"
+    },
+    {
+     "name": "SuggestedPostApproved",
+     "wire": "suggested_post_approved"
+    },
+    {
+     "name": "SuggestedPostApprovalFailed",
+     "wire": "suggested_post_approval_failed"
+    },
+    {
+     "name": "SuggestedPostDeclined",
+     "wire": "suggested_post_declined"
+    },
+    {
+     "name": "SuggestedPostPaid",
+     "wire": "suggested_post_paid"
+    },
+    {
+     "name": "SuggestedPostRefunded",
+     "wire": "suggested_post_refunded"
+    },
+    {
+     "name": "VideoChatScheduled",
+     "wire": "video_chat_scheduled"
+    },
+    {
+     "name": "VideoChatStarted",
+     "wire": "video_chat_started"
+    },
+    {
+     "name": "VideoChatEnded",
+     "wire": "video_chat_ended"
+    },
+    {
+     "name": "VideoChatParticipantsInvited",
+     "wire": "video_chat_participants_invited"
+    },
+    {
+     "name": "WebAppData",
+     "wire": "web_app_data"
+    },
+    {
+     "name": "RichMessage",
+     "wire": "rich_message"
+    },
+    {
+     "name": "CommunityChatAdded",
+     "wire": "community_chat_added"
+    },
+    {
+     "name": "CommunityChatRemoved",
+     "wire": "community_chat_removed"
+    },
+    {
+     "name": "CommunityChatJoined",
+     "wire": "community_chat_joined"
+    },
+    {
+     "name": "Widget",
+     "wire": "widget"
+    },
+    {
+     "name": "PaidMessagesWaived",
+     "wire": "paid_messages_waived"
+    },
+    {
+     "name": "TonWalletTransfer",
+     "wire": "ton_wallet_transfer"
+    },
+    {
+     "name": "UserShared",
+     "wire": "user_shared"
+    }
+   ]
+  },
+  {
+   "name": "Currency",
+   "py_name": "Currency",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Aed",
+     "wire": "AED"
+    },
+    {
+     "name": "Afn",
+     "wire": "AFN"
+    },
+    {
+     "name": "All",
+     "wire": "ALL"
+    },
+    {
+     "name": "Amd",
+     "wire": "AMD"
+    },
+    {
+     "name": "Ars",
+     "wire": "ARS"
+    },
+    {
+     "name": "Aud",
+     "wire": "AUD"
+    },
+    {
+     "name": "Azn",
+     "wire": "AZN"
+    },
+    {
+     "name": "Bam",
+     "wire": "BAM"
+    },
+    {
+     "name": "Bdt",
+     "wire": "BDT"
+    },
+    {
+     "name": "Bgn",
+     "wire": "BGN"
+    },
+    {
+     "name": "Bnd",
+     "wire": "BND"
+    },
+    {
+     "name": "Bob",
+     "wire": "BOB"
+    },
+    {
+     "name": "Brl",
+     "wire": "BRL"
+    },
+    {
+     "name": "Byn",
+     "wire": "BYN"
+    },
+    {
+     "name": "Cad",
+     "wire": "CAD"
+    },
+    {
+     "name": "Chf",
+     "wire": "CHF"
+    },
+    {
+     "name": "Clp",
+     "wire": "CLP"
+    },
+    {
+     "name": "Cny",
+     "wire": "CNY"
+    },
+    {
+     "name": "Cop",
+     "wire": "COP"
+    },
+    {
+     "name": "Crc",
+     "wire": "CRC"
+    },
+    {
+     "name": "Czk",
+     "wire": "CZK"
+    },
+    {
+     "name": "Dkk",
+     "wire": "DKK"
+    },
+    {
+     "name": "Dop",
+     "wire": "DOP"
+    },
+    {
+     "name": "Dzd",
+     "wire": "DZD"
+    },
+    {
+     "name": "Egp",
+     "wire": "EGP"
+    },
+    {
+     "name": "Etb",
+     "wire": "ETB"
+    },
+    {
+     "name": "Eur",
+     "wire": "EUR"
+    },
+    {
+     "name": "Gbp",
+     "wire": "GBP"
+    },
+    {
+     "name": "Gel",
+     "wire": "GEL"
+    },
+    {
+     "name": "Gtq",
+     "wire": "GTQ"
+    },
+    {
+     "name": "Hkd",
+     "wire": "HKD"
+    },
+    {
+     "name": "Hnl",
+     "wire": "HNL"
+    },
+    {
+     "name": "Hrk",
+     "wire": "HRK"
+    },
+    {
+     "name": "Huf",
+     "wire": "HUF"
+    },
+    {
+     "name": "Idr",
+     "wire": "IDR"
+    },
+    {
+     "name": "Ils",
+     "wire": "ILS"
+    },
+    {
+     "name": "Inr",
+     "wire": "INR"
+    },
+    {
+     "name": "Isk",
+     "wire": "ISK"
+    },
+    {
+     "name": "Jmd",
+     "wire": "JMD"
+    },
+    {
+     "name": "Jpy",
+     "wire": "JPY"
+    },
+    {
+     "name": "Kes",
+     "wire": "KES"
+    },
+    {
+     "name": "Kgs",
+     "wire": "KGS"
+    },
+    {
+     "name": "Krw",
+     "wire": "KRW"
+    },
+    {
+     "name": "Kzt",
+     "wire": "KZT"
+    },
+    {
+     "name": "Lbp",
+     "wire": "LBP"
+    },
+    {
+     "name": "Lkr",
+     "wire": "LKR"
+    },
+    {
+     "name": "Mad",
+     "wire": "MAD"
+    },
+    {
+     "name": "Mdl",
+     "wire": "MDL"
+    },
+    {
+     "name": "Mnt",
+     "wire": "MNT"
+    },
+    {
+     "name": "Mur",
+     "wire": "MUR"
+    },
+    {
+     "name": "Mvr",
+     "wire": "MVR"
+    },
+    {
+     "name": "Mxn",
+     "wire": "MXN"
+    },
+    {
+     "name": "Myr",
+     "wire": "MYR"
+    },
+    {
+     "name": "Mzn",
+     "wire": "MZN"
+    },
+    {
+     "name": "Ngn",
+     "wire": "NGN"
+    },
+    {
+     "name": "Nio",
+     "wire": "NIO"
+    },
+    {
+     "name": "Nok",
+     "wire": "NOK"
+    },
+    {
+     "name": "Npr",
+     "wire": "NPR"
+    },
+    {
+     "name": "Nzd",
+     "wire": "NZD"
+    },
+    {
+     "name": "Pab",
+     "wire": "PAB"
+    },
+    {
+     "name": "Pen",
+     "wire": "PEN"
+    },
+    {
+     "name": "Php",
+     "wire": "PHP"
+    },
+    {
+     "name": "Pkr",
+     "wire": "PKR"
+    },
+    {
+     "name": "Pln",
+     "wire": "PLN"
+    },
+    {
+     "name": "Pyg",
+     "wire": "PYG"
+    },
+    {
+     "name": "Qar",
+     "wire": "QAR"
+    },
+    {
+     "name": "Ron",
+     "wire": "RON"
+    },
+    {
+     "name": "Rsd",
+     "wire": "RSD"
+    },
+    {
+     "name": "Rub",
+     "wire": "RUB"
+    },
+    {
+     "name": "Sar",
+     "wire": "SAR"
+    },
+    {
+     "name": "Sek",
+     "wire": "SEK"
+    },
+    {
+     "name": "Sgd",
+     "wire": "SGD"
+    },
+    {
+     "name": "Thb",
+     "wire": "THB"
+    },
+    {
+     "name": "Tjs",
+     "wire": "TJS"
+    },
+    {
+     "name": "Try",
+     "wire": "TRY"
+    },
+    {
+     "name": "Ttd",
+     "wire": "TTD"
+    },
+    {
+     "name": "Twd",
+     "wire": "TWD"
+    },
+    {
+     "name": "Tzs",
+     "wire": "TZS"
+    },
+    {
+     "name": "Uah",
+     "wire": "UAH"
+    },
+    {
+     "name": "Ugx",
+     "wire": "UGX"
+    },
+    {
+     "name": "Usd",
+     "wire": "USD"
+    },
+    {
+     "name": "Uyu",
+     "wire": "UYU"
+    },
+    {
+     "name": "Uzs",
+     "wire": "UZS"
+    },
+    {
+     "name": "Vnd",
+     "wire": "VND"
+    },
+    {
+     "name": "Yer",
+     "wire": "YER"
+    },
+    {
+     "name": "Zar",
+     "wire": "ZAR"
+    }
+   ]
+  },
+  {
+   "name": "DiceEmoji",
+   "py_name": "DiceEmoji",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Dice",
+     "wire": "🎲"
+    },
+    {
+     "name": "Dart",
+     "wire": "🎯"
+    },
+    {
+     "name": "Basketball",
+     "wire": "🏀"
+    },
+    {
+     "name": "Football",
+     "wire": "⚽"
+    },
+    {
+     "name": "SlotMachine",
+     "wire": "🎰"
+    },
+    {
+     "name": "Bowling",
+     "wire": "🎳"
+    }
+   ]
+  },
+  {
+   "name": "EncryptedPassportElementType",
+   "py_name": "EncryptedPassportElement",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "PersonalDetails",
+     "wire": "personal_details"
+    },
+    {
+     "name": "Passport",
+     "wire": "passport"
+    },
+    {
+     "name": "DriverLicense",
+     "wire": "driver_license"
+    },
+    {
+     "name": "IdentityCard",
+     "wire": "identity_card"
+    },
+    {
+     "name": "InternalPassport",
+     "wire": "internal_passport"
+    },
+    {
+     "name": "Address",
+     "wire": "address"
+    },
+    {
+     "name": "UtilityBill",
+     "wire": "utility_bill"
+    },
+    {
+     "name": "BankStatement",
+     "wire": "bank_statement"
+    },
+    {
+     "name": "RentalAgreement",
+     "wire": "rental_agreement"
+    },
+    {
+     "name": "PassportRegistration",
+     "wire": "passport_registration"
+    },
+    {
+     "name": "TemporaryRegistration",
+     "wire": "temporary_registration"
+    },
+    {
+     "name": "PhoneNumber",
+     "wire": "phone_number"
+    },
+    {
+     "name": "Email",
+     "wire": "email"
+    }
+   ]
+  },
+  {
+   "name": "InlineQueryResultType",
+   "py_name": "InlineQueryResultType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Audio",
+     "wire": "audio"
+    },
+    {
+     "name": "Document",
+     "wire": "document"
+    },
+    {
+     "name": "Gif",
+     "wire": "gif"
+    },
+    {
+     "name": "Mpeg4Gif",
+     "wire": "mpeg4_gif"
+    },
+    {
+     "name": "Photo",
+     "wire": "photo"
+    },
+    {
+     "name": "Sticker",
+     "wire": "sticker"
+    },
+    {
+     "name": "Video",
+     "wire": "video"
+    },
+    {
+     "name": "Voice",
+     "wire": "voice"
+    },
+    {
+     "name": "Article",
+     "wire": "article"
+    },
+    {
+     "name": "Contact",
+     "wire": "contact"
+    },
+    {
+     "name": "Game",
+     "wire": "game"
+    },
+    {
+     "name": "Location",
+     "wire": "location"
+    },
+    {
+     "name": "Venue",
+     "wire": "venue"
+    }
+   ]
+  },
+  {
+   "name": "InputMediaType",
+   "py_name": "InputMediaType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Animation",
+     "wire": "animation"
+    },
+    {
+     "name": "Audio",
+     "wire": "audio"
+    },
+    {
+     "name": "Document",
+     "wire": "document"
+    },
+    {
+     "name": "Photo",
+     "wire": "photo"
+    },
+    {
+     "name": "Video",
+     "wire": "video"
+    },
+    {
+     "name": "LivePhoto",
+     "wire": "live_photo"
+    },
+    {
+     "name": "Venue",
+     "wire": "venue"
+    },
+    {
+     "name": "Sticker",
+     "wire": "sticker"
+    },
+    {
+     "name": "Location",
+     "wire": "location"
+    }
+   ]
+  },
+  {
+   "name": "InputPaidMediaType",
+   "py_name": "InputPaidMediaType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Photo",
+     "wire": "photo"
+    },
+    {
+     "name": "Video",
+     "wire": "video"
+    },
+    {
+     "name": "LivePhoto",
+     "wire": "live_photo"
+    }
+   ]
+  },
+  {
+   "name": "InputProfilePhotoType",
+   "py_name": "InputProfilePhotoType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Static",
+     "wire": "static"
+    },
+    {
+     "name": "Animated",
+     "wire": "animated"
+    }
+   ]
+  },
+  {
+   "name": "InputRichBlockType",
+   "py_name": "InputRichBlockType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Anchor",
+     "wire": "anchor"
+    },
+    {
+     "name": "Animation",
+     "wire": "animation"
+    },
+    {
+     "name": "Audio",
+     "wire": "audio"
+    },
+    {
+     "name": "Blockquote",
+     "wire": "blockquote"
+    },
+    {
+     "name": "Buttons",
+     "wire": "buttons"
+    },
+    {
+     "name": "Collage",
+     "wire": "collage"
+    },
+    {
+     "name": "Details",
+     "wire": "details"
+    },
+    {
+     "name": "Divider",
+     "wire": "divider"
+    },
+    {
+     "name": "Document",
+     "wire": "document"
+    },
+    {
+     "name": "ExpandableBlockquote",
+     "wire": "expandable_blockquote"
+    },
+    {
+     "name": "Footer",
+     "wire": "footer"
+    },
+    {
+     "name": "List",
+     "wire": "list"
+    },
+    {
+     "name": "Map",
+     "wire": "map"
+    },
+    {
+     "name": "MathematicalExpression",
+     "wire": "mathematical_expression"
+    },
+    {
+     "name": "Paragraph",
+     "wire": "paragraph"
+    },
+    {
+     "name": "Photo",
+     "wire": "photo"
+    },
+    {
+     "name": "Pre",
+     "wire": "pre"
+    },
+    {
+     "name": "Pullquote",
+     "wire": "pullquote"
+    },
+    {
+     "name": "Heading",
+     "wire": "heading"
+    },
+    {
+     "name": "Slideshow",
+     "wire": "slideshow"
+    },
+    {
+     "name": "Table",
+     "wire": "table"
+    },
+    {
+     "name": "Thinking",
+     "wire": "thinking"
+    },
+    {
+     "name": "Video",
+     "wire": "video"
+    },
+    {
+     "name": "VoiceNote",
+     "wire": "voice_note"
+    }
+   ]
+  },
+  {
+   "name": "InputStoryContentType",
+   "py_name": "InputStoryContentType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Photo",
+     "wire": "photo"
+    },
+    {
+     "name": "Video",
+     "wire": "video"
+    }
+   ]
+  },
+  {
+   "name": "KeyboardButtonPollTypeType",
+   "py_name": "KeyboardButtonPollTypeType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Quiz",
+     "wire": "quiz"
+    },
+    {
+     "name": "Regular",
+     "wire": "regular"
+    }
+   ]
+  },
+  {
+   "name": "MaskPositionPoint",
+   "py_name": "MaskPositionPoint",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Forehead",
+     "wire": "forehead"
+    },
+    {
+     "name": "Eyes",
+     "wire": "eyes"
+    },
+    {
+     "name": "Mouth",
+     "wire": "mouth"
+    },
+    {
+     "name": "Chin",
+     "wire": "chin"
+    }
+   ]
+  },
+  {
+   "name": "MenuButtonType",
+   "py_name": "MenuButtonType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Default",
+     "wire": "default"
+    },
+    {
+     "name": "Commands",
+     "wire": "commands"
+    },
+    {
+     "name": "WebApp",
+     "wire": "web_app"
+    }
+   ]
+  },
+  {
+   "name": "MessageEntityType",
+   "py_name": "MessageEntityType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Mention",
+     "wire": "mention"
+    },
+    {
+     "name": "Hashtag",
+     "wire": "hashtag"
+    },
+    {
+     "name": "Cashtag",
+     "wire": "cashtag"
+    },
+    {
+     "name": "BotCommand",
+     "wire": "bot_command"
+    },
+    {
+     "name": "Url",
+     "wire": "url"
+    },
+    {
+     "name": "Email",
+     "wire": "email"
+    },
+    {
+     "name": "PhoneNumber",
+     "wire": "phone_number"
+    },
+    {
+     "name": "BankCardNumber",
+     "wire": "bank_card_number"
+    },
+    {
+     "name": "TonAddress",
+     "wire": "ton_address"
+    },
+    {
+     "name": "Bold",
+     "wire": "bold"
+    },
+    {
+     "name": "Italic",
+     "wire": "italic"
+    },
+    {
+     "name": "Underline",
+     "wire": "underline"
+    },
+    {
+     "name": "Strikethrough",
+     "wire": "strikethrough"
+    },
+    {
+     "name": "Spoiler",
+     "wire": "spoiler"
+    },
+    {
+     "name": "Blockquote",
+     "wire": "blockquote"
+    },
+    {
+     "name": "ExpandableBlockquote",
+     "wire": "expandable_blockquote"
+    },
+    {
+     "name": "Code",
+     "wire": "code"
+    },
+    {
+     "name": "Pre",
+     "wire": "pre"
+    },
+    {
+     "name": "TextLink",
+     "wire": "text_link"
+    },
+    {
+     "name": "TextMention",
+     "wire": "text_mention"
+    },
+    {
+     "name": "CustomEmoji",
+     "wire": "custom_emoji"
+    },
+    {
+     "name": "DateTime",
+     "wire": "date_time"
+    }
+   ]
+  },
+  {
+   "name": "MessageOriginType",
+   "py_name": "MessageOriginType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "User",
+     "wire": "user"
+    },
+    {
+     "name": "HiddenUser",
+     "wire": "hidden_user"
+    },
+    {
+     "name": "Chat",
+     "wire": "chat"
+    },
+    {
+     "name": "Channel",
+     "wire": "channel"
+    }
+   ]
+  },
+  {
+   "name": "OwnedGiftType",
+   "py_name": "OwnedGiftType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Regular",
+     "wire": "regular"
+    },
+    {
+     "name": "Unique",
+     "wire": "unique"
+    }
+   ]
+  },
+  {
+   "name": "PaidMediaType",
+   "py_name": "PaidMediaType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Photo",
+     "wire": "photo"
+    },
+    {
+     "name": "Preview",
+     "wire": "preview"
+    },
+    {
+     "name": "Video",
+     "wire": "video"
+    },
+    {
+     "name": "LivePhoto",
+     "wire": "live_photo"
+    }
+   ]
+  },
+  {
+   "name": "ParseMode",
+   "py_name": "ParseMode",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "MarkdownV2",
+     "wire": "MarkdownV2"
+    },
+    {
+     "name": "Markdown",
+     "wire": "Markdown"
+    },
+    {
+     "name": "Html",
+     "wire": "HTML"
+    }
+   ]
+  },
+  {
+   "name": "PassportElementErrorType",
+   "py_name": "PassportElementErrorType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Data",
+     "wire": "data"
+    },
+    {
+     "name": "FrontSide",
+     "wire": "front_side"
+    },
+    {
+     "name": "ReverseSide",
+     "wire": "reverse_side"
+    },
+    {
+     "name": "Selfie",
+     "wire": "selfie"
+    },
+    {
+     "name": "File",
+     "wire": "file"
+    },
+    {
+     "name": "Files",
+     "wire": "files"
+    },
+    {
+     "name": "TranslationFile",
+     "wire": "translation_file"
+    },
+    {
+     "name": "TranslationFiles",
+     "wire": "translation_files"
+    },
+    {
+     "name": "Unspecified",
+     "wire": "unspecified"
+    }
+   ]
+  },
+  {
+   "name": "PollType",
+   "py_name": "PollType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Regular",
+     "wire": "regular"
+    },
+    {
+     "name": "Quiz",
+     "wire": "quiz"
+    }
+   ]
+  },
+  {
+   "name": "ReactionTypeType",
+   "py_name": "ReactionTypeType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Emoji",
+     "wire": "emoji"
+    },
+    {
+     "name": "CustomEmoji",
+     "wire": "custom_emoji"
+    },
+    {
+     "name": "Paid",
+     "wire": "paid"
+    }
+   ]
+  },
+  {
+   "name": "RevenueWithdrawalStateType",
+   "py_name": "RevenueWithdrawalStateType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Failed",
+     "wire": "failed"
+    },
+    {
+     "name": "Pending",
+     "wire": "pending"
+    },
+    {
+     "name": "Succeeded",
+     "wire": "succeeded"
+    }
+   ]
+  },
+  {
+   "name": "RichBlockType",
+   "py_name": "RichBlockType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Paragraph",
+     "wire": "paragraph"
+    },
+    {
+     "name": "Heading",
+     "wire": "heading"
+    },
+    {
+     "name": "Pre",
+     "wire": "pre"
+    },
+    {
+     "name": "Footer",
+     "wire": "footer"
+    },
+    {
+     "name": "Divider",
+     "wire": "divider"
+    },
+    {
+     "name": "MathematicalExpression",
+     "wire": "mathematical_expression"
+    },
+    {
+     "name": "Anchor",
+     "wire": "anchor"
+    },
+    {
+     "name": "List",
+     "wire": "list"
+    },
+    {
+     "name": "Blockquote",
+     "wire": "blockquote"
+    },
+    {
+     "name": "ExpandableBlockquote",
+     "wire": "expandable_blockquote"
+    },
+    {
+     "name": "Pullquote",
+     "wire": "pullquote"
+    },
+    {
+     "name": "Collage",
+     "wire": "collage"
+    },
+    {
+     "name": "Slideshow",
+     "wire": "slideshow"
+    },
+    {
+     "name": "Table",
+     "wire": "table"
+    },
+    {
+     "name": "Details",
+     "wire": "details"
+    },
+    {
+     "name": "Map",
+     "wire": "map"
+    },
+    {
+     "name": "Buttons",
+     "wire": "buttons"
+    },
+    {
+     "name": "Animation",
+     "wire": "animation"
+    },
+    {
+     "name": "Audio",
+     "wire": "audio"
+    },
+    {
+     "name": "Document",
+     "wire": "document"
+    },
+    {
+     "name": "Photo",
+     "wire": "photo"
+    },
+    {
+     "name": "Video",
+     "wire": "video"
+    },
+    {
+     "name": "VoiceNote",
+     "wire": "voice_note"
+    },
+    {
+     "name": "Thinking",
+     "wire": "thinking"
+    }
+   ]
+  },
+  {
+   "name": "RichTextType",
+   "py_name": "RichTextType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Bold",
+     "wire": "bold"
+    },
+    {
+     "name": "Italic",
+     "wire": "italic"
+    },
+    {
+     "name": "Underline",
+     "wire": "underline"
+    },
+    {
+     "name": "Strikethrough",
+     "wire": "strikethrough"
+    },
+    {
+     "name": "Spoiler",
+     "wire": "spoiler"
+    },
+    {
+     "name": "DateTime",
+     "wire": "date_time"
+    },
+    {
+     "name": "TextMention",
+     "wire": "text_mention"
+    },
+    {
+     "name": "Subscript",
+     "wire": "subscript"
+    },
+    {
+     "name": "Superscript",
+     "wire": "superscript"
+    },
+    {
+     "name": "Marked",
+     "wire": "marked"
+    },
+    {
+     "name": "Code",
+     "wire": "code"
+    },
+    {
+     "name": "CustomEmoji",
+     "wire": "custom_emoji"
+    },
+    {
+     "name": "MathematicalExpression",
+     "wire": "mathematical_expression"
+    },
+    {
+     "name": "Url",
+     "wire": "url"
+    },
+    {
+     "name": "EmailAddress",
+     "wire": "email_address"
+    },
+    {
+     "name": "PhoneNumber",
+     "wire": "phone_number"
+    },
+    {
+     "name": "BankCardNumber",
+     "wire": "bank_card_number"
+    },
+    {
+     "name": "Mention",
+     "wire": "mention"
+    },
+    {
+     "name": "Hashtag",
+     "wire": "hashtag"
+    },
+    {
+     "name": "Cashtag",
+     "wire": "cashtag"
+    },
+    {
+     "name": "BotCommand",
+     "wire": "bot_command"
+    },
+    {
+     "name": "Button",
+     "wire": "button"
+    },
+    {
+     "name": "Anchor",
+     "wire": "anchor"
+    },
+    {
+     "name": "AnchorLink",
+     "wire": "anchor_link"
+    },
+    {
+     "name": "Reference",
+     "wire": "reference"
+    },
+    {
+     "name": "ReferenceLink",
+     "wire": "reference_link"
+    },
+    {
+     "name": "TonAddress",
+     "wire": "ton_address"
+    }
+   ]
+  },
+  {
+   "name": "StickerFormat",
+   "py_name": "StickerFormat",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Static",
+     "wire": "static"
+    },
+    {
+     "name": "Animated",
+     "wire": "animated"
+    },
+    {
+     "name": "Video",
+     "wire": "video"
+    }
+   ]
+  },
+  {
+   "name": "StickerType",
+   "py_name": "StickerType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Regular",
+     "wire": "regular"
+    },
+    {
+     "name": "Mask",
+     "wire": "mask"
+    },
+    {
+     "name": "CustomEmoji",
+     "wire": "custom_emoji"
+    }
+   ]
+  },
+  {
+   "name": "StoryAreaTypeType",
+   "py_name": "StoryAreaTypeType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Location",
+     "wire": "location"
+    },
+    {
+     "name": "SuggestedReaction",
+     "wire": "suggested_reaction"
+    },
+    {
+     "name": "Link",
+     "wire": "link"
+    },
+    {
+     "name": "Weather",
+     "wire": "weather"
+    },
+    {
+     "name": "UniqueGift",
+     "wire": "unique_gift"
+    }
+   ]
+  },
+  {
+   "name": "TopicIconColor",
+   "py_name": "TopicIconColor",
+   "kind": "u32",
+   "variants": [
+    {
+     "name": "Blue",
+     "wire": 7322096
+    },
+    {
+     "name": "Yellow",
+     "wire": 16766590
+    },
+    {
+     "name": "Violet",
+     "wire": 13338331
+    },
+    {
+     "name": "Green",
+     "wire": 9367192
+    },
+    {
+     "name": "Rose",
+     "wire": 16749490
+    },
+    {
+     "name": "Red",
+     "wire": 16478047
+    }
+   ]
+  },
+  {
+   "name": "TransactionPartnerType",
+   "py_name": "TransactionPartnerType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Fragment",
+     "wire": "fragment"
+    },
+    {
+     "name": "Other",
+     "wire": "other"
+    },
+    {
+     "name": "User",
+     "wire": "user"
+    },
+    {
+     "name": "TelegramAds",
+     "wire": "telegram_ads"
+    },
+    {
+     "name": "TelegramApi",
+     "wire": "telegram_api"
+    },
+    {
+     "name": "AffiliateProgram",
+     "wire": "affiliate_program"
+    },
+    {
+     "name": "Chat",
+     "wire": "chat"
+    }
+   ]
+  },
+  {
+   "name": "TransactionPartnerUserTransactionType",
+   "py_name": "TransactionPartnerUserTransactionTypeEnum",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "InvoicePayment",
+     "wire": "invoice_payment"
+    },
+    {
+     "name": "PaidMediaPayment",
+     "wire": "paid_media_payment"
+    },
+    {
+     "name": "GiftPurchase",
+     "wire": "gift_purchase"
+    },
+    {
+     "name": "PremiumPurchase",
+     "wire": "premium_purchase"
+    },
+    {
+     "name": "BusinessAccountTransfer",
+     "wire": "business_account_transfer"
+    }
+   ]
+  },
+  {
+   "name": "UpdateType",
+   "py_name": "UpdateType",
+   "kind": "str",
+   "variants": [
+    {
+     "name": "Message",
+     "wire": "message"
+    },
+    {
+     "name": "EditedMessage",
+     "wire": "edited_message"
+    },
+    {
+     "name": "ChannelPost",
+     "wire": "channel_post"
+    },
+    {
+     "name": "EditedChannelPost",
+     "wire": "edited_channel_post"
+    },
+    {
+     "name": "BusinessConnection",
+     "wire": "business_connection"
+    },
+    {
+     "name": "BusinessMessage",
+     "wire": "business_message"
+    },
+    {
+     "name": "EditedBusinessMessage",
+     "wire": "edited_business_message"
+    },
+    {
+     "name": "DeletedBusinessMessages",
+     "wire": "deleted_business_messages"
+    },
+    {
+     "name": "GuestMessage",
+     "wire": "guest_message"
+    },
+    {
+     "name": "MessageReaction",
+     "wire": "message_reaction"
+    },
+    {
+     "name": "MessageReactionCount",
+     "wire": "message_reaction_count"
+    },
+    {
+     "name": "InlineQuery",
+     "wire": "inline_query"
+    },
+    {
+     "name": "ChosenInlineResult",
+     "wire": "chosen_inline_result"
+    },
+    {
+     "name": "CallbackQuery",
+     "wire": "callback_query"
+    },
+    {
+     "name": "ShippingQuery",
+     "wire": "shipping_query"
+    },
+    {
+     "name": "PreCheckoutQuery",
+     "wire": "pre_checkout_query"
+    },
+    {
+     "name": "PurchasedPaidMedia",
+     "wire": "purchased_paid_media"
+    },
+    {
+     "name": "Poll",
+     "wire": "poll"
+    },
+    {
+     "name": "PollAnswer",
+     "wire": "poll_answer"
+    },
+    {
+     "name": "MyChatMember",
+     "wire": "my_chat_member"
+    },
+    {
+     "name": "ChatMember",
+     "wire": "chat_member"
+    },
+    {
+     "name": "ChatJoinRequest",
+     "wire": "chat_join_request"
+    },
+    {
+     "name": "ChatBoost",
+     "wire": "chat_boost"
+    },
+    {
+     "name": "RemovedChatBoost",
+     "wire": "removed_chat_boost"
+    },
+    {
+     "name": "ManagedBot",
+     "wire": "managed_bot"
+    },
+    {
+     "name": "Subscription",
+     "wire": "subscription"
+    },
+    {
+     "name": "StoppedMessageGeneration",
+     "wire": "stopped_message_generation"
+    },
+    {
+     "name": "WidgetQuery",
+     "wire": "widget_query"
+    },
+    {
+     "name": "SharedWidgetQuery",
+     "wire": "shared_widget_query"
+    }
+   ]
+  }
+ ]
+}
