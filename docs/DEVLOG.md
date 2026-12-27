@@ -1,0 +1,21 @@
+# Development log
+
+Chronological record of changes, the reason for each, and how it was verified. Newest entries at the bottom.
+
+## 2026-12-25 — scaffold and Bot API 10.5 code generator
+- Created bloodgram workspace, package manifests, schema snapshot, provenance, MIT license, CI workflow; pinned toolchain 0.0.23. Verified with blood check/test/build.
+- Built Blood generator `tools/botapi_gen` (enums, structs, unions, method structs, catalog, typed Bot wrappers). Reason: keep Bot API 10.5 coverage reproducible from the pinned schema. Verified by regenerating and running JSON roundtrip tests.
+
+## 2026-12-26/27 — runtime foundation
+- `errors.blood`, `token.blood`: typed Telegram errors, error envelope parsing, token shape validation and redaction. Reason: single canonical error model and safe logs. Verified: 8 tests.
+- `transport.blood`, `multipart.blood`: HTTP transport on pkg/http, JSON/multipart requests, retry classification and backoff, upload/download. Reason: isolate protocol details and make failures testable offline. Verified: 11 transport tests + 7 multipart tests with http.Client.Stub.
+- `bot.blood` + generated wrappers: Bot config/defaults, cached getMe, download, 193 typed method wrappers and InputFile attachments. Verified: 8 bot tests.
+- Dispatcher, filters, middleware, actions, EventContext; polling loop and webhook handler/layer. Verified: 14 dispatcher tests + 9 polling/webhook tests.
+
+## 2026-12-27 — restructure, FSM, CI fixes
+- Moved sources to `src/` and generated code to `src/generated/`; updated generator paths and docs. Reason: keep root clean and generated code visibly isolated. Verified: check/test pass, git records 100% renames.
+- FSM storage contract, MemoryStorage, dispatcher FSM integration, SqliteStorage on pkg/bsqlite, FsmContext helpers and scene state helpers. Verified: 9 + 6 + 3 SQLite tests.
+- CI fixes: fetch packages before lock check; cache BLOOD_DB; daily cache prune; pin setup-blood to commit; add SECURITY.md. Verified: CI run 52107816476 success (SQLite commit), 52108280893 success.
+- Utilities: UTF-16 helpers, HTML/MarkdownV2 escaping, entity builders, keyboards, callback data codec, deep links, WebApp initData HMAC. Verified: 12 tests; lint clean.
+- Awesome Blood PR #137 opened and issue #1 answered.
+- In progress: offline testing helpers (src/test/fake.blood) — action accessors were adjusted to return owned values; waiting for check.
