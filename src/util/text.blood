@@ -35,3 +35,28 @@ pub fn text_link_entity(offset: i64, length: i64, url: str) -> bloodgram.types.M
 pub fn entity(kind: str, offset: i64, length: i64) -> bloodgram.types.MessageEntity {
     bloodgram.types.MessageEntity { type: kind.clone(), offset, length }
 }
+
+/// Create a bold entity.
+pub fn bold_entity(offset: i64, length: i64) -> bloodgram.types.MessageEntity {
+    bloodgram.types.MessageEntity { type: "bold", offset, length }
+}
+
+/// Create an italic entity.
+pub fn italic_entity(offset: i64, length: i64) -> bloodgram.types.MessageEntity {
+    bloodgram.types.MessageEntity { type: "italic", offset, length }
+}
+
+/// Create an inline code entity.
+pub fn code_entity(offset: i64, length: i64) -> bloodgram.types.MessageEntity {
+    bloodgram.types.MessageEntity { type: "code", offset, length }
+}
+
+/// Create a pre entity with optional language.
+pub fn pre_entity(offset: i64, length: i64, language: Option<str> = .None) -> bloodgram.types.MessageEntity {
+    bloodgram.types.MessageEntity { type: "pre", offset, length, language: language.clone() }
+}
+
+/// Create a text_link entity for a URL.
+pub fn link_entity(offset: i64, length: i64, url: str) -> bloodgram.types.MessageEntity {
+    bloodgram.types.MessageEntity { type: "text_link", offset, length, url: Option.Some(url.clone()) }
+}

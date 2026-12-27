@@ -1,0 +1,12 @@
+namespace bloodgram.tests
+
+test "entity builder helpers create typed entities" {
+    assert bloodgram.util.bold_entity(1i64, 4i64).type == "bold"
+    assert bloodgram.util.italic_entity(2i64, 3i64).type == "italic"
+    let pe = bloodgram.util.pre_entity(0i64, 5i64, Option.Some("rs"))
+    assert pe.type == "pre" && pe.language is .Some("rs")
+    let le = bloodgram.util.link_entity(3i64, 2i64, "https://x")
+    assert le.type == "text_link" && le.url is .Some("https://x")
+    let json = std.json.encode(le)
+    assert json.contains("\"url\":\"https://x\"")
+}
