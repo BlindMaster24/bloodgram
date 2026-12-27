@@ -1,0 +1,23 @@
+namespace bloodgram.tests
+
+const GT2: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+
+test "Bot set_my_commands, get_webhook_info and answer_callback_text" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${GT2}/setMyCommands", 200, r#"{"ok":true,"result":true}"#)
+        http.ClientStubCtrl.on_post("/bot${GT2}/getWebhookInfo", 200, r#"{"ok":true,"result":{"url":"https://x/hook","has_custom_certificate":false,"pending_update_count":2}}"#)
+        http.ClientStubCtrl.on_post("/bot${GT2}/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
+        let b = bloodgram.bot.Bot.new(GT2.clone())
+        let cmds: Vec<bloodgram.types.BotCommand> = Vec.new()
+        cmds.push(bloodgram.types.BotCommand { command: "start", description: "Start" })
+        cmds.push(bloodgram.types.BotCommand { command: "help", description: "Help" })
+        assert b.set_commands_of(cmds)? == true
+        let info = b.get_webhook_info_of()?
+        assert info.url == "https://x/hook" && info.pending_update_count == 2i64
+        assert b.answer_callback_text("cb1", "Done", true)? == true
+        let reqs = http.ClientStubCtrl.requests()
+        let ok0 = match reqs[0u64].body { .Json { data } => data.contains("start") && data.contains("help"), _ => false }
+        let ok2 = match reqs[2u64].body { .Json { data } => data.contains("Done") && data.contains("show_alert"), _ => false }
+        assert ok0 && ok2
+    }
+}

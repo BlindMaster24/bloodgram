@@ -161,3 +161,20 @@ pub fn Bot.unpin_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, messag
     b.unpin_chat_message(params)?
 }
 
+
+/// Set the bot command list.
+pub fn Bot.set_commands_of(b: Bot, commands: Vec<bloodgram.types.BotCommand>) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SetMyCommands { commands: commands.clone() }
+    b.set_my_commands(params)?
+}
+
+/// Fetch current webhook information.
+pub fn Bot.get_webhook_info_of(b: Bot) -> bloodgram.types.WebhookInfo needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    b.get_webhook_info()?
+}
+
+/// Answer a callback query with text and optional alert.
+pub fn Bot.answer_callback_text(b: Bot, callback_query_id: str, text: str, show_alert: bool = false) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.AnswerCallbackQuery { callback_query_id: callback_query_id.clone(), text: Option.Some(text.clone()), show_alert: Option.Some(show_alert) }
+    b.answer_callback_query(params)?
+}
