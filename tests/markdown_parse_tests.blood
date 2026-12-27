@@ -1,0 +1,63 @@
+namespace bloodgram.tests
+
+priv fn md_ent(p: bloodgram.util.ParsedText, kind: str) -> Option<bloodgram.types.MessageEntity> {
+    for i in 0..p.entities.len() {
+        if p.entities[i].type == kind { return Option.Some(p.entities[i].clone()) }
+    }
+    Option<bloodgram.types.MessageEntity>.None
+}
+
+test "parse_markdown_v2 formatting markers and offsets" {
+    let html_input = "*bold* _it_ __u__ ~s~ ||sp||"
+    let p = bloodgram.util.parse_markdown_v2(html_input)?
+    assert p.text == "bold it u s sp"
+    assert p.entities.len() == 5u64
+    let b = md_ent(p, "bold") ?? return
+    assert b.offset == 0i64 && b.length == 4i64
+    let it = md_ent(p.clone(), "italic") ?? return
+    assert it.offset == 5i64 && it.length == 2i64
+    let u = md_ent(p.clone(), "underline") ?? return
+    assert u.offset == 8i64 && u.length == 1i64
+    let s = md_ent(p.clone(), "strikethrough") ?? return
+    assert s.offset == 10i64 && s.length == 1i64
+    let sp = md_ent(p, "spoiler") ?? return
+    assert sp.offset == 12i64 && sp.length == 2i64
+}
+
+test "parse_markdown_v2 code, pre language and link" {
+    let input = "\x60x = 1\x60 \x60\x60\x60rust\nfn f() {}\x60\x60\x60 [site](https://example.com/a\\(b\\))"
+    let p = bloodgram.util.parse_markdown_v2(input)?
+    assert p.text == "x = 1 fn f() {} site"
+    let code = md_ent(p.clone(), "code") ?? return
+    assert code.offset == 0i64 && code.length == 5i64
+    let pre = md_ent(p.clone(), "pre") ?? return
+    assert pre.language is .Some("rust")
+    assert pre.offset == 6i64 && pre.length == 9i64
+    let link = md_ent(p.clone(), "text_link") ?? return
+    assert link.offset == 16i64 && link.length == 4i64
+    assert link.url is .Some("https://example.com/a(b)")
+    let out = bloodgram.util.unparse_markdown_v2(p.text, p.entities)
+    let p2 = bloodgram.util.parse_markdown_v2(out)?
+    assert p2.text == "x = 1 fn f() {} site"
+    let pre2 = md_ent(p2, "pre") ?? return
+    assert pre2.language is .Some("rust")
+}
+
+test "parse_markdown_v2 escapes literal reserved characters" {
+    let p = bloodgram.util.parse_markdown_v2("a \\*b\\* \\_c\\_ \\\\")?
+    assert p.text == "a *b* _c_ \\"
+    assert p.entities.len() == 0u64
+}
+
+test "parse_markdown_v2 rejects malformed input" {
+    let e1: bool = try { let _ = bloodgram.util.parse_markdown_v2("*bold")?; false } catch { e => e.detail.contains("unclosed") }
+    assert e1
+    let e2: bool = try { let _ = bloodgram.util.parse_markdown_v2("\x60oops")?; false } catch { e => e.detail.contains("unclosed code") }
+    assert e2
+    let e3: bool = try { let _ = bloodgram.util.parse_markdown_v2("[x](url")?; false } catch { e => e.detail.contains("unclosed link target") }
+    assert e3
+    let e4: bool = try { let _ = bloodgram.util.parse_markdown_v2("\x60\x60\x60rust\nno close")?; false } catch { e => e.detail.contains("unclosed pre") }
+    assert e4
+    let e5: bool = try { let _ = bloodgram.util.parse_markdown_v2("a | b")?; false } catch { e => e.detail.contains("stray pipe") }
+    assert e5
+}

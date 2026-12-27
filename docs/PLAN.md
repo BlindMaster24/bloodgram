@@ -28,7 +28,7 @@ Status legend: [x] done, [~] in progress, [ ] pending.
 - [~] 4.5 Scenes: pure enter/enter_step/leave/step_change, history stack in FSM data, HandlerOutput.with_fsm_changes, dispatcher integration; 3 tests; scene actions/wizard builders pending.
 
 ## Phase 5 — Utilities and test world
-- [~] 5.1 Formatting: UTF-16 helpers, escaping, entity builders, unparse_html/unparse_markdown_v2, parse_html to text+entities (5 tests); 18 tests; MarkdownV2 parsing pending.
+- [x] 5.1 Formatting: UTF-16 helpers, escaping, entity builders, unparse_html/unparse_markdown_v2, parse_html and parse_markdown_v2 to text+entities (9 formatting parser tests); 22+ formatting tests.
 - [~] 5.2 Keyboards, callback-data codec, media groups, deep links, WebApp initData HMAC validation, Login Widget auth validation (raw query + struct), backoff; callback-answer/chat-action middleware pending.
 - [ ] 5.3 `bloodgram.test`: fake Telegram world (updates, call log, overrides, actors), offline run through real dispatcher.
 

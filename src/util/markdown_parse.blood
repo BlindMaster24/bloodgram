@@ -1,0 +1,205 @@
+/// Parse Telegram MarkdownV2 formatting into plain text + MessageEntity list.
+namespace bloodgram.util
+
+@derive(std.Show, std.Eq)
+pub struct MarkdownParseError {
+    pub position: u64
+    pub detail: str
+}
+
+priv struct MdOpen {
+    pub kind: str
+    pub start: u64
+}
+
+priv fn md_err(pos: u64, detail: str) -> MarkdownParseError {
+    MarkdownParseError { position: pos, detail: detail.clone() }
+}
+
+priv fn md_find_from(s: str, from: u64, needle: str) -> Option<u64> {
+    if from > s.len() { return Option<u64>.None }
+    let rest = s[from..].clone()
+    let found: Option<u64> = try { Option.Some(rest.find(needle)?) } catch { std.NotFound { .. } => Option.None }
+    match found {
+        .Some(pos) => Option.Some(from + pos)
+        .None => Option<u64>.None
+    }
+}
+
+priv fn md_push_byte(mut out: std.bytes.Bytes, mut utf16_pos: u64, b: u8) {
+    out.push_byte(b)
+    if (b & 0xC0u8) != 0x80u8 {
+        if b >= 0xF0u8 { utf16_pos += 2u64 } else { utf16_pos += 1u64 }
+    }
+}
+
+priv fn md_unescape_into(text: str, _start: u64, raw: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0u64
+    let n = raw.len()
+    while i < n {
+        let b = raw.byte(i)
+        if b == '\\' && i + 1u64 < n {
+            out.push_byte(raw.byte(i + 1u64))
+            i += 2u64
+            continue
+        }
+        out.push_byte(b)
+        i += 1u64
+    }
+    let _ = text
+    out.to_str() ?? ""
+}
+
+/// Parse Telegram MarkdownV2 into plain text and entity spans (UTF-16 offsets).
+pub fn parse_markdown_v2(input: str) -> ParsedText fails { MarkdownParseError } {
+    let out = std.bytes.Bytes.new()
+    let entities: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    let stack: Vec<MdOpen> = Vec.new()
+    let utf16_pos: u64 = 0u64
+    let n = input.len()
+    let i: u64 = 0u64
+    while i < n {
+        let b = input.byte(i)
+        if b == '\\' {
+            if i + 1u64 >= n { fail md_err(i, "dangling escape") }
+            md_push_byte(mut out, mut utf16_pos, input.byte(i + 1u64))
+            i += 2u64
+            continue
+        }
+        // Pre block: triple backticks, optional language line, content until closing triple backticks.
+        if b == '\x60' && i + 2u64 < n && input.byte(i + 1u64) == '\x60' && input.byte(i + 2u64) == '\x60' {
+            let tag_start = i
+            let j = i + 3u64
+            let nl: Option<u64> = md_find_from(input, j, "\n")
+            let line_end = match nl { .Some(p) => { if p >= j { p } else { fail md_err(tag_start, "malformed pre block") } }, .None => fail md_err(tag_start, "pre block requires a newline") }
+            let lang = input[j..line_end].clone()
+            let content_start = line_end + 1u64
+            let close: Option<u64> = md_find_from(input, content_start, "\x60\x60\x60")
+            let close_pos = match close { .Some(p) => p, .None => fail md_err(tag_start, "unclosed pre block") }
+            if close_pos < content_start { fail md_err(tag_start, "unclosed pre block") }
+            let start_off = utf16_pos
+            let content_end = close_pos
+            if content_end > content_start && input.byte(content_end - 1u64) == '\n' { content_end -= 1u64 }
+            let content = input[content_start..content_end].clone()
+            let mut_j: u64 = 0u64
+            while mut_j < content.len() {
+                md_push_byte(mut out, mut utf16_pos, content.byte(mut_j))
+                mut_j += 1u64
+            }
+            let length = (utf16_pos - start_off).to_i64()
+            if length > 0i64 {
+                if lang.len() > 0u64 {
+                    entities.push(bloodgram.types.MessageEntity { type: "pre", offset: start_off.to_i64(), length, language: Option.Some(lang.clone()) })
+                } else {
+                    entities.push(bloodgram.types.MessageEntity { type: "pre", offset: start_off.to_i64(), length })
+                }
+            }
+            i = close_pos + 3u64
+            continue
+        }
+        // Inline code span.
+        if b == '\x60' {
+            let tag_start = i
+            let j = i + 1u64
+            let content_bytes = std.bytes.Bytes.new()
+            let closed = false
+            while j < n {
+                let c = input.byte(j)
+                if c == '\\' && j + 1u64 < n {
+                    content_bytes.push_byte(input.byte(j + 1u64))
+                    j += 2u64
+                    continue
+                }
+                if c == '\x60' {
+                    closed = true
+                    j += 1u64
+                    break
+                }
+                content_bytes.push_byte(c)
+                j += 1u64
+            }
+            if !closed { fail md_err(tag_start, "unclosed code span") }
+            let content = content_bytes.to_str() ?? ""
+            let start_off = utf16_pos
+            for k in 0..content.len() { md_push_byte(mut out, mut utf16_pos, content.byte(k)) }
+            let length = (utf16_pos - start_off).to_i64()
+            if length > 0i64 { entities.push(bloodgram.types.MessageEntity { type: "code", offset: start_off.to_i64(), length }) }
+            i = j
+            continue
+        }
+        // Inline link or mention: [label](url).
+        if b == '[' {
+            let tag_start = i
+            let close_label: Option<u64> = md_find_from(input, i + 1u64, "]")
+            let label_end = match close_label { .Some(p) => p, .None => fail md_err(tag_start, "unclosed link label") }
+            if label_end + 1u64 >= n || input.byte(label_end + 1u64) != '(' { fail md_err(tag_start, "link label without target") }
+            let j = label_end + 2u64
+            let url_bytes = std.bytes.Bytes.new()
+            let closed = false
+            while j < n {
+                let c = input.byte(j)
+                if c == '\\' && j + 1u64 < n {
+                    url_bytes.push_byte(input.byte(j + 1u64))
+                    j += 2u64
+                    continue
+                }
+                if c == ')' { closed = true; j += 1u64; break }
+                url_bytes.push_byte(c)
+                j += 1u64
+            }
+            if !closed { fail md_err(tag_start, "unclosed link target") }
+            let url = url_bytes.to_str() ?? ""
+            let label = md_unescape_into(input, tag_start, input[tag_start + 1u64..label_end].clone())
+            let start_off = utf16_pos
+            for k in 0..label.len() { md_push_byte(mut out, mut utf16_pos, label.byte(k)) }
+            let length = (utf16_pos - start_off).to_i64()
+            if length > 0i64 {
+                if url.starts_with("tg://user?id=") {
+                    let uid_opt: Option<i64> = try { Option.Some(url[13u64..].parse_i64()?) } catch { std.Malformed { .. } => Option<i64>.None, std.Overflow { .. } => Option<i64>.None }
+                    match uid_opt {
+                        .Some(uid) => {
+                            let u = bloodgram.types.User { id: uid, is_bot: false, first_name: "" }
+                            entities.push(bloodgram.types.MessageEntity { type: "text_mention", offset: start_off.to_i64(), length, user: Option.Some(u) })
+                        }
+                        .None => entities.push(bloodgram.types.MessageEntity { type: "text_link", offset: start_off.to_i64(), length, url: Option.Some(url.clone()) }),
+                    }
+                } else {
+                    entities.push(bloodgram.types.MessageEntity { type: "text_link", offset: start_off.to_i64(), length, url: Option.Some(url.clone()) })
+                }
+            }
+            i = j
+            continue
+        }
+        // Formatting markers.
+        let mut_kind = ""
+        let mut_marker_len: u64 = 1u64
+        if b == '*' { mut_kind = "bold" }
+        else if b == '_' && i + 1u64 < n && input.byte(i + 1u64) == '_' { mut_kind = "underline"; mut_marker_len = 2u64 }
+        else if b == '_' { mut_kind = "italic" }
+        else if b == '~' { mut_kind = "strikethrough" }
+        else if b == '|' && i + 1u64 < n && input.byte(i + 1u64) == '|' { mut_kind = "spoiler"; mut_marker_len = 2u64 }
+        if mut_kind.len() > 0u64 {
+            let top_is = false
+            if stack.len() > 0u64 && stack[stack.len() - 1u64].kind == mut_kind { top_is = true }
+            if top_is {
+                let open = stack[stack.len() - 1u64].clone()
+                let _ = stack.pop() ?? open.clone()
+                let length = (utf16_pos - open.start).to_i64()
+                if length > 0i64 { entities.push(bloodgram.types.MessageEntity { type: mut_kind.clone(), offset: open.start.to_i64(), length }) }
+            } else {
+                stack.push(MdOpen { kind: mut_kind.clone(), start: utf16_pos })
+            }
+            i += mut_marker_len
+            continue
+        }
+        if b == '|' { fail md_err(i, "stray pipe") }
+        md_push_byte(mut out, mut utf16_pos, b)
+        i += 1u64
+    }
+    if stack.len() > 0u64 {
+        let top = stack[stack.len() - 1u64].clone()
+        fail md_err(n, "unclosed formatting (${top.kind})")
+    }
+    ParsedText { text: out.to_str() ?? "", entities }
+}
