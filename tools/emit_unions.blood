@@ -3,7 +3,7 @@ namespace bloodgram.tools.botapi_gen
 
 /// Write one Blood union file per entry in schema/unions.json into types/.
 pub fn emit_unions() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound } {
-    std.sys.Fs.make_dir_all("types")?
+    std.sys.Fs.make_dir_all("src/generated/types")?
     let text = std.sys.Fs.read_text("schema/unions.json")?
     let root = std.json.Value.parse(text)?
     let ulist = root.get("unions")?
@@ -114,7 +114,7 @@ pub fn emit_unions() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed
         b.push_str(" fails { std.json.Bad } {\n        fail union_absent(\"")
         b.push_str(name)
         b.push_str("\")\n    }\n}\n")
-        let path = "types/${snake_case(name)}.blood"
+        let path = "src/generated/types/${snake_case(name)}.blood"
         std.sys.write_text(path, b.to_str()?)?
     }
 }

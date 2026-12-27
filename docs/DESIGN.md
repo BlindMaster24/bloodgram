@@ -10,3 +10,9 @@
 - No runtime introspection or pydantic-style dynamic validation: filtering, DI and middleware are typed Blood constructs.
 - Timestamps and durations are integers (Unix time) at the API boundary.
 - The generator is a Blood program (`tools/botapi_gen`), not Python codegen.
+
+## Repository layout
+- `src/` holds hand-written library code grouped by subsystem (`bot/`, `dispatcher/`, later `fsm/`, `util/`, `test/`).
+- `src/types/` holds hand-written additions to the `bloodgram.types` namespace (InputFile, shared union helpers).
+- `src/generated/` holds machine-written code from `tools/botapi_gen`: `enums/`, `types/`, `methods/`.
+- `schema/` holds the pinned Bot API snapshot and derived metadata; `tools/` the Blood generator; `tests/`, `docs/`, `examples/` as named.

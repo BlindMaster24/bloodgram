@@ -38,7 +38,7 @@ pub fn schema_union_map(root: std.json.Value) -> Map<str, str> fails { std.NotFo
 
 /// Write one Blood struct file per Bot API type that is not a union marker.
 pub fn emit_types() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound } {
-    std.sys.Fs.make_dir_all("types")?
+    std.sys.Fs.make_dir_all("src/generated/types")?
     let schema_text = std.sys.Fs.read_text("schema/botapi-10.5.json")?
     let root = std.json.Value.parse(schema_text)?
     let unions_text = std.sys.Fs.read_text("schema/unions.json")?
@@ -71,7 +71,7 @@ priv fn emit_one_type(name: str, it: std.json.Value, schema_unions: Map<str, str
     let anns = opt_get(it, "annotations")
     let .Some(ann_value) = anns else {
         b.push_str(" {}\n")
-        let empty_path = "types/${snake_case(name)}.blood"
+        let empty_path = "src/generated/types/${snake_case(name)}.blood"
         std.sys.write_text(empty_path, b.to_str()?)?
         return
     }
@@ -98,6 +98,6 @@ priv fn emit_one_type(name: str, it: std.json.Value, schema_unions: Map<str, str
         }
     }
     b.push_str("}\n")
-    let path = "types/${snake_case(name)}.blood"
+    let path = "src/generated/types/${snake_case(name)}.blood"
     std.sys.write_text(path, b.to_str()?)?
 }

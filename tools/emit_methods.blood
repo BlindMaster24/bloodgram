@@ -45,7 +45,7 @@ priv fn list_len(v: std.json.Value) -> u64 {
 
 /// Write one parameter struct per Bot API method plus the catalog and Bot wrappers.
 pub fn emit_methods() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound } {
-    std.sys.Fs.make_dir_all("methods")?
+    std.sys.Fs.make_dir_all("src/generated/methods")?
     let schema_text = std.sys.Fs.read_text("schema/botapi-10.5.json")?
     let root = std.json.Value.parse(schema_text)?
     let methods_text = std.sys.Fs.read_text("schema/methods.json")?
@@ -107,8 +107,8 @@ pub fn emit_methods() needs { std.sys.Fs } fails { std.sys.IoError, std.Malforme
     catalog.push_str("pub fn return_type(method: str) -> str {\n")
     catalog.push_bytes(arms.view_of())
     catalog.push_str("    \"\"\n}\n")
-    std.sys.write_text("methods/catalog.blood", catalog.to_str()?)?
-    std.sys.write_text("methods/bot_methods.blood", wrappers.to_str()?)?
+    std.sys.write_text("src/generated/methods/catalog.blood", catalog.to_str()?)?
+    std.sys.write_text("src/generated/methods/bot_methods.blood", wrappers.to_str()?)?
 }
 
 priv fn emit_wrapper(mut wrappers: std.bytes.Bytes, api_name: str, struct_name: str, has_files: bool, it: std.json.Value, py_ret: str) fails { std.NotFound } {
@@ -194,13 +194,13 @@ priv fn emit_one_method(struct_name: str, api_name: str, it: std.json.Value, sch
     let anns = opt_get(it, "annotations")
     let .Some(ann_value) = anns else {
         b.push_str(" {}\n")
-        std.sys.write_text("methods/${snake_case(struct_name)}.blood", b.to_str()?)?
+        std.sys.write_text("src/generated/methods/${snake_case(struct_name)}.blood", b.to_str()?)?
         return false
     }
     let .List { items: fields } = ann_value else { return false }
     if fields.len() == 0 {
         b.push_str(" {}\n")
-        std.sys.write_text("methods/${snake_case(struct_name)}.blood", b.to_str()?)?
+        std.sys.write_text("src/generated/methods/${snake_case(struct_name)}.blood", b.to_str()?)?
         return false
     }
     b.push_str(" {\n")
@@ -246,6 +246,6 @@ priv fn emit_one_method(struct_name: str, api_name: str, it: std.json.Value, sch
         b.push_bytes(att.view_of())
         b.push_str("    files\n}\n")
     }
-    std.sys.write_text("methods/${snake_case(struct_name)}.blood", b.to_str()?)?
+    std.sys.write_text("src/generated/methods/${snake_case(struct_name)}.blood", b.to_str()?)?
     has_files
 }

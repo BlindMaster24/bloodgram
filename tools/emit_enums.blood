@@ -3,7 +3,7 @@ namespace bloodgram.tools.botapi_gen
 
 /// Write one Blood enum file per entry in schema/enums.json into enums/.
 pub fn emit_enums() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound } {
-    std.sys.Fs.make_dir_all("enums")?
+    std.sys.Fs.make_dir_all("src/generated/enums")?
     let text = std.sys.Fs.read_text("schema/enums.json")?
     let root = std.json.Value.parse(text)?
     let list = root.get("enums")?
@@ -58,7 +58,7 @@ pub fn emit_enums() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed,
             b.push_str("    }\n}\n")
         }
         let fname = snake_case(name)
-        let path = "enums/${fname}.blood"
+        let path = "src/generated/enums/${fname}.blood"
         std.sys.write_text(path, b.to_str()?)?
     }
 }

@@ -6,7 +6,7 @@ Telegram Bot API framework for the Blood programming language.
 
 ## Status
 
-Early scaffold: the workspace, the `bloodgram` library package, and the `echo` example are in place. The Bot API code generator and runtime are under construction.
+Work in progress toward `v0.1.0`: the pinned Bot API 10.5 code generator (38 enums, 393 structs, 37 unions, 194 method parameter structs), typed Bot client with generated method wrappers, HTTP transport with multipart uploads and retries, and the typed dispatcher with filters, middleware and actions are in place and tested. FSM, storages, scenes, formatting utilities and the fake Telegram test world are next.
 
 ## Requirements
 
@@ -17,7 +17,11 @@ Early scaffold: the workspace, the `bloodgram` library package, and the `echo` e
 
 | Path | Package | Description |
 |---|---|---|
-| `lib.blood` | `bloodgram` | Library root |
+| `src/` | `bloodgram` | Hand-written library sources (bot, dispatcher, types, generators output under `src/generated/`) |
+| `schema/` | — | Pinned Bot API 10.5 snapshot and derived enums/unions/methods metadata |
+| `tools/` | `bloodgram.tools` | Deterministic Bot API 10.5 code generator (`botapi_gen`) |
+| `tests/` | `bloodgram` | Unit and integration tests |
+| `docs/` | — | Roadmap (`PLAN.md`) and design notes (`DESIGN.md`) |
 | `examples/` | `bloodgram.examples` | Runnable example programs; default entry `bloodgram.examples.echo.main` |
 
 ## Quick start
