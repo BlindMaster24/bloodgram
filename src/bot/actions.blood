@@ -94,3 +94,70 @@ pub fn Bot.send_voice_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str
     }
     b.send_voice(params)?
 }
+
+/// Send an audio file from a public URL with optional caption.
+pub fn Bot.send_audio_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendAudio { chat_id: Option.Some(chat_id.clone()), audio: bloodgram.types.InputFileUnion.String(url.clone()), caption: caption.clone() }
+    b.send_audio(params)?
+}
+
+/// Send an animation from a public URL with optional caption.
+pub fn Bot.send_animation_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendAnimation { chat_id: Option.Some(chat_id.clone()), animation: bloodgram.types.InputFileUnion.String(url.clone()), caption: caption.clone() }
+    b.send_animation(params)?
+}
+
+/// Send a sticker from a public URL.
+pub fn Bot.send_sticker_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendSticker { chat_id: Option.Some(chat_id.clone()), sticker: bloodgram.types.InputFileUnion.String(url.clone()) }
+    b.send_sticker(params)?
+}
+
+/// Forward a message between chats.
+pub fn Bot.forward_message_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, from_chat_id: bloodgram.types.ChatIdUnion, message_id: i64) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.ForwardMessage { chat_id: chat_id.clone(), from_chat_id: from_chat_id.clone(), message_id }
+    b.forward_message(params)?
+}
+
+/// Copy a message between chats with optional new caption.
+pub fn Bot.copy_message_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, from_chat_id: bloodgram.types.ChatIdUnion, message_id: i64, caption: Option<str> = .None) -> bloodgram.types.MessageId needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.CopyMessage { chat_id: chat_id.clone(), from_chat_id: from_chat_id.clone(), message_id, caption: caption.clone() }
+    b.copy_message(params)?
+}
+
+/// Edit the text of a message sent by the bot.
+pub fn Bot.edit_message_text_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: i64, text: str, parse_mode: Option<str> = .None) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.EditMessageText { chat_id: Option.Some(chat_id.clone()), message_id: Option.Some(message_id), text: Option.Some(text.clone()), parse_mode: parse_mode.clone() }
+    b.edit_message_text(params)?
+}
+
+/// Delete a message by chat id and message id.
+pub fn Bot.delete_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.DeleteMessage { chat_id: chat_id.clone(), message_id }
+    b.delete_message(params)?
+}
+
+/// Ban a member from a chat.
+pub fn Bot.ban_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.BanChatMember { chat_id: chat_id.clone(), user_id }
+    b.ban_chat_member(params)?
+}
+
+/// Unban a previously banned member.
+pub fn Bot.unban_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.UnbanChatMember { chat_id: chat_id.clone(), user_id }
+    b.unban_chat_member(params)?
+}
+
+/// Pin a message in a chat.
+pub fn Bot.pin_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.PinChatMessage { chat_id: chat_id.clone(), message_id }
+    b.pin_chat_message(params)?
+}
+
+/// Unpin a message in a chat.
+pub fn Bot.unpin_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: Option<i64> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.UnpinChatMessage { chat_id: chat_id.clone(), message_id }
+    b.unpin_chat_message(params)?
+}
+

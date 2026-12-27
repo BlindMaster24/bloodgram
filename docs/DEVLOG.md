@@ -61,3 +61,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added callback_matches_prefix helper; 1 test (185 total).
 - Big batch: Bot.send_document_url, send_video_url, send_voice_url; callback helpers/tests; docs/ROADMAP.md 1.0 versioning plan.
 - DEVLOG: docs/ROADMAP.md added with versioning policy and targets through 1.0.0.
+- Added send_audio_url/send_animation_url/send_sticker_url, forward/copy/edit/delete/pin/unpin/ban/unban helpers; 2 tests (189 total).
