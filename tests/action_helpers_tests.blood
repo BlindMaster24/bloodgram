@@ -1,0 +1,16 @@
+namespace bloodgram.tests
+
+test "action helpers build answerCallbackQuery and sendChatAction calls" {
+    let a = bloodgram.dispatcher.Action.answer_callback("cb1", Option.Some("done"))
+    let ok = match a {
+        bloodgram.dispatcher.Action.Call { method, params_json, .. } => method == "answerCallbackQuery" && params_json.contains("\"callback_query_id\":\"cb1\"") && params_json.contains("\"text\":\"done\"") && params_json.contains("\"show_alert\":false"),
+    }
+    assert ok
+    let out = bloodgram.dispatcher.HandlerOutput.answer_callback("cb2", Option.None)
+    assert out.result == bloodgram.dispatcher.HandlerResult.Handled && out.actions.len() == 1u64
+    let ca = bloodgram.dispatcher.Action.chat_action(bloodgram.types.ChatIdUnion.Integer(10), "typing")
+    let okc = match ca {
+        bloodgram.dispatcher.Action.Call { method, params_json, .. } => method == "sendChatAction" && params_json.contains("\"action\":\"typing\"") && params_json.contains("\"chat_id\":10"),
+    }
+    assert okc
+}

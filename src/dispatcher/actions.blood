@@ -68,6 +68,23 @@ pub fn HandlerOutput.with_fsm_changes(out: HandlerOutput, changes: Vec<bloodgram
     HandlerOutput { result: out.result, actions: out.actions.clone(), fsm: merged }
 }
 
+/// Action that answers a callback query (optionally with text/alert).
+pub fn Action.answer_callback(callback_query_id: str, text: Option<str> = .None, show_alert: bool = false) -> Action {
+    let params = bloodgram.methods.AnswerCallbackQuery { callback_query_id: callback_query_id.clone(), text: text.clone(), show_alert: Option.Some(show_alert) }
+    Action.call("answerCallbackQuery", params)
+}
+
+/// Action that sends a chat action such as typing or upload_photo.
+pub fn Action.chat_action(chat_id: bloodgram.types.ChatIdUnion, action: str) -> Action {
+    let params = bloodgram.methods.SendChatAction { chat_id: chat_id.clone(), action: action.clone() }
+    Action.call("sendChatAction", params)
+}
+
+/// Handled output that answers a callback query.
+pub fn HandlerOutput.answer_callback(callback_query_id: str, text: Option<str> = .None) -> HandlerOutput {
+    HandlerOutput { result: .Handled, actions: [Action.answer_callback(callback_query_id, text)] }
+}
+
 /// Outcome of an update middleware.
 pub enum MiddlewareOutcome {
     /// Continue dispatch with the (possibly updated) context and update.

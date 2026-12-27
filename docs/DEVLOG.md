@@ -32,3 +32,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added pure scene/wizard helpers in src/fsm/scenes.blood: scene:<name>[:<step>] parsing, enter/enter_step/leave/step_change FSM changes, history stack in FSM data, HandlerOutput.with_fsm_changes, 3 tests incl. dispatcher integration; plus Blood 0.0.25 upgrade (toolchain/packages/CI).
 - Added parse_markdown_v2 in src/util/markdown_parse.blood: formatting markers (* _ __ ~ ||), code/pre with language, links/mentions, escapes, UTF-16 offsets, malformed-input errors; 4 tests incl. unparse roundtrip.
 - Added src/util/media.blood: media_photo/video/document/audio build MediaUnion items for sendMediaGroup, as_input_media conversion for editMessageMedia; 2 tests (157 total).
+- Added Action.answer_callback/chat_action and HandlerOutput.answer_callback helpers; 1 test (158 total).
