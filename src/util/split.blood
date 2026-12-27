@@ -1,0 +1,82 @@
+/// Split and truncate formatted messages while preserving entity offsets.
+namespace bloodgram.util
+
+pub struct TextChunk {
+    pub text: str
+    pub entities: Vec<bloodgram.types.MessageEntity>
+}
+
+priv fn clone_entity_with(e: bloodgram.types.MessageEntity, offset: i64, length: i64) -> bloodgram.types.MessageEntity {
+    bloodgram.types.MessageEntity {
+        type: e.type.clone(),
+        offset,
+        length,
+        url: e.url.clone(),
+        user: e.user.clone(),
+        language: e.language.clone(),
+        custom_emoji_id: e.custom_emoji_id.clone(),
+        unix_time: e.unix_time,
+        date_time_format: e.date_time_format.clone(),
+    }
+}
+
+priv fn clip_entities(entities: Vec<bloodgram.types.MessageEntity>, win_start: u64, win_end: u64) -> Vec<bloodgram.types.MessageEntity> {
+    let out: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    for i in 0..entities.len() {
+        let e = entities[i].clone()
+        if e.offset < 0i64 || e.length <= 0i64 { continue }
+        let s = e.offset.to_u64()
+        let en = s + e.length.to_u64()
+        let cs = if s > win_start { s } else { win_start }
+        let ce = if en < win_end { en } else { win_end }
+        if ce > cs {
+            out.push(clone_entity_with(e, (cs - win_start).to_i64(), (ce - cs).to_i64()))
+        }
+    }
+    out
+}
+
+/// Truncate text to at most max_utf16 UTF-16 code units, clipping entities to the prefix.
+pub fn truncate_text(text: str, entities: Vec<bloodgram.types.MessageEntity>, max_utf16: u64) -> TextChunk {
+    let total = utf16_len(text)
+    if total <= max_utf16 {
+        return TextChunk { text: text.clone(), entities: entities.clone() }
+    }
+    let end = max_utf16
+    let byte_end = utf16_to_byte(text, end)
+    while byte_end.is_none() && end > 0u64 {
+        end -= 1u64
+        byte_end = utf16_to_byte(text, end)
+    }
+    let b_end = byte_end ?? 0u64
+    TextChunk { text: text[0..b_end].clone(), entities: clip_entities(entities, 0u64, end) }
+}
+
+/// Split text into chunks of at most max_utf16 UTF-16 units, shifting/clipping entities per chunk.
+pub fn split_text(text: str, entities: Vec<bloodgram.types.MessageEntity>, max_utf16: u64) -> Vec<TextChunk> {
+    let chunks: Vec<TextChunk> = Vec.new()
+    if max_utf16 == 0u64 { return chunks }
+    let total = utf16_len(text)
+    if total == 0u64 {
+        chunks.push(TextChunk { text: text.clone(), entities: entities.clone() })
+        return chunks
+    }
+    let start_u: u64 = 0u64
+    while start_u < total {
+        let fit = if total - start_u > max_utf16 { max_utf16 } else { total - start_u }
+        let start_b = utf16_to_byte(text, start_u) ?? text.len()
+        let end_u0 = start_u + fit
+        let end_u = end_u0
+        let end_b_opt = utf16_to_byte(text, end_u)
+        while end_b_opt.is_none() && end_u > start_u {
+            end_u -= 1u64
+            end_b_opt = utf16_to_byte(text, end_u)
+        }
+        let end_b = end_b_opt ?? text.len()
+        let piece = if end_b > start_b { text[start_b..end_b].clone() } else { "" }
+        chunks.push(TextChunk { text: piece, entities: clip_entities(entities, start_u, end_u) })
+        if end_u <= start_u { break }
+        start_u = end_u
+    }
+    chunks
+}

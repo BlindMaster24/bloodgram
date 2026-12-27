@@ -33,3 +33,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added parse_markdown_v2 in src/util/markdown_parse.blood: formatting markers (* _ __ ~ ||), code/pre with language, links/mentions, escapes, UTF-16 offsets, malformed-input errors; 4 tests incl. unparse roundtrip.
 - Added src/util/media.blood: media_photo/video/document/audio build MediaUnion items for sendMediaGroup, as_input_media conversion for editMessageMedia; 2 tests (157 total).
 - Added Action.answer_callback/chat_action and HandlerOutput.answer_callback helpers; 1 test (158 total).
+- Added src/util/split.blood: truncate_text and split_text with UTF-16/emoji-safe boundaries and entity clipping/shifting; 2 tests (160 total).

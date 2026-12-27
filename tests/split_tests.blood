@@ -1,0 +1,23 @@
+namespace bloodgram.tests
+
+test "truncate_text clips entities and preserves UTF-16 emoji boundaries" {
+    let ents: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    ents.push(bloodgram.types.MessageEntity { type: "bold", offset: 0i64, length: 6i64 })
+    ents.push(bloodgram.types.MessageEntity { type: "italic", offset: 4i64, length: 4i64 })
+    let c = bloodgram.util.truncate_text("ab\u{1F44B}cd ef", ents, 4u64)
+    assert c.text == "ab\u{1F44B}"
+    assert c.entities.len() == 1u64
+    assert c.entities[0u64].offset == 0i64 && c.entities[0u64].length == 4i64
+}
+
+test "split_text chunks long formatted text and shifts entities" {
+    let ents: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    ents.push(bloodgram.types.MessageEntity { type: "bold", offset: 2i64, length: 7i64 })
+    let chunks = bloodgram.util.split_text("0123456789abc", ents, 5u64)
+    assert chunks.len() == 3u64
+    assert chunks[0u64].text == "01234"
+    assert chunks[1u64].text == "56789"
+    assert chunks[2u64].text == "abc"
+    assert chunks[0u64].entities.len() == 1u64 && chunks[0u64].entities[0u64].offset == 2i64 && chunks[0u64].entities[0u64].length == 3i64
+    assert chunks[1u64].entities.len() == 1u64 && chunks[1u64].entities[0u64].offset == 0i64 && chunks[1u64].entities[0u64].length == 4i64
+}
