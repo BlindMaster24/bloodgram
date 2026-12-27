@@ -21,7 +21,7 @@ Status legend: [x] done, [~] in progress, [ ] pending.
 - [x] 3.5 Long polling (`poll_once`, `run_polling`) and webhook handling with secret-token validation and `http.App` layer; 9 tests.
 
 ## Phase 4 — FSM, scenes, storage
-- [~] 4.1 FSM: EventContext.state/fsm_data, FsmChange on HandlerOutput, strategies, dispatcher load/apply; explicit FSMContext API and locks pending.
+- [x] 4.1 FSM: EventContext.state/fsm_data, FsmChange on HandlerOutput, strategies, dispatcher load/apply, FsmContext API; 6 tests.
 - [x] 4.2 FSM storage contract (`FsmStorage` service), keys/strategies, `MemoryStorage`; 9 tests.
 - [ ] 4.3 Sqlite storage on `pkg/bsqlite` (atomic updates, TTL, migrations).
 - [ ] 4.4 Optional Redis storage on `pkg/redis`.

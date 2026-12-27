@@ -1,0 +1,106 @@
+namespace bloodgram.tests
+
+const FC_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const FC_SEND_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1700000000,"chat":{"id":10,"type":"private"},"text":"ok"}}"#
+
+priv fn fc_key() -> bloodgram.fsm.StorageKey {
+    bloodgram.fsm.StorageKey { bot_id: 1, chat_id: 2, user_id: 3, thread_id: 0 }
+}
+
+priv fn fc_update(text: str) -> bloodgram.types.Update {
+    let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "Ann" }
+    let chat = bloodgram.types.Chat { id: 10, type: "private" }
+    let msg = bloodgram.types.Message { message_id: 5, date: 1, chat, from: .Some(user), text: .Some(text.clone()) }
+    bloodgram.types.Update { update_id: 1, message: .Some(msg) }
+}
+
+priv fn fc_h_enter(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput { result: .Handled, actions: [], fsm: [bloodgram.fsm.scene_enter("booking", "date")] }
+}
+
+priv fn fc_h_report(ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let text = match bloodgram.fsm.parse_scene_state(ctx.state ?? "") {
+        .Some(parsed) => "scene:${parsed.scene}:${parsed.step}",
+        .None => "none",
+    }
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(10), text)
+}
+
+test "FsmContext persists state and data and stays in sync" {
+    provide { bloodgram.fsm.MemoryStorage } {
+        let ctx = bloodgram.fsm.open_context(fc_key())?
+        assert ctx.state is .None
+        ctx.set_state(.Some("s1"))?
+        ctx.set_data("count", std.json.Value.from_i64(3))?
+        assert ctx.is("s1") == true
+        assert ctx.is("other") == false
+        let got = ctx.get("count") ?? std.json.Value.Null
+        assert got.as_i64() == .Some(3)
+        let re = bloodgram.fsm.open_context(fc_key())?
+        assert re.is("s1") == true
+        assert re.data.len() == 1
+        ctx.clear_state()?
+        assert ctx.state is .None
+        let re2 = bloodgram.fsm.open_context(fc_key())?
+        assert re2.state is .None
+        assert re2.data.len() == 1
+        ctx.clear()?
+        assert ctx.data.len() == 0
+        let re3 = bloodgram.fsm.open_context(fc_key())?
+        assert re3.state is .None
+        assert re3.data.len() == 0
+    }
+}
+
+test "FsmContext reload picks up external changes" {
+    provide { bloodgram.fsm.MemoryStorage } {
+        let ctx = bloodgram.fsm.open_context(fc_key())?
+        bloodgram.fsm.FsmStorage.set_state(fc_key(), .Some("external"))?
+        ctx.reload()?
+        assert ctx.is("external") == true
+    }
+}
+
+test "scene_state and parse_scene_state roundtrip" {
+    assert bloodgram.fsm.scene_state("booking", "date") == "scene:booking:date"
+    let parsed = bloodgram.fsm.parse_scene_state("scene:booking:date") ?? bloodgram.fsm.SceneState { scene: "", step: "" }
+    assert parsed.scene == "booking"
+    assert parsed.step == "date"
+    assert bloodgram.fsm.parse_scene_state("plain") is .None
+    assert bloodgram.fsm.parse_scene_state("scene:only") is .None
+    assert bloodgram.fsm.parse_scene_state("scene::step") is .None
+    assert bloodgram.fsm.parse_scene_state("scene:name:") is .None
+}
+
+test "is_in_scene checks scene membership" {
+    assert bloodgram.fsm.is_in_scene(.Some("scene:booking:date"), "booking") == true
+    assert bloodgram.fsm.is_in_scene(.Some("scene:booking:date"), "other") == false
+    assert bloodgram.fsm.is_in_scene(Option<str>.None, "booking") == false
+}
+
+test "scene_enter and scene_leave build FsmChange values" {
+    let enter = bloodgram.fsm.scene_enter("booking", "date")
+    assert enter is .SetState { state } && state == "scene:booking:date"
+    let leave = bloodgram.fsm.scene_leave()
+    assert leave is .ClearState
+}
+
+test "dispatcher stores scene state and exposes it to the next handler" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${FC_TOKEN}/sendMessage", 200, FC_SEND_JSON)
+        let bot = bloodgram.bot.Bot.new(FC_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "/book" }, fc_h_enter)
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, fc_h_report)
+        let r1 = d.dispatch(bot.clone(), fc_update("/book"))?
+        assert r1.handled == true
+        let key = bloodgram.fsm.key_for(.UserInChat, 123456, 10, 42, 0)
+        let rec = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+        assert rec.state == .Some("scene:booking:date")
+        let r2 = d.dispatch(bot, fc_update("report"))?
+        assert r2.handled == true
+        let reqs = http.ClientStubCtrl.requests()
+        let ok = match reqs[0].body { .Json { data } => data.contains("scene:booking:date"), _ => false }
+        assert ok
+    }
+}

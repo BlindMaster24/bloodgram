@@ -1,0 +1,116 @@
+/// Stateful FSM context helpers and scene state naming.
+namespace bloodgram.fsm
+
+/// Live FSM context bound to a storage key.
+pub struct FsmContext {
+    pub key: StorageKey
+    pub state: Option<str> = .None
+    pub data: Map<str, std.json.Value> = Map.new<str, std.json.Value>()
+}
+
+/// Open the FSM context for key, loading stored state and data.
+pub fn open_context(key: StorageKey) -> FsmContext needs { FsmStorage } fails { StorageError } {
+    let rec = load_record(key)?
+    FsmContext { key, state: rec.state, data: rec.data }
+}
+
+/// Reload state and data from storage.
+pub fn FsmContext.reload(mut c: FsmContext) needs { FsmStorage } fails { StorageError } {
+    let rec = load_record(c.key)?
+    c.state = rec.state
+    c.data = rec.data
+}
+
+/// Set or clear the state, persisting and updating the context.
+pub fn FsmContext.set_state(mut c: FsmContext, state: Option<str>) needs { FsmStorage } fails { StorageError } {
+    FsmStorage.set_state(c.key, state.clone())?
+    c.state = state.clone()
+}
+
+/// Clear the state, keeping data.
+pub fn FsmContext.clear_state(mut c: FsmContext) needs { FsmStorage } fails { StorageError } {
+    FsmStorage.set_state(c.key, Option<str>.None)?
+    c.state = Option<str>.None
+}
+
+/// Set one data field, persisting and updating the context.
+pub fn FsmContext.set_data(mut c: FsmContext, field: str, value: std.json.Value) needs { FsmStorage } fails { StorageError } {
+    FsmStorage.set_data(c.key, field.clone(), value.clone())?
+    c.data.insert(field.clone(), value.clone())
+}
+
+/// Read one data field from the context.
+pub fn FsmContext.get(c: FsmContext, field: str) -> Option<std.json.Value> {
+    c.data.lookup(field)
+}
+
+/// Remove all data fields, keeping the state.
+pub fn FsmContext.clear_data(mut c: FsmContext) needs { FsmStorage } fails { StorageError } {
+    FsmStorage.clear_data(c.key)?
+    c.data = Map.new<str, std.json.Value>()
+}
+
+/// Remove the whole record for this context.
+pub fn FsmContext.clear(mut c: FsmContext) needs { FsmStorage } fails { StorageError } {
+    FsmStorage.clear(c.key)?
+    c.state = Option<str>.None
+    c.data = Map.new<str, std.json.Value>()
+}
+
+/// Whether the context is currently in the named state.
+pub fn FsmContext.is(c: FsmContext, state: str) -> bool {
+    match c.state.clone() {
+        .Some(s) => s == state,
+        .None => false,
+    }
+}
+
+/// Parsed scene state: scene name plus step name.
+@derive(std.Show, std.Eq)
+pub struct SceneState {
+    pub scene: str
+    pub step: str
+}
+
+/// Build the FSM state string for a scene step.
+pub fn scene_state(scene: str, step: str) -> str {
+    "scene:${scene}:${step}"
+}
+
+/// Parse an FSM state string produced by scene_state.
+pub fn parse_scene_state(state: str) -> Option<SceneState> {
+    if !state.starts_with("scene:") { return .None }
+    let rest = state[6..].clone()
+    let colon: Option<u64> = try { .Some(rest.find(":")?) } catch { NotFound {} => .None }
+    match colon {
+        .Some(pos) => {
+            if pos == 0 { return .None }
+            let scene = rest[0..pos].clone()
+            let step = rest[pos + 1..].clone()
+            if step.len() == 0 { return .None }
+            .Some(SceneState { scene, step })
+        }
+        .None => .None,
+    }
+}
+
+/// FsmChange that enters scene step.
+pub fn scene_enter(scene: str, step: str) -> FsmChange {
+    FsmChange.SetState { state: scene_state(scene, step) }
+}
+
+/// FsmChange that leaves the current scene and clears its data.
+pub fn scene_leave() -> FsmChange {
+    FsmChange.ClearState
+}
+
+/// Whether state belongs to the named scene.
+pub fn is_in_scene(state: Option<str>, scene: str) -> bool {
+    match state.clone() {
+        .Some(s) => match parse_scene_state(s) {
+            .Some(parsed) => parsed.scene == scene,
+            .None => false,
+        },
+        .None => false,
+    }
+}
