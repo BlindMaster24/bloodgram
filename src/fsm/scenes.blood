@@ -63,7 +63,7 @@ pub fn history_from_data(data: Map<str, std.json.Value>) -> Vec<str> {
     match data.lookup(HISTORY_FIELD) {
         .Some(v) => {
             let text = std.json.encode<std.json.Value>(v.clone())
-            try { std.json.decode<Vec<str>>(text)? } catch { _ => Vec.new() }
+            try { std.json.decode<Vec<str>>(text)? } catch { std.json.Bad { .. } => Vec.new() }
         }
         .None => Vec.new(),
     }
