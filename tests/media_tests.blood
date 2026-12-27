@@ -1,0 +1,26 @@
+namespace bloodgram.tests
+
+test "media helpers build InputMediaUnion JSON" {
+    let p = bloodgram.util.media_photo("file123", Option.Some("cap"))
+    let j = std.json.encode(p.clone())
+    assert j.contains("\"type\":\"photo\"") && j.contains("\"media\":\"file123\"") && j.contains("\"caption\":\"cap\"")
+    let round = std.json.decode<bloodgram.types.MediaUnion>(j)?
+    let ok = match round { .InputMediaPhoto(v) => v.media == "file123" && v.caption is .Some("cap"), _ => false }
+    assert ok
+    let conv = bloodgram.util.as_input_media(round) ?? return
+    let cok = match conv { .InputMediaPhoto(v) => v.media == "file123", _ => false }
+    assert cok
+    let v = std.json.encode(bloodgram.util.media_video("vid1"))
+    let d = std.json.encode(bloodgram.util.media_document("doc1"))
+    let a = std.json.encode(bloodgram.util.media_audio("aud1"))
+    assert v.contains("\"type\":\"video\"") && d.contains("\"type\":\"document\"") && a.contains("\"type\":\"audio\"")
+}
+
+test "media group request encodes multiple InputMedia items" {
+    let media: Vec<bloodgram.types.MediaUnion> = Vec.new()
+    media.push(bloodgram.util.media_photo("p1"))
+    media.push(bloodgram.util.media_video("v2", Option.Some("clip")))
+    let req = bloodgram.methods.SendMediaGroup { chat_id: bloodgram.types.ChatIdUnion.Integer(10), media }
+    let j = std.json.encode<bloodgram.methods.SendMediaGroup>(req)
+    assert j.contains("\"type\":\"photo\"") && j.contains("\"type\":\"video\"")
+}

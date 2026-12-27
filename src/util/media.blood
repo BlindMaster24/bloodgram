@@ -1,0 +1,29 @@
+/// Helpers for building Telegram input media groups.
+namespace bloodgram.util
+
+pub fn media_photo(media: str, caption: Option<str> = .None) -> bloodgram.types.MediaUnion {
+    bloodgram.types.MediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: media.clone(), caption: caption.clone() })
+}
+
+pub fn media_video(media: str, caption: Option<str> = .None) -> bloodgram.types.MediaUnion {
+    bloodgram.types.MediaUnion.InputMediaVideo(bloodgram.types.InputMediaVideo { type: "video", media: media.clone(), caption: caption.clone() })
+}
+
+pub fn media_document(media: str, caption: Option<str> = .None) -> bloodgram.types.MediaUnion {
+    bloodgram.types.MediaUnion.InputMediaDocument(bloodgram.types.InputMediaDocument { type: "document", media: media.clone(), caption: caption.clone() })
+}
+
+pub fn media_audio(media: str, caption: Option<str> = .None) -> bloodgram.types.MediaUnion {
+    bloodgram.types.MediaUnion.InputMediaAudio(bloodgram.types.InputMediaAudio { type: "audio", media: media.clone(), caption: caption.clone() })
+}
+
+/// Convert a send-media item to InputMediaUnion for editMessageMedia requests.
+pub fn as_input_media(m: bloodgram.types.MediaUnion) -> Option<bloodgram.types.InputMediaUnion> {
+    match m {
+        .InputMediaPhoto(v) => Option.Some(bloodgram.types.InputMediaUnion.InputMediaPhoto(v.clone())),
+        .InputMediaVideo(v) => Option.Some(bloodgram.types.InputMediaUnion.InputMediaVideo(v.clone())),
+        .InputMediaDocument(v) => Option.Some(bloodgram.types.InputMediaUnion.InputMediaDocument(v.clone())),
+        .InputMediaAudio(v) => Option.Some(bloodgram.types.InputMediaUnion.InputMediaAudio(v.clone())),
+        _ => Option.None,
+    }
+}
