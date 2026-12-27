@@ -85,6 +85,18 @@ pub fn HandlerOutput.answer_callback(callback_query_id: str, text: Option<str> =
     HandlerOutput { result: .Handled, actions: [Action.answer_callback(callback_query_id, text)] }
 }
 
+/// Action that edits a text message.
+pub fn Action.edit_text(chat_id: bloodgram.types.ChatIdUnion, message_id: i64, text: str) -> Action {
+    let params = bloodgram.methods.EditMessageText { chat_id: Option.Some(chat_id.clone()), message_id: Option.Some(message_id), text: Option.Some(text.clone()) }
+    Action.call("editMessageText", params)
+}
+
+/// Action that deletes a message.
+pub fn Action.delete_message(chat_id: bloodgram.types.ChatIdUnion, message_id: i64) -> Action {
+    let params = bloodgram.methods.DeleteMessage { chat_id: chat_id.clone(), message_id }
+    Action.call("deleteMessage", params)
+}
+
 /// Outcome of an update middleware.
 pub enum MiddlewareOutcome {
     /// Continue dispatch with the (possibly updated) context and update.

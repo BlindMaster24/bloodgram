@@ -14,3 +14,16 @@ test "action helpers build answerCallbackQuery and sendChatAction calls" {
     }
     assert okc
 }
+
+test "action helpers build editMessageText and deleteMessage calls" {
+    let e = bloodgram.dispatcher.Action.edit_text(bloodgram.types.ChatIdUnion.Integer(10), 5i64, "new")
+    let oke = match e {
+        bloodgram.dispatcher.Action.Call { method, params_json, .. } => method == "editMessageText" && params_json.contains("\"message_id\":5") && params_json.contains("\"text\":\"new\""),
+    }
+    assert oke
+    let d = bloodgram.dispatcher.Action.delete_message(bloodgram.types.ChatIdUnion.Integer(10), 6i64)
+    let okd = match d {
+        bloodgram.dispatcher.Action.Call { method, params_json, .. } => method == "deleteMessage" && params_json.contains("\"message_id\":6"),
+    }
+    assert okd
+}
