@@ -1,0 +1,10 @@
+namespace bloodgram.tests
+
+test "reply contact and location buttons encode request flags" {
+    let c = bloodgram.util.reply_contact_button("Phone")
+    let j = std.json.encode(c)
+    assert j.contains("\"text\":\"Phone\"") && j.contains("\"request_contact\":true")
+    let l = bloodgram.util.reply_location_button("Loc")
+    let jl = std.json.encode(l)
+    assert jl.contains("\"request_location\":true")
+}

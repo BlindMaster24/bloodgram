@@ -40,3 +40,13 @@ pub fn inline_web_app_button(text: str, url: str) -> bloodgram.types.InlineKeybo
 pub fn inline_switch_inline_button(text: str, query: str) -> bloodgram.types.InlineKeyboardButton {
     bloodgram.types.InlineKeyboardButton { text: text.clone(), switch_inline_query: Option.Some(query.clone()) }
 }
+
+/// Reply keyboard button that requests the user's contact.
+pub fn reply_contact_button(text: str) -> bloodgram.types.KeyboardButton {
+    bloodgram.types.KeyboardButton { text: text.clone(), request_contact: Option.Some(true) }
+}
+
+/// Reply keyboard button that requests the user's location.
+pub fn reply_location_button(text: str) -> bloodgram.types.KeyboardButton {
+    bloodgram.types.KeyboardButton { text: text.clone(), request_location: Option.Some(true) }
+}
