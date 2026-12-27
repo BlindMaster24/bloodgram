@@ -1,0 +1,52 @@
+namespace bloodgram.tests
+
+test "message_update builds a private text message " {
+    let u = bloodgram.test.message_update(7, 10, 42, "hello")
+    assert u.update_id == 7
+    assert bloodgram.events.kind_of(u.clone()) == .Message
+    let m = bloodgram.events.message_of(u.clone()) ?? bloodgram.types.Message { message_id: 0, date: 0, chat: bloodgram.test.private_chat(0) }
+    assert m.text == .Some("hello")
+    let c = bloodgram.test.test_context(u)
+    assert c.bot_id == 123456
+    assert c.bot_username == "my_bot"
+    assert c.chat is .Some(ch) && ch.id == 10
+    assert c.user is .Some(usr) && usr.id == 42
+}
+
+test "chat_message_update sets a custom chat type" {
+    let u = bloodgram.test.chat_message_update(1, 99, "supergroup", 5, "hi")
+    let m = bloodgram.events.message_of(u) ?? bloodgram.types.Message { message_id: 0, date: 0, chat: bloodgram.test.private_chat(0) }
+    assert m.chat.type == "supergroup"
+    assert m.chat.id == 99
+}
+
+test "callback_update builds a callback query with context" {
+    let u = bloodgram.test.callback_update(3, 10, 42, "go:now")
+    assert bloodgram.events.kind_of(u.clone()) == .CallbackQuery
+    let c = bloodgram.test.test_context(u)
+    assert c.user is .Some(usr) && usr.id == 42
+    assert c.chat is .Some(ch) && ch.id == 10
+    let cq = c.update_kind
+    assert cq == .CallbackQuery
+}
+
+test "action helpers read method, params and files from an action" {
+    let params = bloodgram.methods.SendMessage { chat_id: .Some(bloodgram.types.ChatIdUnion.Integer(10)), text: "hi" }
+    let action = bloodgram.dispatcher.Action.call("sendMessage", params)
+    assert bloodgram.test.action_method(action.clone()) == "sendMessage"
+    assert bloodgram.test.action_params_json(action.clone()).contains("\"text\":\"hi\"")
+    assert bloodgram.test.action_param_str(action.clone(), "text") == .Some("hi")
+    assert bloodgram.test.action_param_i64(action.clone(), "chat_id") == .Some(10)
+    assert bloodgram.test.action_param_str(action.clone(), "missing") is .None
+    assert bloodgram.test.action_param_i64(action.clone(), "text") is .None
+    assert bloodgram.test.action_files(action.clone()).len() == 0
+}
+
+test "action helpers expose attached files" {
+    let f = bloodgram.types.InputFile { attach_name: "photo", filename: "a.jpg", data: std.bytes.of_str("JPG") }
+    let params = bloodgram.methods.SendPhoto { photo: bloodgram.types.InputFileUnion.File(f), chat_id: .Some(bloodgram.types.ChatIdUnion.Integer(10)) }
+    let f2 = bloodgram.types.InputFile { attach_name: "photo", filename: "a.jpg", data: std.bytes.of_str("JPG") }
+    let action = bloodgram.dispatcher.Action.call_with_files("sendPhoto", params, [f2])
+    assert bloodgram.test.action_files(action.clone()).len() == 1
+    assert bloodgram.test.action_method(action) == "sendPhoto"
+}

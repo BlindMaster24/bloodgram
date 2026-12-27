@@ -1,0 +1,106 @@
+/// Offline testing helpers: update builders and action assertions.
+namespace bloodgram.test
+
+/// Build a user.
+pub fn user(id: i64, first_name: str) -> bloodgram.types.User {
+    bloodgram.types.User { id, is_bot: false, first_name: first_name.clone() }
+}
+
+/// Build a private chat.
+pub fn private_chat(id: i64) -> bloodgram.types.Chat {
+    bloodgram.types.Chat { id, type: "private" }
+}
+
+/// Build a text message update from a private chat.
+pub fn message_update(update_id: i64, chat_id: i64, user_id: i64, text: str) -> bloodgram.types.Update {
+    let msg = bloodgram.types.Message {
+        message_id: update_id,
+        date: 1,
+        chat: private_chat(chat_id),
+        from: .Some(user(user_id, "Test User")),
+        text: .Some(text.clone()),
+    }
+    bloodgram.types.Update { update_id, message: .Some(msg) }
+}
+
+/// Build a non-command message update with a custom chat type.
+pub fn chat_message_update(update_id: i64, chat_id: i64, chat_type: str, user_id: i64, text: str) -> bloodgram.types.Update {
+    let msg = bloodgram.types.Message {
+        message_id: update_id,
+        date: 1,
+        chat: bloodgram.types.Chat { id: chat_id, type: chat_type.clone() },
+        from: .Some(user(user_id, "Test User")),
+        text: .Some(text.clone()),
+    }
+    bloodgram.types.Update { update_id, message: .Some(msg) }
+}
+
+/// Build a callback query update.
+pub fn callback_update(update_id: i64, chat_id: i64, user_id: i64, data: str) -> bloodgram.types.Update {
+    let msg = bloodgram.types.Message {
+        message_id: update_id,
+        date: 1,
+        chat: private_chat(chat_id),
+        from: .Some(user(0, "Bot")),
+        text: .Some("button"),
+    }
+    let cq = bloodgram.types.CallbackQuery {
+        id: "callback-${update_id}",
+        from: user(user_id, "Test User"),
+        message: .Some(bloodgram.types.MaybeInaccessibleMessageUnion.Message(msg)),
+        chat_instance: "instance",
+        data: .Some(data.clone()),
+    }
+    bloodgram.types.Update { update_id, callback_query: .Some(cq) }
+}
+
+/// Build a standard EventContext for tests (bot id 123456, username my_bot).
+pub fn test_context(update: bloodgram.types.Update) -> bloodgram.dispatcher.EventContext {
+    bloodgram.dispatcher.context_for(123456, "my_bot", update)
+}
+
+/// JSON field lookup that returns None when absent.
+priv fn json_field(v: std.json.Value, key: str) -> Option<std.json.Value> {
+    try { .Some(v.get(key)?) } catch { NotFound {} => .None }
+}
+
+/// Method name of an action.
+pub fn action_method(action: bloodgram.dispatcher.Action) -> str {
+    match action {
+        .Call { method, .. } => method.clone(),
+    }
+}
+
+/// Encoded parameters JSON of an action.
+pub fn action_params_json(action: bloodgram.dispatcher.Action) -> str {
+    match action {
+        .Call { params_json, .. } => params_json.clone(),
+    }
+}
+
+/// Attached files of an action.
+pub fn action_files(action: bloodgram.dispatcher.Action) -> Vec<bloodgram.types.InputFile> {
+    match action {
+        .Call { files, .. } => files.clone(),
+    }
+}
+
+/// String parameter value from an action's JSON parameters.
+pub fn action_param_str(action: bloodgram.dispatcher.Action, field: str) -> Option<str> {
+    let json = match action { .Call { params_json, .. } => params_json.clone() }
+    let root = try { std.json.Value.parse(json)? } catch { std.json.Bad { .. } => return Option<str>.None }
+    match json_field(root, field) {
+        .Some(v) => v.as_str(),
+        .None => Option<str>.None,
+    }
+}
+
+/// Integer parameter value from an action's JSON parameters.
+pub fn action_param_i64(action: bloodgram.dispatcher.Action, field: str) -> Option<i64> {
+    let json = match action { .Call { params_json, .. } => params_json }
+    let root = try { std.json.Value.parse(json)? } catch { std.json.Bad { .. } => return Option<i64>.None }
+    match json_field(root, field) {
+        .Some(v) => v.as_i64(),
+        .None => Option<i64>.None,
+    }
+}
