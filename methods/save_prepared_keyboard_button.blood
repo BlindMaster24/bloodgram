@@ -1,0 +1,8 @@
+/// Generated method parameters for savePreparedKeyboardButton. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SavePreparedKeyboardButton {
+    user_id: i64
+    button: bloodgram.types.KeyboardButton
+}

@@ -1,0 +1,10 @@
+/// Generated method parameters for banChatMember. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct BanChatMember {
+    chat_id: bloodgram.types.ChatIdUnion
+    user_id: i64
+    @std.Json(omit_empty: true) until_date: Option<i64> = .None
+    @std.Json(omit_empty: true) revoke_messages: Option<bool> = .None
+}

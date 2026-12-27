@@ -1,0 +1,7 @@
+/// Generated method parameters for getMyShortDescription. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct GetMyShortDescription {
+    @std.Json(omit_empty: true) language_code: Option<str> = .None
+}

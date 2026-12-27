@@ -6,7 +6,7 @@ Status legend: [x] done, [~] in progress, [ ] pending.
 - [x] 1.1 Workspace scaffold: Blood library, examples member, CI, tests, build.
 - [x] 1.2 Pinned Bot API 10.5 schema snapshot (`schema/botapi-10.5.json`, `schema/enums.json`, `schema/unions.json`) and deterministic generator `tools/botapi_gen`.
 - [x] 1.3 Generate string enums, structs and unions under `enums/` and `types/` with JSON roundtrip tests (38 enums, 393 structs, 37 unions; 20 tests).
-- [~] 1.4 Generate 194 Bot API method parameter structs and typed method dispatch, with schema coverage tests.
+- [x] 1.4 Generate 194 Bot API method parameter structs and catalog (return types, ALL_METHODS); 12 new tests cover catalog, encoding, required fields, InputFile attach URIs.
 
 ## Phase 2 — Transport and Bot client
 - [ ] 2.1 Typed Telegram API errors (TelegramError with code/description/retry_after/parameters), token validation and redaction.

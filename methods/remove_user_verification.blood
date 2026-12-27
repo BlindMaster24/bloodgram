@@ -1,0 +1,7 @@
+/// Generated method parameters for removeUserVerification. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct RemoveUserVerification {
+    user_id: i64
+}

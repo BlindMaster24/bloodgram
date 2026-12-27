@@ -1,0 +1,9 @@
+/// Generated method parameters for declineSuggestedPost. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct DeclineSuggestedPost {
+    chat_id: i64
+    message_id: i64
+    @std.Json(omit_empty: true) comment: Option<str> = .None
+}

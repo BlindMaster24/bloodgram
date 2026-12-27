@@ -1,0 +1,11 @@
+/// Generated method parameters for editMessageWidgetData. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct EditMessageWidgetData {
+    @std.Json(omit_empty: true) chat_id: Option<bloodgram.types.ChatIdUnion> = .None
+    @std.Json(omit_empty: true) message_id: Option<i64> = .None
+    @std.Json(omit_empty: true) inline_message_id: Option<str> = .None
+    @std.Json(omit_empty: true) public_data: Option<str> = .None
+    @std.Json(omit_empty: true) chat_data: Option<str> = .None
+}

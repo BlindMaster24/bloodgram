@@ -1,0 +1,11 @@
+/// Generated method parameters for createChatInviteLink. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct CreateChatInviteLink {
+    chat_id: bloodgram.types.ChatIdUnion
+    @std.Json(omit_empty: true) name: Option<str> = .None
+    @std.Json(omit_empty: true) expire_date: Option<i64> = .None
+    @std.Json(omit_empty: true) member_limit: Option<i64> = .None
+    @std.Json(omit_empty: true) creates_join_request: Option<bool> = .None
+}

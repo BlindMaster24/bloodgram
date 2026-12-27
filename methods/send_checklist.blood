@@ -1,0 +1,14 @@
+/// Generated method parameters for sendChecklist. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SendChecklist {
+    business_connection_id: str
+    chat_id: bloodgram.types.ChatIdUnion
+    checklist: bloodgram.types.InputChecklist
+    @std.Json(omit_empty: true) disable_notification: Option<bool> = .None
+    @std.Json(omit_empty: true) protect_content: Option<bool> = .None
+    @std.Json(omit_empty: true) message_effect_id: Option<str> = .None
+    @std.Json(omit_empty: true) reply_parameters: Option<bloodgram.types.ReplyParameters> = .None
+    @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None
+}

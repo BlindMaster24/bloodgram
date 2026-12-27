@@ -1,0 +1,7 @@
+/// Generated method parameters for getManagedBotToken. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct GetManagedBotToken {
+    user_id: i64
+}

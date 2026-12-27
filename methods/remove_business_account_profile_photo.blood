@@ -1,0 +1,8 @@
+/// Generated method parameters for removeBusinessAccountProfilePhoto. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct RemoveBusinessAccountProfilePhoto {
+    business_connection_id: str
+    @std.Json(omit_empty: true) is_public: Option<bool> = .None
+}

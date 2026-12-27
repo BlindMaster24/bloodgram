@@ -1,0 +1,7 @@
+/// Generated method parameters for unpinAllGeneralForumTopicMessages. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct UnpinAllGeneralForumTopicMessages {
+    chat_id: bloodgram.types.ChatIdUnion
+}

@@ -1,0 +1,10 @@
+/// Generated method parameters for deleteMessageReaction. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct DeleteMessageReaction {
+    chat_id: bloodgram.types.ChatIdUnion
+    message_id: i64
+    @std.Json(omit_empty: true) user_id: Option<i64> = .None
+    @std.Json(omit_empty: true) actor_chat_id: Option<i64> = .None
+}

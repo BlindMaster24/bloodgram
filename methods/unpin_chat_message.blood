@@ -1,0 +1,9 @@
+/// Generated method parameters for unpinChatMessage. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct UnpinChatMessage {
+    @std.Json(omit_empty: true) business_connection_id: Option<str> = .None
+    chat_id: bloodgram.types.ChatIdUnion
+    @std.Json(omit_empty: true) message_id: Option<i64> = .None
+}

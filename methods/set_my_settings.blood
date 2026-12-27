@@ -1,0 +1,21 @@
+/// Generated method parameters for setMySettings. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetMySettings {
+    @std.Json(omit_empty: true) supports_inline_queries: Option<bool> = .None
+    @std.Json(omit_empty: true) inline_query_placeholder: Option<str> = .None
+    @std.Json(omit_empty: true) needs_inline_query_location: Option<bool> = .None
+    @std.Json(omit_empty: true) inline_feedback_share_denominator: Option<i64> = .None
+    @std.Json(omit_empty: true) can_join_groups: Option<bool> = .None
+    @std.Json(omit_empty: true) can_read_all_group_messages: Option<bool> = .None
+    @std.Json(omit_empty: true) can_connect_to_business: Option<bool> = .None
+    @std.Json(omit_empty: true) can_manage_bots: Option<bool> = .None
+    @std.Json(omit_empty: true) supports_guest_queries: Option<bool> = .None
+    @std.Json(omit_empty: true) supports_join_request_queries: Option<bool> = .None
+    @std.Json(omit_empty: true) has_topics_enabled: Option<bool> = .None
+    @std.Json(omit_empty: true) allows_users_to_create_topics: Option<bool> = .None
+    @std.Json(omit_empty: true) has_topic_sidebar: Option<bool> = .None
+    @std.Json(omit_empty: true) can_communicate_with_bots: Option<bool> = .None
+    @std.Json(omit_empty: true) callback_query_mode: Option<str> = .None
+}

@@ -1,0 +1,5 @@
+/// Generated method parameters for getChatShareThemeBackdrops. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct GetChatShareThemeBackdrops {}

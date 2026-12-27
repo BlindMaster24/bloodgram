@@ -1,0 +1,18 @@
+/// Generated method parameters for sendDice. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SendDice {
+    @std.Json(omit_empty: true) business_connection_id: Option<str> = .None
+    chat_id: bloodgram.types.ChatIdUnion
+    @std.Json(omit_empty: true) message_thread_id: Option<i64> = .None
+    @std.Json(omit_empty: true) direct_messages_topic_id: Option<i64> = .None
+    @std.Json(omit_empty: true) emoji: Option<str> = .None
+    @std.Json(omit_empty: true) disable_notification: Option<bool> = .None
+    @std.Json(omit_empty: true) protect_content: Option<bool> = .None
+    @std.Json(omit_empty: true) allow_paid_broadcast: Option<bool> = .None
+    @std.Json(omit_empty: true) message_effect_id: Option<str> = .None
+    @std.Json(omit_empty: true) suggested_post_parameters: Option<bloodgram.types.SuggestedPostParameters> = .None
+    @std.Json(omit_empty: true) reply_parameters: Option<bloodgram.types.ReplyParameters> = .None
+    @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.ReplyMarkupUnion> = .None
+}

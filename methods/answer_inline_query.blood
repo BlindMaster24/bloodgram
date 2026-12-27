@@ -1,0 +1,12 @@
+/// Generated method parameters for answerInlineQuery. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct AnswerInlineQuery {
+    inline_query_id: str
+    results: Vec<bloodgram.types.InlineQueryResultUnion>
+    @std.Json(omit_empty: true) cache_time: Option<i64> = .None
+    @std.Json(omit_empty: true) is_personal: Option<bool> = .None
+    @std.Json(omit_empty: true) next_offset: Option<str> = .None
+    @std.Json(omit_empty: true) button: Option<bloodgram.types.InlineQueryResultsButton> = .None
+}

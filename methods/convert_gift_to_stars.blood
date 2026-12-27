@@ -1,0 +1,8 @@
+/// Generated method parameters for convertGiftToStars. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct ConvertGiftToStars {
+    business_connection_id: str
+    owned_gift_id: str
+}

@@ -1,0 +1,8 @@
+/// Generated method parameters for deleteBusinessMessages. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct DeleteBusinessMessages {
+    business_connection_id: str
+    message_ids: Vec<i64>
+}

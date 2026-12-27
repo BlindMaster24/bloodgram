@@ -1,0 +1,10 @@
+/// Generated method parameters for stopPoll. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct StopPoll {
+    @std.Json(omit_empty: true) business_connection_id: Option<str> = .None
+    chat_id: bloodgram.types.ChatIdUnion
+    message_id: i64
+    @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None
+}

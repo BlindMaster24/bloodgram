@@ -1,0 +1,8 @@
+/// Generated method parameters for banChatSenderChat. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct BanChatSenderChat {
+    chat_id: bloodgram.types.ChatIdUnion
+    sender_chat_id: i64
+}

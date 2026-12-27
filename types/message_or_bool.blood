@@ -1,0 +1,32 @@
+/// Handwritten union returned by edit methods that answer with a Message or true.
+namespace bloodgram.types
+
+/// A Bot API edit result: either the edited Message or the boolean true.
+pub enum MessageOrBoolUnion {
+    Message(Message)
+    Bool(bool)
+}
+
+impl std.Json for MessageOrBoolUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .Message(v) => std.Json.to_json(v, mut out, mut at)
+            .Bool(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> MessageOrBoolUnion fails { std.json.Bad } {
+        std.Json.from_json_at<MessageOrBoolUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> MessageOrBoolUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        if peek.is_bool() {
+            return .Bool(std.Json.from_json_at<bool>(bytes, mut at, depth)?)
+        }
+        .Message(std.Json.from_json_at<Message>(bytes, mut at, depth)?)
+    }
+    fn absent() -> MessageOrBoolUnion fails { std.json.Bad } {
+        fail union_absent("MessageOrBoolUnion")
+    }
+}

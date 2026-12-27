@@ -1,0 +1,8 @@
+/// Generated method parameters for setBusinessAccountUsername. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetBusinessAccountUsername {
+    business_connection_id: str
+    @std.Json(omit_empty: true) username: Option<str> = .None
+}

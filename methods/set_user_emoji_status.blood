@@ -1,0 +1,9 @@
+/// Generated method parameters for setUserEmojiStatus. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetUserEmojiStatus {
+    user_id: i64
+    @std.Json(omit_empty: true) emoji_status_custom_emoji_id: Option<str> = .None
+    @std.Json(omit_empty: true) emoji_status_expiration_date: Option<i64> = .None
+}

@@ -1,0 +1,12 @@
+/// Generated method parameters for createNewStickerSet. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct CreateNewStickerSet {
+    user_id: i64
+    name: str
+    title: str
+    stickers: Vec<bloodgram.types.InputSticker>
+    @std.Json(omit_empty: true) sticker_type: Option<str> = .None
+    @std.Json(omit_empty: true) needs_repainting: Option<bool> = .None
+}

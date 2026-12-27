@@ -1,0 +1,7 @@
+/// Generated method parameters for closeGeneralForumTopic. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct CloseGeneralForumTopic {
+    chat_id: bloodgram.types.ChatIdUnion
+}

@@ -1,0 +1,8 @@
+/// Generated method parameters for editGeneralForumTopic. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct EditGeneralForumTopic {
+    chat_id: bloodgram.types.ChatIdUnion
+    name: str
+}

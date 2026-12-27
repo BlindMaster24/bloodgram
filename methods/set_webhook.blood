@@ -1,0 +1,13 @@
+/// Generated method parameters for setWebhook. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetWebhook {
+    url: str
+    @std.Json(omit_empty: true) certificate: Option<bloodgram.types.InputFileUnion> = .None
+    @std.Json(omit_empty: true) ip_address: Option<str> = .None
+    @std.Json(omit_empty: true) max_connections: Option<i64> = .None
+    @std.Json(omit_empty: true) allowed_updates: Option<Vec<str>> = .None
+    @std.Json(omit_empty: true) drop_pending_updates: Option<bool> = .None
+    @std.Json(omit_empty: true) secret_token: Option<str> = .None
+}

@@ -1,0 +1,7 @@
+/// Generated method parameters for leaveChat. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct LeaveChat {
+    chat_id: bloodgram.types.ChatIdUnion
+}

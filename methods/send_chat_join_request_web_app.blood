@@ -1,0 +1,8 @@
+/// Generated method parameters for sendChatJoinRequestWebApp. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SendChatJoinRequestWebApp {
+    chat_join_request_query_id: str
+    web_app_url: str
+}

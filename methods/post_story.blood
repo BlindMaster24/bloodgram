@@ -1,0 +1,15 @@
+/// Generated method parameters for postStory. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct PostStory {
+    business_connection_id: str
+    content: bloodgram.types.InputStoryContentUnion
+    active_period: i64
+    @std.Json(omit_empty: true) caption: Option<str> = .None
+    @std.Json(omit_empty: true) parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) caption_entities: Option<Vec<bloodgram.types.MessageEntity>> = .None
+    @std.Json(omit_empty: true) areas: Option<Vec<bloodgram.types.StoryArea>> = .None
+    @std.Json(omit_empty: true) post_to_chat_page: Option<bool> = .None
+    @std.Json(omit_empty: true) protect_content: Option<bool> = .None
+}

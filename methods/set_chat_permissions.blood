@@ -1,0 +1,9 @@
+/// Generated method parameters for setChatPermissions. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetChatPermissions {
+    chat_id: bloodgram.types.ChatIdUnion
+    permissions: bloodgram.types.ChatPermissions
+    @std.Json(omit_empty: true) use_independent_chat_permissions: Option<bool> = .None
+}

@@ -1,0 +1,8 @@
+/// Generated method parameters for answerChatJoinRequestQuery. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct AnswerChatJoinRequestQuery {
+    chat_join_request_query_id: str
+    result: str
+}

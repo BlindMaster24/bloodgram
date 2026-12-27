@@ -1,0 +1,8 @@
+/// Generated method parameters for answerWebAppQuery. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct AnswerWebAppQuery {
+    web_app_query_id: str
+    result: bloodgram.types.InlineQueryResultUnion
+}

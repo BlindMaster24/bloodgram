@@ -1,0 +1,10 @@
+/// Generated method parameters for verifyUser. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct VerifyUser {
+    user_id: i64
+    @std.Json(omit_empty: true) custom_description: Option<str> = .None
+    @std.Json(omit_empty: true) custom_description_parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) custom_description_entities: Option<Vec<bloodgram.types.MessageEntity>> = .None
+}

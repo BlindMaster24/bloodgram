@@ -1,0 +1,52 @@
+namespace bloodgram.tests
+
+test "catalog lists every Bot API method in schema order" {
+    assert bloodgram.methods.ALL_METHODS.len() == 194
+    assert bloodgram.methods.ALL_METHODS[0] == "getUpdates"
+    assert bloodgram.methods.ALL_METHODS[194 - 1] == "getGameHighScores"
+}
+
+test "catalog maps method return types" {
+    assert bloodgram.methods.return_type("sendMessage") == "Message"
+    assert bloodgram.methods.return_type("getUpdates") == "Vec<Update>"
+    assert bloodgram.methods.return_type("editMessageText") == "MessageOrBoolUnion"
+    assert bloodgram.methods.return_type("getChatMemberCount") == "i64"
+    assert bloodgram.methods.return_type("createInvoiceLink") == "str"
+    assert bloodgram.methods.return_type("getChatAdministrators") == "Vec<ResultChatMemberUnion>"
+    assert bloodgram.methods.return_type("getMe") == "BotFullInfo"
+    assert bloodgram.methods.return_type("notAMethod") == ""
+}
+
+test "SendMessage encodes a chat id and omits unset optionals" {
+    let m = bloodgram.methods.SendMessage { text: "hi", chat_id: .Some(bloodgram.types.ChatIdUnion.Integer(123)) }
+    let e = std.json.encode(m)
+    assert e.contains("\"chat_id\":123")
+    assert e.contains("\"text\":\"hi\"")
+    assert !e.contains("parse_mode")
+    assert !e.contains("null")
+}
+
+test "SendMessage encodes a string chat id" {
+    let m = bloodgram.methods.SendMessage { text: "hi", chat_id: .Some(bloodgram.types.ChatIdUnion.String("@channel")) }
+    assert std.json.encode(m).contains("\"chat_id\":\"@channel\"")
+}
+
+test "SendMessage decoding rejects a missing required text" {
+    let bad = try { let _ = std.json.decode<bloodgram.methods.SendMessage>("{\"chat_id\":1}")?; false } catch { std.json.Bad { .. } => true }
+    assert bad
+}
+
+test "SendPhoto encodes an InputFile as an attach URI" {
+    let f = bloodgram.types.InputFile { attach_name: "photo", filename: "a.jpg", data: [1, 2, 3] }
+    let m = bloodgram.methods.SendPhoto { photo: bloodgram.types.InputFileUnion.File(f) }
+    assert std.json.encode(m).contains("\"photo\":\"attach://photo\"")
+}
+
+test "SendMessage roundtrips through JSON" {
+    let src = r#"{"chat_id":456,"text":"hello"}"#
+    let m = std.json.decode<bloodgram.methods.SendMessage>(src)?
+    assert m.text == "hello"
+    let id = match m.chat_id { .Some(c) => std.json.encode(c), .None => "" }
+    assert id == "456"
+    assert std.json.encode(m) == r#"{"chat_id":456,"text":"hello"}"#
+}

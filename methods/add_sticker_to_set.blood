@@ -1,0 +1,9 @@
+/// Generated method parameters for addStickerToSet. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct AddStickerToSet {
+    user_id: i64
+    name: str
+    sticker: bloodgram.types.InputSticker
+}

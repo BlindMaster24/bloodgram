@@ -1,0 +1,8 @@
+/// Generated method parameters for setStickerMaskPosition. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetStickerMaskPosition {
+    sticker: str
+    @std.Json(omit_empty: true) mask_position: Option<bloodgram.types.MaskPosition> = .None
+}

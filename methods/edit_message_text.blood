@@ -1,0 +1,16 @@
+/// Generated method parameters for editMessageText. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct EditMessageText {
+    @std.Json(omit_empty: true) business_connection_id: Option<str> = .None
+    @std.Json(omit_empty: true) chat_id: Option<bloodgram.types.ChatIdUnion> = .None
+    @std.Json(omit_empty: true) message_id: Option<i64> = .None
+    @std.Json(omit_empty: true) inline_message_id: Option<str> = .None
+    @std.Json(omit_empty: true) text: Option<str> = .None
+    @std.Json(omit_empty: true) parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) entities: Option<Vec<bloodgram.types.MessageEntity>> = .None
+    @std.Json(omit_empty: true) link_preview_options: Option<bloodgram.types.LinkPreviewOptions> = .None
+    @std.Json(omit_empty: true) rich_message: Option<bloodgram.types.InputRichMessage> = .None
+    @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None
+}

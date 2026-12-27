@@ -1,0 +1,8 @@
+/// Generated method parameters for setChatTitle. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetChatTitle {
+    chat_id: bloodgram.types.ChatIdUnion
+    title: str
+}

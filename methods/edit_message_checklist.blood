@@ -1,0 +1,11 @@
+/// Generated method parameters for editMessageChecklist. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct EditMessageChecklist {
+    business_connection_id: str
+    chat_id: bloodgram.types.ChatIdUnion
+    message_id: i64
+    checklist: bloodgram.types.InputChecklist
+    @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None
+}

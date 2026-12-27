@@ -1,0 +1,9 @@
+/// Generated method parameters for setBusinessAccountGiftSettings. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetBusinessAccountGiftSettings {
+    business_connection_id: str
+    show_gift_button: bool
+    accepted_gift_types: bloodgram.types.AcceptedGiftTypes
+}

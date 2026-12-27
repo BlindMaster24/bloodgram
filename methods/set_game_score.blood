@@ -1,0 +1,13 @@
+/// Generated method parameters for setGameScore. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetGameScore {
+    user_id: i64
+    score: i64
+    @std.Json(omit_empty: true) force: Option<bool> = .None
+    @std.Json(omit_empty: true) disable_edit_message: Option<bool> = .None
+    @std.Json(omit_empty: true) chat_id: Option<i64> = .None
+    @std.Json(omit_empty: true) message_id: Option<i64> = .None
+    @std.Json(omit_empty: true) inline_message_id: Option<str> = .None
+}

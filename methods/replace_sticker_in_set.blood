@@ -1,0 +1,10 @@
+/// Generated method parameters for replaceStickerInSet. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct ReplaceStickerInSet {
+    user_id: i64
+    name: str
+    old_sticker: str
+    sticker: bloodgram.types.InputSticker
+}

@@ -1,0 +1,9 @@
+/// Generated method parameters for editUserStarSubscription. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct EditUserStarSubscription {
+    user_id: i64
+    telegram_payment_charge_id: str
+    is_canceled: bool
+}

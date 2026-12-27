@@ -1,0 +1,9 @@
+/// Generated method parameters for setManagedBotAccessSettings. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetManagedBotAccessSettings {
+    user_id: i64
+    is_access_restricted: bool
+    @std.Json(omit_empty: true) added_user_ids: Option<Vec<i64>> = .None
+}

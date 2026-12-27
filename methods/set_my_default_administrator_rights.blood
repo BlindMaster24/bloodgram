@@ -1,0 +1,8 @@
+/// Generated method parameters for setMyDefaultAdministratorRights. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetMyDefaultAdministratorRights {
+    @std.Json(omit_empty: true) rights: Option<bloodgram.types.ChatAdministratorRights> = .None
+    @std.Json(omit_empty: true) for_channels: Option<bool> = .None
+}

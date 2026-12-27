@@ -1,0 +1,36 @@
+namespace bloodgram.tools.botapi_gen
+
+test "map_type resolves scalars, arrays and expression unions" {
+    let m = Map.new<str, str>()
+    assert map_type("Integer", m) == "i64"
+    assert map_type("Boolean", m) == "bool"
+    assert map_type("Array of Message", m) == "Vec<Message>"
+    assert map_type("Integer or String", m) == "ChatIdUnion"
+    assert map_type("InputFile or String", m) == "InputFileUnion"
+}
+
+test "map_type maps schema union type names through the table" {
+    let m = Map.new<str, str>()
+    m.insert("MessageOrigin", "MessageOriginUnion")
+    assert map_type("MessageOrigin", m) == "MessageOriginUnion"
+    assert map_type("Array of RichText", m) == "Vec<RichText>"
+}
+
+test "map_return maps Python return spellings" {
+    assert map_return("bool") == "bool"
+    assert map_return("int") == "i64"
+    assert map_return("list[Message]" ) == "Vec<Message>"
+    assert map_return("Message | bool") == "MessageOrBoolUnion"
+    assert map_return("BotFullInfo") == "BotFullInfo"
+}
+
+test "qualify_type prefixes named types and keeps generics" {
+    assert qualify_type("Message") == "bloodgram.types.Message"
+    assert qualify_type("Vec<Message>") == "Vec<bloodgram.types.Message>"
+    assert qualify_type("i64") == "i64"
+}
+
+test "upper_first capitalizes method names" {
+    assert upper_first("sendMessage") == "SendMessage"
+    assert upper_first("getMe") == "GetMe"
+}

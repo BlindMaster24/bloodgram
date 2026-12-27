@@ -1,0 +1,8 @@
+/// Generated method parameters for answerGuestQuery. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct AnswerGuestQuery {
+    guest_query_id: str
+    result: bloodgram.types.InlineQueryResultUnion
+}

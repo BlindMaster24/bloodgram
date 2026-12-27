@@ -1,0 +1,13 @@
+/// Generated method parameters for sendGift. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SendGift {
+    @std.Json(omit_empty: true) user_id: Option<i64> = .None
+    @std.Json(omit_empty: true) chat_id: Option<bloodgram.types.ChatIdUnion> = .None
+    gift_id: str
+    @std.Json(omit_empty: true) pay_for_upgrade: Option<bool> = .None
+    @std.Json(omit_empty: true) text: Option<str> = .None
+    @std.Json(omit_empty: true) text_parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) text_entities: Option<Vec<bloodgram.types.MessageEntity>> = .None
+}

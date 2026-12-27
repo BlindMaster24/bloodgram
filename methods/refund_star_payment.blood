@@ -1,0 +1,8 @@
+/// Generated method parameters for refundStarPayment. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct RefundStarPayment {
+    user_id: i64
+    telegram_payment_charge_id: str
+}

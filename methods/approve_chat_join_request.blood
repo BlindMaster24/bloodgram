@@ -1,0 +1,8 @@
+/// Generated method parameters for approveChatJoinRequest. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct ApproveChatJoinRequest {
+    chat_id: bloodgram.types.ChatIdUnion
+    user_id: i64
+}

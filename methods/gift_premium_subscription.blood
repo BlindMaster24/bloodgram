@@ -1,0 +1,12 @@
+/// Generated method parameters for giftPremiumSubscription. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct GiftPremiumSubscription {
+    user_id: i64
+    month_count: i64
+    star_count: i64
+    @std.Json(omit_empty: true) text: Option<str> = .None
+    @std.Json(omit_empty: true) text_parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) text_entities: Option<Vec<bloodgram.types.MessageEntity>> = .None
+}

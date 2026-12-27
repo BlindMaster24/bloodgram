@@ -1,0 +1,8 @@
+/// Generated method parameters for getUserPersonalChatMessages. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct GetUserPersonalChatMessages {
+    user_id: i64
+    limit: i64
+}

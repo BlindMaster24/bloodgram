@@ -1,0 +1,7 @@
+/// Generated method parameters for getManagedBotAccessSettings. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct GetManagedBotAccessSettings {
+    user_id: i64
+}

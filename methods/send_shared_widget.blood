@@ -1,0 +1,20 @@
+/// Generated method parameters for sendSharedWidget. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SendSharedWidget {
+    chat_id: bloodgram.types.ChatIdUnion
+    @std.Json(omit_empty: true) message_thread_id: Option<i64> = .None
+    widget_id: str
+    @std.Json(omit_empty: true) chat_data: Option<str> = .None
+    @std.Json(omit_empty: true) caption: Option<str> = .None
+    @std.Json(omit_empty: true) parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) caption_entities: Option<Vec<bloodgram.types.MessageEntity>> = .None
+    @std.Json(omit_empty: true) show_caption_above_media: Option<bool> = .None
+    @std.Json(omit_empty: true) disable_notification: Option<bool> = .None
+    @std.Json(omit_empty: true) protect_content: Option<bool> = .None
+    @std.Json(omit_empty: true) allow_paid_broadcast: Option<bool> = .None
+    @std.Json(omit_empty: true) message_effect_id: Option<str> = .None
+    @std.Json(omit_empty: true) reply_parameters: Option<bloodgram.types.ReplyParameters> = .None
+    @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.ReplyMarkupUnion> = .None
+}

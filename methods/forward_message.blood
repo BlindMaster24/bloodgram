@@ -1,0 +1,16 @@
+/// Generated method parameters for forwardMessage. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct ForwardMessage {
+    chat_id: bloodgram.types.ChatIdUnion
+    @std.Json(omit_empty: true) message_thread_id: Option<i64> = .None
+    @std.Json(omit_empty: true) direct_messages_topic_id: Option<i64> = .None
+    from_chat_id: bloodgram.types.ChatIdUnion
+    @std.Json(omit_empty: true) video_start_timestamp: Option<i64> = .None
+    @std.Json(omit_empty: true) disable_notification: Option<bool> = .None
+    @std.Json(omit_empty: true) protect_content: Option<bool> = .None
+    @std.Json(omit_empty: true) message_effect_id: Option<str> = .None
+    @std.Json(omit_empty: true) suggested_post_parameters: Option<bloodgram.types.SuggestedPostParameters> = .None
+    message_id: i64
+}

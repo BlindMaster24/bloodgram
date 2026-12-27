@@ -1,0 +1,9 @@
+/// Generated method parameters for answerPreCheckoutQuery. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct AnswerPreCheckoutQuery {
+    pre_checkout_query_id: str
+    ok: bool
+    @std.Json(omit_empty: true) error_message: Option<str> = .None
+}

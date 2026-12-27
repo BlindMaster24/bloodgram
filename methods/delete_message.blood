@@ -1,0 +1,8 @@
+/// Generated method parameters for deleteMessage. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct DeleteMessage {
+    chat_id: bloodgram.types.ChatIdUnion
+    message_id: i64
+}

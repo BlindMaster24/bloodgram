@@ -1,0 +1,8 @@
+/// Generated method parameters for deleteBusinessAccountGift. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct DeleteBusinessAccountGift {
+    business_connection_id: str
+    owned_gift_id: str
+}

@@ -1,0 +1,14 @@
+/// Generated method parameters for sendMessageDraft. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SendMessageDraft {
+    chat_id: i64
+    @std.Json(omit_empty: true) message_thread_id: Option<i64> = .None
+    draft_id: i64
+    @std.Json(omit_empty: true) text: Option<str> = .None
+    @std.Json(omit_empty: true) parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) entities: Option<Vec<bloodgram.types.MessageEntity>> = .None
+    @std.Json(omit_empty: true) can_stop: Option<bool> = .None
+    @std.Json(omit_empty: true) keep_on_stop: Option<bool> = .None
+}

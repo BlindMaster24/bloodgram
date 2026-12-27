@@ -1,0 +1,782 @@
+{
+ "schema_version": 1,
+ "source": "aiogram 5071b9ba0c982d369ef000334b7c51434c8475b6 (Bot API 10.5)",
+ "methods": [
+  {
+   "name": "addStickerToSet",
+   "return_type": "bool"
+  },
+  {
+   "name": "answerCallbackQuery",
+   "return_type": "bool"
+  },
+  {
+   "name": "answerChatJoinRequestQuery",
+   "return_type": "bool"
+  },
+  {
+   "name": "answerGuestQuery",
+   "return_type": "SentGuestMessage"
+  },
+  {
+   "name": "answerInlineQuery",
+   "return_type": "bool"
+  },
+  {
+   "name": "answerPreCheckoutQuery",
+   "return_type": "bool"
+  },
+  {
+   "name": "answerShippingQuery",
+   "return_type": "bool"
+  },
+  {
+   "name": "answerWebAppQuery",
+   "return_type": "SentWebAppMessage"
+  },
+  {
+   "name": "answerWidgetQuery",
+   "return_type": "bool"
+  },
+  {
+   "name": "approveChatJoinRequest",
+   "return_type": "bool"
+  },
+  {
+   "name": "approveSuggestedPost",
+   "return_type": "bool"
+  },
+  {
+   "name": "banChatMember",
+   "return_type": "bool"
+  },
+  {
+   "name": "banChatSenderChat",
+   "return_type": "bool"
+  },
+  {
+   "name": "close",
+   "return_type": "bool"
+  },
+  {
+   "name": "closeForumTopic",
+   "return_type": "bool"
+  },
+  {
+   "name": "closeGeneralForumTopic",
+   "return_type": "bool"
+  },
+  {
+   "name": "convertGiftToStars",
+   "return_type": "bool"
+  },
+  {
+   "name": "copyMessage",
+   "return_type": "MessageId"
+  },
+  {
+   "name": "copyMessages",
+   "return_type": "list[MessageId]"
+  },
+  {
+   "name": "createChatInviteLink",
+   "return_type": "ChatInviteLink"
+  },
+  {
+   "name": "createChatSubscriptionInviteLink",
+   "return_type": "ChatInviteLink"
+  },
+  {
+   "name": "createForumTopic",
+   "return_type": "ForumTopic"
+  },
+  {
+   "name": "createInvoiceLink",
+   "return_type": "str"
+  },
+  {
+   "name": "createNewStickerSet",
+   "return_type": "bool"
+  },
+  {
+   "name": "declineChatJoinRequest",
+   "return_type": "bool"
+  },
+  {
+   "name": "declineSuggestedPost",
+   "return_type": "bool"
+  },
+  {
+   "name": "deleteAllMessageReactions",
+   "return_type": "bool"
+  },
+  {
+   "name": "deleteBusinessAccountGift",
+   "return_type": "bool"
+  },
+  {
+   "name": "deleteBusinessMessages",
+   "return_type": "bool"
+  },
+  {
+   "name": "deleteChatPhoto",
+   "return_type": "bool"
+  },
+  {
+   "name": "deleteChatStickerSet",
+   "return_type": "bool"
+  },
+  {
+   "name": "deleteEphemeralMessage",
+   "return_type": "bool"
+  },
+  {
+   "name": "deleteForumTopic",
+   "return_type": "bool"
+  },
+  {
+   "name": "deleteMessage",
+   "return_type": "bool"
+  },
+  {
+   "name": "deleteMessageReaction",
+   "return_type": "bool"
+  },
+  {
+   "name": "deleteMessages",
+   "return_type": "bool"
+  },
+  {
+   "name": "deleteMyCommands",
+   "return_type": "bool"
+  },
+  {
+   "name": "deleteStickerFromSet",
+   "return_type": "bool"
+  },
+  {
+   "name": "deleteStickerSet",
+   "return_type": "bool"
+  },
+  {
+   "name": "deleteStory",
+   "return_type": "bool"
+  },
+  {
+   "name": "deleteWebhook",
+   "return_type": "bool"
+  },
+  {
+   "name": "editChatInviteLink",
+   "return_type": "ChatInviteLink"
+  },
+  {
+   "name": "editChatSubscriptionInviteLink",
+   "return_type": "ChatInviteLink"
+  },
+  {
+   "name": "editEphemeralMessageCaption",
+   "return_type": "bool"
+  },
+  {
+   "name": "editEphemeralMessageMedia",
+   "return_type": "bool"
+  },
+  {
+   "name": "editEphemeralMessageReplyMarkup",
+   "return_type": "bool"
+  },
+  {
+   "name": "editEphemeralMessageText",
+   "return_type": "bool"
+  },
+  {
+   "name": "editForumTopic",
+   "return_type": "bool"
+  },
+  {
+   "name": "editGeneralForumTopic",
+   "return_type": "bool"
+  },
+  {
+   "name": "editMessageCaption",
+   "return_type": "Message | bool"
+  },
+  {
+   "name": "editMessageChecklist",
+   "return_type": "Message"
+  },
+  {
+   "name": "editMessageLiveLocation",
+   "return_type": "Message | bool"
+  },
+  {
+   "name": "editMessageMedia",
+   "return_type": "Message | bool"
+  },
+  {
+   "name": "editMessageReplyMarkup",
+   "return_type": "Message | bool"
+  },
+  {
+   "name": "editMessageText",
+   "return_type": "Message | bool"
+  },
+  {
+   "name": "editMessageWidgetData",
+   "return_type": "bool"
+  },
+  {
+   "name": "editSharedWidgetData",
+   "return_type": "bool"
+  },
+  {
+   "name": "editStory",
+   "return_type": "Story"
+  },
+  {
+   "name": "editUserStarSubscription",
+   "return_type": "bool"
+  },
+  {
+   "name": "exportChatInviteLink",
+   "return_type": "str"
+  },
+  {
+   "name": "forwardMessage",
+   "return_type": "Message"
+  },
+  {
+   "name": "forwardMessages",
+   "return_type": "list[MessageId]"
+  },
+  {
+   "name": "getAvailableGifts",
+   "return_type": "Gifts"
+  },
+  {
+   "name": "getBusinessAccountGifts",
+   "return_type": "OwnedGifts"
+  },
+  {
+   "name": "getBusinessAccountStarBalance",
+   "return_type": "StarAmount"
+  },
+  {
+   "name": "getBusinessConnection",
+   "return_type": "BusinessConnection"
+  },
+  {
+   "name": "getChat",
+   "return_type": "ChatFullInfo"
+  },
+  {
+   "name": "getChatAdministrators",
+   "return_type": "list[ResultChatMemberUnion]"
+  },
+  {
+   "name": "getChatGifts",
+   "return_type": "OwnedGifts"
+  },
+  {
+   "name": "getChatMember",
+   "return_type": "ResultChatMemberUnion"
+  },
+  {
+   "name": "getChatMemberCount",
+   "return_type": "int"
+  },
+  {
+   "name": "getChatMenuButton",
+   "return_type": "ResultMenuButtonUnion"
+  },
+  {
+   "name": "getChatShareThemeBackdrops",
+   "return_type": "ChatShareThemeBackdrops"
+  },
+  {
+   "name": "getCustomEmojiStickers",
+   "return_type": "list[Sticker]"
+  },
+  {
+   "name": "getFile",
+   "return_type": "File"
+  },
+  {
+   "name": "getForumTopicIconStickers",
+   "return_type": "list[Sticker]"
+  },
+  {
+   "name": "getGameHighScores",
+   "return_type": "list[GameHighScore]"
+  },
+  {
+   "name": "getManagedBotAccessSettings",
+   "return_type": "BotAccessSettings"
+  },
+  {
+   "name": "getManagedBotToken",
+   "return_type": "str"
+  },
+  {
+   "name": "getMe",
+   "return_type": "BotFullInfo"
+  },
+  {
+   "name": "getMyCommands",
+   "return_type": "list[BotCommand]"
+  },
+  {
+   "name": "getMyDefaultAdministratorRights",
+   "return_type": "ChatAdministratorRights"
+  },
+  {
+   "name": "getMyDescription",
+   "return_type": "BotDescription"
+  },
+  {
+   "name": "getMyName",
+   "return_type": "BotName"
+  },
+  {
+   "name": "getMyShortDescription",
+   "return_type": "BotShortDescription"
+  },
+  {
+   "name": "getMyStarBalance",
+   "return_type": "StarAmount"
+  },
+  {
+   "name": "getStarTransactions",
+   "return_type": "StarTransactions"
+  },
+  {
+   "name": "getStickerSet",
+   "return_type": "StickerSet"
+  },
+  {
+   "name": "getUniqueGift",
+   "return_type": "UniqueGift"
+  },
+  {
+   "name": "getUpdates",
+   "return_type": "list[Update]"
+  },
+  {
+   "name": "getUserChatBoosts",
+   "return_type": "UserChatBoosts"
+  },
+  {
+   "name": "getUserGifts",
+   "return_type": "OwnedGifts"
+  },
+  {
+   "name": "getUserPersonalChatMessages",
+   "return_type": "list[Message]"
+  },
+  {
+   "name": "getUserProfileAudios",
+   "return_type": "UserProfileAudios"
+  },
+  {
+   "name": "getUserProfilePhotos",
+   "return_type": "UserProfilePhotos"
+  },
+  {
+   "name": "getWebhookInfo",
+   "return_type": "WebhookInfo"
+  },
+  {
+   "name": "giftPremiumSubscription",
+   "return_type": "bool"
+  },
+  {
+   "name": "hideGeneralForumTopic",
+   "return_type": "bool"
+  },
+  {
+   "name": "leaveChat",
+   "return_type": "bool"
+  },
+  {
+   "name": "logOut",
+   "return_type": "bool"
+  },
+  {
+   "name": "pinChatMessage",
+   "return_type": "bool"
+  },
+  {
+   "name": "postStory",
+   "return_type": "Story"
+  },
+  {
+   "name": "promoteChatMember",
+   "return_type": "bool"
+  },
+  {
+   "name": "readBusinessMessage",
+   "return_type": "bool"
+  },
+  {
+   "name": "refundStarPayment",
+   "return_type": "bool"
+  },
+  {
+   "name": "removeBusinessAccountProfilePhoto",
+   "return_type": "bool"
+  },
+  {
+   "name": "removeChatVerification",
+   "return_type": "bool"
+  },
+  {
+   "name": "removeMyProfilePhoto",
+   "return_type": "bool"
+  },
+  {
+   "name": "removeUserVerification",
+   "return_type": "bool"
+  },
+  {
+   "name": "reopenForumTopic",
+   "return_type": "bool"
+  },
+  {
+   "name": "reopenGeneralForumTopic",
+   "return_type": "bool"
+  },
+  {
+   "name": "replaceManagedBotToken",
+   "return_type": "str"
+  },
+  {
+   "name": "replaceStickerInSet",
+   "return_type": "bool"
+  },
+  {
+   "name": "repostStory",
+   "return_type": "Story"
+  },
+  {
+   "name": "restrictChatMember",
+   "return_type": "bool"
+  },
+  {
+   "name": "revokeChatInviteLink",
+   "return_type": "ChatInviteLink"
+  },
+  {
+   "name": "savePreparedInlineMessage",
+   "return_type": "PreparedInlineMessage"
+  },
+  {
+   "name": "savePreparedKeyboardButton",
+   "return_type": "PreparedKeyboardButton"
+  },
+  {
+   "name": "sendAnimation",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendAudio",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendChatAction",
+   "return_type": "bool"
+  },
+  {
+   "name": "sendChatJoinRequestWebApp",
+   "return_type": "bool"
+  },
+  {
+   "name": "sendChecklist",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendContact",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendDice",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendDocument",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendGame",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendGift",
+   "return_type": "bool"
+  },
+  {
+   "name": "sendInvoice",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendLivePhoto",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendLocation",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendMediaGroup",
+   "return_type": "list[Message]"
+  },
+  {
+   "name": "sendMessage",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendMessageDraft",
+   "return_type": "bool"
+  },
+  {
+   "name": "sendPaidMedia",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendPhoto",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendPoll",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendRichMessage",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendRichMessageDraft",
+   "return_type": "bool"
+  },
+  {
+   "name": "sendSharedWidget",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendSticker",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendVenue",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendVideo",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendVideoNote",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendVoice",
+   "return_type": "Message"
+  },
+  {
+   "name": "sendWidget",
+   "return_type": "Message"
+  },
+  {
+   "name": "setBusinessAccountBio",
+   "return_type": "bool"
+  },
+  {
+   "name": "setBusinessAccountGiftSettings",
+   "return_type": "bool"
+  },
+  {
+   "name": "setBusinessAccountName",
+   "return_type": "bool"
+  },
+  {
+   "name": "setBusinessAccountProfilePhoto",
+   "return_type": "bool"
+  },
+  {
+   "name": "setBusinessAccountUsername",
+   "return_type": "bool"
+  },
+  {
+   "name": "setChatAdministratorCustomTitle",
+   "return_type": "bool"
+  },
+  {
+   "name": "setChatDescription",
+   "return_type": "bool"
+  },
+  {
+   "name": "setChatMemberTag",
+   "return_type": "bool"
+  },
+  {
+   "name": "setChatMenuButton",
+   "return_type": "bool"
+  },
+  {
+   "name": "setChatPermissions",
+   "return_type": "bool"
+  },
+  {
+   "name": "setChatPhoto",
+   "return_type": "bool"
+  },
+  {
+   "name": "setChatStickerSet",
+   "return_type": "bool"
+  },
+  {
+   "name": "setChatTitle",
+   "return_type": "bool"
+  },
+  {
+   "name": "setCustomEmojiStickerSetThumbnail",
+   "return_type": "bool"
+  },
+  {
+   "name": "setGameScore",
+   "return_type": "Message | bool"
+  },
+  {
+   "name": "setManagedBotAccessSettings",
+   "return_type": "bool"
+  },
+  {
+   "name": "setMessageReaction",
+   "return_type": "bool"
+  },
+  {
+   "name": "setMyCommands",
+   "return_type": "bool"
+  },
+  {
+   "name": "setMyDefaultAdministratorRights",
+   "return_type": "bool"
+  },
+  {
+   "name": "setMyDescription",
+   "return_type": "bool"
+  },
+  {
+   "name": "setMyName",
+   "return_type": "bool"
+  },
+  {
+   "name": "setMyProfilePhoto",
+   "return_type": "bool"
+  },
+  {
+   "name": "setMySettings",
+   "return_type": "bool"
+  },
+  {
+   "name": "setMyShortDescription",
+   "return_type": "bool"
+  },
+  {
+   "name": "setPassportDataErrors",
+   "return_type": "bool"
+  },
+  {
+   "name": "setStickerEmojiList",
+   "return_type": "bool"
+  },
+  {
+   "name": "setStickerKeywords",
+   "return_type": "bool"
+  },
+  {
+   "name": "setStickerMaskPosition",
+   "return_type": "bool"
+  },
+  {
+   "name": "setStickerPositionInSet",
+   "return_type": "bool"
+  },
+  {
+   "name": "setStickerSetThumbnail",
+   "return_type": "bool"
+  },
+  {
+   "name": "setStickerSetTitle",
+   "return_type": "bool"
+  },
+  {
+   "name": "setUserEmojiStatus",
+   "return_type": "bool"
+  },
+  {
+   "name": "setWebhook",
+   "return_type": "bool"
+  },
+  {
+   "name": "stopMessageLiveLocation",
+   "return_type": "Message | bool"
+  },
+  {
+   "name": "stopPoll",
+   "return_type": "Poll"
+  },
+  {
+   "name": "transferBusinessAccountStars",
+   "return_type": "bool"
+  },
+  {
+   "name": "transferGift",
+   "return_type": "bool"
+  },
+  {
+   "name": "unbanChatMember",
+   "return_type": "bool"
+  },
+  {
+   "name": "unbanChatSenderChat",
+   "return_type": "bool"
+  },
+  {
+   "name": "unhideGeneralForumTopic",
+   "return_type": "bool"
+  },
+  {
+   "name": "unpinAllChatMessages",
+   "return_type": "bool"
+  },
+  {
+   "name": "unpinAllForumTopicMessages",
+   "return_type": "bool"
+  },
+  {
+   "name": "unpinAllGeneralForumTopicMessages",
+   "return_type": "bool"
+  },
+  {
+   "name": "unpinChatMessage",
+   "return_type": "bool"
+  },
+  {
+   "name": "upgradeGift",
+   "return_type": "bool"
+  },
+  {
+   "name": "uploadStickerFile",
+   "return_type": "File"
+  },
+  {
+   "name": "verifyChat",
+   "return_type": "bool"
+  },
+  {
+   "name": "verifyUser",
+   "return_type": "bool"
+  }
+ ]
+}

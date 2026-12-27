@@ -1,0 +1,8 @@
+/// Generated method parameters for setChatStickerSet. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetChatStickerSet {
+    chat_id: bloodgram.types.ChatIdUnion
+    sticker_set_name: str
+}

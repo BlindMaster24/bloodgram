@@ -1,0 +1,9 @@
+/// Generated method parameters for editSharedWidgetData. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct EditSharedWidgetData {
+    widget_id: str
+    public_data: str
+    @std.Json(omit_empty: true) cache_time: Option<i64> = .None
+}

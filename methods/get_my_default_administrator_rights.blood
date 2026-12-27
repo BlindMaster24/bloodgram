@@ -1,0 +1,7 @@
+/// Generated method parameters for getMyDefaultAdministratorRights. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct GetMyDefaultAdministratorRights {
+    @std.Json(omit_empty: true) for_channels: Option<bool> = .None
+}

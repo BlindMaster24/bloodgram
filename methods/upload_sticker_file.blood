@@ -1,0 +1,9 @@
+/// Generated method parameters for uploadStickerFile. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct UploadStickerFile {
+    user_id: i64
+    sticker: bloodgram.types.InputFileUnion
+    sticker_format: str
+}

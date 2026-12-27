@@ -1,0 +1,9 @@
+/// Generated method parameters for deleteEphemeralMessage. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct DeleteEphemeralMessage {
+    chat_id: bloodgram.types.ChatIdUnion
+    receiver_user_id: i64
+    ephemeral_message_id: i64
+}

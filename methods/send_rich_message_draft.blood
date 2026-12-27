@@ -1,0 +1,12 @@
+/// Generated method parameters for sendRichMessageDraft. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SendRichMessageDraft {
+    chat_id: i64
+    @std.Json(omit_empty: true) message_thread_id: Option<i64> = .None
+    draft_id: i64
+    rich_message: bloodgram.types.InputRichMessage
+    @std.Json(omit_empty: true) can_stop: Option<bool> = .None
+    @std.Json(omit_empty: true) keep_on_stop: Option<bool> = .None
+}

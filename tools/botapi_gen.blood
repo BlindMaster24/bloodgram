@@ -54,6 +54,7 @@ pub fn main() needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.M
     emit_enums()?
     emit_types()?
     emit_unions()?
+    emit_methods()?
     std.sys.Stdio.write_out("botapi_gen: ok\n")?
 }
 

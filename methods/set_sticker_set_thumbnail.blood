@@ -1,0 +1,10 @@
+/// Generated method parameters for setStickerSetThumbnail. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetStickerSetThumbnail {
+    name: str
+    user_id: i64
+    @std.Json(omit_empty: true) thumbnail: Option<bloodgram.types.InputFileUnion> = .None
+    format: str
+}

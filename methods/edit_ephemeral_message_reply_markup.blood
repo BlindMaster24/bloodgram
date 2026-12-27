@@ -1,0 +1,10 @@
+/// Generated method parameters for editEphemeralMessageReplyMarkup. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct EditEphemeralMessageReplyMarkup {
+    chat_id: bloodgram.types.ChatIdUnion
+    receiver_user_id: i64
+    ephemeral_message_id: i64
+    @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None
+}

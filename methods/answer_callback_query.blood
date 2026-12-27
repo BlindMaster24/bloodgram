@@ -1,0 +1,11 @@
+/// Generated method parameters for answerCallbackQuery. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct AnswerCallbackQuery {
+    callback_query_id: str
+    @std.Json(omit_empty: true) text: Option<str> = .None
+    @std.Json(omit_empty: true) show_alert: Option<bool> = .None
+    @std.Json(omit_empty: true) url: Option<str> = .None
+    @std.Json(omit_empty: true) cache_time: Option<i64> = .None
+}

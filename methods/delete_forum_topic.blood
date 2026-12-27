@@ -1,0 +1,8 @@
+/// Generated method parameters for deleteForumTopic. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct DeleteForumTopic {
+    chat_id: bloodgram.types.ChatIdUnion
+    message_thread_id: i64
+}

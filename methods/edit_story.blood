@@ -1,0 +1,13 @@
+/// Generated method parameters for editStory. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct EditStory {
+    business_connection_id: str
+    story_id: i64
+    content: bloodgram.types.InputStoryContentUnion
+    @std.Json(omit_empty: true) caption: Option<str> = .None
+    @std.Json(omit_empty: true) parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) caption_entities: Option<Vec<bloodgram.types.MessageEntity>> = .None
+    @std.Json(omit_empty: true) areas: Option<Vec<bloodgram.types.StoryArea>> = .None
+}

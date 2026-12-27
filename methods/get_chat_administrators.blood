@@ -1,0 +1,8 @@
+/// Generated method parameters for getChatAdministrators. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct GetChatAdministrators {
+    chat_id: bloodgram.types.ChatIdUnion
+    @std.Json(omit_empty: true) return_bots: Option<bool> = .None
+}

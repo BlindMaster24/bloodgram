@@ -1,0 +1,40 @@
+/// Generated method parameters for sendPoll. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SendPoll {
+    @std.Json(omit_empty: true) business_connection_id: Option<str> = .None
+    chat_id: bloodgram.types.ChatIdUnion
+    @std.Json(omit_empty: true) message_thread_id: Option<i64> = .None
+    question: str
+    @std.Json(omit_empty: true) question_parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) question_entities: Option<Vec<bloodgram.types.MessageEntity>> = .None
+    options: Vec<bloodgram.types.InputPollOption>
+    @std.Json(omit_empty: true) is_anonymous: Option<bool> = .None
+    @std.Json(omit_empty: true) type: Option<str> = .None
+    @std.Json(omit_empty: true) allows_multiple_answers: Option<bool> = .None
+    @std.Json(omit_empty: true) allows_revoting: Option<bool> = .None
+    @std.Json(omit_empty: true) shuffle_options: Option<bool> = .None
+    @std.Json(omit_empty: true) allow_adding_options: Option<bool> = .None
+    @std.Json(omit_empty: true) hide_results_until_closes: Option<bool> = .None
+    @std.Json(omit_empty: true) members_only: Option<bool> = .None
+    @std.Json(omit_empty: true) country_codes: Option<Vec<str>> = .None
+    @std.Json(omit_empty: true) correct_option_ids: Option<Vec<i64>> = .None
+    @std.Json(omit_empty: true) explanation: Option<str> = .None
+    @std.Json(omit_empty: true) explanation_parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) explanation_entities: Option<Vec<bloodgram.types.MessageEntity>> = .None
+    @std.Json(omit_empty: true) explanation_media: Option<bloodgram.types.InputPollMediaUnion> = .None
+    @std.Json(omit_empty: true) open_period: Option<i64> = .None
+    @std.Json(omit_empty: true) close_date: Option<i64> = .None
+    @std.Json(omit_empty: true) is_closed: Option<bool> = .None
+    @std.Json(omit_empty: true) description: Option<str> = .None
+    @std.Json(omit_empty: true) description_parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) description_entities: Option<Vec<bloodgram.types.MessageEntity>> = .None
+    @std.Json(omit_empty: true) media: Option<bloodgram.types.InputPollMediaUnion> = .None
+    @std.Json(omit_empty: true) disable_notification: Option<bool> = .None
+    @std.Json(omit_empty: true) protect_content: Option<bool> = .None
+    @std.Json(omit_empty: true) allow_paid_broadcast: Option<bool> = .None
+    @std.Json(omit_empty: true) message_effect_id: Option<str> = .None
+    @std.Json(omit_empty: true) reply_parameters: Option<bloodgram.types.ReplyParameters> = .None
+    @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.ReplyMarkupUnion> = .None
+}

@@ -1,0 +1,8 @@
+/// Generated method parameters for unbanChatSenderChat. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct UnbanChatSenderChat {
+    chat_id: bloodgram.types.ChatIdUnion
+    sender_chat_id: i64
+}

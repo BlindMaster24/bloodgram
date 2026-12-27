@@ -1,0 +1,8 @@
+/// Generated method parameters for setCustomEmojiStickerSetThumbnail. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetCustomEmojiStickerSetThumbnail {
+    name: str
+    @std.Json(omit_empty: true) custom_emoji_id: Option<str> = .None
+}

@@ -1,0 +1,8 @@
+/// Generated method parameters for setBusinessAccountBio. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetBusinessAccountBio {
+    business_connection_id: str
+    @std.Json(omit_empty: true) bio: Option<str> = .None
+}

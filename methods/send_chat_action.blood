@@ -1,0 +1,10 @@
+/// Generated method parameters for sendChatAction. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SendChatAction {
+    @std.Json(omit_empty: true) business_connection_id: Option<str> = .None
+    chat_id: bloodgram.types.ChatIdUnion
+    @std.Json(omit_empty: true) message_thread_id: Option<i64> = .None
+    action: str
+}

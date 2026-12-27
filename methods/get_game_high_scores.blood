@@ -1,0 +1,10 @@
+/// Generated method parameters for getGameHighScores. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct GetGameHighScores {
+    user_id: i64
+    @std.Json(omit_empty: true) chat_id: Option<i64> = .None
+    @std.Json(omit_empty: true) message_id: Option<i64> = .None
+    @std.Json(omit_empty: true) inline_message_id: Option<str> = .None
+}

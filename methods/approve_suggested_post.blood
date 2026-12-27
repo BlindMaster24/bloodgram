@@ -1,0 +1,9 @@
+/// Generated method parameters for approveSuggestedPost. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct ApproveSuggestedPost {
+    chat_id: i64
+    message_id: i64
+    @std.Json(omit_empty: true) send_date: Option<i64> = .None
+}

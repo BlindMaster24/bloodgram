@@ -1,0 +1,10 @@
+/// Generated method parameters for editForumTopic. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct EditForumTopic {
+    chat_id: bloodgram.types.ChatIdUnion
+    message_thread_id: i64
+    @std.Json(omit_empty: true) name: Option<str> = .None
+    @std.Json(omit_empty: true) icon_custom_emoji_id: Option<str> = .None
+}

@@ -1,0 +1,15 @@
+/// Generated method parameters for editEphemeralMessageText. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct EditEphemeralMessageText {
+    chat_id: bloodgram.types.ChatIdUnion
+    receiver_user_id: i64
+    ephemeral_message_id: i64
+    @std.Json(omit_empty: true) text: Option<str> = .None
+    @std.Json(omit_empty: true) parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) entities: Option<Vec<bloodgram.types.MessageEntity>> = .None
+    @std.Json(omit_empty: true) rich_message: Option<bloodgram.types.InputRichMessage> = .None
+    @std.Json(omit_empty: true) link_preview_options: Option<bloodgram.types.LinkPreviewOptions> = .None
+    @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None
+}

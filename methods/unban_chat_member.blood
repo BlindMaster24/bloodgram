@@ -1,0 +1,9 @@
+/// Generated method parameters for unbanChatMember. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct UnbanChatMember {
+    chat_id: bloodgram.types.ChatIdUnion
+    user_id: i64
+    @std.Json(omit_empty: true) only_if_banned: Option<bool> = .None
+}

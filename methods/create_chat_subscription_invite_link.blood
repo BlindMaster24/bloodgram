@@ -1,0 +1,10 @@
+/// Generated method parameters for createChatSubscriptionInviteLink. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct CreateChatSubscriptionInviteLink {
+    chat_id: bloodgram.types.ChatIdUnion
+    @std.Json(omit_empty: true) name: Option<str> = .None
+    subscription_period: i64
+    subscription_price: i64
+}

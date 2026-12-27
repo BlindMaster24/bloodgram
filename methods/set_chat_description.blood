@@ -1,0 +1,8 @@
+/// Generated method parameters for setChatDescription. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetChatDescription {
+    chat_id: bloodgram.types.ChatIdUnion
+    @std.Json(omit_empty: true) description: Option<str> = .None
+}

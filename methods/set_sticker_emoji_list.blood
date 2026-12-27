@@ -1,0 +1,8 @@
+/// Generated method parameters for setStickerEmojiList. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetStickerEmojiList {
+    sticker: str
+    emoji_list: Vec<str>
+}

@@ -1,0 +1,8 @@
+/// Generated method parameters for setStickerPositionInSet. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetStickerPositionInSet {
+    sticker: str
+    position: i64
+}

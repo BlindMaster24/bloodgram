@@ -1,0 +1,8 @@
+/// Generated method parameters for setChatMenuButton. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetChatMenuButton {
+    @std.Json(omit_empty: true) chat_id: Option<i64> = .None
+    @std.Json(omit_empty: true) menu_button: Option<bloodgram.types.MenuButtonUnion> = .None
+}

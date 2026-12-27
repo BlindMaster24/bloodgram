@@ -1,0 +1,12 @@
+/// Generated method parameters for editMessageMedia. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct EditMessageMedia {
+    @std.Json(omit_empty: true) business_connection_id: Option<str> = .None
+    @std.Json(omit_empty: true) chat_id: Option<bloodgram.types.ChatIdUnion> = .None
+    @std.Json(omit_empty: true) message_id: Option<i64> = .None
+    @std.Json(omit_empty: true) inline_message_id: Option<str> = .None
+    media: bloodgram.types.InputMediaUnion
+    @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None
+}

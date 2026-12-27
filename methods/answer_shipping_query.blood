@@ -1,0 +1,10 @@
+/// Generated method parameters for answerShippingQuery. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct AnswerShippingQuery {
+    shipping_query_id: str
+    ok: bool
+    @std.Json(omit_empty: true) shipping_options: Option<Vec<bloodgram.types.ShippingOption>> = .None
+    @std.Json(omit_empty: true) error_message: Option<str> = .None
+}

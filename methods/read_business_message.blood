@@ -1,0 +1,9 @@
+/// Generated method parameters for readBusinessMessage. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct ReadBusinessMessage {
+    business_connection_id: str
+    chat_id: i64
+    message_id: i64
+}

@@ -1,0 +1,11 @@
+/// Generated method parameters for editEphemeralMessageMedia. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct EditEphemeralMessageMedia {
+    chat_id: bloodgram.types.ChatIdUnion
+    receiver_user_id: i64
+    ephemeral_message_id: i64
+    media: bloodgram.types.InputMediaUnion
+    @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None
+}

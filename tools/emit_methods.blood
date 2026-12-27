@@ -1,0 +1,145 @@
+/// Emit the generated Bot API method parameter structs from schema/botapi-10.5.json.
+namespace bloodgram.tools.botapi_gen
+
+/// Uppercase the first letter of a name.
+pub fn upper_first(name: str) -> str {
+    if name.len() == 0 { return name.clone() }
+    let out = std.bytes.Bytes.new()
+    out.push_byte(name.byte(0) - ('a' - 'A'))
+    if name.len() > 1 {
+        out.push_bytes(name[1..])
+    }
+    out.to_str() ?? name
+}
+
+/// Translate a Python return type from schema/methods.json to a Blood type name.
+pub fn map_return(py: str) -> str {
+    if py == "bool" { return "bool" }
+    if py == "int" { return "i64" }
+    if py == "str" { return "str" }
+    if py == "Message | bool" { return "MessageOrBoolUnion" }
+    if py.starts_with("list[") && py.ends_with("]") {
+        let inner = py[5..py.len() - 1].clone()
+        let mapped = map_return(inner)
+        return "Vec<${mapped}>"
+    }
+    py.clone()
+}
+
+/// Qualify a mapped Blood type name for use inside namespace bloodgram.methods.
+pub fn qualify_type(t: str) -> str {
+    if t == "i64" || t == "str" || t == "bool" || t == "f64" { return t.clone() }
+    if t.starts_with("Vec<") && t.ends_with(">") {
+        let inner = t[4..t.len() - 1].clone()
+        let q = qualify_type(inner)
+        return "Vec<${q}>"
+    }
+    "bloodgram.types.${t}"
+}
+
+/// Write one parameter struct per Bot API method plus a catalog module.
+pub fn emit_methods() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound } {
+    std.sys.Fs.make_dir_all("methods")?
+    let schema_text = std.sys.Fs.read_text("schema/botapi-10.5.json")?
+    let root = std.json.Value.parse(schema_text)?
+    let methods_text = std.sys.Fs.read_text("schema/methods.json")?
+    let mroot = std.json.Value.parse(methods_text)?
+    let returns = Map.new<str, str>()
+    let mlist = mroot.get("methods")?
+    let .List { items: ms } = mlist else { return }
+    for mi in 0..ms.len() {
+        let mm = ms[mi].clone()
+        returns.insert(mm.get("name")?.as_str() ?? "", mm.get("return_type")?.as_str() ?? "")
+    }
+    let unions_text = std.sys.Fs.read_text("schema/unions.json")?
+    let unions_root = std.json.Value.parse(unions_text)?
+    let schema_unions = schema_union_map(unions_root)?
+    let names = std.bytes.Bytes.new()
+    let arms = std.bytes.Bytes.new()
+    let count: u64 = 0
+    let items = root.get("items")?
+    let .List { items: sections } = items else { return }
+    for si in 0..sections.len() {
+        let .Some(found) = opt_get(sections[si], "children") else { continue }
+        let .List { items: cs } = found else { continue }
+        for ci in 0..cs.len() {
+            let it = cs[ci].clone()
+            if opt_str(it, "category") != "methods" { continue }
+            let api_name = it.get("name")?.as_str() ?? ""
+            let struct_name = upper_first(api_name)
+            emit_one_method(struct_name, api_name, it, schema_unions)?
+            if count > 0 { names.push_str(", ") }
+            names.push_str("\"")
+            names.push_str(api_name)
+            names.push_str("\"")
+            count += 1
+            let py_ret = match returns.lookup(api_name) { .Some(x) => x, .None => "bool" }
+            let blood_ret = map_return(py_ret)
+            arms.push_str("    if method == \"")
+            arms.push_str(api_name)
+            arms.push_str("\" { return \"")
+            arms.push_str(blood_ret)
+            arms.push_str("\" }\n")
+        }
+    }
+    let catalog = std.bytes.Bytes.new()
+    catalog.push_str("/// Generated Bot API method catalog. Do not edit by hand.\n")
+    catalog.push_str("namespace bloodgram.methods\n\n")
+    catalog.push_str("/// Every Bot API method name in schema order.\n")
+    catalog.push_str("pub const ALL_METHODS: [str; ")
+    catalog.push_u64(count)
+    catalog.push_str("] = [")
+    catalog.push_bytes(names.view_of())
+    catalog.push_str("]\n\n")
+    catalog.push_str("/// Blood return type for a Bot API method name, or empty when unknown.\n")
+    catalog.push_str("pub fn return_type(method: str) -> str {\n")
+    catalog.push_bytes(arms.view_of())
+    catalog.push_str("    \"\"\n}\n")
+    std.sys.write_text("methods/catalog.blood", catalog.to_str()?)?
+}
+
+priv fn emit_one_method(struct_name: str, api_name: str, it: std.json.Value, schema_unions: Map<str, str>) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.NotFound } {
+    let b = std.bytes.Bytes.new()
+    b.push_str("/// Generated method parameters for ")
+    b.push_str(api_name)
+    b.push_str(". Do not edit by hand.\n")
+    b.push_str("namespace bloodgram.methods\n\n")
+    b.push_str("@derive(std.Json)\n")
+    b.push_str("pub struct ")
+    b.push_str(struct_name)
+    let anns = opt_get(it, "annotations")
+    let .Some(ann_value) = anns else {
+        b.push_str(" {}\n")
+        std.sys.write_text("methods/${snake_case(struct_name)}.blood", b.to_str()?)?
+        return
+    }
+    let .List { items: fields } = ann_value else { return }
+    if fields.len() == 0 {
+        b.push_str(" {}\n")
+        std.sys.write_text("methods/${snake_case(struct_name)}.blood", b.to_str()?)?
+        return
+    }
+    b.push_str(" {\n")
+    for fi in 0..fields.len() {
+        let f = fields[fi].clone()
+        let fname = f.get("name")?.as_str() ?? ""
+        let fexpr = f.get("type")?.as_str() ?? ""
+        let required = opt_bool(f, "required")
+        let mapped = qualify_type(map_type(fexpr, schema_unions))
+        if required {
+            b.push_str("    ")
+            b.push_str(fname)
+            b.push_str(": ")
+            b.push_str(mapped)
+            b.push_str("\n")
+        } else {
+            b.push_str("    @std.Json(omit_empty: true) ")
+            b.push_str(fname)
+            b.push_str(": Option<")
+            b.push_str(mapped)
+            b.push_str("> = .None\n")
+        }
+    }
+    b.push_str("}\n")
+    std.sys.write_text("methods/${snake_case(struct_name)}.blood", b.to_str()?)?
+}

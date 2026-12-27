@@ -1,0 +1,10 @@
+/// Generated method parameters for setMessageReaction. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct SetMessageReaction {
+    chat_id: bloodgram.types.ChatIdUnion
+    message_id: i64
+    @std.Json(omit_empty: true) reaction: Option<Vec<bloodgram.types.ReactionTypeUnion>> = .None
+    @std.Json(omit_empty: true) is_big: Option<bool> = .None
+}

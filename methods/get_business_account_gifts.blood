@@ -1,0 +1,17 @@
+/// Generated method parameters for getBusinessAccountGifts. Do not edit by hand.
+namespace bloodgram.methods
+
+@derive(std.Json)
+pub struct GetBusinessAccountGifts {
+    business_connection_id: str
+    @std.Json(omit_empty: true) exclude_unsaved: Option<bool> = .None
+    @std.Json(omit_empty: true) exclude_saved: Option<bool> = .None
+    @std.Json(omit_empty: true) exclude_unlimited: Option<bool> = .None
+    @std.Json(omit_empty: true) exclude_limited_upgradable: Option<bool> = .None
+    @std.Json(omit_empty: true) exclude_limited_non_upgradable: Option<bool> = .None
+    @std.Json(omit_empty: true) exclude_unique: Option<bool> = .None
+    @std.Json(omit_empty: true) exclude_from_blockchain: Option<bool> = .None
+    @std.Json(omit_empty: true) sort_by_price: Option<bool> = .None
+    @std.Json(omit_empty: true) offset: Option<str> = .None
+    @std.Json(omit_empty: true) limit: Option<i64> = .None
+}
