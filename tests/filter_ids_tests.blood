@@ -1,0 +1,16 @@
+namespace bloodgram.tests
+
+priv fn cf_msg() -> bloodgram.types.Message {
+    let chat = bloodgram.types.Chat { id: 10, type: "private" }
+    bloodgram.types.Message { message_id: 1, date: 1, chat, text: Option.Some("x") }
+}
+
+test "message filters match chat id and user id" {
+    let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "A" }
+    let chat = bloodgram.types.Chat { id: 10, type: "private" }
+    let ctx = bloodgram.dispatcher.EventContext { update_id: 1i64, update_kind: bloodgram.events.UpdateKind.Message, bot_id: 1i64, bot_username: "b", user: Option.Some(user), chat: Option.Some(chat) }
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.ChatId { chat_id: 10i64 }, ctx, cf_msg()) == true
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.ChatId { chat_id: 11i64 }, ctx, cf_msg()) == false
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.UserId { user_id: 42i64 }, ctx, cf_msg()) == true
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.UserId { user_id: 41i64 }, ctx, cf_msg()) == false
+}
