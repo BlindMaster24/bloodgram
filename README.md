@@ -51,6 +51,10 @@ blood check && blood test && blood lint
 blood build bloodgram.examples.echo.main -o echo
 ```
 
+## Development
+
+The workspace pins Blood 0.0.23 in `workspace.blood`. GitHub CI sets up the toolchain with the pinned `anomalyco/blood/.github/actions/setup-blood@v0.0.23` action and verifies the lockfile with `blood pkg lock --frozen`.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
