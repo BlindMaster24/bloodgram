@@ -213,3 +213,39 @@ pub fn Bot.send_contact_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, phone_n
     let params = bloodgram.methods.SendContact { chat_id: Option.Some(chat_id.clone()), phone_number: phone_number.clone(), first_name: first_name.clone() }
     b.send_contact(params)?
 }
+
+/// Send a dice animation with optional emoji.
+pub fn Bot.send_dice_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, emoji: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendDice { chat_id: chat_id.clone(), emoji: emoji.clone() }
+    b.send_dice(params)?
+}
+
+/// Send a round video note from a public URL.
+pub fn Bot.send_video_note_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendVideoNote { chat_id: Option.Some(chat_id.clone()), video_note: bloodgram.types.InputFileUnion.String(url.clone()) }
+    b.send_video_note(params)?
+}
+
+/// Change a chat title.
+pub fn Bot.set_chat_title_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, title: str) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SetChatTitle { chat_id: chat_id.clone(), title: title.clone() }
+    b.set_chat_title(params)?
+}
+
+/// Change a chat description.
+pub fn Bot.set_chat_description_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, description: str) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SetChatDescription { chat_id: chat_id.clone(), description: Option.Some(description.clone()) }
+    b.set_chat_description(params)?
+}
+
+/// Leave a group/supergroup/channel chat.
+pub fn Bot.leave_chat_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.LeaveChat { chat_id: chat_id.clone() }
+    b.leave_chat(params)?
+}
+
+/// Get a chat member.
+pub fn Bot.get_chat_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64) -> bloodgram.types.ResultChatMemberUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.GetChatMember { chat_id: chat_id.clone(), user_id }
+    b.get_chat_member(params)?
+}

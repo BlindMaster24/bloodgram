@@ -64,3 +64,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added send_audio_url/send_animation_url/send_sticker_url, forward/copy/edit/delete/pin/unpin/ban/unban helpers; 2 tests (189 total).
 - Added set_commands_of/get_webhook_info_of/answer_callback_text helpers and test (190 total).
 - Added send_poll_regular/send_quiz/send_contact_of helpers and test (191 total).
+- Added dice/video_note/chat/member helpers + deterministic callback/UTF-16 corpus tests; 2 tests (193 total).
