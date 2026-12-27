@@ -1,0 +1,57 @@
+namespace bloodgram.tests
+
+priv fn ent(kind: str, offset: i64, length: i64) -> bloodgram.types.MessageEntity {
+    bloodgram.types.MessageEntity { type: kind.clone(), offset, length }
+}
+
+test "unparse HTML and MarkdownV2 for nested bold and italic" {
+    let entities: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    entities.push(ent("bold", 0, 11))
+    entities.push(ent("italic", 6, 5))
+    assert bloodgram.util.unparse_html("hello world", entities.clone()) == "<b>hello <i>world</i></b>"
+    assert bloodgram.util.unparse_markdown_v2("hello world", entities) == "*hello _world_*"
+}
+
+test "unparse escapes plain text for both modes" {
+    let none: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    assert bloodgram.util.unparse_html("a < b & c", none.clone()) == "a &lt; b &amp; c"
+    assert bloodgram.util.unparse_markdown_v2("a.b!", none) == "a\\.b\\!"
+}
+
+test "unparse respects UTF-16 offsets for emoji" {
+    let entities: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    entities.push(ent("bold", 2, 2))
+    assert bloodgram.util.unparse_html("😀hi", entities.clone()) == "😀<b>hi</b>"
+    assert bloodgram.util.unparse_markdown_v2("😀hi", entities) == "😀*hi*"
+}
+
+test "unparse renders text links in HTML and MarkdownV2" {
+    let entities: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    let e = bloodgram.types.MessageEntity { type: "text_link", offset: 0, length: 4, url: .Some("https://x.y/a(1)") }
+    entities.push(e)
+    assert bloodgram.util.unparse_html("link here", entities.clone()) == "<a href=\"https://x.y/a(1)\">link</a> here"
+    assert bloodgram.util.unparse_markdown_v2("link here", entities) == "[link](https://x.y/a\\(1\\)) here"
+}
+
+test "unparse renders pre blocks with language" {
+    let entities: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    let e = bloodgram.types.MessageEntity { type: "pre", offset: 0, length: 3, language: .Some("js") }
+    entities.push(e)
+    assert bloodgram.util.unparse_html("x<y", entities.clone()) == "<pre><code class=\"language-js\">x&lt;y</code></pre>"
+    assert bloodgram.util.unparse_markdown_v2("x<y", entities) == "```js\nx<y\n```"
+}
+
+test "unparse closes and reopens crossing entities" {
+    let entities: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    entities.push(ent("bold", 0, 5))
+    entities.push(ent("italic", 3, 5))
+    assert bloodgram.util.unparse_html("abcdefgh", entities.clone()) == "<b>abc<i>de</i></b><i>fgh</i>"
+    assert bloodgram.util.unparse_markdown_v2("abcdefgh", entities) == "*abc_de_*_fgh_"
+}
+
+test "unparse ignores unsupported entity types" {
+    let entities: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    entities.push(ent("hashtag", 0, 3))
+    assert bloodgram.util.unparse_html("abc", entities.clone()) == "abc"
+    assert bloodgram.util.unparse_markdown_v2("abc", entities) == "abc"
+}

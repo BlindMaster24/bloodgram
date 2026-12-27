@@ -25,3 +25,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Closed Awesome Blood tracking issue #1 after opening PR #137.
 - Added real examples echo_bot, fsm_form, webhook_bot; fixed webhook example to provide http.Client.Host. Reason: smoke example alone did not show real usage. Verified: blood check, lint clean, echo_bot/fsm_form/webhook_bot build.
 - Added blood-resource.json manifest for Awesome Blood and rewrote README with layout, examples, library tour and aiogram inspiration note.
+- Added src/util/unparse.blood: unparse_html and unparse_markdown_v2 with UTF-16 spans, nested/crossing entity stack, code/pre escaping, links, mentions, blockquotes/custom emoji (HTML); 7 tests. Full suite 138 tests pass.

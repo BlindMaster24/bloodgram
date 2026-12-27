@@ -28,7 +28,7 @@ Status legend: [x] done, [~] in progress, [ ] pending.
 - [ ] 4.5 Scenes: transitions, history, actions, wizard.
 
 ## Phase 5 — Utilities and test world
-- [~] 5.1 Formatting: UTF-16 len/offset/slice, HTML and MarkdownV2 escaping, entity builders; 6 tests; full parse/unparse pending.
+- [~] 5.1 Formatting: UTF-16 helpers, escaping, entity builders and entity-driven unparse_html/unparse_markdown_v2 (nested/crossing entities, links, pre language, custom emoji/blockquote HTML); 13 tests; HTML/MarkdownV2 to entities parsing pending.
 - [ ] 5.2 Keyboards, callback-data codec, media groups, deep links, WebApp HMAC validation, auth widget, backoff, callback-answer and chat-action middleware.
 - [ ] 5.3 `bloodgram.test`: fake Telegram world (updates, call log, overrides, actors), offline run through real dispatcher.
 

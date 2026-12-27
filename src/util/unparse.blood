@@ -1,0 +1,278 @@
+/// Unparse formatted messages from text + MessageEntity list into Telegram HTML or MarkdownV2.
+namespace bloodgram.util
+
+priv struct Span {
+    pub span: u64
+    pub start: u64
+    pub end: u64
+}
+
+priv struct Event {
+    pub pos: u64
+    pub is_open: bool
+    pub start: u64
+    pub end: u64
+    pub span: u64
+    pub order: u64
+}
+
+priv fn html_url_escape(url: str) -> str {
+    escape_html(url).replace("\"", "&quot;")
+}
+
+priv fn md_url_escape(url: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..url.len() {
+        let b = url.byte(i)
+        if b == '\\' || b == '(' || b == ')' { out.push_byte('\\') }
+        out.push_byte(b)
+    }
+    out.to_str() ?? url.clone()
+}
+
+priv fn md_code_escape(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == '\\' || b == '`' { out.push_byte('\\') }
+        out.push_byte(b)
+    }
+    out.to_str() ?? s.clone()
+}
+
+priv fn supported(kind: str, html: bool) -> bool {
+    if kind == "bold" || kind == "italic" || kind == "underline" || kind == "strikethrough" { return true }
+    if kind == "spoiler" || kind == "code" || kind == "pre" || kind == "text_link" { return true }
+    if kind == "text_mention" { return true }
+    if html && (kind == "blockquote" || kind == "expandable_blockquote" || kind == "custom_emoji") { return true }
+    false
+}
+
+priv fn open_tag(ent: bloodgram.types.MessageEntity, html: bool) -> Option<str> {
+    let kind = ent.type.clone()
+    if html {
+        if kind == "bold" { return .Some("<b>") }
+        if kind == "italic" { return .Some("<i>") }
+        if kind == "underline" { return .Some("<u>") }
+        if kind == "strikethrough" { return .Some("<s>") }
+        if kind == "spoiler" { return .Some("<tg-spoiler>") }
+        if kind == "code" { return .Some("<code>") }
+        if kind == "pre" {
+            match ent.language {
+                .Some(lang) => return .Some("<pre><code class=\"language-${escape_html(lang)}\">")
+                .None => return .Some("<pre>"),
+            }
+        }
+        if kind == "text_link" {
+            let url = ent.url ?? ""
+            return .Some("<a href=\"${html_url_escape(url)}\">")
+        }
+        if kind == "text_mention" {
+            match ent.user {
+                .Some(u) => return .Some("<a href=\"tg://user?id=${u.id}\">")
+                .None => return Option<str>.None,
+            }
+        }
+        if kind == "blockquote" { return .Some("<blockquote>") }
+        if kind == "expandable_blockquote" { return .Some("<blockquote expandable>") }
+        if kind == "custom_emoji" {
+            let id = ent.custom_emoji_id ?? ""
+            return .Some("<tg-emoji emoji-id=\"${id}\">")
+        }
+        return Option<str>.None
+    }
+    if kind == "bold" { return .Some("*") }
+    if kind == "italic" { return .Some("_") }
+    if kind == "underline" { return .Some("__") }
+    if kind == "strikethrough" { return .Some("~") }
+    if kind == "spoiler" { return .Some("||") }
+    if kind == "code" { return .Some("`") }
+    if kind == "pre" {
+        match ent.language {
+            .Some(lang) => return .Some("```${lang}\n")
+            .None => return .Some("```\n"),
+        }
+    }
+    if kind == "text_link" { return .Some("[") }
+    if kind == "text_mention" { return .Some("[") }
+    Option<str>.None
+}
+
+priv fn close_tag(ent: bloodgram.types.MessageEntity, html: bool) -> Option<str> {
+    let kind = ent.type.clone()
+    if html {
+        if kind == "bold" { return .Some("</b>") }
+        if kind == "italic" { return .Some("</i>") }
+        if kind == "underline" { return .Some("</u>") }
+        if kind == "strikethrough" { return .Some("</s>") }
+        if kind == "spoiler" { return .Some("</tg-spoiler>") }
+        if kind == "code" { return .Some("</code>") }
+        if kind == "pre" {
+            match ent.language {
+                .Some(_) => return .Some("</code></pre>")
+                .None => return .Some("</pre>"),
+            }
+        }
+        if kind == "text_link" || kind == "text_mention" { return .Some("</a>") }
+        if kind == "blockquote" || kind == "expandable_blockquote" { return .Some("</blockquote>") }
+        if kind == "custom_emoji" { return .Some("</tg-emoji>") }
+        return Option<str>.None
+    }
+    if kind == "bold" { return .Some("*") }
+    if kind == "italic" { return .Some("_") }
+    if kind == "underline" { return .Some("__") }
+    if kind == "strikethrough" { return .Some("~") }
+    if kind == "spoiler" { return .Some("||") }
+    if kind == "code" { return .Some("`") }
+    if kind == "pre" { return .Some("\n```") }
+    if kind == "text_link" {
+        let url = ent.url ?? ""
+        return .Some("](${md_url_escape(url)})")
+    }
+    if kind == "text_mention" {
+        match ent.user {
+            .Some(u) => return .Some("](tg://user?id=${u.id})")
+            .None => return Option<str>.None,
+        }
+    }
+    Option<str>.None
+}
+
+priv fn event_before(a: Event, b: Event) -> bool {
+    if a.pos != b.pos { return a.pos < b.pos }
+    if a.is_open != b.is_open { return !a.is_open }
+    if a.is_open && a.end != b.end { return a.end > b.end }
+    if !a.is_open && !b.is_open && a.start != b.start { return a.start > b.start }
+    a.order < b.order
+}
+
+priv fn in_code(stack: Vec<u64>, spans: Vec<Span>, entities: Vec<bloodgram.types.MessageEntity>) -> bool {
+    for i in 0..stack.len() {
+        let si = stack[i]
+        let ent = entities[spans[si].span].clone()
+        if ent.type == "code" || ent.type == "pre" { return true }
+    }
+    false
+}
+
+fn unparse(text: str, entities: Vec<bloodgram.types.MessageEntity>, html: bool) -> str {
+    let spans: Vec<Span> = Vec.new()
+    for i in 0..entities.len() {
+        let ent = entities[i].clone()
+        if !supported(ent.type.clone(), html) { continue }
+        if ent.offset < 0i64 || ent.length <= 0i64 { continue }
+        let start_u = ent.offset.to_u64()
+        let end_u = start_u + ent.length.to_u64()
+        let sb = utf16_to_byte(text, start_u) ?? continue
+        let eb = utf16_to_byte(text, end_u) ?? continue
+        if sb >= eb { continue }
+        spans.push(Span { span: i, start: sb, end: eb })
+    }
+    let events: Vec<Event> = Vec.new()
+    let order: u64 = 0u64
+    for i in 0..spans.len() {
+        let sp = spans[i].clone()
+        events.push(Event { pos: sp.start, is_open: true, start: sp.start, end: sp.end, span: i, order })
+        events.push(Event { pos: sp.end, is_open: false, start: sp.start, end: sp.end, span: i, order: order + 1u64 })
+        order += 2u64
+    }
+    let sorted: Vec<Event> = Vec.new()
+    let used: Vec<bool> = Vec.new()
+    for i in 0..events.len() { used.push(false) }
+    let rounds: u64 = 0u64
+    while rounds < events.len() {
+        let best: i64 = -1i64
+        for j in 0..events.len() {
+            if used[j] { continue }
+            if best < 0i64 {
+                best = j.to_i64()
+            } else {
+                if event_before(events[j].clone(), events[best.to_u64()].clone()) { best = j.to_i64() }
+            }
+        }
+        if best < 0i64 { break }
+        let bi = best.to_u64()
+        used[bi] = true
+        sorted.push(events[bi].clone())
+        rounds += 1u64
+    }
+    let out = std.bytes.Bytes.new()
+    let cursor: u64 = 0u64
+    let stack: Vec<u64> = Vec.new()
+    for ei in 0..sorted.len() {
+        let ev = sorted[ei].clone()
+        let pos = ev.pos
+        if pos > cursor {
+            let piece = text[cursor..pos].clone()
+            if html {
+                out.push_str(escape_html(piece))
+            } else {
+                if in_code(stack, spans, entities) { out.push_str(md_code_escape(piece)) } else { out.push_str(escape_markdown_v2(piece)) }
+            }
+            cursor = pos
+        }
+        let ent = entities[spans[ev.span].span].clone()
+        if ev.is_open {
+            match open_tag(ent.clone(), html) {
+                .Some(tag) => {
+                    out.push_str(tag)
+                    stack.push(ev.span)
+                }
+                .None => {}
+            }
+        } else {
+            let found: i64 = -1i64
+            for k in 0..stack.len() {
+                if stack[k] == ev.span { found = k.to_i64() }
+            }
+            if found < 0i64 { continue }
+            let fp = found.to_u64()
+            let popped: Vec<u64> = Vec.new()
+            let k = stack.len() - 1u64
+            while k > fp {
+                let top = stack[k]
+                let top_ent = entities[spans[top].span].clone()
+                match close_tag(top_ent, html) {
+                    .Some(tag) => out.push_str(tag)
+                    .None => {}
+                }
+                popped.push(top)
+                let _ = stack.pop() ?? 0u64
+                k -= 1u64
+            }
+            match close_tag(ent, html) {
+                .Some(tag) => out.push_str(tag)
+                .None => {}
+            }
+            let _ = stack.pop() ?? 0u64
+            for pi in 0..popped.len() {
+                let idx = popped[popped.len() - 1u64 - pi]
+                let po_ent = entities[spans[idx].span].clone()
+                match open_tag(po_ent, html) {
+                    .Some(tag) => out.push_str(tag)
+                    .None => {}
+                }
+                stack.push(idx)
+            }
+        }
+    }
+    if cursor < text.len() {
+        let piece = text[cursor..].clone()
+        if html {
+            out.push_str(escape_html(piece))
+        } else {
+            if in_code(stack, spans, entities) { out.push_str(md_code_escape(piece)) } else { out.push_str(escape_markdown_v2(piece)) }
+        }
+    }
+    out.to_str() ?? ""
+}
+
+/// Render text + MessageEntity list as Telegram HTML.
+pub fn unparse_html(text: str, entities: Vec<bloodgram.types.MessageEntity>) -> str {
+    unparse(text, entities, true)
+}
+
+/// Render text + MessageEntity list as Telegram MarkdownV2.
+pub fn unparse_markdown_v2(text: str, entities: Vec<bloodgram.types.MessageEntity>) -> str {
+    unparse(text, entities, false)
+}

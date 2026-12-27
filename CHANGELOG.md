@@ -2,6 +2,12 @@
 
 All notable changes to bloodgram. Format follows Keep a Changelog; versions use semantic versioning.
 
+## [Unreleased]
+
+### Added
+
+- `unparse_html` and `unparse_markdown_v2` utilities rendering MessageEntity lists with UTF-16 spans, nested/crossing tags, links, pre language and HTML-only blockquote/custom_emoji.
+
 ## [0.1.0] - 2026-12-27
 
 First public pre-alpha release, on Blood 0.0.23.
