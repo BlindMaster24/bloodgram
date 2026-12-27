@@ -104,3 +104,9 @@ pub enum MiddlewareOutcome {
     /// Stop dispatch for this update.
     Stop { ctx: EventContext }
 }
+
+/// Action that answers a callback query by opening a URL.
+pub fn Action.answer_callback_url(callback_query_id: str, url: str) -> Action {
+    let params = bloodgram.methods.AnswerCallbackQuery { callback_query_id: callback_query_id.clone(), url: Option.Some(url.clone()) }
+    Action.call("answerCallbackQuery", params)
+}

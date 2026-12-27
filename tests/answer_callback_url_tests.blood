@@ -1,0 +1,9 @@
+namespace bloodgram.tests
+
+test "Action.answer_callback_url builds answerCallbackQuery with url" {
+    let a = bloodgram.dispatcher.Action.answer_callback_url("cb1", "https://x")
+    let ok = match a {
+        bloodgram.dispatcher.Action.Call { method, params_json, .. } => method == "answerCallbackQuery" && params_json.contains("https://x") && params_json.contains("cb1"),
+    }
+    assert ok
+}
