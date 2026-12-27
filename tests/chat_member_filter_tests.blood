@@ -1,0 +1,61 @@
+namespace bloodgram.tests
+
+priv fn cmf_owner() -> bloodgram.types.ChatMemberUnion {
+    .ChatMemberOwner(bloodgram.types.ChatMemberOwner { status: "creator", user: bloodgram.test.user(42, "A"), is_anonymous: false })
+}
+
+priv fn cmf_member() -> bloodgram.types.ChatMemberUnion {
+    .ChatMemberMember(bloodgram.types.ChatMemberMember { status: "member", user: bloodgram.test.user(42, "A") })
+}
+
+priv fn cmf_update(old_member: bloodgram.types.ChatMemberUnion, new_member: bloodgram.types.ChatMemberUnion) -> bloodgram.types.ChatMemberUpdated {
+    bloodgram.types.ChatMemberUpdated { chat: bloodgram.test.private_chat(10), from: bloodgram.test.user(42, "A"), date: 1, old_chat_member: old_member.clone(), new_chat_member: new_member.clone() }
+}
+
+priv fn cmf_ctx(state: Option<str>) -> bloodgram.dispatcher.EventContext {
+    let u = bloodgram.types.Update { update_id: 7, chat_member: .Some(cmf_update(cmf_member(), cmf_owner())) }
+    let c = bloodgram.test.test_context(u)
+    c.state = state.clone()
+    c
+}
+
+test "chat_member_status extracts telegram status names" {
+    assert bloodgram.dispatcher.chat_member_status(cmf_owner()) == "creator"
+    assert bloodgram.dispatcher.chat_member_status(cmf_member()) == "member"
+}
+
+test "ChatMemberFilter transition matches old and new statuses" {
+    let upd = cmf_update(cmf_member(), cmf_owner())
+    let ctx = cmf_ctx(Option.None)
+    let promote = bloodgram.dispatcher.chat_member_transition(bloodgram.dispatcher.MemberStatusMatch.One { status: "member" }, bloodgram.dispatcher.MemberStatusMatch.One { status: "creator" })
+    assert bloodgram.dispatcher.matches_chat_member(promote, ctx, upd) == true
+    let wrong_from = bloodgram.dispatcher.chat_member_transition(bloodgram.dispatcher.MemberStatusMatch.One { status: "administrator" }, bloodgram.dispatcher.MemberStatusMatch.One { status: "creator" })
+    assert bloodgram.dispatcher.matches_chat_member(wrong_from, ctx, upd) == false
+    let any_to = bloodgram.dispatcher.chat_member_transition(bloodgram.dispatcher.MemberStatusMatch.Any, bloodgram.dispatcher.MemberStatusMatch.Many { statuses: ["creator", "administrator"] })
+    assert bloodgram.dispatcher.matches_chat_member(any_to, ctx, upd) == true
+    let any_filter = bloodgram.dispatcher.ChatMemberFilter.Any
+    assert bloodgram.dispatcher.matches_chat_member(any_filter, ctx, upd) == true
+    let state_filter = bloodgram.dispatcher.ChatMemberFilter.State { state: "s1" }
+    let ctx_with_state = cmf_ctx(Option.Some("s1"))
+    assert bloodgram.dispatcher.matches_chat_member(state_filter.clone(), ctx_with_state, upd) == true
+    assert bloodgram.dispatcher.matches_chat_member(state_filter, ctx, upd) == false
+}
+
+priv fn cmf_handler(_ctx: bloodgram.dispatcher.EventContext, _u: bloodgram.types.ChatMemberUpdated) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(10), "promoted")
+}
+
+test "dispatcher routes chat member updates through ChatMemberFilter" {
+    let json = r#"{"ok":true,"result":{"message_id":1,"date":1700000000,"chat":{"id":10,"type":"private"}}}"#
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/sendMessage", 200, json)
+        let bot = bloodgram.bot.Bot.new("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z")
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let f = bloodgram.dispatcher.chat_member_transition(bloodgram.dispatcher.MemberStatusMatch.One { status: "member" }, bloodgram.dispatcher.MemberStatusMatch.One { status: "creator" })
+        d.on_chat_member(f, cmf_handler)
+        let upd = bloodgram.types.Update { update_id: 8, chat_member: .Some(cmf_update(cmf_member(), cmf_owner())) }
+        let report = d.dispatch(bot, upd)?
+        assert report.handled == true
+        assert http.ClientStubCtrl.request_count() == 1
+    }
+}

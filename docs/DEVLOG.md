@@ -27,3 +27,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added blood-resource.json manifest for Awesome Blood and rewrote README with layout, examples, library tour and aiogram inspiration note.
 - Added src/util/unparse.blood: unparse_html and unparse_markdown_v2 with UTF-16 spans, nested/crossing entity stack, code/pre escaping, links, mentions, blockquotes/custom emoji (HTML); 7 tests. Full suite 138 tests pass.
 - Telegram Login Widget verification: auth_widget_check_string, verify_auth_widget, verify_auth_widget_query with percent-decoding and HMAC-SHA256 reference vector tests (2 tests). Suite 140 tests.
+- ChatMemberFilter (Any, State, Transition with MemberStatusMatch Any/One/Many, Custom) replacing BasicFilter for chat_member handlers; 3 tests incl. dispatcher routing.

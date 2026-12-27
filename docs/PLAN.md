@@ -16,7 +16,7 @@ Status legend: [x] done, [~] in progress, [ ] pending.
 ## Phase 3 — Dispatcher, filters, middleware
 - [x] 3.1 Update model helpers: UpdateKind, kind_of, message_of, unknown updates fall through to generic handlers.
 - [~] 3.2 Dispatcher: typed handlers, Skip/Stop bubbling, middleware chain, workflow data on EventContext; nested routers and error handlers pending.
-- [~] 3.3 Filters: Command/CommandStart, Text, ChatType, UpdateKind, Callback Equals/Prefix, Inline QueryPrefix, Custom predicates; StateFilter/CallbackData/ChatMemberUpdatedFilter/combinators pending.
+- [~] 3.3 Filters: Command/CommandStart, Text, ChatType, UpdateKind, Callback Equals/Prefix, Inline QueryPrefix, Custom predicates; StateFilter, CallbackData Equals/Prefix, ChatMemberUpdatedFilter transitions, combinators done.
 - [~] 3.4 Middleware chain and typed EventContext (user/chat/state/data); error middleware pending.
 - [x] 3.5 Long polling (`poll_once`, `run_polling`), `handle_webhook` with secret-token validation and `WebhookApp` layer with `WebhookRouter` service; 12 tests.
 

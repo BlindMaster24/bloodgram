@@ -1,0 +1,67 @@
+/// ChatMemberUpdated filters (aiogram-style status transition matching).
+namespace bloodgram.dispatcher
+
+/// Matches one or many chat member status names ("creator", "administrator", "member", "restricted", "left", "kicked").
+pub enum MemberStatusMatch {
+    Any
+    One { status: str }
+    Many { statuses: Vec<str> }
+}
+
+/// Filter over a ChatMemberUpdated event.
+pub enum ChatMemberFilter {
+    Any
+    /// Matches FSM state in the context.
+    State { state: str }
+    /// Matches old status against from and new status against to.
+    Transition { from: MemberStatusMatch, to: MemberStatusMatch }
+    /// Custom predicate.
+    Custom { func: fn(EventContext, bloodgram.types.ChatMemberUpdated) -> bool }
+}
+
+/// Extract telegram status string from a ChatMember union.
+pub fn chat_member_status(member: bloodgram.types.ChatMemberUnion) -> str {
+    match member {
+        .ChatMemberOwner(_) => "creator"
+        .ChatMemberAdministrator(_) => "administrator"
+        .ChatMemberMember(_) => "member"
+        .ChatMemberRestricted(_) => "restricted"
+        .ChatMemberLeft(_) => "left"
+        .ChatMemberBanned(_) => "kicked"
+    }
+}
+
+/// Convenience constructor for a status transition filter.
+pub fn chat_member_transition(from: MemberStatusMatch, to: MemberStatusMatch) -> ChatMemberFilter {
+    ChatMemberFilter.Transition { from: from.clone(), to: to.clone() }
+}
+
+priv fn status_matches(mask: MemberStatusMatch, actual: str) -> bool {
+    match mask {
+        .Any => true
+        .One { status } => status == actual
+        .Many { statuses } => {
+            for i in 0..statuses.len() {
+                if statuses[i] == actual { return true }
+            }
+            false
+        }
+    }
+}
+
+/// Whether filter accepts a chat member update under ctx.
+pub fn matches_chat_member(filter: ChatMemberFilter, ctx: EventContext, upd: bloodgram.types.ChatMemberUpdated) -> bool {
+    match filter {
+        .Any => true
+        .State { state } => match ctx.state.clone() {
+            .Some(cur) => cur == state,
+            .None => false,
+        }
+        .Transition { from, to } => {
+            let old_status = chat_member_status(upd.old_chat_member.clone())
+            let new_status = chat_member_status(upd.new_chat_member.clone())
+            status_matches(from, old_status) && status_matches(to, new_status)
+        }
+        .Custom { func } => func(ctx, upd)
+    }
+}

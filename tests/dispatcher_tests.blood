@@ -253,7 +253,7 @@ test "chat member handler matches both my_chat_member and chat_member" {
     provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
         let bot = bloodgram.bot.Bot.new(DISP_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
-        d.on_chat_member(bloodgram.dispatcher.BasicFilter.Any, disp_h_chat_member)
+        d.on_chat_member(bloodgram.dispatcher.ChatMemberFilter.Any, disp_h_chat_member)
         let left = bloodgram.types.ChatMemberLeft { status: "left", user: disp_user() }
         let member = bloodgram.types.ChatMemberUnion.ChatMemberLeft(left)
         let upd = bloodgram.types.ChatMemberUpdated { chat: disp_private_chat(), from: disp_user(), date: 1, old_chat_member: member.clone(), new_chat_member: member }

@@ -69,7 +69,7 @@ pub struct BusinessConnectionHandler {
 
 /// Handler for chat member updates (my_chat_member and chat_member).
 pub struct ChatMemberHandler {
-    pub filter: BasicFilter<bloodgram.types.ChatMemberUpdated>
+    pub filter: ChatMemberFilter
     pub handler: fn(EventContext, bloodgram.types.ChatMemberUpdated) -> HandlerOutput
 }
 
@@ -195,7 +195,7 @@ pub fn Dispatcher.on_business_connection(mut d: Dispatcher, filter: BasicFilter<
 }
 
 /// Register a chat member handler for my_chat_member and chat_member.
-pub fn Dispatcher.on_chat_member(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.ChatMemberUpdated>, handler: fn(EventContext, bloodgram.types.ChatMemberUpdated) -> HandlerOutput) {
+pub fn Dispatcher.on_chat_member(mut d: Dispatcher, filter: ChatMemberFilter, handler: fn(EventContext, bloodgram.types.ChatMemberUpdated) -> HandlerOutput) {
     d.chat_member_handlers.push(ChatMemberHandler { filter: filter.clone(), handler })
 }
 
@@ -522,7 +522,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                 for i in 0..d.chat_member_handlers.len() {
                     let f = d.chat_member_handlers[i].filter.clone()
                     let h = d.chat_member_handlers[i].handler
-                    if matches_basic(f, cur_ctx, ev) {
+                    if matches_chat_member(f, cur_ctx, ev) {
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         total_actions += run_actions(b, out.actions)?
