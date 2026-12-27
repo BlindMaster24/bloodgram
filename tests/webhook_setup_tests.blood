@@ -1,0 +1,15 @@
+namespace bloodgram.tests
+
+test "Bot webhook helpers call setWebhook and deleteWebhook" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/setWebhook", 200, r#"{"ok":true,"result":true}"#)
+        http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/deleteWebhook", 200, r#"{"ok":true,"result":true}"#)
+        let b = bloodgram.bot.Bot.new("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z")
+        assert b.set_webhook_url("https://bot.example/hook", Option.Some("sec"))? == true
+        assert b.remove_webhook(true)? == true
+        let reqs = http.ClientStubCtrl.requests()
+        let ok0 = match reqs[0u64].body { .Json { data } => data.contains("https://bot.example/hook") && data.contains("sec"), _ => false }
+        let ok1 = match reqs[1u64].body { .Json { data } => data.contains("drop_pending_updates"), _ => false }
+        assert ok0 && ok1
+    }
+}

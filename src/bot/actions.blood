@@ -23,3 +23,15 @@ pub fn Bot.send_markdown_v2(b: Bot, chat_id: bloodgram.types.ChatIdUnion, text: 
     let params = bloodgram.methods.SendMessage { chat_id: Option.Some(chat_id.clone()), text: text.clone(), parse_mode: Option.Some("MarkdownV2") }
     b.send_message(params)?
 }
+
+/// Register a Telegram webhook URL with an optional secret token.
+pub fn Bot.set_webhook_url(b: Bot, url: str, secret_token: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SetWebhook { url: url.clone(), secret_token: secret_token.clone() }
+    b.set_webhook(params)?
+}
+
+/// Remove the Telegram webhook.
+pub fn Bot.remove_webhook(b: Bot, drop_pending_updates: bool = false) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.DeleteWebhook { drop_pending_updates: Option.Some(drop_pending_updates) }
+    b.delete_webhook(params)?
+}
