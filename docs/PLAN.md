@@ -14,10 +14,10 @@ Status legend: [x] done, [~] in progress, [ ] pending.
 - [x] 2.3 `Bot`: DefaultBotProperties applied by wrappers, cached getMe/username, 193 generated typed wrappers, InputFile attachments, file download, raw call.
 
 ## Phase 3 — Dispatcher, filters, middleware
-- [ ] 3.1 Update model helpers: event kinds for every update type, unknown update handling.
-- [ ] 3.2 Dispatcher and Router: nested routers, handlers priority, bubbling, Skip/Cancel, error handlers, startup/shutdown, workflow data.
-- [ ] 3.3 Filters: Command/CommandStart, StateFilter, CallbackData, ChatMemberUpdatedFilter, exception filter, logical combinators, typed custom filters.
-- [ ] 3.4 Middleware and typed DI: outer/inner/error middleware, user/chat context, flags, no runtime introspection.
+- [x] 3.1 Update model helpers: UpdateKind, kind_of, message_of, unknown updates fall through to generic handlers.
+- [~] 3.2 Dispatcher: typed handlers, Skip/Stop bubbling, middleware chain, workflow data on EventContext; nested routers and error handlers pending.
+- [~] 3.3 Filters: Command/CommandStart, Text, ChatType, UpdateKind, Callback Equals/Prefix, Inline QueryPrefix, Custom predicates; StateFilter/CallbackData/ChatMemberUpdatedFilter/combinators pending.
+- [~] 3.4 Middleware chain and typed EventContext (user/chat/state/data); error middleware pending.
 - [ ] 3.5 Long polling and webhook server (`pkg/http`) with secret token validation.
 
 ## Phase 4 — FSM, scenes, storage

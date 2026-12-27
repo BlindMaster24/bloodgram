@@ -1,0 +1,68 @@
+/// Handler results, actions and output builders for the dispatcher.
+namespace bloodgram.dispatcher
+
+/// What a handler tells the dispatcher to do next.
+@derive(std.Eq, Copy, std.Show)
+pub enum HandlerResult {
+    /// The update is handled; stop looking for other handlers.
+    Handled
+    /// This handler declines; try the next matching handler.
+    Skip
+    /// Stop processing this update entirely.
+    Stop
+}
+
+/// A side effect requested by a handler; the dispatcher executes actions with the Bot.
+pub enum Action {
+    /// Send a raw Bot API method call with JSON parameters and optional files.
+    Call {
+        method: str
+        params_json: str
+        files: Vec<bloodgram.types.InputFile> = []
+    }
+}
+
+/// Build a JSON method call action from typed parameters.
+pub fn Action.call<P: std.Json>(method: str, params: P) -> Action {
+    Action.Call { method: method.clone(), params_json: std.json.encode<P>(params), files: [] }
+}
+
+/// Build a JSON method call action with file uploads.
+pub fn Action.call_with_files<P: std.Json>(method: str, params: P, files: Vec<bloodgram.types.InputFile>) -> Action {
+    Action.Call { method: method.clone(), params_json: std.json.encode<P>(params), files: files.clone() }
+}
+
+/// Result of a handler plus the actions it wants executed.
+pub struct HandlerOutput {
+    pub result: HandlerResult
+    pub actions: Vec<Action>
+}
+
+/// A handled output with no actions.
+pub fn HandlerOutput.handled() -> HandlerOutput {
+    HandlerOutput { result: .Handled, actions: [] }
+}
+
+/// An output that declines the update.
+pub fn HandlerOutput.skip() -> HandlerOutput {
+    HandlerOutput { result: .Skip, actions: [] }
+}
+
+/// An output that cancels the whole update.
+pub fn HandlerOutput.stop() -> HandlerOutput {
+    HandlerOutput { result: .Stop, actions: [] }
+}
+
+/// A handled output that sends a text message.
+pub fn HandlerOutput.text(chat_id: bloodgram.types.ChatIdUnion, text: str) -> HandlerOutput {
+    let params = bloodgram.methods.SendMessage { chat_id: .Some(chat_id.clone()), text: text.clone() }
+    HandlerOutput { result: .Handled, actions: [Action.call("sendMessage", params)] }
+}
+
+/// Outcome of an update middleware.
+pub enum MiddlewareOutcome {
+    /// Continue dispatch with the (possibly updated) context and update.
+    Continue { ctx: EventContext, update: bloodgram.types.Update }
+    /// Stop dispatch for this update.
+    Stop { ctx: EventContext }
+}

@@ -1,0 +1,186 @@
+/// Typed filters for dispatcher handlers.
+namespace bloodgram.dispatcher
+
+/// Parsed bot command from a message text.
+@derive(std.Show, std.Eq)
+pub struct CommandMatch {
+    /// Command name without the leading slash.
+    pub name: str
+    /// Bot username mention after `@`, when present.
+    pub mention: Option<str> = .None
+    /// Text after the command token, trimmed.
+    pub args: str
+}
+
+/// Parse `/cmd@bot args` into a CommandMatch. Returns .None when text is not a command.
+pub fn parse_command(text: str) -> Option<CommandMatch> {
+    if !text.starts_with("/") { return .None }
+    let n = text.len()
+    let end: u64 = n
+    for i in 1..n {
+        let c = text.byte(i)
+        if c == ' ' || c == '\t' || c == '\n' || c == '\r' {
+            end = i
+            break
+        }
+    }
+    if end <= 1 { return .None }
+    let token = text[1..end].clone()
+    if token.len() == 0 { return .None }
+    let args = if end < n { text[end..].trim().clone() } else { "" }
+    let at: Option<u64> = try { .Some(token.find("@")?) } catch { NotFound {} => .None }
+    match at {
+        .Some(pos) => {
+            let name = token[0..pos].clone()
+            if name.len() == 0 { return .None }
+            let mention = token[pos + 1..].clone()
+            .Some(CommandMatch { name, mention: .Some(mention), args })
+        }
+        .None => .Some(CommandMatch { name: token, mention: Option<str>.None, args }),
+    }
+}
+
+priv fn mention_ok(c: CommandMatch, ctx: EventContext, require_mention: bool) -> bool {
+    match c.mention {
+        .Some(m) => {
+            if ctx.bot_username.is_empty() { return false }
+            m == ctx.bot_username
+        }
+        .None => !require_mention,
+    }
+}
+
+/// Filter for message-like handlers.
+pub enum MessageFilter {
+    Any
+    /// Matches `/name` commands; require_mention demands `@botusername`.
+    Command { name: str, require_mention: bool = false }
+    /// Matches the `/start` command.
+    CommandStart
+    /// Exact message text match.
+    Text { exact: str }
+    /// Substring message text match.
+    TextContains { needle: str }
+    /// Matches msg.chat.type (for example "private").
+    ChatType { kind: str }
+    /// Matches the update kind that produced the message.
+    UpdateKind { kind: bloodgram.events.UpdateKind }
+    /// Custom predicate over context and message.
+    Custom { func: fn(EventContext, bloodgram.types.Message) -> bool }
+}
+
+/// Whether `filter` accepts `msg` under `ctx`.
+pub fn matches_message(filter: MessageFilter, ctx: EventContext, msg: bloodgram.types.Message) -> bool {
+    match filter {
+        .Any => true
+        .Command { name, require_mention } => match msg.text.clone() {
+            .Some(t) => match parse_command(t) {
+                .Some(c) => {
+                    let name_ok = c.name == name
+                    name_ok && mention_ok(c, ctx, require_mention)
+                }
+                .None => false,
+            }
+            .None => false,
+        }
+        .CommandStart => match msg.text.clone() {
+            .Some(t) => match parse_command(t) {
+                .Some(c) => {
+                    let name_ok = c.name == "start"
+                    name_ok && mention_ok(c, ctx, false)
+                }
+                .None => false,
+            }
+            .None => false,
+        }
+        .Text { exact } => match msg.text.clone() {
+            .Some(t) => t == exact,
+            .None => false,
+        }
+        .TextContains { needle } => match msg.text.clone() {
+            .Some(t) => t.contains(needle),
+            .None => false,
+        }
+        .ChatType { kind } => msg.chat.type == kind,
+        .UpdateKind { kind } => ctx.update_kind == kind,
+        .Custom { func } => func(ctx, msg),
+    }
+}
+
+/// Filter for callback query handlers.
+pub enum CallbackFilter {
+    Any
+    /// Exact callback data match.
+    Equals { data: str }
+    /// Callback data prefix match.
+    Prefix { prefix: str }
+    /// Custom predicate over context and callback query.
+    Custom { func: fn(EventContext, bloodgram.types.CallbackQuery) -> bool }
+}
+
+/// Whether `filter` accepts callback query `cq` under `ctx`.
+pub fn matches_callback(filter: CallbackFilter, ctx: EventContext, cq: bloodgram.types.CallbackQuery) -> bool {
+    match filter {
+        .Any => true
+        .Equals { data } => match cq.data.clone() {
+            .Some(d) => d == data,
+            .None => false,
+        }
+        .Prefix { prefix } => match cq.data.clone() {
+            .Some(d) => d.starts_with(prefix),
+            .None => false,
+        }
+        .Custom { func } => func(ctx, cq),
+    }
+}
+
+/// Filter for inline query handlers.
+pub enum InlineFilter {
+    Any
+    /// Inline query text prefix match.
+    QueryPrefix { prefix: str }
+    /// Custom predicate over context and inline query.
+    Custom { func: fn(EventContext, bloodgram.types.InlineQuery) -> bool }
+}
+
+/// Whether `filter` accepts inline query `iq` under `ctx`.
+pub fn matches_inline(filter: InlineFilter, ctx: EventContext, iq: bloodgram.types.InlineQuery) -> bool {
+    match filter {
+        .Any => true
+        .QueryPrefix { prefix } => iq.query.starts_with(prefix),
+        .Custom { func } => func(ctx, iq),
+    }
+}
+
+/// Filter for generic update handlers.
+pub enum UpdateFilter {
+    Any
+    /// Matches one UpdateKind.
+    Kind { kind: bloodgram.events.UpdateKind }
+    /// Custom predicate over context and update.
+    Custom { func: fn(EventContext, bloodgram.types.Update) -> bool }
+}
+
+/// Whether `filter` accepts `update` under `ctx`.
+pub fn matches_update(filter: UpdateFilter, ctx: EventContext, update: bloodgram.types.Update) -> bool {
+    match filter {
+        .Any => true,
+        .Kind { kind } => ctx.update_kind == kind,
+        .Custom { func } => func(ctx, update),
+    }
+}
+
+/// Generic filter with Any or Custom predicate for a typed event.
+pub enum BasicFilter<T> {
+    Any
+    /// Custom predicate over context and event.
+    Custom { func: fn(EventContext, T) -> bool }
+}
+
+/// Whether `filter` accepts `ev` under `ctx`.
+pub fn matches_basic<T>(filter: BasicFilter<T>, ctx: EventContext, ev: T) -> bool {
+    match filter {
+        .Any => true
+        .Custom { func } => func(ctx, ev)
+    }
+}

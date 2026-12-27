@@ -1,0 +1,497 @@
+/// Update dispatcher: middleware chain, typed handlers, filters and action execution.
+namespace bloodgram.dispatcher
+
+/// Handler for message-like updates.
+pub struct MessageHandler {
+    pub filter: MessageFilter
+    pub handler: fn(EventContext, bloodgram.types.Message) -> HandlerOutput
+}
+
+/// Handler for callback updates.
+pub struct CallbackHandler {
+    pub filter: CallbackFilter
+    pub handler: fn(EventContext, bloodgram.types.CallbackQuery) -> HandlerOutput
+}
+
+/// Handler for inline updates.
+pub struct InlineHandler {
+    pub filter: InlineFilter
+    pub handler: fn(EventContext, bloodgram.types.InlineQuery) -> HandlerOutput
+}
+
+/// Handler for chosen updates.
+pub struct ChosenInlineHandler {
+    pub filter: BasicFilter<bloodgram.types.ChosenInlineResult>
+    pub handler: fn(EventContext, bloodgram.types.ChosenInlineResult) -> HandlerOutput
+}
+
+/// Handler for poll updates.
+pub struct PollHandler {
+    pub filter: BasicFilter<bloodgram.types.Poll>
+    pub handler: fn(EventContext, bloodgram.types.Poll) -> HandlerOutput
+}
+
+/// Handler for poll_answer updates.
+pub struct PollAnswerHandler {
+    pub filter: BasicFilter<bloodgram.types.PollAnswer>
+    pub handler: fn(EventContext, bloodgram.types.PollAnswer) -> HandlerOutput
+}
+
+/// Handler for pre_checkout updates.
+pub struct PreCheckoutHandler {
+    pub filter: BasicFilter<bloodgram.types.PreCheckoutQuery>
+    pub handler: fn(EventContext, bloodgram.types.PreCheckoutQuery) -> HandlerOutput
+}
+
+/// Handler for shipping updates.
+pub struct ShippingHandler {
+    pub filter: BasicFilter<bloodgram.types.ShippingQuery>
+    pub handler: fn(EventContext, bloodgram.types.ShippingQuery) -> HandlerOutput
+}
+
+/// Handler for join_request updates.
+pub struct JoinRequestHandler {
+    pub filter: BasicFilter<bloodgram.types.ChatJoinRequest>
+    pub handler: fn(EventContext, bloodgram.types.ChatJoinRequest) -> HandlerOutput
+}
+
+/// Handler for reaction updates.
+pub struct ReactionHandler {
+    pub filter: BasicFilter<bloodgram.types.MessageReactionUpdated>
+    pub handler: fn(EventContext, bloodgram.types.MessageReactionUpdated) -> HandlerOutput
+}
+
+/// Handler for business_connection updates.
+pub struct BusinessConnectionHandler {
+    pub filter: BasicFilter<bloodgram.types.BusinessConnection>
+    pub handler: fn(EventContext, bloodgram.types.BusinessConnection) -> HandlerOutput
+}
+
+/// Handler for chat member updates (my_chat_member and chat_member).
+pub struct ChatMemberHandler {
+    pub filter: BasicFilter<bloodgram.types.ChatMemberUpdated>
+    pub handler: fn(EventContext, bloodgram.types.ChatMemberUpdated) -> HandlerOutput
+}
+
+/// Generic handler that receives every update.
+pub struct UpdateHandler {
+    pub filter: UpdateFilter
+    pub handler: fn(EventContext, bloodgram.types.Update) -> HandlerOutput
+}
+
+/// Outcome summary of dispatching one update.
+@derive(std.Show, std.Eq, Copy)
+pub struct DispatchReport {
+    pub update_id: i64
+    pub kind: bloodgram.events.UpdateKind
+    pub handled: bool
+    pub actions_run: u64
+}
+
+/// Typed update dispatcher.
+pub struct Dispatcher {
+    pub middlewares: Vec<fn(EventContext, bloodgram.types.Update) -> MiddlewareOutcome>
+    pub message_handlers: Vec<MessageHandler>
+    pub callback_handlers: Vec<CallbackHandler>
+    pub inline_handlers: Vec<InlineHandler>
+    pub chosen_inline_handlers: Vec<ChosenInlineHandler>
+    pub poll_handlers: Vec<PollHandler>
+    pub poll_answer_handlers: Vec<PollAnswerHandler>
+    pub pre_checkout_handlers: Vec<PreCheckoutHandler>
+    pub shipping_handlers: Vec<ShippingHandler>
+    pub join_request_handlers: Vec<JoinRequestHandler>
+    pub reaction_handlers: Vec<ReactionHandler>
+    pub business_connection_handlers: Vec<BusinessConnectionHandler>
+    pub chat_member_handlers: Vec<ChatMemberHandler>
+    pub update_handlers: Vec<UpdateHandler>
+}
+
+/// Create an empty dispatcher.
+pub fn Dispatcher.new() -> Dispatcher {
+    Dispatcher {
+        middlewares: [],
+        message_handlers: [],
+        callback_handlers: [],
+        inline_handlers: [],
+        chosen_inline_handlers: [],
+        poll_handlers: [],
+        poll_answer_handlers: [],
+        pre_checkout_handlers: [],
+        shipping_handlers: [],
+        join_request_handlers: [],
+        reaction_handlers: [],
+        business_connection_handlers: [],
+        chat_member_handlers: [],
+        update_handlers: [],
+    }
+}
+
+/// Register an update middleware.
+pub fn Dispatcher.use_middleware(mut d: Dispatcher, mw: fn(EventContext, bloodgram.types.Update) -> MiddlewareOutcome) {
+    d.middlewares.push(mw)
+}
+
+/// Register a message-like handler.
+pub fn Dispatcher.on_message(mut d: Dispatcher, filter: MessageFilter, handler: fn(EventContext, bloodgram.types.Message) -> HandlerOutput) {
+    d.message_handlers.push(MessageHandler { filter: filter.clone(), handler })
+}
+
+/// Register a callback handler.
+pub fn Dispatcher.on_callback_query(mut d: Dispatcher, filter: CallbackFilter, handler: fn(EventContext, bloodgram.types.CallbackQuery) -> HandlerOutput) {
+    d.callback_handlers.push(CallbackHandler { filter: filter.clone(), handler })
+}
+
+/// Register a inline handler.
+pub fn Dispatcher.on_inline_query(mut d: Dispatcher, filter: InlineFilter, handler: fn(EventContext, bloodgram.types.InlineQuery) -> HandlerOutput) {
+    d.inline_handlers.push(InlineHandler { filter: filter.clone(), handler })
+}
+
+/// Register a chosen handler.
+pub fn Dispatcher.on_chosen_inline_result(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.ChosenInlineResult>, handler: fn(EventContext, bloodgram.types.ChosenInlineResult) -> HandlerOutput) {
+    d.chosen_inline_handlers.push(ChosenInlineHandler { filter: filter.clone(), handler })
+}
+
+/// Register a poll handler.
+pub fn Dispatcher.on_poll(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.Poll>, handler: fn(EventContext, bloodgram.types.Poll) -> HandlerOutput) {
+    d.poll_handlers.push(PollHandler { filter: filter.clone(), handler })
+}
+
+/// Register a poll_answer handler.
+pub fn Dispatcher.on_poll_answer(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.PollAnswer>, handler: fn(EventContext, bloodgram.types.PollAnswer) -> HandlerOutput) {
+    d.poll_answer_handlers.push(PollAnswerHandler { filter: filter.clone(), handler })
+}
+
+/// Register a pre_checkout handler.
+pub fn Dispatcher.on_pre_checkout_query(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.PreCheckoutQuery>, handler: fn(EventContext, bloodgram.types.PreCheckoutQuery) -> HandlerOutput) {
+    d.pre_checkout_handlers.push(PreCheckoutHandler { filter: filter.clone(), handler })
+}
+
+/// Register a shipping handler.
+pub fn Dispatcher.on_shipping_query(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.ShippingQuery>, handler: fn(EventContext, bloodgram.types.ShippingQuery) -> HandlerOutput) {
+    d.shipping_handlers.push(ShippingHandler { filter: filter.clone(), handler })
+}
+
+/// Register a join_request handler.
+pub fn Dispatcher.on_chat_join_request(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.ChatJoinRequest>, handler: fn(EventContext, bloodgram.types.ChatJoinRequest) -> HandlerOutput) {
+    d.join_request_handlers.push(JoinRequestHandler { filter: filter.clone(), handler })
+}
+
+/// Register a reaction handler.
+pub fn Dispatcher.on_message_reaction(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.MessageReactionUpdated>, handler: fn(EventContext, bloodgram.types.MessageReactionUpdated) -> HandlerOutput) {
+    d.reaction_handlers.push(ReactionHandler { filter: filter.clone(), handler })
+}
+
+/// Register a business_connection handler.
+pub fn Dispatcher.on_business_connection(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.BusinessConnection>, handler: fn(EventContext, bloodgram.types.BusinessConnection) -> HandlerOutput) {
+    d.business_connection_handlers.push(BusinessConnectionHandler { filter: filter.clone(), handler })
+}
+
+/// Register a chat member handler for my_chat_member and chat_member.
+pub fn Dispatcher.on_chat_member(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.ChatMemberUpdated>, handler: fn(EventContext, bloodgram.types.ChatMemberUpdated) -> HandlerOutput) {
+    d.chat_member_handlers.push(ChatMemberHandler { filter: filter.clone(), handler })
+}
+
+/// Register a generic update handler.
+pub fn Dispatcher.on_update(mut d: Dispatcher, filter: UpdateFilter, handler: fn(EventContext, bloodgram.types.Update) -> HandlerOutput) {
+    d.update_handlers.push(UpdateHandler { filter: filter.clone(), handler })
+}
+
+priv fn make_report(ctx: EventContext, handled: bool, actions_run: u64) -> DispatchReport {
+    DispatchReport { update_id: ctx.update_id, kind: ctx.update_kind, handled, actions_run }
+}
+
+priv fn run_actions(b: bloodgram.bot.Bot, actions: Vec<Action>) -> u64 needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let n: u64 = 0
+    for i in 0..actions.len() {
+        let a = actions[i].clone()
+        match a {
+            .Call { method, params_json, files } => {
+                let _ = b.call_raw(method, params_json, files)?
+            }
+        }
+        n += 1
+    }
+    n
+}
+
+/// Dispatch one update through middleware, typed handlers and generic handlers.
+pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgram.types.Update) -> DispatchReport needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let uname: str = match b.cached_me.clone() {
+        .Some(me) => match me.username {
+            .Some(u) => u.clone(),
+            .None => "",
+        },
+        .None => "",
+    }
+    let cur_ctx = bloodgram.dispatcher.context_for(b.bot_id, uname.clone(), update.clone())
+    let cur_update = update.clone()
+    for i in 0..d.middlewares.len() {
+        let mw = d.middlewares[i]
+        let outcome = mw(cur_ctx.clone(), cur_update.clone())
+        match outcome {
+            .Continue { ctx, update } => {
+                cur_ctx = ctx.clone()
+                cur_update = update.clone()
+            }
+            .Stop { .. } => {
+                return make_report(cur_ctx, false, 0)
+            }
+        }
+    }
+    let total_actions: u64 = 0
+    if bloodgram.events.is_message_kind(cur_ctx.update_kind) {
+        match bloodgram.events.message_of(cur_update.clone()) {
+            .Some(ev) => {
+                for i in 0..d.message_handlers.len() {
+                    let f = d.message_handlers[i].filter.clone()
+                    let h = d.message_handlers[i].handler
+                    if matches_message(f, cur_ctx, ev) {
+                        let out = h(cur_ctx, ev)
+                        total_actions += run_actions(b, out.actions)?
+                        match out.result {
+                            .Skip => {}
+                            .Handled => { return make_report(cur_ctx, true, total_actions) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                        }
+                    }
+                }
+            }
+            .None => {}
+        }
+    }
+    if cur_ctx.update_kind == bloodgram.events.UpdateKind.CallbackQuery {
+        match cur_update.callback_query.clone() {
+            .Some(ev) => {
+                for i in 0..d.callback_handlers.len() {
+                    let f = d.callback_handlers[i].filter.clone()
+                    let h = d.callback_handlers[i].handler
+                    if matches_callback(f, cur_ctx, ev) {
+                        let out = h(cur_ctx, ev)
+                        total_actions += run_actions(b, out.actions)?
+                        match out.result {
+                            .Skip => {}
+                            .Handled => { return make_report(cur_ctx, true, total_actions) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                        }
+                    }
+                }
+            }
+            .None => {}
+        }
+    }
+    if cur_ctx.update_kind == bloodgram.events.UpdateKind.InlineQuery {
+        match cur_update.inline_query.clone() {
+            .Some(ev) => {
+                for i in 0..d.inline_handlers.len() {
+                    let f = d.inline_handlers[i].filter.clone()
+                    let h = d.inline_handlers[i].handler
+                    if matches_inline(f, cur_ctx, ev) {
+                        let out = h(cur_ctx, ev)
+                        total_actions += run_actions(b, out.actions)?
+                        match out.result {
+                            .Skip => {}
+                            .Handled => { return make_report(cur_ctx, true, total_actions) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                        }
+                    }
+                }
+            }
+            .None => {}
+        }
+    }
+    if cur_ctx.update_kind == bloodgram.events.UpdateKind.ChosenInlineResult {
+        match cur_update.chosen_inline_result.clone() {
+            .Some(ev) => {
+                for i in 0..d.chosen_inline_handlers.len() {
+                    let f = d.chosen_inline_handlers[i].filter.clone()
+                    let h = d.chosen_inline_handlers[i].handler
+                    if matches_basic(f, cur_ctx, ev) {
+                        let out = h(cur_ctx, ev)
+                        total_actions += run_actions(b, out.actions)?
+                        match out.result {
+                            .Skip => {}
+                            .Handled => { return make_report(cur_ctx, true, total_actions) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                        }
+                    }
+                }
+            }
+            .None => {}
+        }
+    }
+    if cur_ctx.update_kind == bloodgram.events.UpdateKind.Poll {
+        match cur_update.poll.clone() {
+            .Some(ev) => {
+                for i in 0..d.poll_handlers.len() {
+                    let f = d.poll_handlers[i].filter.clone()
+                    let h = d.poll_handlers[i].handler
+                    if matches_basic(f, cur_ctx, ev) {
+                        let out = h(cur_ctx, ev)
+                        total_actions += run_actions(b, out.actions)?
+                        match out.result {
+                            .Skip => {}
+                            .Handled => { return make_report(cur_ctx, true, total_actions) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                        }
+                    }
+                }
+            }
+            .None => {}
+        }
+    }
+    if cur_ctx.update_kind == bloodgram.events.UpdateKind.PollAnswer {
+        match cur_update.poll_answer.clone() {
+            .Some(ev) => {
+                for i in 0..d.poll_answer_handlers.len() {
+                    let f = d.poll_answer_handlers[i].filter.clone()
+                    let h = d.poll_answer_handlers[i].handler
+                    if matches_basic(f, cur_ctx, ev) {
+                        let out = h(cur_ctx, ev)
+                        total_actions += run_actions(b, out.actions)?
+                        match out.result {
+                            .Skip => {}
+                            .Handled => { return make_report(cur_ctx, true, total_actions) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                        }
+                    }
+                }
+            }
+            .None => {}
+        }
+    }
+    if cur_ctx.update_kind == bloodgram.events.UpdateKind.PreCheckoutQuery {
+        match cur_update.pre_checkout_query.clone() {
+            .Some(ev) => {
+                for i in 0..d.pre_checkout_handlers.len() {
+                    let f = d.pre_checkout_handlers[i].filter.clone()
+                    let h = d.pre_checkout_handlers[i].handler
+                    if matches_basic(f, cur_ctx, ev) {
+                        let out = h(cur_ctx, ev)
+                        total_actions += run_actions(b, out.actions)?
+                        match out.result {
+                            .Skip => {}
+                            .Handled => { return make_report(cur_ctx, true, total_actions) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                        }
+                    }
+                }
+            }
+            .None => {}
+        }
+    }
+    if cur_ctx.update_kind == bloodgram.events.UpdateKind.ShippingQuery {
+        match cur_update.shipping_query.clone() {
+            .Some(ev) => {
+                for i in 0..d.shipping_handlers.len() {
+                    let f = d.shipping_handlers[i].filter.clone()
+                    let h = d.shipping_handlers[i].handler
+                    if matches_basic(f, cur_ctx, ev) {
+                        let out = h(cur_ctx, ev)
+                        total_actions += run_actions(b, out.actions)?
+                        match out.result {
+                            .Skip => {}
+                            .Handled => { return make_report(cur_ctx, true, total_actions) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                        }
+                    }
+                }
+            }
+            .None => {}
+        }
+    }
+    if cur_ctx.update_kind == bloodgram.events.UpdateKind.ChatJoinRequest {
+        match cur_update.chat_join_request.clone() {
+            .Some(ev) => {
+                for i in 0..d.join_request_handlers.len() {
+                    let f = d.join_request_handlers[i].filter.clone()
+                    let h = d.join_request_handlers[i].handler
+                    if matches_basic(f, cur_ctx, ev) {
+                        let out = h(cur_ctx, ev)
+                        total_actions += run_actions(b, out.actions)?
+                        match out.result {
+                            .Skip => {}
+                            .Handled => { return make_report(cur_ctx, true, total_actions) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                        }
+                    }
+                }
+            }
+            .None => {}
+        }
+    }
+    if cur_ctx.update_kind == bloodgram.events.UpdateKind.MessageReaction {
+        match cur_update.message_reaction.clone() {
+            .Some(ev) => {
+                for i in 0..d.reaction_handlers.len() {
+                    let f = d.reaction_handlers[i].filter.clone()
+                    let h = d.reaction_handlers[i].handler
+                    if matches_basic(f, cur_ctx, ev) {
+                        let out = h(cur_ctx, ev)
+                        total_actions += run_actions(b, out.actions)?
+                        match out.result {
+                            .Skip => {}
+                            .Handled => { return make_report(cur_ctx, true, total_actions) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                        }
+                    }
+                }
+            }
+            .None => {}
+        }
+    }
+    if cur_ctx.update_kind == bloodgram.events.UpdateKind.BusinessConnection {
+        match cur_update.business_connection.clone() {
+            .Some(ev) => {
+                for i in 0..d.business_connection_handlers.len() {
+                    let f = d.business_connection_handlers[i].filter.clone()
+                    let h = d.business_connection_handlers[i].handler
+                    if matches_basic(f, cur_ctx, ev) {
+                        let out = h(cur_ctx, ev)
+                        total_actions += run_actions(b, out.actions)?
+                        match out.result {
+                            .Skip => {}
+                            .Handled => { return make_report(cur_ctx, true, total_actions) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                        }
+                    }
+                }
+            }
+            .None => {}
+        }
+    }
+    if cur_ctx.update_kind == bloodgram.events.UpdateKind.MyChatMember || cur_ctx.update_kind == bloodgram.events.UpdateKind.ChatMember {
+        let opt = if cur_ctx.update_kind == bloodgram.events.UpdateKind.MyChatMember { cur_update.my_chat_member.clone() } else { cur_update.chat_member.clone() }
+        match opt {
+            .Some(ev) => {
+                for i in 0..d.chat_member_handlers.len() {
+                    let f = d.chat_member_handlers[i].filter.clone()
+                    let h = d.chat_member_handlers[i].handler
+                    if matches_basic(f, cur_ctx, ev) {
+                        let out = h(cur_ctx, ev)
+                        total_actions += run_actions(b, out.actions)?
+                        match out.result {
+                            .Skip => {}
+                            .Handled => { return make_report(cur_ctx, true, total_actions) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                        }
+                    }
+                }
+            }
+            .None => {}
+        }
+    }
+    for i in 0..d.update_handlers.len() {
+        let f = d.update_handlers[i].filter.clone()
+        let h = d.update_handlers[i].handler
+        if matches_update(f, cur_ctx, cur_update) {
+            let out = h(cur_ctx, cur_update)
+            total_actions += run_actions(b, out.actions)?
+            match out.result {
+                .Skip => {}
+                .Handled => { return make_report(cur_ctx, true, total_actions) }
+                .Stop => { return make_report(cur_ctx, true, total_actions) }
+            }
+        }
+    }
+    make_report(cur_ctx, false, total_actions)
+}

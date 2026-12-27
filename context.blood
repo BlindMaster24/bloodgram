@@ -1,0 +1,126 @@
+/// Per-update context shared by filters, middleware and handlers.
+namespace bloodgram.dispatcher
+
+/// Update context: identity, update kind, workflow data and FSM state slot.
+pub struct EventContext {
+    /// Update identifier.
+    pub update_id: i64
+    /// Payload kind of the update.
+    pub update_kind: bloodgram.events.UpdateKind
+    /// Numeric bot id from the token.
+    pub bot_id: i64
+    /// Bot username (empty when not fetched yet).
+    pub bot_username: str
+    /// Effective user of the event, when available.
+    pub user: Option<bloodgram.types.User> = .None
+    /// Chat of the event, when available.
+    pub chat: Option<bloodgram.types.Chat> = .None
+    /// FSM state key for this event's scope, set by FSM middleware.
+    pub state: Option<str> = .None
+    /// Free-form workflow data shared across middleware and handlers.
+    pub data: Map<str, str> = Map.new<str, str>()
+}
+
+/// Build an EventContext for `update`, filling user and chat where the update carries them.
+pub fn context_for(bot_id: i64, bot_username: str, update: bloodgram.types.Update) -> EventContext {
+    let ctx = EventContext {
+        update_id: update.update_id,
+        update_kind: bloodgram.events.kind_of(update),
+        bot_id,
+        bot_username: bot_username.clone(),
+    }
+    let k = ctx.update_kind
+    if bloodgram.events.is_message_kind(k) {
+        match bloodgram.events.message_of(update) {
+            .Some(m) => {
+                ctx.user = m.from.clone()
+                ctx.chat = .Some(m.chat.clone())
+            }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.CallbackQuery {
+        match update.callback_query.clone() {
+            .Some(cq) => {
+                ctx.user = .Some(cq.from.clone())
+                match cq.message.clone() {
+                    .Some(.Message(m)) => { ctx.chat = .Some(m.chat.clone()) }
+                    _ => {}
+                }
+            }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.InlineQuery {
+        match update.inline_query.clone() {
+            .Some(iq) => { ctx.user = .Some(iq.from.clone()) }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.MyChatMember || k == bloodgram.events.UpdateKind.ChatMember {
+        let opt = if k == bloodgram.events.UpdateKind.MyChatMember { update.my_chat_member.clone() } else { update.chat_member.clone() }
+        match opt {
+            .Some(u) => {
+                ctx.user = .Some(u.from.clone())
+                ctx.chat = .Some(u.chat.clone())
+            }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.PollAnswer {
+        match update.poll_answer.clone() {
+            .Some(pa) => {
+                ctx.user = pa.user.clone()
+                ctx.chat = pa.voter_chat.clone()
+            }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.ChatJoinRequest {
+        match update.chat_join_request.clone() {
+            .Some(r) => {
+                ctx.user = .Some(r.from.clone())
+                ctx.chat = .Some(r.chat.clone())
+            }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.PreCheckoutQuery {
+        match update.pre_checkout_query.clone() {
+            .Some(q) => { ctx.user = .Some(q.from.clone()) }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.ShippingQuery {
+        match update.shipping_query.clone() {
+            .Some(q) => { ctx.user = .Some(q.from.clone()) }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.MessageReaction {
+        match update.message_reaction.clone() {
+            .Some(r) => {
+                ctx.user = r.user.clone()
+                ctx.chat = .Some(r.chat.clone())
+            }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.BusinessConnection {
+        match update.business_connection.clone() {
+            .Some(c) => { ctx.user = .Some(c.user.clone()) }
+            .None => {}
+        }
+        return ctx
+    }
+    ctx
+}

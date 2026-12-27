@@ -1,0 +1,88 @@
+/// Classification helpers for incoming Bot API updates.
+namespace bloodgram.events
+
+/// Which payload an Update carries.
+@derive(std.Eq, Copy, std.Show)
+pub enum UpdateKind {
+    Message
+    EditedMessage
+    ChannelPost
+    EditedChannelPost
+    BusinessConnection
+    BusinessMessage
+    EditedBusinessMessage
+    DeletedBusinessMessages
+    GuestMessage
+    MessageReaction
+    MessageReactionCount
+    InlineQuery
+    ChosenInlineResult
+    CallbackQuery
+    WidgetQuery
+    SharedWidgetQuery
+    ShippingQuery
+    PreCheckoutQuery
+    PurchasedPaidMedia
+    Poll
+    PollAnswer
+    MyChatMember
+    ChatMember
+    ChatJoinRequest
+    ChatBoost
+    RemovedChatBoost
+    ManagedBot
+    Subscription
+    StoppedMessageGeneration
+    Other
+}
+
+/// Classify the payload of `u`.
+pub fn kind_of(u: bloodgram.types.Update) -> UpdateKind {
+    if u.message is .Some(_) { return .Message }
+    if u.edited_message is .Some(_) { return .EditedMessage }
+    if u.channel_post is .Some(_) { return .ChannelPost }
+    if u.edited_channel_post is .Some(_) { return .EditedChannelPost }
+    if u.business_connection is .Some(_) { return .BusinessConnection }
+    if u.business_message is .Some(_) { return .BusinessMessage }
+    if u.edited_business_message is .Some(_) { return .EditedBusinessMessage }
+    if u.deleted_business_messages is .Some(_) { return .DeletedBusinessMessages }
+    if u.guest_message is .Some(_) { return .GuestMessage }
+    if u.message_reaction is .Some(_) { return .MessageReaction }
+    if u.message_reaction_count is .Some(_) { return .MessageReactionCount }
+    if u.inline_query is .Some(_) { return .InlineQuery }
+    if u.chosen_inline_result is .Some(_) { return .ChosenInlineResult }
+    if u.callback_query is .Some(_) { return .CallbackQuery }
+    if u.widget_query is .Some(_) { return .WidgetQuery }
+    if u.shared_widget_query is .Some(_) { return .SharedWidgetQuery }
+    if u.shipping_query is .Some(_) { return .ShippingQuery }
+    if u.pre_checkout_query is .Some(_) { return .PreCheckoutQuery }
+    if u.purchased_paid_media is .Some(_) { return .PurchasedPaidMedia }
+    if u.poll is .Some(_) { return .Poll }
+    if u.poll_answer is .Some(_) { return .PollAnswer }
+    if u.my_chat_member is .Some(_) { return .MyChatMember }
+    if u.chat_member is .Some(_) { return .ChatMember }
+    if u.chat_join_request is .Some(_) { return .ChatJoinRequest }
+    if u.chat_boost is .Some(_) { return .ChatBoost }
+    if u.removed_chat_boost is .Some(_) { return .RemovedChatBoost }
+    if u.managed_bot is .Some(_) { return .ManagedBot }
+    if u.subscription is .Some(_) { return .Subscription }
+    if u.stopped_message_generation is .Some(_) { return .StoppedMessageGeneration }
+    .Other
+}
+
+/// Whether `k` is one of the message-like update kinds.
+pub fn is_message_kind(k: UpdateKind) -> bool {
+    k is .Message | .EditedMessage | .ChannelPost | .EditedChannelPost | .BusinessMessage | .EditedBusinessMessage | .GuestMessage
+}
+
+/// The message carried by `u` for message-like updates, otherwise .None.
+pub fn message_of(u: bloodgram.types.Update) -> Option<bloodgram.types.Message> {
+    if u.message is .Some(_) { return u.message.clone() }
+    if u.edited_message is .Some(_) { return u.edited_message.clone() }
+    if u.channel_post is .Some(_) { return u.channel_post.clone() }
+    if u.edited_channel_post is .Some(_) { return u.edited_channel_post.clone() }
+    if u.business_message is .Some(_) { return u.business_message.clone() }
+    if u.edited_business_message is .Some(_) { return u.edited_business_message.clone() }
+    if u.guest_message is .Some(_) { return u.guest_message.clone() }
+    Option<bloodgram.types.Message>.None
+}
