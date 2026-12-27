@@ -1,0 +1,8 @@
+namespace bloodgram.tests
+
+test "callback_matches_prefix checks segment boundary" {
+    assert bloodgram.util.callback_matches_prefix("act:1", "act") == true
+    assert bloodgram.util.callback_matches_prefix("act", "act") == true
+    assert bloodgram.util.callback_matches_prefix("action:1", "act") == false
+    assert bloodgram.util.callback_matches_prefix("other:act", "act") == false
+}

@@ -58,3 +58,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added Bot.download_to_file helper; 1 test (182 total).
 - Added Bot.send_media_group_of helper; 1 test (183 total).
 - Added Bot.send_location_to helper; 1 test (184 total).
+- Added callback_matches_prefix helper; 1 test (185 total).

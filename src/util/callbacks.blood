@@ -89,3 +89,11 @@ pub fn callback_prefix(data: str) -> Option<str> {
         .None => Option.Some(data.clone()),
     }
 }
+
+/// True when callback_data equals prefix or starts with 'prefix:'.
+pub fn callback_matches_prefix(data: str, prefix: str) -> bool {
+    if data == prefix { return true }
+    if !data.starts_with(prefix) { return false }
+    if prefix.len() >= data.len() { return false }
+    data.byte(prefix.len()) == ':'
+}
