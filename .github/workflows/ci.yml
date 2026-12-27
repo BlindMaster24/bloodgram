@@ -33,7 +33,7 @@ jobs:
             blood-${{ runner.os }}-${{ hashFiles('package.lock', 'workspace.blood') }}-
             blood-${{ runner.os }}-
       - name: Fetch packages
-        run: blood pkg fetch --frozen
+        run: blood pkg fetch
       - name: Lock check
         run: blood pkg lock --frozen
       - name: Check

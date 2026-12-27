@@ -1,0 +1,75 @@
+namespace bloodgram.tests
+
+priv fn sql_key() -> bloodgram.fsm.StorageKey {
+    bloodgram.fsm.StorageKey { bot_id: 1, chat_id: 2, user_id: 3, thread_id: 0 }
+}
+
+test "SqliteStorage persists state and data across sessions" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let dir = std.r#test.TempDir.with_prefix("bloodgram_sqlite")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let path = std.path.join(std.r#test.TempDir.path(dir), "fsm.db")
+        provide { bloodgram.fsm.SqliteStorage(path.clone()) } {
+            let key = sql_key()
+            assert bloodgram.fsm.FsmStorage.load(key)? is .None
+            bloodgram.fsm.FsmStorage.set_state(key, .Some("waiting"))?
+            bloodgram.fsm.FsmStorage.set_data(key, "a", std.json.Value.from_i64(1))?
+            bloodgram.fsm.FsmStorage.set_data(key, "b", std.json.Value.Str { value: "x" })?
+        }
+        provide { bloodgram.fsm.SqliteStorage(path.clone()) } {
+            let rec = bloodgram.fsm.FsmStorage.load(sql_key())? ?? bloodgram.fsm.FsmRecord {}
+            assert rec.state == .Some("waiting")
+            assert rec.data.len() == 2
+            let bval = rec.data.lookup("b") ?? std.json.Value.Null
+            assert bval.as_str() == .Some("x")
+        }
+    }
+}
+
+test "SqliteStorage preserves the other half of a record on partial updates" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let dir = std.r#test.TempDir.with_prefix("bloodgram_sqlite")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let path = std.path.join(std.r#test.TempDir.path(dir), "fsm.db")
+        provide { bloodgram.fsm.SqliteStorage(path) } {
+            let key = sql_key()
+            bloodgram.fsm.FsmStorage.set_state(key, .Some("s1"))?
+            bloodgram.fsm.FsmStorage.set_data(key, "k", std.json.Value.from_i64(5))?
+            bloodgram.fsm.FsmStorage.set_state(key, .Some("s2"))?
+            let rec = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+            assert rec.state == .Some("s2")
+            assert rec.data.len() == 1
+            bloodgram.fsm.FsmStorage.clear_data(key)?
+            let rec2 = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+            assert rec2.state == .Some("s2")
+            assert rec2.data.len() == 0
+            bloodgram.fsm.FsmStorage.set_state(key, Option<str>.None)?
+            let rec3 = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+            assert rec3.state is .None
+            bloodgram.fsm.FsmStorage.clear(key)?
+            assert bloodgram.fsm.FsmStorage.load(key)? is .None
+        }
+    }
+}
+
+test "SqliteStorage save replaces the whole record" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let dir = std.r#test.TempDir.with_prefix("bloodgram_sqlite")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let path = std.path.join(std.r#test.TempDir.path(dir), "fsm.db")
+        provide { bloodgram.fsm.SqliteStorage(path) } {
+            let key = sql_key()
+            let rec = bloodgram.fsm.FsmRecord { state: .Some("old"), data: Map.new<str, std.json.Value>() }
+            rec.data.insert("old", std.json.Value.from_i64(1))
+            bloodgram.fsm.FsmStorage.save(key, rec)?
+            let rec2 = bloodgram.fsm.FsmRecord { state: .Some("new"), data: Map.new<str, std.json.Value>() }
+            rec2.data.insert("new", std.json.Value.from_i64(2))
+            bloodgram.fsm.FsmStorage.save(key, rec2)?
+            let loaded = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+            assert loaded.state == .Some("new")
+            assert loaded.data.len() == 1
+            assert loaded.data.lookup("old") is .None
+            assert loaded.data.lookup("new") is .Some(v) && v.as_i64() == .Some(2)
+        }
+    }
+}
