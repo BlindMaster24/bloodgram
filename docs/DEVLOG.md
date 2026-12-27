@@ -36,3 +36,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added src/util/split.blood: truncate_text and split_text with UTF-16/emoji-safe boundaries and entity clipping/shifting; 2 tests (160 total).
 - Added inline_web_app_button and inline_switch_inline_button helpers; 1 test (161 total).
 - Added Action.edit_text and Action.delete_message helpers; 1 test (162 total).
+- Added Scene and SceneStep filters to MessageFilter/CallbackFilter; 1 test (163 total).

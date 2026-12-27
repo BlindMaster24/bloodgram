@@ -1,0 +1,16 @@
+namespace bloodgram.tests
+
+priv fn sf_msg() -> bloodgram.types.Message {
+    let chat = bloodgram.types.Chat { id: 10, type: "private" }
+    bloodgram.types.Message { message_id: 5, date: 1, chat, text: Option.Some("x") }
+}
+
+test "scene filters match scene and scene step state" {
+    let ctx = bloodgram.dispatcher.EventContext { update_id: 1i64, update_kind: bloodgram.events.UpdateKind.Message, bot_id: 1i64, bot_username: "b", state: Option.Some("scene:reg:email") }
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.Scene { name: "reg" }, ctx, sf_msg()) == true
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.SceneStep { name: "reg", step: "email" }, ctx, sf_msg()) == true
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.Scene { name: "other" }, ctx, sf_msg()) == false
+    let ctx0 = bloodgram.dispatcher.EventContext { update_id: 1i64, update_kind: bloodgram.events.UpdateKind.Message, bot_id: 1i64, bot_username: "b", state: Option.Some("scene:reg") }
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.Scene { name: "reg" }, ctx0, sf_msg()) == true
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.SceneStep { name: "reg", step: "email" }, ctx0, sf_msg()) == false
+}

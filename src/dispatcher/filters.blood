@@ -75,6 +75,8 @@ pub enum MessageFilter {
     NoneOf { filters: Vec<MessageFilter> }
     /// Custom predicate over context and message.
     Custom { func: fn(EventContext, bloodgram.types.Message) -> bool }
+    Scene { name: str }
+    SceneStep { name: str, step: str }
 }
 
 /// Whether `filter` accepts `msg` under `ctx`.
@@ -134,6 +136,8 @@ pub fn matches_message(filter: MessageFilter, ctx: EventContext, msg: bloodgram.
             true
         }
         .Custom { func } => func(ctx, msg),
+        .Scene { name } => scene_state_matches(ctx.state.clone(), name.clone(), Option.None),
+        .SceneStep { name, step } => scene_state_matches(ctx.state.clone(), name.clone(), Option.Some(step.clone())),
     }
 }
 
@@ -154,6 +158,8 @@ pub enum CallbackFilter {
     NoneOf { filters: Vec<CallbackFilter> }
     /// Custom predicate over context and callback query.
     Custom { func: fn(EventContext, bloodgram.types.CallbackQuery) -> bool }
+    Scene { name: str }
+    SceneStep { name: str, step: str }
 }
 
 /// Whether `filter` accepts callback query `cq` under `ctx`.
@@ -191,6 +197,8 @@ pub fn matches_callback(filter: CallbackFilter, ctx: EventContext, cq: bloodgram
             true
         }
         .Custom { func } => func(ctx, cq),
+        .Scene { name } => scene_state_matches(ctx.state.clone(), name.clone(), Option.None),
+        .SceneStep { name, step } => scene_state_matches(ctx.state.clone(), name.clone(), Option.Some(step.clone())),
     }
 }
 
@@ -308,5 +316,30 @@ pub fn matches_basic<T>(filter: BasicFilter<T>, ctx: EventContext, ev: T) -> boo
             .None => false,
         }
         .Custom { func } => func(ctx, ev)
+    }
+}
+
+priv fn scene_state_matches(state: Option<str>, name: str, step: Option<str>) -> bool {
+    match state {
+        .Some(s) => {
+            let b = std.bytes.Bytes.new()
+            b.push_str("scene:")
+            b.push_str(name.clone())
+            match step {
+                .Some(st) => {
+                    b.push_byte(':')
+                    b.push_str(st.clone())
+                    s == (b.to_str() ?? "")
+                }
+                .None => {
+                    let base = b.to_str() ?? ""
+                    if s == base { true } else {
+                        b.push_byte(':')
+                        s.starts_with(b.to_str() ?? "")
+                    }
+                }
+            }
+        }
+        .None => false,
     }
 }
