@@ -178,3 +178,38 @@ pub fn Bot.answer_callback_text(b: Bot, callback_query_id: str, text: str, show_
     let params = bloodgram.methods.AnswerCallbackQuery { callback_query_id: callback_query_id.clone(), text: Option.Some(text.clone()), show_alert: Option.Some(show_alert) }
     b.answer_callback_query(params)?
 }
+
+/// Send a regular poll with the given question and option texts.
+pub fn Bot.send_poll_regular(b: Bot, chat_id: bloodgram.types.ChatIdUnion, question: str, options: Vec<str>, is_anonymous: bool = true) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let opts: Vec<bloodgram.types.InputPollOption> = Vec.new()
+    for i in 0..options.len() {
+        opts.push(bloodgram.types.InputPollOption { text: options[i].clone() })
+    }
+    let params = bloodgram.methods.SendPoll { chat_id: chat_id.clone(), question: question.clone(), options: opts, is_anonymous: Option.Some(is_anonymous) }
+    b.send_poll(params)?
+}
+
+/// Send a quiz poll; correct_option_id is zero-based.
+pub fn Bot.send_quiz(b: Bot, chat_id: bloodgram.types.ChatIdUnion, question: str, options: Vec<str>, correct_option_id: i64, is_anonymous: bool = true) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let opts: Vec<bloodgram.types.InputPollOption> = Vec.new()
+    for i in 0..options.len() {
+        opts.push(bloodgram.types.InputPollOption { text: options[i].clone() })
+    }
+    let correct: Vec<i64> = Vec.new()
+    correct.push(correct_option_id)
+    let params = bloodgram.methods.SendPoll {
+        chat_id: chat_id.clone(),
+        question: question.clone(),
+        options: opts,
+        is_anonymous: Option.Some(is_anonymous),
+        type: Option.Some("quiz"),
+        correct_option_ids: Option.Some(correct),
+    }
+    b.send_poll(params)?
+}
+
+/// Send a contact card with phone number and first name.
+pub fn Bot.send_contact_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, phone_number: str, first_name: str) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendContact { chat_id: Option.Some(chat_id.clone()), phone_number: phone_number.clone(), first_name: first_name.clone() }
+    b.send_contact(params)?
+}

@@ -1,0 +1,22 @@
+namespace bloodgram.tests
+
+const GT3: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+
+test "Bot poll and contact helpers post requests" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${GT3}/sendPoll", 200, r#"{"ok":true,"result":{"message_id":1,"date":1,"chat":{"id":10,"type":"private"}}}"#)
+        http.ClientStubCtrl.on_post("/bot${GT3}/sendContact", 200, r#"{"ok":true,"result":{"message_id":2,"date":1,"chat":{"id":10,"type":"private"}}}"#)
+        let b = bloodgram.bot.Bot.new(GT3.clone())
+        let opts: Vec<str> = Vec.new()
+        opts.push("Red")
+        opts.push("Blue")
+        let _ = b.send_poll_regular(bloodgram.types.ChatIdUnion.Integer(10), "Pick", opts.clone())?
+        let _ = b.send_quiz(bloodgram.types.ChatIdUnion.Integer(10), "Pick", opts, 1i64)?
+        let _ = b.send_contact_of(bloodgram.types.ChatIdUnion.Integer(10), "+1555", "Ann")?
+        let reqs = http.ClientStubCtrl.requests()
+        let ok0 = match reqs[0u64].body { .Json { data } => data.contains("Red") && data.contains("Blue") && data.contains("Pick"), _ => false }
+        let ok1 = match reqs[1u64].body { .Json { data } => data.contains("quiz") && data.contains("correct_option_ids"), _ => false }
+        let ok2 = match reqs[2u64].body { .Json { data } => data.contains("+1555") && data.contains("Ann"), _ => false }
+        assert ok0 && ok1 && ok2
+    }
+}
