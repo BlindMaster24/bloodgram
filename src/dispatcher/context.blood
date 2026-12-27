@@ -15,8 +15,12 @@ pub struct EventContext {
     pub user: Option<bloodgram.types.User> = .None
     /// Chat of the event, when available.
     pub chat: Option<bloodgram.types.Chat> = .None
-    /// FSM state key for this event's scope, set by FSM middleware.
+    /// Forum topic thread id of the event, when present.
+    pub thread_id: Option<i64> = .None
+    /// FSM state for this event's scope, loaded by the dispatcher.
     pub state: Option<str> = .None
+    /// FSM data for this event's scope, loaded by the dispatcher.
+    pub fsm_data: Map<str, std.json.Value> = Map.new<str, std.json.Value>()
     /// Free-form workflow data shared across middleware and handlers.
     pub data: Map<str, str> = Map.new<str, str>()
 }
@@ -35,6 +39,7 @@ pub fn context_for(bot_id: i64, bot_username: str, update: bloodgram.types.Updat
             .Some(m) => {
                 ctx.user = m.from.clone()
                 ctx.chat = .Some(m.chat.clone())
+                ctx.thread_id = m.message_thread_id.clone()
             }
             .None => {}
         }

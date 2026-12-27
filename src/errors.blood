@@ -27,6 +27,8 @@ pub enum BotError {
     BadResponse(str)
     /// A typed result could not be decoded from the response.
     Decode(str)
+    /// An FSM storage backend failed.
+    Storage(bloodgram.fsm.StorageError)
 }
 
 /// Read an object key without failing when it is absent.
@@ -78,5 +80,6 @@ pub fn BotError.describe(e: BotError) -> str {
         .InvalidToken(reason) => "invalid bot token: ${reason}"
         .BadResponse(detail) => "invalid Bot API response: ${detail}"
         .Decode(detail) => "failed to decode result: ${detail}"
+        .Storage(e) => "FSM storage error: ${e.detail}"
     }
 }

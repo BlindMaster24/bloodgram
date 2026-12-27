@@ -134,7 +134,7 @@ test "Callback and update filters match their data" {
 }
 
 test "dispatcher routes a command to a handler and runs its action" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
         http.ClientStubCtrl.on_post("/bot${DISP_TOKEN}/sendMessage", 200, DISP_MSG_JSON)
         let bot = bloodgram.bot.Bot.new(DISP_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
@@ -150,7 +150,7 @@ test "dispatcher routes a command to a handler and runs its action" {
 }
 
 test "dispatcher skips non-matching filters and reports unhandled updates" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
         let bot = bloodgram.bot.Bot.new(DISP_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "other" }, disp_h_pong)
@@ -162,7 +162,7 @@ test "dispatcher skips non-matching filters and reports unhandled updates" {
 }
 
 test "Skip runs actions and falls through to the next handler" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
         http.ClientStubCtrl.on_post("/bot${DISP_TOKEN}/sendMessage", 200, DISP_MSG_JSON)
         let bot = bloodgram.bot.Bot.new(DISP_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
@@ -180,7 +180,7 @@ test "Skip runs actions and falls through to the next handler" {
 }
 
 test "middleware can enrich the context consumed by handlers" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
         http.ClientStubCtrl.on_post("/bot${DISP_TOKEN}/sendMessage", 200, DISP_MSG_JSON)
         let bot = bloodgram.bot.Bot.new(DISP_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
@@ -195,7 +195,7 @@ test "middleware can enrich the context consumed by handlers" {
 }
 
 test "middleware can stop dispatch before handlers run" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
         let bot = bloodgram.bot.Bot.new(DISP_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.use_middleware(disp_mw_stop)
@@ -207,7 +207,7 @@ test "middleware can stop dispatch before handlers run" {
 }
 
 test "callback query handler runs answerCallbackQuery" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
         http.ClientStubCtrl.on_post("/bot${DISP_TOKEN}/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
         let bot = bloodgram.bot.Bot.new(DISP_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
@@ -223,7 +223,7 @@ test "callback query handler runs answerCallbackQuery" {
 }
 
 test "inline query handler runs answerInlineQuery" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
         http.ClientStubCtrl.on_post("/bot${DISP_TOKEN}/answerInlineQuery", 200, r#"{"ok":true,"result":true}"#)
         let bot = bloodgram.bot.Bot.new(DISP_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
@@ -239,7 +239,7 @@ test "inline query handler runs answerInlineQuery" {
 }
 
 test "generic update handler catches unknown updates" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
         let bot = bloodgram.bot.Bot.new(DISP_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.on_update(bloodgram.dispatcher.UpdateFilter.Kind { kind: .Other }, disp_h_update)
@@ -250,7 +250,7 @@ test "generic update handler catches unknown updates" {
 }
 
 test "chat member handler matches both my_chat_member and chat_member" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
         let bot = bloodgram.bot.Bot.new(DISP_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.on_chat_member(bloodgram.dispatcher.BasicFilter.Any, disp_h_chat_member)

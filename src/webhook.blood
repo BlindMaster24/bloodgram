@@ -16,7 +16,7 @@ pub fn handle_webhook(
     secret: str,
     header_secret: str,
     body: str,
-) -> WebhookReply needs { http.Client, std.sys.Clock } {
+) -> WebhookReply needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } {
     if secret.len() > 0 && header_secret != secret {
         return WebhookReply { status: 403, body: "forbidden" }
     }
@@ -31,7 +31,7 @@ pub fn handle_webhook(
 }
 
 /// http.App layer serving POST /webhook with the X-Telegram-Bot-Api-Secret-Token check.
-pub layer WebhookApp(move bot: bloodgram.bot.Bot, move dispatcher: bloodgram.dispatcher.Dispatcher, move secret: str): http.App needs { http.Client, std.sys.Clock } {
+pub layer WebhookApp(move bot: bloodgram.bot.Bot, move dispatcher: bloodgram.dispatcher.Dispatcher, move secret: str): http.App needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
         b.add(http.Method.Post, "/webhook", 0u32)?
     }

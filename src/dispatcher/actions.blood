@@ -36,6 +36,8 @@ pub fn Action.call_with_files<P: std.Json>(method: str, params: P, files: Vec<bl
 pub struct HandlerOutput {
     pub result: HandlerResult
     pub actions: Vec<Action>
+    /// FSM changes applied by the dispatcher before running actions.
+    pub fsm: Vec<bloodgram.fsm.FsmChange> = []
 }
 
 /// A handled output with no actions.

@@ -1,0 +1,139 @@
+/// Finite-state-machine storage contract, keys and in-memory storage.
+namespace bloodgram.fsm
+
+/// How FSM records are isolated between chats and users.
+@derive(std.Eq, Copy, std.Show)
+pub enum FsmStrategy {
+    /// Separate state per user in each chat (default).
+    UserInChat
+    /// One state per chat.
+    Chat
+    /// Separate state per forum topic in a chat, falling back to chat.
+    ChatTopic
+    /// One state per user across all chats.
+    GlobalUser
+    /// One shared state for the whole bot.
+    Global,
+}
+
+/// Storage key identifying one FSM record.
+@derive(std.Eq, Copy, std.Show)
+pub struct StorageKey {
+    pub bot_id: i64
+    pub chat_id: i64
+    pub user_id: i64
+    pub thread_id: i64 = 0
+}
+
+/// Stable string form of a storage key.
+pub fn StorageKey.text(k: StorageKey) -> str {
+    "${k.bot_id}:${k.chat_id}:${k.user_id}:${k.thread_id}"
+}
+
+/// An FSM state and its data map for one scope.
+pub struct FsmRecord {
+    pub state: Option<str> = .None
+    pub data: Map<str, std.json.Value> = Map.new<str, std.json.Value>()
+}
+
+/// Failure reported by an FSM storage implementation.
+@derive(std.Show, std.Eq)
+pub struct StorageError {
+    pub detail: str
+}
+
+/// Storage backend for FSM states and data.
+pub shareable service FsmStorage default bloodgram.fsm.MemoryStorage {
+    /// Load the record for key, or None when nothing is stored.
+    fn load(key: StorageKey) -> Option<FsmRecord> fails { StorageError }
+    /// Replace the record for key.
+    fn save(key: StorageKey, record: FsmRecord) fails { StorageError }
+    /// Delete the record for key.
+    fn clear(key: StorageKey) fails { StorageError }
+    /// Set only the state field for key, preserving data.
+    fn set_state(key: StorageKey, state: Option<str>) fails { StorageError }
+    /// Set one data field for key, creating the record when absent.
+    fn set_data(key: StorageKey, field: str, value: std.json.Value) fails { StorageError }
+    /// Remove all data fields for key, preserving the state.
+    fn clear_data(key: StorageKey) fails { StorageError }
+}
+
+/// Compute the FSM key for an event scope.
+pub fn key_for(strategy: FsmStrategy, bot_id: i64, chat_id: i64, user_id: i64, thread_id: i64) -> StorageKey {
+    match strategy {
+        .UserInChat => StorageKey { bot_id, chat_id, user_id, thread_id: 0 },
+        .Chat => StorageKey { bot_id, chat_id, user_id: 0, thread_id: 0 },
+        .ChatTopic => StorageKey { bot_id, chat_id, user_id: 0, thread_id },
+        .GlobalUser => StorageKey { bot_id, chat_id: 0, user_id, thread_id: 0 },
+        .Global => StorageKey { bot_id, chat_id: 0, user_id: 0, thread_id: 0 },
+    }
+}
+
+/// Load a record, returning an empty one when the key has no stored state.
+pub fn load_record(key: StorageKey) -> FsmRecord needs { FsmStorage } fails { StorageError } {
+    match FsmStorage.load(key)? {
+        .Some(r) => r,
+        .None => FsmRecord {},
+    }
+}
+
+/// A requested FSM change produced by a handler.
+pub enum FsmChange {
+    /// Keep the current state.
+    Keep
+    /// Enter a state.
+    SetState { state: str }
+    /// Leave the current state.
+    ClearState
+    /// Set one data field.
+    SetData { field: str, value: std.json.Value }
+    /// Remove all data fields.
+    ClearData
+}
+
+/// In-memory FSM storage, useful for tests and single-process bots.
+pub layer MemoryStorage: FsmStorage {
+    let store: std.sync.Shared<std.sync.Mutex<Map<str, FsmRecord>>> = std.sync.Shared.new_mutex<Map<str, FsmRecord>>(Map.new<str, FsmRecord>())
+
+    fn load(key: StorageKey) -> Option<FsmRecord> fails { StorageError } {
+        let name = key.text()
+        std.sync.Shared.with_mutex<Map<str, FsmRecord>, Option<FsmRecord>>(store, { m => m.lookup(name) })
+    }
+
+    fn save(key: StorageKey, record: FsmRecord) fails { StorageError } {
+        let name = key.text()
+        std.sync.Shared.with_mutex<Map<str, FsmRecord>, ()>(store, { mut m => m.insert(name, record.clone()) })
+    }
+
+    fn clear(key: StorageKey) fails { StorageError } {
+        let name = key.text()
+        std.sync.Shared.with_mutex<Map<str, FsmRecord>, ()>(store, { mut m => { let _ = m.remove(name) } })
+    }
+
+    fn set_state(key: StorageKey, state: Option<str>) fails { StorageError } {
+        let name = key.text()
+        std.sync.Shared.with_mutex<Map<str, FsmRecord>, ()>(store, { mut m => {
+            let rec = m.lookup(name) ?? FsmRecord {}
+            rec.state = state.clone()
+            m.insert(name, move rec)
+        } })
+    }
+
+    fn set_data(key: StorageKey, field: str, value: std.json.Value) fails { StorageError } {
+        let name = key.text()
+        std.sync.Shared.with_mutex<Map<str, FsmRecord>, ()>(store, { mut m => {
+            let rec = m.lookup(name) ?? FsmRecord {}
+            rec.data.insert(field.clone(), value.clone())
+            m.insert(name, move rec)
+        } })
+    }
+
+    fn clear_data(key: StorageKey) fails { StorageError } {
+        let name = key.text()
+        std.sync.Shared.with_mutex<Map<str, FsmRecord>, ()>(store, { mut m => {
+            let rec = m.lookup(name) ?? FsmRecord {}
+            rec.data = Map.new<str, std.json.Value>()
+            m.insert(name, move rec)
+        } })
+    }
+}
