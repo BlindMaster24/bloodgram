@@ -1,0 +1,72 @@
+namespace bloodgram.tests
+
+priv fn ent_of(parsed: bloodgram.util.ParsedText, kind: str) -> Option<bloodgram.types.MessageEntity> {
+    for i in 0..parsed.entities.len() {
+        if parsed.entities[i].type == kind { return .Some(parsed.entities[i].clone()) }
+    }
+    Option<bloodgram.types.MessageEntity>.None
+}
+
+test "parse_html basic tags and UTF-16 emoji offsets" {
+    let p = bloodgram.util.parse_html("<b>hi</b> \u{1F44B} <i>x</i>")?
+    assert p.text == "hi \u{1F44B} x"
+    assert p.entities.len() == 2u64
+    let b = ent_of(p, "bold") ?? return
+    assert b.offset == 0i64 && b.length == 2i64
+    let it = ent_of(p, "italic") ?? return
+    assert it.offset == 6i64 && it.length == 1i64
+}
+
+test "parse_html nested formatting, link entities and unparse roundtrip" {
+    let html = "Hello <b>bold <i>both</i></b> <a href=\"https://example.com?a=1&amp;b=2\">link</a>"
+    let p = bloodgram.util.parse_html(html)?
+    assert p.text == "Hello bold both link"
+    let b = ent_of(p, "bold") ?? return
+    assert b.offset == 6i64 && b.length == 9i64
+    let it = ent_of(p, "italic") ?? return
+    assert it.offset == 11i64 && it.length == 4i64
+    let link = ent_of(p, "text_link") ?? return
+    assert link.offset == 16i64 && link.length == 4i64
+    assert link.url is .Some("https://example.com?a=1&b=2")
+    let out = bloodgram.util.unparse_html(p.text, p.entities)
+    assert out.contains("<b>bold <i>both</i></b>")
+    assert out.contains("<a href=\"https://example.com?a=1&amp;b=2\">link</a>")
+}
+
+test "parse_html pre language, expandable blockquote, custom emoji and user mention" {
+    let html = "<pre><code class=\"language-rs\">fn main() {}</code></pre> <blockquote expandable>q</blockquote> <tg-emoji emoji-id=\"42\">\u{1F600}</tg-emoji> <a href=\"tg://user?id=99\">U</a>"
+    let p = bloodgram.util.parse_html(html)?
+    assert p.text == "fn main() {} q \u{1F600} U"
+    let pre = ent_of(p, "pre") ?? return
+    assert pre.language is .Some("rs")
+    let bq = ent_of(p, "expandable_blockquote") ?? return
+    assert bq.offset == 13i64 && bq.length == 1i64
+    let em = ent_of(p, "custom_emoji") ?? return
+    assert em.custom_emoji_id is .Some("42")
+    let men = ent_of(p, "text_mention") ?? return
+    match men.user {
+        .Some(u) => assert u.id == 99i64,
+        .None => assert false,
+    }
+    let out = bloodgram.util.unparse_html(p.text, p.entities)
+    assert out.contains("<pre><code class=\"language-rs\">fn main() {}</code></pre>")
+    assert out.contains("<blockquote expandable>q</blockquote>")
+    assert out.contains("<tg-emoji emoji-id=\"42\">\u{1F600}</tg-emoji>")
+}
+
+test "parse_html decodes character entities without creating tags" {
+    let p = bloodgram.util.parse_html("&lt;b&gt; &amp; &quot;x&quot; &#39;y&#39;")?
+    assert p.text == "<b> & \"x\" 'y'"
+    assert p.entities.len() == 0u64
+}
+
+test "parse_html rejects malformed markup" {
+    let e1: bool = try { let _ = bloodgram.util.parse_html("<b>x")?; false } catch { e => e.detail.contains("unclosed") }
+    assert e1
+    let e2: bool = try { let _ = bloodgram.util.parse_html("</b>")?; false } catch { e => e.detail.contains("unexpected closing") }
+    assert e2
+    let e3: bool = try { let _ = bloodgram.util.parse_html("<b><i>x</b></i>")?; false } catch { e => e.detail.contains("mismatched") }
+    assert e3
+    let e4: bool = try { let _ = bloodgram.util.parse_html("<div>x</div>")?; false } catch { e => e.detail.contains("unsupported") }
+    assert e4
+}

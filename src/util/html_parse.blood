@@ -1,0 +1,295 @@
+/// Parse Telegram HTML formatting into plain text + MessageEntity list.
+namespace bloodgram.util
+
+@derive(std.Show, std.Eq)
+pub struct HtmlParseError {
+    pub position: u64
+    pub detail: str
+}
+
+pub struct ParsedText {
+    pub text: str
+    pub entities: Vec<bloodgram.types.MessageEntity>
+}
+
+priv struct OpenTag {
+    pub kind: str
+    pub start: u64
+    pub url: str = ""
+    pub language: str = ""
+    pub emoji_id: str = ""
+    pub user_id: i64 = 0i64
+}
+
+priv fn err(pos: u64, detail: str) -> HtmlParseError {
+    HtmlParseError { position: pos, detail: detail.clone() }
+}
+
+priv fn ascii_lower(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b >= 'A' && b <= 'Z' { out.push_byte(b + 32u8) } else { out.push_byte(b) }
+    }
+    out.to_str() ?? ""
+}
+
+priv fn trim_ws(s: str) -> str {
+    let a: u64 = 0u64
+    let b = s.len()
+    while a < b {
+        let c = s.byte(a)
+        if c == ' ' || c == '\n' || c == '\r' || c == '\t' { a += 1u64 } else { break }
+    }
+    while b > a {
+        let c = s.byte(b - 1u64)
+        if c == ' ' || c == '\n' || c == '\r' || c == '\t' { b -= 1u64 } else { break }
+    }
+    s[a..b].clone()
+}
+
+priv fn find_byte(s: str, from: u64, target: u8) -> Option<u64> {
+    let i = from
+    while i < s.len() {
+        if s.byte(i) == target { return .Some(i) }
+        i += 1u64
+    }
+    Option<u64>.None
+}
+
+priv fn decode_named(input: str, i: u64) -> Option<(str, u64)> {
+    let rest = input[i..].clone()
+    if rest.starts_with("&amp;") { return .Some(("&", i + 5u64)) }
+    if rest.starts_with("&lt;") { return .Some(("<", i + 4u64)) }
+    if rest.starts_with("&gt;") { return .Some((">", i + 4u64)) }
+    if rest.starts_with("&quot;") { return .Some(("\"", i + 6u64)) }
+    if rest.starts_with("&#39;") { return .Some(("'", i + 5u64)) }
+    Option<(str, u64)>.None
+}
+
+priv fn decode_entities(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0u64
+    let n = s.len()
+    while i < n {
+        if s.byte(i) == '&' {
+            match decode_named(s, i) {
+                .Some(pair) => {
+                    out.push_str(pair.0.clone())
+                    i = pair.1
+                    continue
+                }
+                .None => {}
+            }
+        }
+        out.push_byte(s.byte(i))
+        i += 1u64
+    }
+    out.to_str() ?? s.clone()
+}
+
+priv fn attr_bounds(content: str, name: str) -> Option<(u64, u64)> {
+    let i: u64 = 0u64
+    let n = content.len()
+    while i < n && content.byte(i) != ' ' && content.byte(i) != '\t' && content.byte(i) != '\n' { i += 1u64 }
+    while i < n {
+        while i < n {
+            let c = content.byte(i)
+            if c == ' ' || c == '\t' || c == '\n' || c == '\r' { i += 1u64 } else { break }
+        }
+        if i >= n { break }
+        let astart = i
+        while i < n {
+            let c = content.byte(i)
+            if c == '=' || c == ' ' || c == '\t' || c == '\n' || c == '\r' { break }
+            i += 1u64
+        }
+        let aname = content[astart..i].clone()
+        while i < n && (content.byte(i) == ' ' || content.byte(i) == '\t') { i += 1u64 }
+        if i < n && content.byte(i) == '=' {
+            i += 1u64
+            while i < n && (content.byte(i) == ' ' || content.byte(i) == '\t') { i += 1u64 }
+            if i >= n { return Option<(u64, u64)>.None }
+            let q = content.byte(i)
+            if q == '"' || q == '\'' {
+                i += 1u64
+                let vstart = i
+                while i < n && content.byte(i) != q { i += 1u64 }
+                if i >= n { return Option<(u64, u64)>.None }
+                let vend = i
+                i += 1u64
+                if aname == name { return .Some((vstart, vend)) }
+            } else {
+                let vstart = i
+                while i < n {
+                    let c = content.byte(i)
+                    if c == ' ' || c == '\t' || c == '\n' || c == '\r' { break }
+                    i += 1u64
+                }
+                if aname == name { return .Some((vstart, i)) }
+            }
+        } else {
+            if aname == name { return .Some((i, i)) }
+        }
+    }
+    Option<(u64, u64)>.None
+}
+
+priv fn attr_value(content: str, name: str) -> Option<str> {
+    match attr_bounds(content, name) {
+        .Some(b) => .Some(decode_entities(content[b.0..b.1].clone())),
+        .None => Option<str>.None,
+    }
+}
+
+priv fn has_attr(content: str, name: str) -> bool {
+    attr_bounds(content, name).is_some()
+}
+
+priv fn make_entity(open: OpenTag, end: u64) -> Option<bloodgram.types.MessageEntity> {
+    if end <= open.start { return Option<bloodgram.types.MessageEntity>.None }
+    let length = (end - open.start).to_i64()
+    let offset = open.start.to_i64()
+    if open.kind == "text_link" {
+        return .Some(bloodgram.types.MessageEntity { type: "text_link", offset, length, url: Option.Some(open.url.clone()) })
+    }
+    if open.kind == "text_mention" {
+        let user = bloodgram.types.User { id: open.user_id, is_bot: false, first_name: "" }
+        return .Some(bloodgram.types.MessageEntity { type: "text_mention", offset, length, user: Option.Some(user) })
+    }
+    if open.kind == "pre" && open.language.len() > 0u64 {
+        return .Some(bloodgram.types.MessageEntity { type: "pre", offset, length, language: Option.Some(open.language.clone()) })
+    }
+    if open.kind == "custom_emoji" {
+        return .Some(bloodgram.types.MessageEntity { type: "custom_emoji", offset, length, custom_emoji_id: Option.Some(open.emoji_id.clone()) })
+    }
+    .Some(bloodgram.types.MessageEntity { type: open.kind.clone(), offset, length })
+}
+
+priv fn push_text_byte(mut out: std.bytes.Bytes, mut utf16_pos: u64, b: u8) {
+    out.push_byte(b)
+    if (b & 0xC0u8) != 0x80u8 {
+        if b >= 0xF0u8 { utf16_pos += 2u64 } else { utf16_pos += 1u64 }
+    }
+}
+
+/// Parse Telegram HTML into plain text and entity spans (UTF-16 offsets).
+pub fn parse_html(input: str) -> ParsedText fails { HtmlParseError } {
+    let out = std.bytes.Bytes.new()
+    let entities: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    let stack: Vec<OpenTag> = Vec.new()
+    let mut_utf16: u64 = 0u64
+    let n = input.len()
+    let i: u64 = 0u64
+    while i < n {
+        let b = input.byte(i)
+        if b == '<' {
+            let gt = find_byte(input, i + 1u64, '>') ?? fail err(i, "unterminated tag")
+            let content = input[i + 1u64..gt].clone()
+            let tag_start = i
+            i = gt + 1u64
+            if content.starts_with("/") {
+                let cname = ascii_lower(trim_ws(content[1u64..].clone()))
+                if stack.len() == 0u64 { fail err(tag_start, "unexpected closing tag </${cname}>") }
+                let top_idx = stack.len() - 1u64
+                let top = stack[top_idx].clone()
+                if top.kind == "pre_code_inner" && cname == "code" {
+                    let _ = stack.pop() ?? top.clone()
+                    continue
+                }
+                let expected = top.kind.clone()
+                let mut_ok = false
+                if expected == "bold" && (cname == "b" || cname == "strong") { mut_ok = true }
+                if expected == "italic" && (cname == "i" || cname == "em") { mut_ok = true }
+                if expected == "underline" && (cname == "u" || cname == "ins") { mut_ok = true }
+                if expected == "strikethrough" && (cname == "s" || cname == "strike" || cname == "del") { mut_ok = true }
+                if expected == "spoiler" && cname == "tg-spoiler" { mut_ok = true }
+                if expected == "code" && cname == "code" { mut_ok = true }
+                if expected == "pre" && cname == "pre" { mut_ok = true }
+                if expected == "custom_emoji" && cname == "tg-emoji" { mut_ok = true }
+                if expected == "text_link" && cname == "a" { mut_ok = true }
+                if expected == "text_mention" && cname == "a" { mut_ok = true }
+                if expected == "blockquote" && cname == "blockquote" { mut_ok = true }
+                if expected == "expandable_blockquote" && cname == "blockquote" { mut_ok = true }
+                if !mut_ok { fail err(tag_start, "mismatched closing tag </${cname}>") }
+                let _ = stack.pop() ?? top.clone()
+                match make_entity(top, mut_utf16) {
+                    .Some(e) => entities.push(e),
+                    .None => {}
+                }
+            } else {
+                if content.len() == 0u64 { fail err(tag_start, "empty tag") }
+                let name_end: u64 = 0u64
+                while name_end < content.len() {
+                    let c = content.byte(name_end)
+                    if c == ' ' || c == '\t' || c == '\n' || c == '\r' { break }
+                    name_end += 1u64
+                }
+                let tname = ascii_lower(content[0..name_end].clone())
+                let attrs = content[name_end..].clone()
+                let mut_kind = ""
+                if tname == "b" || tname == "strong" { mut_kind = "bold" }
+                else if tname == "i" || tname == "em" { mut_kind = "italic" }
+                else if tname == "u" || tname == "ins" { mut_kind = "underline" }
+                else if tname == "s" || tname == "strike" || tname == "del" { mut_kind = "strikethrough" }
+                else if tname == "tg-spoiler" { mut_kind = "spoiler" }
+                else if tname == "code" {
+                    if stack.len() > 0u64 && stack[stack.len() - 1u64].kind == "pre" {
+                        match attr_value(attrs.clone(), "class") {
+                            .Some(cls) => {
+                                if cls.starts_with("language-") {
+                                    stack[stack.len() - 1u64].language = cls[9u64..].clone()
+                                }
+                            }
+                            .None => {}
+                        }
+                        stack.push(OpenTag { kind: "pre_code_inner", start: mut_utf16 })
+                        continue
+                    }
+                    mut_kind = "code"
+                } else if tname == "pre" { mut_kind = "pre" }
+                else if tname == "a" {
+                    let href = attr_value(attrs.clone(), "href") ?? ""
+                    if href.starts_with("tg://user?id=") {
+                        let id_text = href[13u64..].clone()
+                        let uid: i64 = id_text.parse_i64() ?? fail err(tag_start, "invalid tg user id")
+                        stack.push(OpenTag { kind: "text_mention", start: mut_utf16, user_id: uid })
+                        continue
+                    }
+                    mut_kind = "text_link"
+                    stack.push(OpenTag { kind: "text_link", start: mut_utf16, url: href })
+                    continue
+                } else if tname == "blockquote" {
+                    if has_attr(attrs, "expandable") { mut_kind = "expandable_blockquote" } else { mut_kind = "blockquote" }
+                } else if tname == "tg-emoji" {
+                    let eid = attr_value(attrs, "emoji-id") ?? ""
+                    stack.push(OpenTag { kind: "custom_emoji", start: mut_utf16, emoji_id: eid })
+                    continue
+                } else {
+                    fail err(tag_start, "unsupported tag <${tname}>")
+                }
+                stack.push(OpenTag { kind: mut_kind.clone(), start: mut_utf16 })
+            }
+        } else if b == '&' {
+            match decode_named(input, i) {
+                .Some(pair) => {
+                    out.push_str(pair.0.clone())
+                    mut_utf16 += 1u64
+                    i = pair.1
+                }
+                .None => {
+                    push_text_byte(mut out, mut mut_utf16, b)
+                    i += 1u64
+                }
+            }
+        } else {
+            push_text_byte(mut out, mut mut_utf16, b)
+            i += 1u64
+        }
+    }
+    if stack.len() > 0u64 {
+        let top = stack[stack.len() - 1u64].clone()
+        fail err(n, "unclosed tag (${top.kind})")
+    }
+    ParsedText { text: out.to_str() ?? "", entities }
+}
