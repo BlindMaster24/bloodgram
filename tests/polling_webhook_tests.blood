@@ -1,0 +1,125 @@
+namespace bloodgram.tests
+
+const PW_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const PW_SEND_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1700000000,"chat":{"id":10,"type":"private"},"text":"ack"}}"#
+const PW_GET_ONE_JSON: str = r#"{"ok":true,"result":[{"update_id":1,"message":{"message_id":5,"date":1,"chat":{"id":10,"type":"private"},"text":"/ping"}}]}"#
+const PW_GET_TWO_JSON: str = r#"{"ok":true,"result":[{"update_id":5,"message":{"message_id":6,"date":1,"chat":{"id":10,"type":"private"},"text":"a"}},{"update_id":7,"message":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"},"text":"b"}}]}"#
+const PW_UPDATE_BODY: str = r#"{"update_id":1,"message":{"message_id":5,"date":1,"chat":{"id":10,"type":"private"},"text":"/ping"}}"#
+
+priv fn pw_on_msg(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "ack".clone())
+}
+
+test "poll_once dispatches updates and advances the offset" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/getUpdates", 200, PW_GET_ONE_JSON)
+        http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/sendMessage", 200, PW_SEND_JSON)
+        let bot = bloodgram.bot.Bot.new(PW_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, pw_on_msg)
+        let out = bloodgram.polling.poll_once(d, bot, bloodgram.polling.PollingConfig { timeout_secs: 1, limit: 10 }, 0)?
+        assert out.reports.len() == 1
+        assert out.reports[0].handled == true
+        assert out.errors == 0
+        assert out.next_offset == 2
+        assert http.ClientStubCtrl.request_count() == 2
+        let reqs = http.ClientStubCtrl.requests()
+        let poll_ok = match reqs[0].body { .Json { data } => data.contains("\"offset\":0") && data.contains("\"timeout\":1") && data.contains("\"limit\":10"), _ => false }
+        assert poll_ok
+    }
+}
+
+test "poll_once advances the offset past the largest update id" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/getUpdates", 200, PW_GET_TWO_JSON)
+        http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/sendMessage", 200, PW_SEND_JSON)
+        let bot = bloodgram.bot.Bot.new(PW_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, pw_on_msg)
+        let out = bloodgram.polling.poll_once(d, bot, bloodgram.polling.PollingConfig {}, 3)?
+        assert out.reports.len() == 2
+        assert out.next_offset == 8
+    }
+}
+
+test "poll_once counts dispatch failures without stopping" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/getUpdates", 200, PW_GET_ONE_JSON)
+        http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#)
+        let bot = bloodgram.bot.Bot.new(PW_TOKEN)
+        bot.max_retries = 0
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, pw_on_msg)
+        let out = bloodgram.polling.poll_once(d, bot, bloodgram.polling.PollingConfig {}, 0)?
+        assert out.reports.len() == 0
+        assert out.errors == 1
+        assert out.next_offset == 2
+    }
+}
+
+test "run_polling respects max_batches" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/getUpdates", 200, r#"{"ok":true,"result":[]}"#)
+        let bot = bloodgram.bot.Bot.new(PW_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let all = bloodgram.polling.run_polling(d, bot, bloodgram.polling.PollingConfig {}, 2)?
+        assert all.len() == 0
+        assert http.ClientStubCtrl.request_count() == 2
+    }
+}
+
+test "handle_webhook dispatches a valid update with the right secret" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/sendMessage", 200, PW_SEND_JSON)
+        let bot = bloodgram.bot.Bot.new(PW_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, pw_on_msg)
+        let reply = bloodgram.webhook.handle_webhook(d, bot, "s3cret", "s3cret", PW_UPDATE_BODY)
+        assert reply.status == 200
+        assert reply.body == "ok"
+        assert http.ClientStubCtrl.request_count() == 1
+    }
+}
+
+test "handle_webhook rejects a wrong secret" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let bot = bloodgram.bot.Bot.new(PW_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let reply = bloodgram.webhook.handle_webhook(d, bot, "s3cret", "wrong", PW_UPDATE_BODY)
+        assert reply.status == 403
+        assert http.ClientStubCtrl.request_count() == 0
+    }
+}
+
+test "handle_webhook rejects a malformed update body" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let bot = bloodgram.bot.Bot.new(PW_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let reply = bloodgram.webhook.handle_webhook(d, bot, "s3cret", "s3cret", "not json")
+        assert reply.status == 400
+        assert http.ClientStubCtrl.request_count() == 0
+    }
+}
+
+test "handle_webhook reports 500 when an action fails" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#)
+        let bot = bloodgram.bot.Bot.new(PW_TOKEN)
+        bot.max_retries = 0
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, pw_on_msg)
+        let reply = bloodgram.webhook.handle_webhook(d, bot, "s3cret", "s3cret", PW_UPDATE_BODY)
+        assert reply.status == 500
+    }
+}
+
+test "handle_webhook skips the secret check when secret is empty" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/sendMessage", 200, PW_SEND_JSON)
+        let bot = bloodgram.bot.Bot.new(PW_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, pw_on_msg)
+        let reply = bloodgram.webhook.handle_webhook(d, bot, "", "", PW_UPDATE_BODY)
+        assert reply.status == 200
+    }
+}

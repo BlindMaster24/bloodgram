@@ -1,0 +1,74 @@
+/// Long polling loop for the dispatcher.
+namespace bloodgram.polling
+
+/// Configuration for long polling.
+pub struct PollingConfig {
+    /// Long polling timeout in seconds passed to getUpdates.
+    pub timeout_secs: i64 = 30
+    /// Maximum number of updates per request.
+    pub limit: i64 = 100
+    /// Optional allowed_updates filter.
+    pub allowed_updates: Option<Vec<str>> = .None
+}
+
+/// Outcome of one polling batch.
+pub struct PollOutcome {
+    /// Reports for dispatched updates, in order.
+    pub reports: Vec<bloodgram.dispatcher.DispatchReport>
+    /// Number of updates whose dispatch failed.
+    pub errors: u64
+    /// Offset to pass to the next getUpdates call.
+    pub next_offset: i64
+}
+
+/// Fetch available updates and dispatch them once.
+pub fn poll_once(
+    d: bloodgram.dispatcher.Dispatcher,
+    b: bloodgram.bot.Bot,
+    cfg: PollingConfig,
+    offset: i64,
+) -> PollOutcome needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.GetUpdates {
+        offset: .Some(offset),
+        timeout: .Some(cfg.timeout_secs),
+        limit: .Some(cfg.limit),
+        allowed_updates: cfg.allowed_updates.clone(),
+    }
+    let updates = b.get_updates(params)?
+    let reports: Vec<bloodgram.dispatcher.DispatchReport> = []
+    let errors: u64 = 0
+    let next = offset
+    for i in 0..updates.len() {
+        let u = updates[i].clone()
+        let uid = u.update_id
+        let outcome: Result<bloodgram.dispatcher.DispatchReport, bloodgram.errors.BotError> = try {
+            .Ok(d.dispatch(b, u)?)
+        } catch { e => .Err(e) }
+        match outcome {
+            .Ok(r) => reports.push(r),
+            .Err(_) => { errors += 1 }
+        }
+        if uid + 1 > next { next = uid + 1 }
+    }
+    PollOutcome { reports, errors, next_offset: next }
+}
+
+/// Poll up to max_batches times (0 means until failure) and return all dispatch reports.
+pub fn run_polling(
+    d: bloodgram.dispatcher.Dispatcher,
+    b: bloodgram.bot.Bot,
+    cfg: PollingConfig,
+    max_batches: u64,
+) -> Vec<bloodgram.dispatcher.DispatchReport> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let all: Vec<bloodgram.dispatcher.DispatchReport> = []
+    let offset: i64 = 0
+    let batches: u64 = 0
+    loop {
+        if max_batches > 0 && batches >= max_batches { break }
+        let out = poll_once(d, b, cfg.clone(), offset)?
+        offset = out.next_offset
+        for i in 0..out.reports.len() { all.push(out.reports[i]) }
+        batches += 1
+    }
+    all
+}

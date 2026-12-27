@@ -1,0 +1,46 @@
+/// Webhook request handling and an http.App layer for incoming Telegram updates.
+namespace bloodgram.webhook
+
+/// HTTP reply produced by handling one webhook request.
+@derive(std.Show, std.Eq)
+pub struct WebhookReply {
+    pub status: u16
+    pub body: str
+}
+
+/// Validate the secret header, decode the update and dispatch it.
+/// Returns 403 on a wrong secret, 400 on a malformed update and 500 when dispatch fails.
+pub fn handle_webhook(
+    d: bloodgram.dispatcher.Dispatcher,
+    b: bloodgram.bot.Bot,
+    secret: str,
+    header_secret: str,
+    body: str,
+) -> WebhookReply needs { http.Client, std.sys.Clock } {
+    if secret.len() > 0 && header_secret != secret {
+        return WebhookReply { status: 403, body: "forbidden" }
+    }
+    let update = try { std.json.decode<bloodgram.types.Update>(body)? } catch { _ => return WebhookReply { status: 400, body: "bad update" } }
+    let outcome: Result<bloodgram.dispatcher.DispatchReport, bloodgram.errors.BotError> = try {
+        .Ok(d.dispatch(b, update)?)
+    } catch { e => .Err(e) }
+    match outcome {
+        .Ok(_) => WebhookReply { status: 200, body: "ok" },
+        .Err(_) => WebhookReply { status: 500, body: "error" },
+    }
+}
+
+/// http.App layer serving POST /webhook with the X-Telegram-Bot-Api-Secret-Token check.
+pub layer WebhookApp(move bot: bloodgram.bot.Bot, move dispatcher: bloodgram.dispatcher.Dispatcher, move secret: str): http.App needs { http.Client, std.sys.Clock } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(http.Method.Post, "/webhook", 0u32)?
+    }
+
+    fn handle(mut req: http.Request) -> http.Response {
+        if http.unmatched_response(req) is .Some(res) { return res }
+        let header = req.header("X-Telegram-Bot-Api-Secret-Token") ?? ""
+        let body = try { std.text.from_utf8_slice(req.body_bytes())? } catch { _ => "" }
+        let reply = handle_webhook(dispatcher, bot, secret, header, body)
+        http.Response.text(reply.status, reply.body)
+    }
+}

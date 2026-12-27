@@ -18,7 +18,7 @@ Status legend: [x] done, [~] in progress, [ ] pending.
 - [~] 3.2 Dispatcher: typed handlers, Skip/Stop bubbling, middleware chain, workflow data on EventContext; nested routers and error handlers pending.
 - [~] 3.3 Filters: Command/CommandStart, Text, ChatType, UpdateKind, Callback Equals/Prefix, Inline QueryPrefix, Custom predicates; StateFilter/CallbackData/ChatMemberUpdatedFilter/combinators pending.
 - [~] 3.4 Middleware chain and typed EventContext (user/chat/state/data); error middleware pending.
-- [ ] 3.5 Long polling and webhook server (`pkg/http`) with secret token validation.
+- [x] 3.5 Long polling (`poll_once`, `run_polling`) and webhook handling with secret-token validation and `http.App` layer; 9 tests.
 
 ## Phase 4 — FSM, scenes, storage
 - [ ] 4.1 FSM: states, FSMContext, strategies (user/chat/chat_topic), isolation locks, middleware.
