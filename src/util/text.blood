@@ -1,0 +1,37 @@
+/// Telegram text formatting helpers: HTML and MarkdownV2 escaping.
+namespace bloodgram.util
+
+/// Escape &, < and > for Telegram HTML parse mode.
+pub fn escape_html(text: str) -> str {
+    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+}
+
+/// Whether b is a MarkdownV2 character that must be escaped.
+priv fn md_special(b: u8) -> bool {
+    if b == '_' || b == '*' || b == '[' || b == ']' || b == '(' || b == ')' || b == '~' || b == '`' || b == '>' { return true }
+    if b == '#' || b == '+' || b == '-' || b == '=' || b == '|' || b == '{' || b == '}' { return true }
+    if b == '.' || b == '!' || b == '\\' { return true }
+    false
+}
+
+/// Escape all MarkdownV2 reserved characters in text.
+pub fn escape_markdown_v2(text: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let n = text.len()
+    for i in 0..n {
+        let b = text.byte(i)
+        if md_special(b) { out.push_byte('\\') }
+        out.push_byte(b)
+    }
+    out.to_str() ?? text.clone()
+}
+
+/// Build a text_link entity covering the first `length` UTF-16 units of `text`.
+pub fn text_link_entity(offset: i64, length: i64, url: str) -> bloodgram.types.MessageEntity {
+    bloodgram.types.MessageEntity { type: "text_link", offset, length, url: .Some(url.clone()) }
+}
+
+/// Build a basic entity (bold, italic, code, pre, underline, strikethrough, spoiler).
+pub fn entity(kind: str, offset: i64, length: i64) -> bloodgram.types.MessageEntity {
+    bloodgram.types.MessageEntity { type: kind.clone(), offset, length }
+}

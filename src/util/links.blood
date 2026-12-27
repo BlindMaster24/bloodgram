@@ -1,0 +1,26 @@
+/// Deep link builders and start-payload validation.
+namespace bloodgram.util
+
+/// Whether payload is a valid Telegram /start payload (up to 64 chars A-Z a-z 0-9 _ -).
+pub fn valid_start_payload(payload: str) -> bool {
+    if payload.len() > 64 { return false }
+    for i in 0..payload.len() {
+        let c = payload.byte(i)
+        let ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-'
+        if !ok { return false }
+    }
+    true
+}
+
+/// Deep link to a bot with an optional start payload. Accepts a username with or without '@'.
+pub fn deep_link(bot_username: str, payload: str) -> Option<str> {
+    let name = if bot_username.starts_with("@") { bot_username[1..].clone() } else { bot_username.clone() }
+    if name.len() == 0 { return Option<str>.None }
+    if name.contains("/") || name.contains("?") || name.contains(" ") { return Option<str>.None }
+    if !valid_start_payload(payload) { return Option<str>.None }
+    if payload.len() == 0 {
+        .Some("https://t.me/${name}")
+    } else {
+        .Some("https://t.me/${name}?start=${payload}")
+    }
+}

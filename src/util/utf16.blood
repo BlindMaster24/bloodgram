@@ -1,0 +1,95 @@
+/// UTF-16 offset helpers for Telegram message entities.
+namespace bloodgram.util
+
+/// Byte length and UTF-16 unit width of the UTF-8 code point starting at i.
+priv fn scan_char(text: str, i: u64) -> Option<(u64, u64)> {
+    let n = text.len()
+    if i >= n { return Option<(u64, u64)>.None }
+    let b = text.byte(i)
+    if b < 0x80 { return .Some((1, 1)) }
+    if b >= 0xC2 && b <= 0xDF {
+        if i + 1 >= n { return Option<(u64, u64)>.None }
+        let b1 = text.byte(i + 1)
+        if b1 < 0x80 || b1 > 0xBF { return Option<(u64, u64)>.None }
+        return .Some((2, 1))
+    }
+    if b >= 0xE0 && b <= 0xEF {
+        if i + 2 >= n { return Option<(u64, u64)>.None }
+        let b1 = text.byte(i + 1)
+        let b2 = text.byte(i + 2)
+        if b1 < 0x80 || b1 > 0xBF || b2 < 0x80 || b2 > 0xBF { return Option<(u64, u64)>.None }
+        if b == 0xE0 && b1 < 0xA0 { return Option<(u64, u64)>.None }
+        if b == 0xED && b1 >= 0xA0 { return Option<(u64, u64)>.None }
+        return .Some((3, 1))
+    }
+    if b >= 0xF0 && b <= 0xF4 {
+        if i + 3 >= n { return Option<(u64, u64)>.None }
+        let b1 = text.byte(i + 1)
+        let b2 = text.byte(i + 2)
+        let b3 = text.byte(i + 3)
+        if b1 < 0x80 || b1 > 0xBF || b2 < 0x80 || b2 > 0xBF || b3 < 0x80 || b3 > 0xBF { return Option<(u64, u64)>.None }
+        if b == 0xF0 && b1 < 0x90 { return Option<(u64, u64)>.None }
+        if b == 0xF4 && b1 >= 0x90 { return Option<(u64, u64)>.None }
+        return .Some((4, 2))
+    }
+    Option<(u64, u64)>.None
+}
+
+/// Number of UTF-16 code units in text (BMP code points count 1, supplementary count 2).
+pub fn utf16_len(text: str) -> u64 {
+    let units: u64 = 0
+    let i: u64 = 0
+    let n = text.len()
+    while i < n {
+        match scan_char(text, i) {
+            .Some(ch) => {
+                let width = ch.1
+                let bytes = ch.0
+                units += width
+                i += bytes
+            }
+            .None => {
+                units += 1
+                i += 1
+            }
+        }
+    }
+    units
+}
+
+/// Byte index of UTF-16 offset, or None when offset splits a code point or text is invalid.
+pub fn utf16_to_byte(text: str, offset: u64) -> Option<u64> {
+    let units: u64 = 0
+    let i: u64 = 0
+    let n = text.len()
+    while i < n {
+        if units == offset { return .Some(i) }
+        if units > offset { return Option<u64>.None }
+        match scan_char(text, i) {
+            .Some(ch) => {
+                units += ch.1
+                i += ch.0
+            }
+            .None => return Option<u64>.None,
+        }
+    }
+    if units == offset { .Some(i) } else { Option<u64>.None }
+}
+
+/// Slice text by UTF-16 offset and length; None when boundaries split code points.
+pub fn utf16_slice(text: str, offset: u64, length: u64) -> Option<str> {
+    let end = offset + length
+    match utf16_to_byte(text, offset) {
+        .Some(start_byte) => match utf16_to_byte(text, end) {
+            .Some(end_byte) => {
+                if start_byte <= end_byte && end_byte <= text.len() {
+                    .Some(text[start_byte..end_byte].clone())
+                } else {
+                    Option<str>.None
+                }
+            }
+            .None => Option<str>.None
+        },
+        .None => Option<str>.None,
+    }
+}

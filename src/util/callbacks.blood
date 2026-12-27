@@ -1,0 +1,46 @@
+/// Callback-data packing and unpacking for the ':' separator convention.
+namespace bloodgram.util
+
+/// Maximum callback_data length accepted by Telegram, in bytes.
+pub const CALLBACK_DATA_MAX_BYTES: u64 = 64
+
+/// Pack prefix and parts with ':' separators, or None when any part contains ':' or exceeds 64 bytes.
+pub fn callback_pack(prefix: str, parts: Vec<str>) -> Option<str> {
+    if prefix.len() == 0 || prefix.contains(":") { return Option<str>.None }
+    let b = std.bytes.Bytes.new()
+    b.push_str(prefix)
+    for i in 0..parts.len() {
+        let part = parts[i]
+        if part.contains(":") { return Option<str>.None }
+        b.push_byte(':')
+        b.push_str(part)
+    }
+    let out = b.to_str() ?? ""
+    if out.len() > CALLBACK_DATA_MAX_BYTES { return Option<str>.None }
+    .Some(out)
+}
+
+/// Unpack callback data matching prefix; None when the prefix does not match.
+pub fn callback_unpack(prefix: str, data: str) -> Option<Vec<str>> {
+    let out: Vec<str> = []
+    if data == prefix { return .Some(out) }
+    let head = "${prefix}:"
+    if !data.starts_with(head) { return Option<Vec<str>>.None }
+    let rest = data[head.len()..].clone()
+    if rest.len() == 0 {
+        out.push("")
+        return .Some(out)
+    }
+    let n = rest.len()
+    let start: u64 = 0
+    let i: u64 = 0
+    while i < n {
+        if rest.byte(i) == ':' {
+            out.push(rest[start..i].clone())
+            start = i + 1
+        }
+        i += 1
+    }
+    out.push(rest[start..n].clone())
+    .Some(out)
+}

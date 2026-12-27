@@ -1,0 +1,150 @@
+/// Telegram WebApp initData validation.
+namespace bloodgram.util
+
+/// Verified and parsed WebApp initData.
+pub struct WebAppInitData {
+    pub query_id: str
+    pub user: Option<bloodgram.types.User> = .None
+    pub auth_date: i64
+    pub hash: str
+    pub data_check_string: str
+    pub fields: Map<str, str>
+}
+
+priv fn hex_val(b: u8) -> Option<u8> {
+    if b >= '0' && b <= '9' { return .Some(b - '0') }
+    if b >= 'a' && b <= 'f' { return .Some(b - 'a' + 10) }
+    if b >= 'A' && b <= 'F' { return .Some(b - 'A' + 10) }
+    Option<u8>.None
+}
+
+priv fn percent_decode(s: str) -> Option<str> {
+    let out = std.bytes.Bytes.new()
+    let n = s.len()
+    let i: u64 = 0
+    while i < n {
+        let c = s.byte(i)
+        if c == '+' {
+            out.push_byte(' ')
+            i += 1
+            continue
+        }
+        if c == '%' {
+            if i + 2 >= n { return Option<str>.None }
+            let hi = hex_val(s.byte(i + 1))
+            let lo = hex_val(s.byte(i + 2))
+            match hi {
+                .Some(h) => match lo {
+                    .Some(l) => {
+                        out.push_byte(h * 16 + l)
+                        i += 3
+                    }
+                    .None => return Option<str>.None,
+                },
+                .None => return Option<str>.None,
+            }
+        } else {
+            out.push_byte(c)
+            i += 1
+        }
+    }
+    try { .Some(out.to_str()?) } catch { std.Malformed { .. } => Option<str>.None }
+}
+
+priv fn constant_time_eq(a: [u8], b: [u8]) -> bool {
+    if a.len() != b.len() { return false }
+    let diff: u8 = 0
+    for i in 0..a.len() { diff = diff | (a[i] ^ b[i]) }
+    diff == 0
+}
+
+priv struct WebField { priv key: str, priv value: str }
+
+/// Verify Telegram WebApp initData against bot_token and return parsed fields, or None.
+pub fn verify_webapp_init_data(init_data: str, bot_token: str) -> Option<WebAppInitData> {
+    let pairs: Vec<WebField> = []
+    let n = init_data.len()
+    let start: u64 = 0
+    let i: u64 = 0
+    while i <= n {
+        if i == n || init_data.byte(i) == '&' {
+            if i > start {
+                let chunk = init_data[start..i].clone()
+                let eq: Option<u64> = try { .Some(chunk.find("=")?) } catch { NotFound {} => .None }
+                match eq {
+                    .Some(pos) => {
+                        let k = percent_decode(chunk[0..pos].clone()) ?? return Option<WebAppInitData>.None
+                        let v = percent_decode(chunk[pos + 1..].clone()) ?? return Option<WebAppInitData>.None
+                        pairs.push(WebField { key: k, value: v })
+                    }
+                    .None => return Option<WebAppInitData>.None,
+                }
+            }
+            start = i + 1
+        }
+        i += 1
+    }
+    if pairs.len() == 0 { return Option<WebAppInitData>.None }
+    let hash_value: Option<str> = Option<str>.None
+    let signed: Vec<WebField> = []
+    for j in 0..pairs.len() {
+        let p = pairs[j].clone()
+        if p.key == "hash" { hash_value = .Some(p.value.clone()) } else { signed.push(p) }
+    }
+    let given = match hash_value {
+        .Some(h) => h,
+        .None => return Option<WebAppInitData>.None,
+    }
+    signed.sort_by({ a, b => std.text.cmp(a.key, b.key) })
+    let dcs = std.bytes.Bytes.new()
+    for j in 0..signed.len() {
+        if j > 0 { dcs.push_byte('\n') }
+        dcs.push_str(signed[j].key)
+        dcs.push_byte('=')
+        dcs.push_str(signed[j].value)
+    }
+    let check_string = dcs.to_str() ?? ""
+    let secret = std.crypto.HmacSha256.new("WebAppData")
+    secret.update(std.bytes.of_str(bot_token))
+    let secret_key = secret.finish()
+    let mac = std.crypto.HmacSha256.new(secret_key)
+    mac.update(std.bytes.of_str(check_string))
+    let expected = mac.finish()
+    if given.len() != 64 { return Option<WebAppInitData>.None }
+    let given_len = given.len()
+    let _ = given_len
+    let provided: Vec<u8> = []
+    for j in 0..32 {
+        let hi = hex_val(given.byte(j * 2))
+        let lo = hex_val(given.byte(j * 2 + 1))
+        match hi {
+            .Some(h) => match lo {
+                .Some(l) => provided.push(h * 16 + l),
+                .None => return Option<WebAppInitData>.None,
+            },
+            .None => return Option<WebAppInitData>.None,
+        }
+    }
+    if !constant_time_eq(provided, expected) { return Option<WebAppInitData>.None }
+    let fields = Map.new<str, str>()
+    let query_id: str = ""
+    let auth_date: i64 = 0
+    let user: Option<bloodgram.types.User> = Option<bloodgram.types.User>.None
+    for j in 0..signed.len() {
+        let p = signed[j]
+        fields.insert(p.key.clone(), p.value.clone())
+        if p.key == "query_id" { query_id = p.value.clone() }
+        if p.key == "auth_date" {
+            let parsed: Option<i64> = try { .Some(p.value.parse_i64()?) } catch { std.Malformed { .. } => .None, std.Overflow { .. } => .None }
+            match parsed {
+                .Some(v) => auth_date = v,
+                .None => return Option<WebAppInitData>.None,
+            }
+        }
+        if p.key == "user" {
+            let decoded = try { std.json.decode<bloodgram.types.User>(p.value.clone())? } catch { std.json.Bad { .. } => return Option<WebAppInitData>.None }
+            user = .Some(decoded)
+        }
+    }
+    .Some(WebAppInitData { query_id, user, auth_date, hash: given, data_check_string: check_string, fields })
+}

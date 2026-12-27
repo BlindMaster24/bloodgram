@@ -1,0 +1,126 @@
+namespace bloodgram.tests
+
+test "utf16_len counts ASCII, Cyrillic and emoji code units" {
+    assert bloodgram.util.utf16_len("abc") == 3
+    assert bloodgram.util.utf16_len("Привет") == 6
+    assert bloodgram.util.utf16_len("😀") == 2
+    assert bloodgram.util.utf16_len("a😀b") == 4
+    assert bloodgram.util.utf16_len("") == 0
+}
+
+test "utf16_to_byte maps units to byte boundaries" {
+    assert bloodgram.util.utf16_to_byte("😀", 0) == .Some(0)
+    assert bloodgram.util.utf16_to_byte("😀", 2) == .Some(4)
+    assert bloodgram.util.utf16_to_byte("😀", 1) is .None
+    assert bloodgram.util.utf16_to_byte("a😀b", 1) == .Some(1)
+    assert bloodgram.util.utf16_to_byte("a😀b", 3) == .Some(5)
+    assert bloodgram.util.utf16_to_byte("abc", 9) is .None
+}
+
+test "utf16_slice extracts by UTF-16 offsets and rejects split code points" {
+    assert bloodgram.util.utf16_slice("a😀b", 1, 2) == .Some("😀")
+    assert bloodgram.util.utf16_slice("a😀b", 0, 1) == .Some("a")
+    assert bloodgram.util.utf16_slice("a😀b", 3, 1) == .Some("b")
+    assert bloodgram.util.utf16_slice("a😀b", 1, 1) is .None
+    assert bloodgram.util.utf16_slice("a😀b", 0, 10) is .None
+}
+
+test "escape_html escapes ampersand, angle brackets and keeps unicode" {
+    assert bloodgram.util.escape_html("a & b < c > d \"q\"") == "a &amp; b &lt; c &gt; d \"q\""
+    assert bloodgram.util.escape_html("Привет") == "Привет"
+}
+
+test "escape_markdown_v2 escapes reserved characters" {
+    assert bloodgram.util.escape_markdown_v2("a_b") == "a\\_b"
+    assert bloodgram.util.escape_markdown_v2("[x](y)") == "\\[x\\]\\(y\\)"
+    assert bloodgram.util.escape_markdown_v2("1.2") == "1\\.2"
+    assert bloodgram.util.escape_markdown_v2("Привет, мир!") == "Привет, мир\\!"
+    assert bloodgram.util.escape_markdown_v2("\\") == "\\\\"
+}
+
+test "entity builders fill type, offset, length and url" {
+    let bold = bloodgram.util.entity("bold", 1, 4)
+    assert bold.type == "bold"
+    assert bold.offset == 1 && bold.length == 4
+    let link = bloodgram.util.text_link_entity(0, 3, "https://example.com")
+    assert link.type == "text_link"
+    assert link.url == .Some("https://example.com")
+}
+
+test "callback_pack and callback_unpack roundtrip" {
+    let packed = bloodgram.util.callback_pack("user", ["42", "edit"])
+    assert packed == .Some("user:42:edit")
+    let parts = bloodgram.util.callback_unpack("user", "user:42:edit")
+    assert parts == .Some(["42", "edit"])
+    assert bloodgram.util.callback_unpack("other", "user:42") is .None
+    assert bloodgram.util.callback_pack("user", ["a:b"]) is .None
+    assert bloodgram.util.callback_pack("bad:prefix", ["x"]) is .None
+}
+
+test "callback_pack enforces the 64 byte limit and empty parts" {
+    let long = "x".repeat(64)
+    assert bloodgram.util.callback_pack("p", [long]) is .None
+    let xs = "x".repeat(62)
+    let expected = "p:${xs}"
+    assert bloodgram.util.callback_pack("p", [xs]) == .Some(expected)
+    assert bloodgram.util.callback_unpack("p", "p") == .Some([])
+    assert bloodgram.util.callback_unpack("p", "p:") == .Some([""])
+}
+
+test "keyboard builders serialize to Bot API JSON" {
+    let rows: Vec<Vec<bloodgram.types.InlineKeyboardButton>> = Vec.new()
+    let row: Vec<bloodgram.types.InlineKeyboardButton> = Vec.new()
+    row.push(bloodgram.util.inline_button("A", "a"))
+    row.push(bloodgram.util.inline_url_button("B", "https://x"))
+    rows.push(row)
+    let kb = bloodgram.util.inline_keyboard(rows)
+    let json = std.json.encode(kb)
+    assert json.contains("\"callback_data\":\"a\"")
+    assert json.contains("\"url\":\"https://x\"")
+    let rrows: Vec<Vec<bloodgram.types.KeyboardButton>> = Vec.new()
+    let rrow: Vec<bloodgram.types.KeyboardButton> = Vec.new()
+    rrow.push(bloodgram.util.reply_button("Yes"))
+    rrows.push(rrow)
+    let rk = bloodgram.util.reply_keyboard(rrows, true, false)
+    let rjson = std.json.encode(rk)
+    assert rjson.contains("\"resize_keyboard\":true")
+    assert rjson.contains("\"text\":\"Yes\"")
+    assert std.json.encode(bloodgram.util.remove_keyboard()) == "{\"remove_keyboard\":true}"
+}
+
+test "deep_link validates usernames and start payloads" {
+    assert bloodgram.util.deep_link("@my_bot", "abc_1-2") == .Some("https://t.me/my_bot?start=abc_1-2")
+    assert bloodgram.util.deep_link("my_bot", "") == .Some("https://t.me/my_bot")
+    assert bloodgram.util.deep_link("", "x") is .None
+    assert bloodgram.util.deep_link("a b", "x") is .None
+    assert bloodgram.util.deep_link("bot", "bad!payload") is .None
+    assert bloodgram.util.deep_link("bot", "x".repeat(65)) is .None
+    assert bloodgram.util.valid_start_payload("x".repeat(64)) == true
+    assert bloodgram.util.valid_start_payload("x".repeat(65)) == false
+}
+
+const WEBAPP_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const WEBAPP_INIT_DATA: str = "auth_date=1700000000&query_id=AAE&user=%7B%22id%22%3A42%2C%22is_bot%22%3Afalse%2C%22first_name%22%3A%22Ann%22%7D&hash=91386371573689602e8a244a1a03484dc88aa542cfe9615a3168d0f3286ac608"
+const WEBAPP_DCS: str = "auth_date=1700000000\nquery_id=AAE\nuser={\"id\":42,\"is_bot\":false,\"first_name\":\"Ann\"}"
+
+test "verify_webapp_init_data accepts a valid signature and parses fields" {
+    let data = bloodgram.util.verify_webapp_init_data(WEBAPP_INIT_DATA.clone(), WEBAPP_TOKEN.clone()) ?? bloodgram.util.WebAppInitData { query_id: "", auth_date: 0, hash: "", data_check_string: "", fields: Map.new<str, str>() }
+    assert data.query_id == "AAE"
+    assert data.auth_date == 1700000000
+    assert data.data_check_string == WEBAPP_DCS
+    assert data.hash == "91386371573689602e8a244a1a03484dc88aa542cfe9615a3168d0f3286ac608"
+    let user = data.user ?? bloodgram.types.User { id: 0, is_bot: false, first_name: "" }
+    assert user.id == 42
+    assert user.first_name == "Ann"
+    assert data.fields.len() == 3
+}
+
+test "verify_webapp_init_data rejects tampered data, wrong token and bad input" {
+    let tampered = WEBAPP_INIT_DATA.replace("auth_date=1700000000", "auth_date=1700000001")
+    assert bloodgram.util.verify_webapp_init_data(tampered, WEBAPP_TOKEN.clone()) is .None
+    let wrong_token = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11A"
+    assert bloodgram.util.verify_webapp_init_data(WEBAPP_INIT_DATA.clone(), wrong_token) is .None
+    assert bloodgram.util.verify_webapp_init_data("not-a-query", WEBAPP_TOKEN.clone()) is .None
+    assert bloodgram.util.verify_webapp_init_data("a=%ZZ&hash=abc", WEBAPP_TOKEN.clone()) is .None
+    assert bloodgram.util.verify_webapp_init_data(WEBAPP_INIT_DATA.replace("9138", "zzzz"), WEBAPP_TOKEN.clone()) is .None
+}

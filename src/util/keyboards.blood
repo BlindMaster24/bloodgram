@@ -1,0 +1,32 @@
+/// Keyboard builders for inline and reply keyboards.
+namespace bloodgram.util
+
+/// Inline button carrying callback data.
+pub fn inline_button(text: str, callback_data: str) -> bloodgram.types.InlineKeyboardButton {
+    bloodgram.types.InlineKeyboardButton { text: text.clone(), callback_data: .Some(callback_data.clone()) }
+}
+
+/// Inline button opening a URL.
+pub fn inline_url_button(text: str, url: str) -> bloodgram.types.InlineKeyboardButton {
+    bloodgram.types.InlineKeyboardButton { text: text.clone(), url: .Some(url.clone()) }
+}
+
+/// Inline keyboard from rows of buttons.
+pub fn inline_keyboard(rows: Vec<Vec<bloodgram.types.InlineKeyboardButton>>) -> bloodgram.types.InlineKeyboardMarkup {
+    bloodgram.types.InlineKeyboardMarkup { inline_keyboard: rows.clone() }
+}
+
+/// Reply keyboard button with text only.
+pub fn reply_button(text: str) -> bloodgram.types.KeyboardButton {
+    bloodgram.types.KeyboardButton { text: text.clone() }
+}
+
+/// Reply keyboard with resize and one_time flags.
+pub fn reply_keyboard(rows: Vec<Vec<bloodgram.types.KeyboardButton>>, resize: bool, one_time: bool) -> bloodgram.types.ReplyKeyboardMarkup {
+    bloodgram.types.ReplyKeyboardMarkup { keyboard: rows.clone(), resize_keyboard: .Some(resize), one_time_keyboard: .Some(one_time) }
+}
+
+/// Markup that removes the reply keyboard.
+pub fn remove_keyboard() -> bloodgram.types.ReplyKeyboardRemove {
+    bloodgram.types.ReplyKeyboardRemove { remove_keyboard: true }
+}
