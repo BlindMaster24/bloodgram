@@ -65,6 +65,14 @@ pub enum MessageFilter {
     ChatType { kind: str }
     /// Matches the update kind that produced the message.
     UpdateKind { kind: bloodgram.events.UpdateKind }
+    /// Matches the FSM state name in the context.
+    State { state: str }
+    /// Matches when any inner filter matches.
+    AnyOf { filters: Vec<MessageFilter> }
+    /// Matches when all inner filters match.
+    AllOf { filters: Vec<MessageFilter> }
+    /// Matches when no inner filter matches.
+    NoneOf { filters: Vec<MessageFilter> }
     /// Custom predicate over context and message.
     Custom { func: fn(EventContext, bloodgram.types.Message) -> bool }
 }
@@ -103,6 +111,28 @@ pub fn matches_message(filter: MessageFilter, ctx: EventContext, msg: bloodgram.
         }
         .ChatType { kind } => msg.chat.type == kind,
         .UpdateKind { kind } => ctx.update_kind == kind,
+        .State { state } => match ctx.state.clone() {
+            .Some(cur) => cur == state,
+            .None => false,
+        }
+        .AnyOf { filters } => {
+            for i in 0..filters.len() {
+                if matches_message(filters[i].clone(), ctx, msg) { return true }
+            }
+            false
+        }
+        .AllOf { filters } => {
+            for i in 0..filters.len() {
+                if !matches_message(filters[i].clone(), ctx, msg) { return false }
+            }
+            true
+        }
+        .NoneOf { filters } => {
+            for i in 0..filters.len() {
+                if matches_message(filters[i].clone(), ctx, msg) { return false }
+            }
+            true
+        }
         .Custom { func } => func(ctx, msg),
     }
 }
@@ -114,6 +144,14 @@ pub enum CallbackFilter {
     Equals { data: str }
     /// Callback data prefix match.
     Prefix { prefix: str }
+    /// Matches the FSM state name in the context.
+    State { state: str }
+    /// Matches when any inner filter matches.
+    AnyOf { filters: Vec<CallbackFilter> }
+    /// Matches when all inner filters match.
+    AllOf { filters: Vec<CallbackFilter> }
+    /// Matches when no inner filter matches.
+    NoneOf { filters: Vec<CallbackFilter> }
     /// Custom predicate over context and callback query.
     Custom { func: fn(EventContext, bloodgram.types.CallbackQuery) -> bool }
 }
@@ -130,6 +168,28 @@ pub fn matches_callback(filter: CallbackFilter, ctx: EventContext, cq: bloodgram
             .Some(d) => d.starts_with(prefix),
             .None => false,
         }
+        .State { state } => match ctx.state.clone() {
+            .Some(cur) => cur == state,
+            .None => false,
+        }
+        .AnyOf { filters } => {
+            for i in 0..filters.len() {
+                if matches_callback(filters[i].clone(), ctx, cq) { return true }
+            }
+            false
+        }
+        .AllOf { filters } => {
+            for i in 0..filters.len() {
+                if !matches_callback(filters[i].clone(), ctx, cq) { return false }
+            }
+            true
+        }
+        .NoneOf { filters } => {
+            for i in 0..filters.len() {
+                if matches_callback(filters[i].clone(), ctx, cq) { return false }
+            }
+            true
+        }
         .Custom { func } => func(ctx, cq),
     }
 }
@@ -139,6 +199,14 @@ pub enum InlineFilter {
     Any
     /// Inline query text prefix match.
     QueryPrefix { prefix: str }
+    /// Matches the FSM state name in the context.
+    State { state: str }
+    /// Matches when any inner filter matches.
+    AnyOf { filters: Vec<InlineFilter> }
+    /// Matches when all inner filters match.
+    AllOf { filters: Vec<InlineFilter> }
+    /// Matches when no inner filter matches.
+    NoneOf { filters: Vec<InlineFilter> }
     /// Custom predicate over context and inline query.
     Custom { func: fn(EventContext, bloodgram.types.InlineQuery) -> bool }
 }
@@ -148,6 +216,28 @@ pub fn matches_inline(filter: InlineFilter, ctx: EventContext, iq: bloodgram.typ
     match filter {
         .Any => true
         .QueryPrefix { prefix } => iq.query.starts_with(prefix),
+        .State { state } => match ctx.state.clone() {
+            .Some(cur) => cur == state,
+            .None => false,
+        },
+        .AnyOf { filters } => {
+            for i in 0..filters.len() {
+                if matches_inline(filters[i].clone(), ctx, iq) { return true }
+            }
+            false
+        }
+        .AllOf { filters } => {
+            for i in 0..filters.len() {
+                if !matches_inline(filters[i].clone(), ctx, iq) { return false }
+            }
+            true
+        }
+        .NoneOf { filters } => {
+            for i in 0..filters.len() {
+                if matches_inline(filters[i].clone(), ctx, iq) { return false }
+            }
+            true
+        }
         .Custom { func } => func(ctx, iq),
     }
 }
@@ -157,6 +247,14 @@ pub enum UpdateFilter {
     Any
     /// Matches one UpdateKind.
     Kind { kind: bloodgram.events.UpdateKind }
+    /// Matches the FSM state name in the context.
+    State { state: str }
+    /// Matches when any inner filter matches.
+    AnyOf { filters: Vec<UpdateFilter> }
+    /// Matches when all inner filters match.
+    AllOf { filters: Vec<UpdateFilter> }
+    /// Matches when no inner filter matches.
+    NoneOf { filters: Vec<UpdateFilter> }
     /// Custom predicate over context and update.
     Custom { func: fn(EventContext, bloodgram.types.Update) -> bool }
 }
@@ -166,6 +264,28 @@ pub fn matches_update(filter: UpdateFilter, ctx: EventContext, update: bloodgram
     match filter {
         .Any => true,
         .Kind { kind } => ctx.update_kind == kind,
+        .State { state } => match ctx.state.clone() {
+            .Some(cur) => cur == state,
+            .None => false,
+        },
+        .AnyOf { filters } => {
+            for i in 0..filters.len() {
+                if matches_update(filters[i].clone(), ctx, update) { return true }
+            }
+            false
+        }
+        .AllOf { filters } => {
+            for i in 0..filters.len() {
+                if !matches_update(filters[i].clone(), ctx, update) { return false }
+            }
+            true
+        }
+        .NoneOf { filters } => {
+            for i in 0..filters.len() {
+                if matches_update(filters[i].clone(), ctx, update) { return false }
+            }
+            true
+        }
         .Custom { func } => func(ctx, update),
     }
 }
@@ -173,6 +293,8 @@ pub fn matches_update(filter: UpdateFilter, ctx: EventContext, update: bloodgram
 /// Generic filter with Any or Custom predicate for a typed event.
 pub enum BasicFilter<T> {
     Any
+    /// Matches the FSM state name in the context.
+    State { state: str }
     /// Custom predicate over context and event.
     Custom { func: fn(EventContext, T) -> bool }
 }
@@ -181,6 +303,10 @@ pub enum BasicFilter<T> {
 pub fn matches_basic<T>(filter: BasicFilter<T>, ctx: EventContext, ev: T) -> bool {
     match filter {
         .Any => true
+        .State { state } => match ctx.state.clone() {
+            .Some(cur) => cur == state,
+            .None => false,
+        }
         .Custom { func } => func(ctx, ev)
     }
 }

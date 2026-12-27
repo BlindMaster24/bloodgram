@@ -1,0 +1,71 @@
+namespace bloodgram.tests
+
+const FX_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const FX_SEND: str = r#"{"ok":true,"result":{"message_id":7,"date":1700000000,"chat":{"id":10,"type":"private"},"text":"ok"}}"#
+
+priv fn fx_state_ctx() -> bloodgram.dispatcher.EventContext {
+    let u = bloodgram.test.message_update(1, 10, 42, "hello")
+    let ctx = bloodgram.test.test_context(u)
+    ctx.state = .Some("scene:form:name")
+    ctx
+}
+
+test "State filter matches the context state" {
+    let ctx = fx_state_ctx()
+    let msg = bloodgram.events.message_of(bloodgram.test.message_update(1, 10, 42, "hello")) ?? bloodgram.types.Message { message_id: 0, date: 0, chat: bloodgram.test.private_chat(10) }
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.State { state: "scene:form:name" }, ctx, msg) == true
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.State { state: "other" }, ctx, msg) == false
+    let empty_ctx = bloodgram.test.test_context(bloodgram.test.message_update(1, 10, 42, "hello"))
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.State { state: "scene:form:name" }, empty_ctx, msg) == false
+}
+
+test "AnyOf, AllOf and NoneOf compose message filters" {
+    let ctx = bloodgram.test.test_context(bloodgram.test.message_update(1, 10, 42, "/ping"))
+    let msg = bloodgram.events.message_of(bloodgram.test.message_update(1, 10, 42, "/ping")) ?? bloodgram.types.Message { message_id: 0, date: 0, chat: bloodgram.test.private_chat(10) }
+    let any: Vec<bloodgram.dispatcher.MessageFilter> = Vec.new()
+    any.push(bloodgram.dispatcher.MessageFilter.Command { name: "no" })
+    any.push(bloodgram.dispatcher.MessageFilter.Text { exact: "/ping" })
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.AnyOf { filters: any }, ctx, msg) == true
+    let all: Vec<bloodgram.dispatcher.MessageFilter> = Vec.new()
+    all.push(bloodgram.dispatcher.MessageFilter.Command { name: "ping" })
+    all.push(bloodgram.dispatcher.MessageFilter.TextContains { needle: "pin" })
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.AllOf { filters: all }, ctx, msg) == true
+    let none: Vec<bloodgram.dispatcher.MessageFilter> = Vec.new()
+    none.push(bloodgram.dispatcher.MessageFilter.Text { exact: "other" })
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.NoneOf { filters: none }, ctx, msg) == true
+}
+
+test "State and AnyOf work on callback, update and basic filters" {
+    let ctx = fx_state_ctx()
+    let cq = bloodgram.types.CallbackQuery { id: "cb", from: bloodgram.test.user(42, "A"), chat_instance: "i", data: .Some("go") }
+    assert bloodgram.dispatcher.matches_callback(bloodgram.dispatcher.CallbackFilter.State { state: "scene:form:name" }, ctx, cq) == true
+    let any: Vec<bloodgram.dispatcher.CallbackFilter> = Vec.new()
+    any.push(bloodgram.dispatcher.CallbackFilter.Prefix { prefix: "no" })
+    any.push(bloodgram.dispatcher.CallbackFilter.Equals { data: "go" })
+    assert bloodgram.dispatcher.matches_callback(bloodgram.dispatcher.CallbackFilter.AnyOf { filters: any }, ctx, cq) == true
+    let u = bloodgram.types.Update { update_id: 9 }
+    assert bloodgram.dispatcher.matches_update(bloodgram.dispatcher.UpdateFilter.State { state: "scene:form:name" }, ctx, u.clone()) == true
+    let all: Vec<bloodgram.dispatcher.UpdateFilter> = Vec.new()
+    all.push(bloodgram.dispatcher.UpdateFilter.State { state: "scene:form:name" })
+    all.push(bloodgram.dispatcher.UpdateFilter.Kind { kind: .Message })
+    assert bloodgram.dispatcher.matches_update(bloodgram.dispatcher.UpdateFilter.AllOf { filters: all }, ctx, u) == true
+    assert bloodgram.dispatcher.matches_basic(bloodgram.dispatcher.BasicFilter<bloodgram.types.Update>.State { state: "scene:form:name" }, ctx, bloodgram.types.Update { update_id: 9 }) == true
+}
+
+priv fn fx_on_msg(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "in state")
+}
+
+test "dispatcher applies a State filter to loaded FSM state" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${FX_TOKEN}/sendMessage", 200, FX_SEND)
+        let key = bloodgram.fsm.key_for(.UserInChat, 123456, 10, 42, 0)
+        bloodgram.fsm.FsmStorage.set_state(key, .Some("scene:form:name"))?
+        let bot = bloodgram.bot.Bot.new(FX_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.State { state: "scene:form:name" }, fx_on_msg)
+        let report = d.dispatch(bot, bloodgram.test.message_update(1, 10, 42, "hi"))?
+        assert report.handled == true
+        assert http.ClientStubCtrl.request_count() == 1
+    }
+}
