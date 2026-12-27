@@ -1,0 +1,15 @@
+namespace bloodgram.tests
+
+test "Bot.send_html and send_markdown_v2 set parse_mode" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/sendMessage", 200, r#"{"ok":true,"result":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"},"text":"hi"}}"#)
+        let b = bloodgram.bot.Bot.new("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z")
+        let _ = b.send_html(bloodgram.types.ChatIdUnion.Integer(10), "<b>hi</b>")?
+        let _ = b.send_markdown_v2(bloodgram.types.ChatIdUnion.Integer(10), "*hi*")?
+        assert http.ClientStubCtrl.request_count() == 2u64
+        let reqs = http.ClientStubCtrl.requests()
+        let ok0 = match reqs[0u64].body { .Json { data } => data.contains("\"parse_mode\":\"HTML\""), _ => false }
+        let ok1 = match reqs[1u64].body { .Json { data } => data.contains("MarkdownV2"), _ => false }
+        assert ok0 && ok1
+    }
+}

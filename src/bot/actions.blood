@@ -11,3 +11,15 @@ pub fn Bot.send_action(b: Bot, chat_id: bloodgram.types.ChatIdUnion, action: str
 pub fn Bot.typing(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     b.send_action(chat_id, "typing")?
 }
+
+/// Send an HTML-formatted message.
+pub fn Bot.send_html(b: Bot, chat_id: bloodgram.types.ChatIdUnion, text: str) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendMessage { chat_id: Option.Some(chat_id.clone()), text: text.clone(), parse_mode: Option.Some("HTML") }
+    b.send_message(params)?
+}
+
+/// Send a MarkdownV2-formatted message.
+pub fn Bot.send_markdown_v2(b: Bot, chat_id: bloodgram.types.ChatIdUnion, text: str) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendMessage { chat_id: Option.Some(chat_id.clone()), text: text.clone(), parse_mode: Option.Some("MarkdownV2") }
+    b.send_message(params)?
+}
