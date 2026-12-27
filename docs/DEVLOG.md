@@ -53,3 +53,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Refreshed docs/PLAN.md roadmap and CHANGELOG Unreleased; tests refreshed.
 - - Entity helpers underline/strikethrough/spoiler; roadmap/changelog refreshed.
 - Added callback_prefix helper; 1 test (179 total).
+- Added Bot.send_photo_url helper; 1 test (180 total).

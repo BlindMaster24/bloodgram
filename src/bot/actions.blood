@@ -35,3 +35,13 @@ pub fn Bot.remove_webhook(b: Bot, drop_pending_updates: bool = false) -> bool ne
     let params = bloodgram.methods.DeleteWebhook { drop_pending_updates: Option.Some(drop_pending_updates) }
     b.delete_webhook(params)?
 }
+
+/// Send a photo from a public URL with optional caption.
+pub fn Bot.send_photo_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendPhoto {
+        chat_id: Option.Some(chat_id.clone()),
+        photo: bloodgram.types.InputFileUnion.String(url.clone()),
+        caption: caption.clone(),
+    }
+    b.send_photo(params)?
+}
