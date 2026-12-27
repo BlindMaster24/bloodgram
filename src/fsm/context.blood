@@ -114,3 +114,34 @@ pub fn is_in_scene(state: Option<str>, scene: str) -> bool {
         .None => false,
     }
 }
+
+priv fn json_string_value(v: str) -> std.json.Value {
+    let encoded = std.json.encode<str>(v.clone())
+    std.json.Value.parse(encoded) ?? std.json.Value.Null
+}
+
+/// Store a string field in FSM data.
+pub fn FsmContext.set_str(mut c: FsmContext, field: str, value: str) needs { FsmStorage } fails { StorageError } {
+    c.set_data(field, json_string_value(value))?
+}
+
+/// Read a string field from FSM data.
+pub fn FsmContext.get_str(c: FsmContext, field: str) -> Option<str> {
+    match c.get(field) {
+        .Some(v) => v.as_str(),
+        .None => Option<str>.None,
+    }
+}
+
+/// Store an integer field in FSM data.
+pub fn FsmContext.set_i64(mut c: FsmContext, field: str, value: i64) needs { FsmStorage } fails { StorageError } {
+    c.set_data(field, std.json.Value.from_i64(value))?
+}
+
+/// Read an integer field from FSM data.
+pub fn FsmContext.get_i64(c: FsmContext, field: str) -> Option<i64> {
+    match c.get(field) {
+        .Some(v) => v.as_i64(),
+        .None => Option<i64>.None,
+    }
+}

@@ -38,3 +38,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added Action.edit_text and Action.delete_message helpers; 1 test (162 total).
 - Added Scene and SceneStep filters to MessageFilter/CallbackFilter; 1 test (163 total).
 - Added Bot.send_long_text chunked sender preserving entities; 1 test (164 total).
+- Added FsmContext typed helpers set_str/get_str/set_i64/get_i64; 1 test (165 total).

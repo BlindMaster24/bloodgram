@@ -1,0 +1,20 @@
+namespace bloodgram.tests
+
+priv fn tc_key() -> bloodgram.fsm.StorageKey {
+    bloodgram.fsm.StorageKey { bot_id: 1, chat_id: 2, user_id: 3, thread_id: 0 }
+}
+
+test "FsmContext typed string and integer helpers persist" {
+    provide { bloodgram.fsm.MemoryStorage } {
+        let c = bloodgram.fsm.open_context(tc_key())?
+        c.set_str("name", "Ann")?
+        c.set_i64("age", 30i64)?
+        assert c.get_str("name") is .Some("Ann")
+        assert c.get_i64("age") is .Some(30i64)
+        let re = bloodgram.fsm.open_context(tc_key())?
+        assert re.get_str("name") is .Some("Ann")
+        assert re.get_i64("age") is .Some(30i64)
+        assert re.get_str("missing") is .None
+        assert re.get_i64("name") is .None
+    }
+}
