@@ -52,3 +52,9 @@ pub fn Bot.download_to_file(b: Bot, file_path: str, dest_path: str) -> u64 needs
     std.sys.Fs.write_atomic(dest_path, bytes.view_of())?
     bytes.len()
 }
+
+/// Send a media group of MediaUnion items.
+pub fn Bot.send_media_group_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, media: Vec<bloodgram.types.MediaUnion>) -> Vec<bloodgram.types.Message> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendMediaGroup { chat_id: chat_id.clone(), media: media.clone() }
+    b.send_media_group(params)?
+}
