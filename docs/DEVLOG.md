@@ -43,3 +43,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added MessageFilter.ChatId/UserId filters; 1 test (167 total).
 - Added bold/italic/code/pre/link entity builder helpers; 1 test (168 total).
 - Added Bot.send_action and Bot.typing chat action helpers; 1 test (169 total).
+- Added Dispatcher auto_answer_callbacks option and auto answerCallbackQuery after handled callbacks; 1 test (170 total).

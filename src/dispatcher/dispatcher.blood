@@ -106,6 +106,8 @@ pub struct Dispatcher {
     pub update_handlers: Vec<UpdateHandler>
     /// FSM isolation strategy used by dispatch.
     pub fsm_strategy: bloodgram.fsm.FsmStrategy = .UserInChat
+    /// Automatically answer handled callback queries with answerCallbackQuery.
+    pub auto_answer_callbacks: bool = false
 }
 
 /// Create an empty dispatcher.
@@ -130,6 +132,11 @@ pub fn Dispatcher.new() -> Dispatcher {
 }
 
 /// Set the FSM isolation strategy used by dispatch.
+/// Enable or disable automatic answerCallbackQuery after handled callbacks.
+pub fn Dispatcher.set_auto_answer_callbacks(mut d: Dispatcher, enabled: bool) {
+    d.auto_answer_callbacks = enabled
+}
+
 pub fn Dispatcher.set_fsm_strategy(mut d: Dispatcher, strategy: bloodgram.fsm.FsmStrategy) {
     d.fsm_strategy = strategy
 }
@@ -247,6 +254,13 @@ priv fn apply_fsm(key: bloodgram.fsm.StorageKey, mut ctx: EventContext, changes:
     }
 }
 
+priv fn auto_answer_callback(b: bloodgram.bot.Bot, enabled: bool, callback_id: str) -> u64 needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if !enabled { return 0u64 }
+    let params = bloodgram.methods.AnswerCallbackQuery { callback_query_id: callback_id.clone() }
+    let _ = b.answer_callback_query(params)?
+    1u64
+}
+
 /// Dispatch one update through middleware, typed handlers and generic handlers.
 pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgram.types.Update) -> DispatchReport needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } fails { bloodgram.errors.BotError } {
     let uname: str = match b.cached_me.clone() {
@@ -317,8 +331,14 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         total_actions += run_actions(b, out.actions)?
                         match out.result {
                             .Skip => {}
-                            .Handled => { return make_report(cur_ctx, true, total_actions) }
-                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                            .Handled => {
+                                total_actions += auto_answer_callback(b, d.auto_answer_callbacks, ev.id.clone())?
+                                return make_report(cur_ctx, true, total_actions)
+                            }
+                            .Stop => {
+                                total_actions += auto_answer_callback(b, d.auto_answer_callbacks, ev.id.clone())?
+                                return make_report(cur_ctx, true, total_actions)
+                            }
                         }
                     }
                 }

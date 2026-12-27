@@ -1,0 +1,23 @@
+namespace bloodgram.tests
+
+priv fn ac_h(_ctx: bloodgram.dispatcher.EventContext, _cq: bloodgram.types.CallbackQuery) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+test "dispatcher auto-answers handled callback queries" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
+        let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "A" }
+        let cq = bloodgram.types.CallbackQuery { id: "cb1", from: user, chat_instance: "ci" }
+        let upd = bloodgram.types.Update { update_id: 1, callback_query: Option.Some(cq) }
+        let b = bloodgram.bot.Bot.new("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z")
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.set_auto_answer_callbacks(true)
+        d.on_callback_query(bloodgram.dispatcher.CallbackFilter.Any, ac_h)
+        let report = d.dispatch(b, upd)?
+        assert report.handled && report.actions_run == 1u64
+        let reqs = http.ClientStubCtrl.requests()
+        let okb = match reqs[0u64].body { .Json { data } => data.contains("callback_query_id") && data.contains("cb1"), _ => false }
+        assert okb
+    }
+}
