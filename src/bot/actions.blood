@@ -45,3 +45,10 @@ pub fn Bot.send_photo_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str
     }
     b.send_photo(params)?
 }
+
+/// Download a Telegram file path into a local path, returning bytes written.
+pub fn Bot.download_to_file(b: Bot, file_path: str, dest_path: str) -> u64 needs { http.Client, std.sys.Fs } fails { bloodgram.errors.BotError, std.sys.IoError } {
+    let bytes = b.download_file(file_path)?
+    std.sys.Fs.write_atomic(dest_path, bytes.view_of())?
+    bytes.len()
+}
