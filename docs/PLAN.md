@@ -9,7 +9,7 @@ Status legend: [x] done, [~] in progress, [ ] pending.
 - [x] 1.4 Generate 194 Bot API method parameter structs and catalog (return types, ALL_METHODS); 12 new tests cover catalog, encoding, required fields, InputFile attach URIs.
 
 ## Phase 2 — Transport and Bot client
-- [ ] 2.1 Typed Telegram API errors (TelegramError with code/description/retry_after/parameters), token validation and redaction.
+- [x] 2.1 Typed Telegram API errors (TelegramError with code/description/retry_after/migrate_to_chat_id), BotError, token validation and redaction; 8 tests.
 - [ ] 2.2 HTTP/2 + TLS session on `pkg/http` / `pkg/tls`: JSON and multipart bodies, upload/download, timeouts, retries with backoff; local server and fault-injection tests.
 - [ ] 2.3 `Bot`: default properties, cached getMe/getWebhookInfo, generated method wrappers, file download/upload, raw call.
 

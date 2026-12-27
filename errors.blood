@@ -1,0 +1,77 @@
+/// Bot API error types and response error parsing.
+namespace bloodgram.errors
+
+/// A structured error returned by the Telegram Bot API.
+@derive(std.Show, std.Eq)
+pub struct TelegramError {
+    /// HTTP-like error code (for example 400, 401, 403, 429, 500).
+    pub code: i64
+    /// Human-readable error description from Telegram.
+    pub description: str
+    /// Seconds to wait before retrying (present on 429 responses).
+    pub retry_after: Option<i64> = .None
+    /// Chat id the request should move to (present on migration errors).
+    pub migrate_to_chat_id: Option<i64> = .None
+}
+
+/// Any failure surfaced by the bloodgram client.
+@derive(std.Show)
+pub enum BotError {
+    /// The Bot API answered with ok=false.
+    Api(TelegramError)
+    /// The HTTP transport failed before a usable API response arrived.
+    Transport(http.ClientError)
+    /// The bot token is malformed.
+    InvalidToken(str)
+    /// The response body was not a valid Bot API envelope.
+    BadResponse(str)
+    /// A typed result could not be decoded from the response.
+    Decode(str)
+}
+
+/// Read an object key without failing when it is absent.
+priv fn field(v: std.json.Value, key: str) -> Option<std.json.Value> {
+    try { .Some(v.get(key)?) } catch { NotFound {} => .None }
+}
+
+/// Parse a Bot API error envelope body into a TelegramError, or .None when the body
+/// is not a JSON object with an error_code.
+pub fn parse_error_body(body: str) -> Option<TelegramError> {
+    let root = try { std.json.Value.parse(body)? } catch { std.json.Bad { .. } => return .None }
+    if !root.is_object() { return .None }
+    let code = match field(root, "error_code") {
+        .Some(v) => v.as_i64() ?? 0,
+        .None => 0,
+    }
+    if code == 0 { return .None }
+    let description = match field(root, "description") {
+        .Some(v) => v.as_str() ?? "",
+        .None => "",
+    }
+    let retry_after: Option<i64> = match field(root, "parameters") {
+        .Some(p) => match field(p, "retry_after") {
+            .Some(v) => v.as_i64(),
+            .None => Option<i64>.None,
+        },
+        .None => Option<i64>.None,
+    }
+    let migrate_to_chat_id: Option<i64> = match field(root, "parameters") {
+        .Some(p) => match field(p, "migrate_to_chat_id") {
+            .Some(v) => v.as_i64(),
+            .None => Option<i64>.None,
+        },
+        .None => Option<i64>.None,
+    }
+    .Some(TelegramError { code, description, retry_after, migrate_to_chat_id })
+}
+
+/// One-line human-readable description of a client error.
+pub fn BotError.describe(e: BotError) -> str {
+    match e {
+        .Api(t) => "Telegram API error ${t.code}: ${t.description}"
+        .Transport(_) => "HTTP transport error"
+        .InvalidToken(reason) => "invalid bot token: ${reason}"
+        .BadResponse(detail) => "invalid Bot API response: ${detail}"
+        .Decode(detail) => "failed to decode result: ${detail}"
+    }
+}

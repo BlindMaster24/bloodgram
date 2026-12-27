@@ -1,0 +1,47 @@
+namespace bloodgram.tests
+
+test "valid_token accepts a canonical bot token" {
+    assert bloodgram.valid_token("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z") == true
+}
+
+test "valid_token rejects malformed tokens" {
+    assert bloodgram.valid_token("123456") == false
+    assert bloodgram.valid_token(":ABC-DEF1234ghIkl-zyx57W2v1u123ew11z") == false
+    assert bloodgram.valid_token("abc:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z") == false
+    assert bloodgram.valid_token("123456:short") == false
+    assert bloodgram.valid_token("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew1!") == false
+}
+
+test "redact_token hides the token and leaves other text alone" {
+    let t = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+    assert bloodgram.redact_token("url /bot${t}/getMe failed", t) == "url /bot<redacted>/getMe failed"
+    assert bloodgram.redact_token("nothing here", t) == "nothing here"
+}
+
+test "redact_token with an empty token returns the text" {
+    assert bloodgram.redact_token("abc", "") == "abc"
+}
+
+test "parse_error_body extracts code and description" {
+    let body = r#"{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}"#
+    let e = bloodgram.errors.parse_error_body(body) ?? bloodgram.errors.TelegramError { code: 0, description: "" }
+    assert e.code == 400
+    assert e.description == "Bad Request: chat not found"
+}
+
+test "parse_error_body extracts retry_after and migration parameters" {
+    let wait = bloodgram.errors.parse_error_body(r#"{"ok":false,"error_code":429,"description":"Too Many Requests: retry after 3","parameters":{"retry_after":3}}"#) ?? bloodgram.errors.TelegramError { code: 0, description: "" }
+    assert wait.retry_after == .Some(3)
+    let moved = bloodgram.errors.parse_error_body(r#"{"ok":false,"error_code":400,"description":"Bad Request: group chat was upgraded","parameters":{"migrate_to_chat_id":-100123}}"#) ?? bloodgram.errors.TelegramError { code: 0, description: "" }
+    assert moved.migrate_to_chat_id == .Some(-100123)
+}
+
+test "parse_error_body returns none for non-error bodies" {
+    assert bloodgram.errors.parse_error_body("not json") is .None
+    assert bloodgram.errors.parse_error_body(r#"{"ok":true,"result":true}"#) is .None
+}
+
+test "BotError.describe formats an API error" {
+    let e = bloodgram.errors.BotError.Api(bloodgram.errors.TelegramError { code: 401, description: "Unauthorized" })
+    assert e.describe() == "Telegram API error 401: Unauthorized"
+}
