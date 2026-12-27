@@ -1,0 +1,92 @@
+namespace bloodgram.tests
+
+priv fn scene_apply(key: bloodgram.fsm.StorageKey, changes: Vec<bloodgram.fsm.FsmChange>) needs { bloodgram.fsm.FsmStorage } fails { bloodgram.fsm.StorageError } {
+    for i in 0..changes.len() {
+        match changes[i].clone() {
+            .Keep => {}
+            .SetState { state } => bloodgram.fsm.FsmStorage.set_state(key, Option.Some(state.clone()))?,
+            .ClearState => bloodgram.fsm.FsmStorage.set_state(key, Option.None)?,
+            .SetData { field, value } => bloodgram.fsm.FsmStorage.set_data(key, field.clone(), value.clone())?,
+            .ClearData => bloodgram.fsm.FsmStorage.clear_data(key)?,
+        }
+    }
+}
+
+priv fn scene_ctx(state: Option<str>, data: Map<str, std.json.Value>) -> bloodgram.dispatcher.EventContext {
+    bloodgram.dispatcher.EventContext { update_id: 1i64, update_kind: bloodgram.events.UpdateKind.Message, bot_id: 1i64, bot_username: "bot".clone(), state: state.clone(), fsm_data: data.clone() }
+}
+
+test "scenes parse scene states with and without step" {
+    let a = bloodgram.scenes.parse_scene(Option.Some("scene:reg".clone())) ?? return
+    assert a.name == "reg" && a.step is .None
+    let b = bloodgram.scenes.parse_scene(Option.Some("scene:reg:email".clone())) ?? return
+    assert b.name == "reg" && b.step is .Some("email")
+    assert bloodgram.scenes.parse_scene(Option.Some("plain".clone())) is .None
+    assert bloodgram.scenes.parse_scene(Option.None) is .None
+    assert bloodgram.scenes.parse_scene(Option.Some("scene:".clone())) is .None
+}
+
+test "scenes enter, step and leave restore history stack" {
+    provide { bloodgram.fsm.MemoryStorage } {
+        let key = bloodgram.fsm.key_for(bloodgram.fsm.FsmStrategy.UserInChat, 1i64, 10i64, 20i64, 0i64)
+        let c1 = bloodgram.scenes.enter(scene_ctx(Option.None, Map.new()), "menu".clone())
+        scene_apply(key, c1)?
+        assert (bloodgram.fsm.load_record(key)?).state is .Some("scene:menu")
+        let merged = bloodgram.fsm.load_record(key)?
+        // apply history from current storage plus enter_step changes
+        let c2b = bloodgram.scenes.enter_changes(merged.state.clone(), merged.data.clone(), "scene:reg:email".clone())
+        scene_apply(key, c2b)?
+        let rec = bloodgram.fsm.load_record(key)?
+        assert rec.state is .Some("scene:reg:email")
+        let hist = bloodgram.scenes.history_from_data(rec.data.clone())
+        assert hist.len() == 1u64 && hist[0u64] == "scene:menu"
+        let c3 = bloodgram.scenes.leave_changes(rec.data.clone())
+        scene_apply(key, c3)?
+        let rec2 = bloodgram.fsm.load_record(key)?
+        assert rec2.state is .Some("scene:menu")
+        assert bloodgram.scenes.history_from_data(rec2.data.clone()).len() == 0u64
+        let c4 = bloodgram.scenes.leave_changes(rec2.data.clone())
+        scene_apply(key, c4)?
+        assert (bloodgram.fsm.load_record(key)?).state is .None
+        let c5 = bloodgram.scenes.step_change("reg".clone(), "phone".clone())
+        scene_apply(key, [c5])?
+        assert (bloodgram.fsm.load_record(key)?).state is .Some("scene:reg:phone")
+    }
+}
+
+priv fn scene_key() -> bloodgram.fsm.StorageKey {
+    bloodgram.fsm.key_for(bloodgram.fsm.FsmStrategy.UserInChat, 123456i64, 10i64, 42i64, 0i64)
+}
+
+priv fn scene_update(text: str) -> bloodgram.types.Update {
+    let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "Ann" }
+    let chat = bloodgram.types.Chat { id: 10, type: "private" }
+    let msg = bloodgram.types.Message { message_id: 5, date: 1, chat, from: Option.Some(user), text: Option.Some(text.clone()) }
+    bloodgram.types.Update { update_id: 1, message: Option.Some(msg) }
+}
+
+priv fn scene_h_enter(ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let changes = bloodgram.scenes.enter(ctx, "reg".clone())
+    bloodgram.dispatcher.HandlerOutput.with_fsm_changes(bloodgram.dispatcher.HandlerOutput.handled(), changes)
+}
+
+priv fn scene_h_leave(ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let changes = bloodgram.scenes.leave(ctx)
+    bloodgram.dispatcher.HandlerOutput.with_fsm_changes(bloodgram.dispatcher.HandlerOutput.handled(), changes)
+}
+
+test "scenes work through dispatcher handler changes and history" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        let b = bloodgram.bot.Bot.new("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z".clone())
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "start".clone() }, scene_h_enter)
+        d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "leave".clone() }, scene_h_leave)
+        let report = d.dispatch(b.clone(), scene_update("/start".clone()))?
+        assert report.handled
+        let rec = bloodgram.fsm.load_record(scene_key())?
+        assert rec.state is .Some("scene:reg")
+        let report2 = d.dispatch(b, scene_update("/leave".clone()))?
+        assert report2.handled
+        assert (bloodgram.fsm.load_record(scene_key())?).state is .None
+    }
+}

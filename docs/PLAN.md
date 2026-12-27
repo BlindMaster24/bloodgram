@@ -25,7 +25,7 @@ Status legend: [x] done, [~] in progress, [ ] pending.
 - [x] 4.2 FSM storage contract (`FsmStorage` service), keys/strategies, `MemoryStorage`; 9 tests.
 - [~] 4.3 Sqlite storage on `pkg/bsqlite` implemented in src/fsm/sqlite.blood (open/create table, load/save/clear/set_state/set_data/clear_data); 3 tests; TTL/migrations pending.
 - [ ] 4.4 Optional Redis storage on `pkg/redis`.
-- [ ] 4.5 Scenes: transitions, history, actions, wizard.
+- [~] 4.5 Scenes: pure enter/enter_step/leave/step_change, history stack in FSM data, HandlerOutput.with_fsm_changes, dispatcher integration; 3 tests; scene actions/wizard builders pending.
 
 ## Phase 5 — Utilities and test world
 - [~] 5.1 Formatting: UTF-16 helpers, escaping, entity builders, unparse_html/unparse_markdown_v2, parse_html to text+entities (5 tests); 18 tests; MarkdownV2 parsing pending.

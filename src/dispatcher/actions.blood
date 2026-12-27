@@ -61,6 +61,13 @@ pub fn HandlerOutput.text(chat_id: bloodgram.types.ChatIdUnion, text: str) -> Ha
     HandlerOutput { result: .Handled, actions: [Action.call("sendMessage", params)] }
 }
 
+/// Append multiple FSM changes to an output (e.g. scene transitions).
+pub fn HandlerOutput.with_fsm_changes(out: HandlerOutput, changes: Vec<bloodgram.fsm.FsmChange>) -> HandlerOutput {
+    let merged = out.fsm.clone()
+    for i in 0..changes.len() { merged.push(changes[i].clone()) }
+    HandlerOutput { result: out.result, actions: out.actions.clone(), fsm: merged }
+}
+
 /// Outcome of an update middleware.
 pub enum MiddlewareOutcome {
     /// Continue dispatch with the (possibly updated) context and update.

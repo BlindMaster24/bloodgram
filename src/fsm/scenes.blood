@@ -1,0 +1,133 @@
+/// Scene/wizard state helpers layered on FSM state strings like scene:<name>[:<step>].
+namespace bloodgram.scenes
+
+pub const HISTORY_FIELD: str = "scene:history"
+pub const PREFIX: str = "scene:"
+
+@derive(std.Show, std.Eq)
+pub struct SceneInfo {
+    pub name: str
+    pub step: Option<str> = .None
+}
+
+/// Parse an FSM state string into scene name and optional step.
+pub fn parse_scene(state: Option<str>) -> Option<SceneInfo> {
+    match state {
+        .Some(s) => {
+            if !s.starts_with(PREFIX) { return Option<SceneInfo>.None }
+            let rest = s[6u64..].clone()
+            if rest.len() == 0u64 { return Option<SceneInfo>.None }
+            let colon: Option<u64> = try { .Some(rest.find(":")?) } catch { std.NotFound { .. } => .None }
+            match colon {
+                .Some(pos) => {
+                    let name = rest[0..pos].clone()
+                    let step = rest[pos + 1u64..].clone()
+                    if name.len() == 0u64 || step.len() == 0u64 { return Option<SceneInfo>.None }
+                    .Some(SceneInfo { name, step: Option.Some(step) })
+                }
+                .None => .Some(SceneInfo { name: rest, step: Option<str>.None }),
+            }
+        }
+        .None => Option<SceneInfo>.None,
+    }
+}
+
+pub fn scene_state(name: str) -> str {
+    "${PREFIX}${name}"
+}
+
+pub fn scene_step_state(name: str, step: str) -> str {
+    "${PREFIX}${name}:${step}"
+}
+
+pub fn is_in_scene(ctx: bloodgram.dispatcher.EventContext, name: str) -> bool {
+    match parse_scene(ctx.state.clone()) {
+        .Some(info) => info.name == name,
+        .None => false,
+    }
+}
+
+pub fn current_scene(ctx: bloodgram.dispatcher.EventContext) -> Option<SceneInfo> {
+    parse_scene(ctx.state.clone())
+}
+
+pub fn current_step(ctx: bloodgram.dispatcher.EventContext) -> Option<str> {
+    match parse_scene(ctx.state.clone()) {
+        .Some(info) => info.step,
+        .None => Option<str>.None,
+    }
+}
+
+/// Decode the scene history stack from FSM data.
+pub fn history_from_data(data: Map<str, std.json.Value>) -> Vec<str> {
+    match data.lookup(HISTORY_FIELD) {
+        .Some(v) => {
+            let text = std.json.encode<std.json.Value>(v.clone())
+            try { std.json.decode<Vec<str>>(text)? } catch { _ => Vec.new() }
+        }
+        .None => Vec.new(),
+    }
+}
+
+/// Scene history stack from the event's FSM data.
+pub fn history(ctx: bloodgram.dispatcher.EventContext) -> Vec<str> {
+    history_from_data(ctx.fsm_data)
+}
+
+priv fn history_value(history: Vec<str>) -> std.json.Value {
+    let text = std.json.encode<Vec<str>>(history)
+    std.json.Value.parse(text) ?? std.json.Value.Null
+}
+
+/// Pure scene entry: returns FSM changes pushing the current scene (if any) onto history.
+pub fn enter_changes(state: Option<str>, data: Map<str, std.json.Value>, target_state: str) -> Vec<bloodgram.fsm.FsmChange> {
+    let hist = history_from_data(data)
+    match state.clone() {
+        .Some(s) => {
+            let sc = s.clone()
+            match parse_scene(Option.Some(sc.clone())) {
+                .Some(_) => hist.push(sc),
+                .None => {}
+            }
+        }
+        .None => {}
+    }
+    let changes: Vec<bloodgram.fsm.FsmChange> = Vec.new()
+    changes.push(bloodgram.fsm.FsmChange.SetData { field: HISTORY_FIELD.clone(), value: history_value(hist) })
+    changes.push(bloodgram.fsm.FsmChange.SetState { state: target_state.clone() })
+    changes
+}
+
+/// Enter scene at its root step, remembering any previous scene in history.
+pub fn enter(ctx: bloodgram.dispatcher.EventContext, name: str) -> Vec<bloodgram.fsm.FsmChange> {
+    enter_changes(ctx.state.clone(), ctx.fsm_data.clone(), scene_state(name))
+}
+
+/// Enter scene at a named step.
+pub fn enter_step(ctx: bloodgram.dispatcher.EventContext, name: str, step: str) -> Vec<bloodgram.fsm.FsmChange> {
+    enter_changes(ctx.state.clone(), ctx.fsm_data.clone(), scene_step_state(name, step))
+}
+
+/// Move to another step of the current scene (state change only).
+pub fn step_change(name: str, step: str) -> bloodgram.fsm.FsmChange {
+    bloodgram.fsm.FsmChange.SetState { state: scene_step_state(name, step) }
+}
+
+/// Leave the current scene, restoring the previous scene from history if any.
+pub fn leave_changes(data: Map<str, std.json.Value>) -> Vec<bloodgram.fsm.FsmChange> {
+    let hist = history_from_data(data)
+    let changes: Vec<bloodgram.fsm.FsmChange> = Vec.new()
+    if hist.len() > 0u64 {
+        let prev = hist.pop() ?? ""
+        changes.push(bloodgram.fsm.FsmChange.SetData { field: HISTORY_FIELD.clone(), value: history_value(hist) })
+        changes.push(bloodgram.fsm.FsmChange.SetState { state: prev })
+    } else {
+        changes.push(bloodgram.fsm.FsmChange.SetData { field: HISTORY_FIELD.clone(), value: history_value(hist) })
+        changes.push(bloodgram.fsm.FsmChange.ClearState)
+    }
+    changes
+}
+
+pub fn leave(ctx: bloodgram.dispatcher.EventContext) -> Vec<bloodgram.fsm.FsmChange> {
+    leave_changes(ctx.fsm_data.clone())
+}
