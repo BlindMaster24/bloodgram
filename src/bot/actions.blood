@@ -64,3 +64,33 @@ pub fn Bot.send_location_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, latitu
     let params = bloodgram.methods.SendLocation { chat_id: Option.Some(chat_id.clone()), latitude, longitude }
     b.send_location(params)?
 }
+
+/// Send a document from a public URL with optional caption.
+pub fn Bot.send_document_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendDocument {
+        chat_id: Option.Some(chat_id.clone()),
+        document: bloodgram.types.InputFileUnion.String(url.clone()),
+        caption: caption.clone(),
+    }
+    b.send_document(params)?
+}
+
+/// Send a video from a public URL with optional caption.
+pub fn Bot.send_video_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendVideo {
+        chat_id: Option.Some(chat_id.clone()),
+        video: bloodgram.types.InputFileUnion.String(url.clone()),
+        caption: caption.clone(),
+    }
+    b.send_video(params)?
+}
+
+/// Send a voice message from a public URL with optional caption.
+pub fn Bot.send_voice_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendVoice {
+        chat_id: Option.Some(chat_id.clone()),
+        voice: bloodgram.types.InputFileUnion.String(url.clone()),
+        caption: caption.clone(),
+    }
+    b.send_voice(params)?
+}

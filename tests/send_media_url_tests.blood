@@ -1,0 +1,15 @@
+namespace bloodgram.tests
+
+test "Bot media URL helpers for video and voice" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/sendVideo", 200, r#"{"ok":true,"result":{"message_id":1,"date":1,"chat":{"id":10,"type":"private"}}}"#)
+        http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/sendVoice", 200, r#"{"ok":true,"result":{"message_id":2,"date":1,"chat":{"id":10,"type":"private"}}}"#)
+        let b = bloodgram.bot.Bot.new("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z")
+        let _ = b.send_video_url(bloodgram.types.ChatIdUnion.Integer(10), "https://x/v.mp4", Option.Some("vid"))?
+        let _ = b.send_voice_url(bloodgram.types.ChatIdUnion.Integer(10), "https://x/a.ogg", Option.Some("voice"))?
+        let reqs = http.ClientStubCtrl.requests()
+        let ok0 = match reqs[0u64].body { .Json { data } => data.contains("v.mp4" ) && data.contains("vid"), _ => false }
+        let ok1 = match reqs[1u64].body { .Json { data } => data.contains("a.ogg") && data.contains("voice"), _ => false }
+        assert ok0 && ok1
+    }
+}
