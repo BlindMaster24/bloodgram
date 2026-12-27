@@ -1,0 +1,9 @@
+namespace bloodgram.tests
+
+test "callback_parts splits raw callback data" {
+    let parts = bloodgram.util.callback_parts("a:b:c")
+    assert parts.len() == 3u64 && parts[0u64] == "a" && parts[2u64] == "c"
+    let one = bloodgram.util.callback_parts("solo")
+    assert one.len() == 1u64 && one[0u64] == "solo"
+    assert bloodgram.util.callback_parts("").len() == 0u64
+}

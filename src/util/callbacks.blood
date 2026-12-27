@@ -62,3 +62,20 @@ pub fn callback_unpack_i64(prefix: str, data: str) -> Option<i64> {
         .None => Option<i64>.None,
     }
 }
+
+/// Split callback_data on ':' into raw parts without checking a prefix.
+pub fn callback_parts(data: str) -> Vec<str> {
+    let parts: Vec<str> = Vec.new()
+    if data.len() == 0u64 { return parts }
+    let start: u64 = 0u64
+    let i: u64 = 0u64
+    while i < data.len() {
+        if data.byte(i) == ':' {
+            parts.push(data[start..i].clone())
+            start = i + 1u64
+        }
+        i += 1u64
+    }
+    parts.push(data[start..data.len()].clone())
+    parts
+}
