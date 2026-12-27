@@ -50,3 +50,5 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added callback_pack_i64/callback_unpack_i64 helpers; 1 test (174 total).
 - Added callback_parts raw splitter; 1 test (175 total).
 - Added HTML/MarkdownV2 entity roundtrip tests with emoji; 2 tests (177 total).
+- Refreshed docs/PLAN.md roadmap and CHANGELOG Unreleased; tests refreshed.
+- - Entity helpers underline/strikethrough/spoiler; roadmap/changelog refreshed.

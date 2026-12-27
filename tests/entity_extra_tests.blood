@@ -1,0 +1,7 @@
+namespace bloodgram.tests
+
+test "underline, strikethrough and spoiler entity helpers" {
+    assert bloodgram.util.underline_entity(0i64, 2i64).type == "underline"
+    assert bloodgram.util.strikethrough_entity(1i64, 3i64).length == 3i64
+    assert bloodgram.util.spoiler_entity(2i64, 4i64).offset == 2i64
+}

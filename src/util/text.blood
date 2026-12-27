@@ -60,3 +60,18 @@ pub fn pre_entity(offset: i64, length: i64, language: Option<str> = .None) -> bl
 pub fn link_entity(offset: i64, length: i64, url: str) -> bloodgram.types.MessageEntity {
     bloodgram.types.MessageEntity { type: "text_link", offset, length, url: Option.Some(url.clone()) }
 }
+
+/// Create an underline entity.
+pub fn underline_entity(offset: i64, length: i64) -> bloodgram.types.MessageEntity {
+    bloodgram.types.MessageEntity { type: "underline", offset, length }
+}
+
+/// Create a strikethrough entity.
+pub fn strikethrough_entity(offset: i64, length: i64) -> bloodgram.types.MessageEntity {
+    bloodgram.types.MessageEntity { type: "strikethrough", offset, length }
+}
+
+/// Create a spoiler entity.
+pub fn spoiler_entity(offset: i64, length: i64) -> bloodgram.types.MessageEntity {
+    bloodgram.types.MessageEntity { type: "spoiler", offset, length }
+}
