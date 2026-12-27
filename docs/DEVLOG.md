@@ -42,3 +42,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added reply_contact_button and reply_location_button helpers; 1 test (166 total).
 - Added MessageFilter.ChatId/UserId filters; 1 test (167 total).
 - Added bold/italic/code/pre/link entity builder helpers; 1 test (168 total).
+- Added Bot.send_action and Bot.typing chat action helpers; 1 test (169 total).

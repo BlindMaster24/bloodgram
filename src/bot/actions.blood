@@ -1,0 +1,13 @@
+/// Convenience chat action helpers on Bot.
+namespace bloodgram.bot
+
+/// Send a sendChatAction request (for example "typing").
+pub fn Bot.send_action(b: Bot, chat_id: bloodgram.types.ChatIdUnion, action: str) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendChatAction { chat_id: chat_id.clone(), action: action.clone() }
+    b.send_chat_action(params)?
+}
+
+/// Show the typing indicator in a chat.
+pub fn Bot.typing(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    b.send_action(chat_id, "typing")?
+}
