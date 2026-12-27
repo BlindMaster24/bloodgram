@@ -58,3 +58,9 @@ pub fn Bot.send_media_group_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, med
     let params = bloodgram.methods.SendMediaGroup { chat_id: chat_id.clone(), media: media.clone() }
     b.send_media_group(params)?
 }
+
+/// Send a location pin to a chat.
+pub fn Bot.send_location_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, latitude: f64, longitude: f64) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendLocation { chat_id: Option.Some(chat_id.clone()), latitude, longitude }
+    b.send_location(params)?
+}

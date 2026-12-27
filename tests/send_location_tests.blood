@@ -1,0 +1,12 @@
+namespace bloodgram.tests
+
+test "Bot.send_location_to posts coordinates" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/sendLocation", 200, r#"{"ok":true,"result":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"}}}"#)
+        let b = bloodgram.bot.Bot.new("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z")
+        let _ = b.send_location_to(bloodgram.types.ChatIdUnion.Integer(10), 53.9f64, 27.5667f64)?
+        let reqs = http.ClientStubCtrl.requests()
+        let ok = match reqs[0u64].body { .Json { data } => data.contains("latitude") && data.contains("longitude"), _ => false }
+        assert ok
+    }
+}
