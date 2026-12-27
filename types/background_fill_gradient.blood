@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct BackgroundFillGradient {
+    type: str
+    top_color: i64
+    bottom_color: i64
+    rotation_angle: i64
+}

@@ -1,0 +1,28 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum MessageEntityType {
+    @std.Json(rename: "mention") Mention
+    @std.Json(rename: "hashtag") Hashtag
+    @std.Json(rename: "cashtag") Cashtag
+    @std.Json(rename: "bot_command") BotCommand
+    @std.Json(rename: "url") Url
+    @std.Json(rename: "email") Email
+    @std.Json(rename: "phone_number") PhoneNumber
+    @std.Json(rename: "bank_card_number") BankCardNumber
+    @std.Json(rename: "ton_address") TonAddress
+    @std.Json(rename: "bold") Bold
+    @std.Json(rename: "italic") Italic
+    @std.Json(rename: "underline") Underline
+    @std.Json(rename: "strikethrough") Strikethrough
+    @std.Json(rename: "spoiler") Spoiler
+    @std.Json(rename: "blockquote") Blockquote
+    @std.Json(rename: "expandable_blockquote") ExpandableBlockquote
+    @std.Json(rename: "code") Code
+    @std.Json(rename: "pre") Pre
+    @std.Json(rename: "text_link") TextLink
+    @std.Json(rename: "text_mention") TextMention
+    @std.Json(rename: "custom_emoji") CustomEmoji
+    @std.Json(rename: "date_time") DateTime
+}

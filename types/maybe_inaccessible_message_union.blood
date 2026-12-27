@@ -1,0 +1,35 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum MaybeInaccessibleMessageUnion {
+    Message(Message)
+    InaccessibleMessage(InaccessibleMessage)
+}
+
+impl std.Json for MaybeInaccessibleMessageUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .Message(v) => std.Json.to_json(v, mut out, mut at)
+            .InaccessibleMessage(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> MaybeInaccessibleMessageUnion fails { std.json.Bad } {
+        std.Json.from_json_at<MaybeInaccessibleMessageUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> MaybeInaccessibleMessageUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        let is_zero = match json_field(peek, "date") {
+            .Some(d) => (d.as_i64() ?? 1) == 0
+            .None => false
+        }
+        if is_zero {
+            return .InaccessibleMessage(std.Json.from_json_at<InaccessibleMessage>(bytes, mut at, depth)?)
+        }
+        .Message(std.Json.from_json_at<Message>(bytes, mut at, depth)?)
+    }
+    fn absent() -> MaybeInaccessibleMessageUnion fails { std.json.Bad } {
+        fail union_absent("MaybeInaccessibleMessageUnion")
+    }
+}

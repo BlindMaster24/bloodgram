@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct SharedUser {
+    user_id: i64
+    @std.Json(omit_empty: true) first_name: Option<str> = .None
+    @std.Json(omit_empty: true) last_name: Option<str> = .None
+    @std.Json(omit_empty: true) username: Option<str> = .None
+    @std.Json(omit_empty: true) photo: Option<Vec<PhotoSize>> = .None
+}

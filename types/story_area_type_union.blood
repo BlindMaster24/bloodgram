@@ -1,0 +1,50 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum StoryAreaTypeUnion {
+    StoryAreaTypeLocation(StoryAreaTypeLocation)
+    StoryAreaTypeSuggestedReaction(StoryAreaTypeSuggestedReaction)
+    StoryAreaTypeLink(StoryAreaTypeLink)
+    StoryAreaTypeWeather(StoryAreaTypeWeather)
+    StoryAreaTypeUniqueGift(StoryAreaTypeUniqueGift)
+}
+
+impl std.Json for StoryAreaTypeUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .StoryAreaTypeLocation(v) => std.Json.to_json(v, mut out, mut at)
+            .StoryAreaTypeSuggestedReaction(v) => std.Json.to_json(v, mut out, mut at)
+            .StoryAreaTypeLink(v) => std.Json.to_json(v, mut out, mut at)
+            .StoryAreaTypeWeather(v) => std.Json.to_json(v, mut out, mut at)
+            .StoryAreaTypeUniqueGift(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> StoryAreaTypeUnion fails { std.json.Bad } {
+        std.Json.from_json_at<StoryAreaTypeUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> StoryAreaTypeUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        let tag = json_tag(peek, "type")
+        if tag == "location" {
+            return .StoryAreaTypeLocation(std.Json.from_json_at<StoryAreaTypeLocation>(bytes, mut at, depth)?)
+        }
+        if tag == "suggested_reaction" {
+            return .StoryAreaTypeSuggestedReaction(std.Json.from_json_at<StoryAreaTypeSuggestedReaction>(bytes, mut at, depth)?)
+        }
+        if tag == "link" {
+            return .StoryAreaTypeLink(std.Json.from_json_at<StoryAreaTypeLink>(bytes, mut at, depth)?)
+        }
+        if tag == "weather" {
+            return .StoryAreaTypeWeather(std.Json.from_json_at<StoryAreaTypeWeather>(bytes, mut at, depth)?)
+        }
+        if tag == "unique_gift" {
+            return .StoryAreaTypeUniqueGift(std.Json.from_json_at<StoryAreaTypeUniqueGift>(bytes, mut at, depth)?)
+        }
+        fail union_bad(start, "StoryAreaTypeUnion")
+    }
+    fn absent() -> StoryAreaTypeUnion fails { std.json.Bad } {
+        fail union_absent("StoryAreaTypeUnion")
+    }
+}

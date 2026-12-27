@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct AffiliateInfo {
+    @std.Json(omit_empty: true) affiliate_user: Option<User> = .None
+    @std.Json(omit_empty: true) affiliate_chat: Option<Chat> = .None
+    commission_per_mille: i64
+    amount: i64
+    @std.Json(omit_empty: true) nanostar_amount: Option<i64> = .None
+}

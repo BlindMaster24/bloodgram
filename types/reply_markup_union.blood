@@ -1,0 +1,42 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum ReplyMarkupUnion {
+    InlineKeyboardMarkup(InlineKeyboardMarkup)
+    ReplyKeyboardMarkup(ReplyKeyboardMarkup)
+    ReplyKeyboardRemove(ReplyKeyboardRemove)
+    ForceReply(ForceReply)
+}
+
+impl std.Json for ReplyMarkupUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .InlineKeyboardMarkup(v) => std.Json.to_json(v, mut out, mut at)
+            .ReplyKeyboardMarkup(v) => std.Json.to_json(v, mut out, mut at)
+            .ReplyKeyboardRemove(v) => std.Json.to_json(v, mut out, mut at)
+            .ForceReply(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> ReplyMarkupUnion fails { std.json.Bad } {
+        std.Json.from_json_at<ReplyMarkupUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> ReplyMarkupUnion fails { std.json.Bad } {
+        let start = at
+        try {
+            return .InlineKeyboardMarkup(std.Json.from_json_at<InlineKeyboardMarkup>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .ReplyKeyboardMarkup(std.Json.from_json_at<ReplyKeyboardMarkup>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .ReplyKeyboardRemove(std.Json.from_json_at<ReplyKeyboardRemove>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .ForceReply(std.Json.from_json_at<ForceReply>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        fail union_bad(start, "ReplyMarkupUnion")
+    }
+    fn absent() -> ReplyMarkupUnion fails { std.json.Bad } {
+        fail union_absent("ReplyMarkupUnion")
+    }
+}

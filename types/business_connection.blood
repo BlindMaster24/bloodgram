@@ -1,0 +1,12 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct BusinessConnection {
+    id: str
+    user: User
+    user_chat_id: i64
+    date: i64
+    @std.Json(omit_empty: true) rights: Option<BusinessBotRights> = .None
+    is_enabled: bool
+}

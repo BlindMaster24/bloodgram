@@ -1,0 +1,35 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum UpdateType {
+    @std.Json(rename: "message") Message
+    @std.Json(rename: "edited_message") EditedMessage
+    @std.Json(rename: "channel_post") ChannelPost
+    @std.Json(rename: "edited_channel_post") EditedChannelPost
+    @std.Json(rename: "business_connection") BusinessConnection
+    @std.Json(rename: "business_message") BusinessMessage
+    @std.Json(rename: "edited_business_message") EditedBusinessMessage
+    @std.Json(rename: "deleted_business_messages") DeletedBusinessMessages
+    @std.Json(rename: "guest_message") GuestMessage
+    @std.Json(rename: "message_reaction") MessageReaction
+    @std.Json(rename: "message_reaction_count") MessageReactionCount
+    @std.Json(rename: "inline_query") InlineQuery
+    @std.Json(rename: "chosen_inline_result") ChosenInlineResult
+    @std.Json(rename: "callback_query") CallbackQuery
+    @std.Json(rename: "shipping_query") ShippingQuery
+    @std.Json(rename: "pre_checkout_query") PreCheckoutQuery
+    @std.Json(rename: "purchased_paid_media") PurchasedPaidMedia
+    @std.Json(rename: "poll") Poll
+    @std.Json(rename: "poll_answer") PollAnswer
+    @std.Json(rename: "my_chat_member") MyChatMember
+    @std.Json(rename: "chat_member") ChatMember
+    @std.Json(rename: "chat_join_request") ChatJoinRequest
+    @std.Json(rename: "chat_boost") ChatBoost
+    @std.Json(rename: "removed_chat_boost") RemovedChatBoost
+    @std.Json(rename: "managed_bot") ManagedBot
+    @std.Json(rename: "subscription") Subscription
+    @std.Json(rename: "stopped_message_generation") StoppedMessageGeneration
+    @std.Json(rename: "widget_query") WidgetQuery
+    @std.Json(rename: "shared_widget_query") SharedWidgetQuery
+}

@@ -1,0 +1,16 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct KeyboardButton {
+    text: str
+    @std.Json(omit_empty: true) icon_custom_emoji_id: Option<str> = .None
+    @std.Json(omit_empty: true) style: Option<str> = .None
+    @std.Json(omit_empty: true) request_users: Option<KeyboardButtonRequestUsers> = .None
+    @std.Json(omit_empty: true) request_chat: Option<KeyboardButtonRequestChat> = .None
+    @std.Json(omit_empty: true) request_managed_bot: Option<KeyboardButtonRequestManagedBot> = .None
+    @std.Json(omit_empty: true) request_contact: Option<bool> = .None
+    @std.Json(omit_empty: true) request_location: Option<bool> = .None
+    @std.Json(omit_empty: true) request_poll: Option<KeyboardButtonPollType> = .None
+    @std.Json(omit_empty: true) web_app: Option<WebAppInfo> = .None
+}

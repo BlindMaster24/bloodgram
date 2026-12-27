@@ -2,33 +2,63 @@
 /// writes the typed Blood modules under types/ and enums/.
 namespace bloodgram.tools.botapi_gen
 
-/// Entry point of the generator.
-pub fn main() needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound } {
-    let text = std.sys.Fs.read_text("schema/botapi-10.5.json")?
-    let root = std.json.Value.parse(text)?
-    let items = root.get("items")?
-    let .List { items: sections } = items else { return }
-    let total: u64 = 0
-    for si in 0..sections.len() {
-        let children = sections[si].get("children")?
-        let .List { items: cs } = children else { return }
-        let types: u64 = 0
-        let methods: u64 = 0
-        for ci in 0..cs.len() {
-            let cat = cs[ci].get("category")?.as_str() ?? ""
-            if cat == "types" {
-                types += 1
-            } else if cat == "methods" {
-                methods += 1
+/// Convert a CamelCase identifier to snake_case.
+pub fn snake_case(name: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..name.len() {
+        let c = name.byte(i)
+        let is_upper = c >= 'A' && c <= 'Z'
+        if is_upper && i > 0 {
+            let prev = name.byte(i - 1)
+            let prev_lower = (prev >= 'a' && prev <= 'z') || (prev >= '0' && prev <= '9')
+            let next_lower = i + 1 < name.len() && name.byte(i + 1) >= 'a' && name.byte(i + 1) <= 'z'
+            let prev_upper = prev >= 'A' && prev <= 'Z'
+            if prev_lower || (prev_upper && next_lower) {
+                out.push_byte('_')
             }
         }
-        let title = sections[si].get("title")?.as_str() ?? ""
-        std.sys.Stdio.write_out("${title}: types=${types} methods=${methods}\n")?
-        total += cs.len()
+        if is_upper {
+            out.push_byte(c + ('a' - 'A'))
+        } else if c == '-' || c == ' ' || c == '.' {
+            out.push_byte('_')
+        } else {
+            out.push_byte(c)
+        }
     }
-    std.sys.Stdio.write_out("total=${total}\n")?
+    out.to_str() ?? name
 }
 
-test "generator module loads" {
-    assert true
+/// Read a key from a JSON object, returning .None when the key is missing.
+pub fn opt_get(v: std.json.Value, key: str) -> Option<std.json.Value> {
+    try { .Some(v.get(key)?) } catch { NotFound {} => .None }
+}
+
+/// Read a string key, returning empty when missing or not a string.
+pub fn opt_str(v: std.json.Value, key: str) -> str {
+    match opt_get(v, key) {
+        .Some(x) => x.as_str() ?? "",
+        .None => "",
+    }
+}
+
+/// Read a boolean key, defaulting to false.
+pub fn opt_bool(v: std.json.Value, key: str) -> bool {
+    match opt_get(v, key) {
+        .Some(x) => x.as_bool() ?? false,
+        .None => false,
+    }
+}
+
+/// Entry point of the generator.
+pub fn main() needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound } {
+    emit_enums()?
+    emit_types()?
+    emit_unions()?
+    std.sys.Stdio.write_out("botapi_gen: ok\n")?
+}
+
+test "snake_case splits CamelCase words" {
+    assert snake_case("BotCommandScope") == "bot_command_scope"
+    assert snake_case("WebAppInfo") == "web_app_info"
+    assert snake_case("InlineQueryResultCachedMpeg4Gif") == "inline_query_result_cached_mpeg4_gif"
 }

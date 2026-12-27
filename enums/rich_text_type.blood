@@ -1,0 +1,33 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum RichTextType {
+    @std.Json(rename: "bold") Bold
+    @std.Json(rename: "italic") Italic
+    @std.Json(rename: "underline") Underline
+    @std.Json(rename: "strikethrough") Strikethrough
+    @std.Json(rename: "spoiler") Spoiler
+    @std.Json(rename: "date_time") DateTime
+    @std.Json(rename: "text_mention") TextMention
+    @std.Json(rename: "subscript") Subscript
+    @std.Json(rename: "superscript") Superscript
+    @std.Json(rename: "marked") Marked
+    @std.Json(rename: "code") Code
+    @std.Json(rename: "custom_emoji") CustomEmoji
+    @std.Json(rename: "mathematical_expression") MathematicalExpression
+    @std.Json(rename: "url") Url
+    @std.Json(rename: "email_address") EmailAddress
+    @std.Json(rename: "phone_number") PhoneNumber
+    @std.Json(rename: "bank_card_number") BankCardNumber
+    @std.Json(rename: "mention") Mention
+    @std.Json(rename: "hashtag") Hashtag
+    @std.Json(rename: "cashtag") Cashtag
+    @std.Json(rename: "bot_command") BotCommand
+    @std.Json(rename: "button") Button
+    @std.Json(rename: "anchor") Anchor
+    @std.Json(rename: "anchor_link") AnchorLink
+    @std.Json(rename: "reference") Reference
+    @std.Json(rename: "reference_link") ReferenceLink
+    @std.Json(rename: "ton_address") TonAddress
+}

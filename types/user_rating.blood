@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct UserRating {
+    level: i64
+    rating: i64
+    current_level_rating: i64
+    @std.Json(omit_empty: true) next_level_rating: Option<i64> = .None
+}

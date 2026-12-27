@@ -1,0 +1,18 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct GiveawayWinners {
+    chat: Chat
+    giveaway_message_id: i64
+    winners_selection_date: i64
+    winner_count: i64
+    winners: Vec<User>
+    @std.Json(omit_empty: true) additional_chat_count: Option<i64> = .None
+    @std.Json(omit_empty: true) prize_star_count: Option<i64> = .None
+    @std.Json(omit_empty: true) premium_subscription_month_count: Option<i64> = .None
+    @std.Json(omit_empty: true) unclaimed_prize_count: Option<i64> = .None
+    @std.Json(omit_empty: true) only_new_members: Option<bool> = .None
+    @std.Json(omit_empty: true) was_refunded: Option<bool> = .None
+    @std.Json(omit_empty: true) prize_description: Option<str> = .None
+}

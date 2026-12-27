@@ -1,0 +1,8 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct InlineKeyboardMarkup {
+    inline_keyboard: Vec<Vec<InlineKeyboardButton>>
+    @std.Json(omit_empty: true) force_reply: Option<bool> = .None
+}

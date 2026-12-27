@@ -1,0 +1,16 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct InlineQueryResultCachedDocument {
+    type: str
+    id: str
+    title: str
+    document_file_id: str
+    @std.Json(omit_empty: true) description: Option<str> = .None
+    @std.Json(omit_empty: true) caption: Option<str> = .None
+    @std.Json(omit_empty: true) parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) caption_entities: Option<Vec<MessageEntity>> = .None
+    @std.Json(omit_empty: true) reply_markup: Option<InlineKeyboardMarkup> = .None
+    @std.Json(omit_empty: true) input_message_content: Option<InputMessageContentUnion> = .None
+}

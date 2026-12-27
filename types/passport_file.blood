@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct PassportFile {
+    file_id: str
+    file_unique_id: str
+    file_size: i64
+    file_date: i64
+}

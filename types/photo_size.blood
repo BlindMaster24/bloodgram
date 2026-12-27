@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct PhotoSize {
+    file_id: str
+    file_unique_id: str
+    width: i64
+    height: i64
+    @std.Json(omit_empty: true) file_size: Option<i64> = .None
+}

@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct RichTextDateTime {
+    type: str
+    text: RichTextUnion
+    unix_time: i64
+    date_time_format: str
+}

@@ -1,0 +1,120 @@
+namespace bloodgram.tests
+
+const UPDATE_JSON: str = r#"{"update_id":100,"message":{"message_id":10,"date":1700000000,"chat":{"id":-100123,"type":"supergroup","title":"T"},"from":{"id":42,"is_bot":false,"first_name":"Ann"},"text":"hi"}}"#
+const IQR_JSON: str = r#"{"type":"article","id":"1","title":"T","input_message_content":{"message_text":"hi"}}"#
+const RICH_ARRAY_JSON: str = r#"[{"type":"bold","text":"hi"},{"type":"code","text":"x"}]"#
+const CALLBACK_JSON: str = r#"{"id":"cb1","from":{"id":1,"is_bot":false,"first_name":"A"},"chat_instance":"ci","message":{"message_id":7,"date":0,"chat":{"id":2,"type":"private"}}}"#
+const ORIGIN_MSG_JSON: str = r#"{"message_id":1,"date":5,"chat":{"id":9,"type":"private"},"forward_origin":{"type":"user","date":4,"sender_user":{"id":5,"is_bot":false,"first_name":"B"}}}"#
+const CHAT_MEMBER_OWNER_JSON: str = r#"{"status":"creator","user":{"id":3,"is_bot":false,"first_name":"O"},"is_anonymous":false}"#
+const LOCATION_CONTENT_JSON: str = r#"{"latitude":1.5,"longitude":2.5}"#
+const BACKGROUND_SOLID_JSON: str = r#"{"type":"solid","color":16777215}"#
+const REPLY_REMOVE_JSON: str = r#"{"remove_keyboard":true}"#
+
+test "Update decodes a text message update" {
+    let u = std.json.decode<bloodgram.types.Update>(UPDATE_JSON)?
+    assert u.update_id == 100
+    let m = u.message ?? bloodgram.types.Message { message_id: 0, date: 0, chat: bloodgram.types.Chat { id: 0, type: "" } }
+    assert m.message_id == 10
+    assert m.chat.id == -100123
+    assert m.chat.type == "supergroup"
+    let from_id = match m.from { .Some(f) => f.id, .None => 0 }
+    assert from_id == 42
+    let text = m.text ?? ""
+    assert text == "hi"
+}
+
+test "Update encoding omits unset optional fields" {
+    let u = std.json.decode<bloodgram.types.Update>(UPDATE_JSON)?
+    let e = std.json.encode(u)
+    assert e.contains("\"update_id\":100")
+    assert e.contains("\"text\":\"hi\"")
+    assert !e.contains("reply_markup")
+    assert !e.contains("null")
+}
+
+test "ChatIdUnion roundtrips integer and string ids" {
+    assert std.json.encode(std.json.decode<bloodgram.types.ChatIdUnion>("-100123")?) == "-100123"
+    assert std.json.encode(std.json.decode<bloodgram.types.ChatIdUnion>("\"@channel\"")?) == "\"@channel\""
+}
+
+test "BackgroundFillUnion decodes and encodes the solid fill" {
+    assert std.json.encode(std.json.decode<bloodgram.types.BackgroundFillUnion>(BACKGROUND_SOLID_JSON)?) == BACKGROUND_SOLID_JSON
+}
+
+test "BackgroundFillUnion rejects an unknown discriminator" {
+    let failed = try { let _ = std.json.decode<bloodgram.types.BackgroundFillUnion>("{\"type\":\"mystery\"}")?; false } catch { std.json.Bad { .. } => true }
+    assert failed
+}
+
+test "InlineQueryResultUnion dispatches to the article variant" {
+    let r = std.json.decode<bloodgram.types.InlineQueryResultUnion>(IQR_JSON)?
+    let id = match r { .InlineQueryResultArticle(a) => a.id, _ => "" }
+    assert id == "1"
+    assert std.json.encode(r) == IQR_JSON
+}
+
+test "RichTextUnion roundtrips nested bold and code blocks" {
+    assert std.json.encode(std.json.decode<bloodgram.types.RichTextUnion>(RICH_ARRAY_JSON)?) == RICH_ARRAY_JSON
+}
+
+test "RichTextUnion roundtrips a plain string" {
+    assert std.json.encode(std.json.decode<bloodgram.types.RichTextUnion>("\"plain\"")?) == "\"plain\""
+}
+
+test "ReplyMarkupUnion decodes and encodes ReplyKeyboardRemove" {
+    assert std.json.encode(std.json.decode<bloodgram.types.ReplyMarkupUnion>(REPLY_REMOVE_JSON)?) == REPLY_REMOVE_JSON
+}
+
+test "InputFileUnion encodes an InputFile as an attach URI" {
+    let f = bloodgram.types.InputFile { attach_name: "photo", filename: "a.jpg", data: [1, 2, 3] }
+    let u = bloodgram.types.InputFileUnion.File(f)
+    assert std.json.encode(u) == "\"attach://photo\""
+}
+
+test "MaybeInaccessibleMessageUnion decodes a zero-date message as InaccessibleMessage" {
+    let c = std.json.decode<bloodgram.types.CallbackQuery>(CALLBACK_JSON)?
+    let ok = match c.message {
+        .Some(m) => match m {
+            .InaccessibleMessage(i) => i.message_id == 7 && i.date == 0
+            .Message(_) => false
+        }
+        .None => false
+    }
+    assert ok
+}
+
+test "Message with forwarded user origin decodes the tagged union" {
+    let m = std.json.decode<bloodgram.types.Message>(ORIGIN_MSG_JSON)?
+    let ok = match m.forward_origin {
+        .Some(o) => match o {
+            .MessageOriginUser(u) => u.sender_user.id == 5
+            _ => false
+        }
+        .None => false
+    }
+    assert ok
+}
+
+test "ChatMemberUnion dispatches on status" {
+    assert std.json.encode(std.json.decode<bloodgram.types.ChatMemberUnion>(CHAT_MEMBER_OWNER_JSON)?) == CHAT_MEMBER_OWNER_JSON
+}
+
+test "InputMessageContentUnion dispatches to the location variant" {
+    let v = std.json.decode<bloodgram.types.InputMessageContentUnion>(LOCATION_CONTENT_JSON)?
+    let ok = match v { .InputLocationMessageContent(l) => l.latitude == 1.5, _ => false }
+    assert ok
+}
+
+test "ChatType encodes its wire value" {
+    assert std.json.encode(bloodgram.enums.ChatType.Private) == "\"private\""
+    assert std.json.decode<bloodgram.enums.ChatType>("\"supergroup\"")? == bloodgram.enums.ChatType.Supergroup
+}
+
+test "TopicIconColor exposes numeric values" {
+    assert bloodgram.enums.TopicIconColor.Red.to_u32() == 16478047
+}
+
+test "Message decoding rejects a wrong field type" {
+    let bad = try { let _ = std.json.decode<bloodgram.types.Message>("{\"message_id\":\"x\",\"date\":1,\"chat\":{\"id\":1,\"type\":\"private\"}}")?; false } catch { std.json.Bad { .. } => true }
+    assert bad
+}

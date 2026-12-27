@@ -1,0 +1,9 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum ChatBoostSourceType {
+    @std.Json(rename: "premium") Premium
+    @std.Json(rename: "gift_code") GiftCode
+    @std.Json(rename: "giveaway") Giveaway
+}

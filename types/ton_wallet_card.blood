@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct TonWalletCard {
+    address: str
+    amount: str
+    stickers: Vec<TonWalletCardSticker>
+    @std.Json(omit_empty: true) background_nft_address: Option<str> = .None
+}

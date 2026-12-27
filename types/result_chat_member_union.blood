@@ -1,0 +1,55 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum ResultChatMemberUnion {
+    ChatMemberOwner(ChatMemberOwner)
+    ChatMemberAdministrator(ChatMemberAdministrator)
+    ChatMemberMember(ChatMemberMember)
+    ChatMemberRestricted(ChatMemberRestricted)
+    ChatMemberLeft(ChatMemberLeft)
+    ChatMemberBanned(ChatMemberBanned)
+}
+
+impl std.Json for ResultChatMemberUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .ChatMemberOwner(v) => std.Json.to_json(v, mut out, mut at)
+            .ChatMemberAdministrator(v) => std.Json.to_json(v, mut out, mut at)
+            .ChatMemberMember(v) => std.Json.to_json(v, mut out, mut at)
+            .ChatMemberRestricted(v) => std.Json.to_json(v, mut out, mut at)
+            .ChatMemberLeft(v) => std.Json.to_json(v, mut out, mut at)
+            .ChatMemberBanned(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> ResultChatMemberUnion fails { std.json.Bad } {
+        std.Json.from_json_at<ResultChatMemberUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> ResultChatMemberUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        let tag = json_tag(peek, "status")
+        if tag == "creator" {
+            return .ChatMemberOwner(std.Json.from_json_at<ChatMemberOwner>(bytes, mut at, depth)?)
+        }
+        if tag == "administrator" {
+            return .ChatMemberAdministrator(std.Json.from_json_at<ChatMemberAdministrator>(bytes, mut at, depth)?)
+        }
+        if tag == "member" {
+            return .ChatMemberMember(std.Json.from_json_at<ChatMemberMember>(bytes, mut at, depth)?)
+        }
+        if tag == "restricted" {
+            return .ChatMemberRestricted(std.Json.from_json_at<ChatMemberRestricted>(bytes, mut at, depth)?)
+        }
+        if tag == "left" {
+            return .ChatMemberLeft(std.Json.from_json_at<ChatMemberLeft>(bytes, mut at, depth)?)
+        }
+        if tag == "kicked" {
+            return .ChatMemberBanned(std.Json.from_json_at<ChatMemberBanned>(bytes, mut at, depth)?)
+        }
+        fail union_bad(start, "ResultChatMemberUnion")
+    }
+    fn absent() -> ResultChatMemberUnion fails { std.json.Bad } {
+        fail union_absent("ResultChatMemberUnion")
+    }
+}

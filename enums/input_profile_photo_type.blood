@@ -1,0 +1,8 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum InputProfilePhotoType {
+    @std.Json(rename: "static") Static
+    @std.Json(rename: "animated") Animated
+}

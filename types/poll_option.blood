@@ -1,0 +1,14 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct PollOption {
+    persistent_id: str
+    text: str
+    @std.Json(omit_empty: true) text_entities: Option<Vec<MessageEntity>> = .None
+    @std.Json(omit_empty: true) media: Option<PollMedia> = .None
+    voter_count: i64
+    @std.Json(omit_empty: true) added_by_user: Option<User> = .None
+    @std.Json(omit_empty: true) added_by_chat: Option<Chat> = .None
+    @std.Json(omit_empty: true) addition_date: Option<i64> = .None
+}

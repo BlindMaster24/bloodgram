@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum ButtonStyle {
+    @std.Json(rename: "danger") Danger
+    @std.Json(rename: "success") Success
+    @std.Json(rename: "primary") Primary
+    @std.Json(rename: "link") Link
+}

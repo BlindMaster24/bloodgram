@@ -1,0 +1,12 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct InlineQuery {
+    id: str
+    from: User
+    query: str
+    offset: str
+    @std.Json(omit_empty: true) chat_type: Option<str> = .None
+    @std.Json(omit_empty: true) location: Option<Location> = .None
+}

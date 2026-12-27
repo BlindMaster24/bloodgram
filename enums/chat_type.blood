@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum ChatType {
+    @std.Json(rename: "sender") Sender
+    @std.Json(rename: "private") Private
+    @std.Json(rename: "group") Group
+    @std.Json(rename: "supergroup") Supergroup
+    @std.Json(rename: "channel") Channel
+}

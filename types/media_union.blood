@@ -1,0 +1,50 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum MediaUnion {
+    InputMediaAudio(InputMediaAudio)
+    InputMediaDocument(InputMediaDocument)
+    InputMediaLivePhoto(InputMediaLivePhoto)
+    InputMediaPhoto(InputMediaPhoto)
+    InputMediaVideo(InputMediaVideo)
+}
+
+impl std.Json for MediaUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .InputMediaAudio(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaDocument(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaLivePhoto(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaPhoto(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaVideo(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> MediaUnion fails { std.json.Bad } {
+        std.Json.from_json_at<MediaUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> MediaUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        let tag = json_tag(peek, "type")
+        if tag == "audio" {
+            return .InputMediaAudio(std.Json.from_json_at<InputMediaAudio>(bytes, mut at, depth)?)
+        }
+        if tag == "document" {
+            return .InputMediaDocument(std.Json.from_json_at<InputMediaDocument>(bytes, mut at, depth)?)
+        }
+        if tag == "live_photo" {
+            return .InputMediaLivePhoto(std.Json.from_json_at<InputMediaLivePhoto>(bytes, mut at, depth)?)
+        }
+        if tag == "photo" {
+            return .InputMediaPhoto(std.Json.from_json_at<InputMediaPhoto>(bytes, mut at, depth)?)
+        }
+        if tag == "video" {
+            return .InputMediaVideo(std.Json.from_json_at<InputMediaVideo>(bytes, mut at, depth)?)
+        }
+        fail union_bad(start, "MediaUnion")
+    }
+    fn absent() -> MediaUnion fails { std.json.Bad } {
+        fail union_absent("MediaUnion")
+    }
+}

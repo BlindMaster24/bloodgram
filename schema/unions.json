@@ -1235,111 +1235,138 @@
     },
     {
      "name": "RichTextBold",
-     "type": "RichTextBold"
+     "type": "RichTextBold",
+     "tag": "bold"
     },
     {
      "name": "RichTextItalic",
-     "type": "RichTextItalic"
+     "type": "RichTextItalic",
+     "tag": "italic"
     },
     {
      "name": "RichTextUnderline",
-     "type": "RichTextUnderline"
+     "type": "RichTextUnderline",
+     "tag": "underline"
     },
     {
      "name": "RichTextStrikethrough",
-     "type": "RichTextStrikethrough"
+     "type": "RichTextStrikethrough",
+     "tag": "strikethrough"
     },
     {
      "name": "RichTextSpoiler",
-     "type": "RichTextSpoiler"
+     "type": "RichTextSpoiler",
+     "tag": "spoiler"
     },
     {
      "name": "RichTextDateTime",
-     "type": "RichTextDateTime"
+     "type": "RichTextDateTime",
+     "tag": "date_time"
     },
     {
      "name": "RichTextTextMention",
-     "type": "RichTextTextMention"
+     "type": "RichTextTextMention",
+     "tag": "text_mention"
     },
     {
      "name": "RichTextSubscript",
-     "type": "RichTextSubscript"
+     "type": "RichTextSubscript",
+     "tag": "subscript"
     },
     {
      "name": "RichTextSuperscript",
-     "type": "RichTextSuperscript"
+     "type": "RichTextSuperscript",
+     "tag": "superscript"
     },
     {
      "name": "RichTextMarked",
-     "type": "RichTextMarked"
+     "type": "RichTextMarked",
+     "tag": "marked"
     },
     {
      "name": "RichTextCode",
-     "type": "RichTextCode"
+     "type": "RichTextCode",
+     "tag": "code"
     },
     {
      "name": "RichTextCustomEmoji",
-     "type": "RichTextCustomEmoji"
+     "type": "RichTextCustomEmoji",
+     "tag": "custom_emoji"
     },
     {
      "name": "RichTextMathematicalExpression",
-     "type": "RichTextMathematicalExpression"
+     "type": "RichTextMathematicalExpression",
+     "tag": "mathematical_expression"
     },
     {
      "name": "RichTextUrl",
-     "type": "RichTextUrl"
+     "type": "RichTextUrl",
+     "tag": "url"
     },
     {
      "name": "RichTextEmailAddress",
-     "type": "RichTextEmailAddress"
+     "type": "RichTextEmailAddress",
+     "tag": "email_address"
     },
     {
      "name": "RichTextPhoneNumber",
-     "type": "RichTextPhoneNumber"
+     "type": "RichTextPhoneNumber",
+     "tag": "phone_number"
     },
     {
      "name": "RichTextBankCardNumber",
-     "type": "RichTextBankCardNumber"
+     "type": "RichTextBankCardNumber",
+     "tag": "bank_card_number"
     },
     {
      "name": "RichTextTonAddress",
-     "type": "RichTextTonAddress"
+     "type": "RichTextTonAddress",
+     "tag": "ton_address"
     },
     {
      "name": "RichTextMention",
-     "type": "RichTextMention"
+     "type": "RichTextMention",
+     "tag": "text_mention"
     },
     {
      "name": "RichTextHashtag",
-     "type": "RichTextHashtag"
+     "type": "RichTextHashtag",
+     "tag": "hashtag"
     },
     {
      "name": "RichTextCashtag",
-     "type": "RichTextCashtag"
+     "type": "RichTextCashtag",
+     "tag": "cashtag"
     },
     {
      "name": "RichTextBotCommand",
-     "type": "RichTextBotCommand"
+     "type": "RichTextBotCommand",
+     "tag": "bot_command"
     },
     {
      "name": "RichTextButton",
-     "type": "RichTextButton"
+     "type": "RichTextButton",
+     "tag": "button"
     },
     {
      "name": "RichTextAnchor",
-     "type": "RichTextAnchor"
+     "type": "RichTextAnchor",
+     "tag": "anchor"
     },
     {
      "name": "RichTextAnchorLink",
-     "type": "RichTextAnchorLink"
+     "type": "RichTextAnchorLink",
+     "tag": "anchor_link"
     },
     {
      "name": "RichTextReference",
-     "type": "RichTextReference"
+     "type": "RichTextReference",
+     "tag": "reference"
     },
     {
      "name": "RichTextReferenceLink",
-     "type": "RichTextReferenceLink"
+     "type": "RichTextReferenceLink",
+     "tag": "reference_link"
     }
    ]
   },

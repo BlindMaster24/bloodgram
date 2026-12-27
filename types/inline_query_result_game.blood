@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct InlineQueryResultGame {
+    type: str
+    id: str
+    game_short_name: str
+    @std.Json(omit_empty: true) reply_markup: Option<InlineKeyboardMarkup> = .None
+}

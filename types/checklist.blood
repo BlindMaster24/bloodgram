@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct Checklist {
+    title: str
+    @std.Json(omit_empty: true) title_entities: Option<Vec<MessageEntity>> = .None
+    tasks: Vec<ChecklistTask>
+    @std.Json(omit_empty: true) others_can_add_tasks: Option<bool> = .None
+    @std.Json(omit_empty: true) others_can_mark_tasks_as_done: Option<bool> = .None
+}

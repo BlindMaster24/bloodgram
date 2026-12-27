@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct LinkPreviewOptions {
+    @std.Json(omit_empty: true) is_disabled: Option<bool> = .None
+    @std.Json(omit_empty: true) url: Option<str> = .None
+    @std.Json(omit_empty: true) prefer_small_media: Option<bool> = .None
+    @std.Json(omit_empty: true) prefer_large_media: Option<bool> = .None
+    @std.Json(omit_empty: true) show_above_text: Option<bool> = .None
+}

@@ -1,0 +1,170 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum RichTextUnion {
+    String(str)
+    List(Vec<RichTextUnion>)
+    RichTextBold(RichTextBold)
+    RichTextItalic(RichTextItalic)
+    RichTextUnderline(RichTextUnderline)
+    RichTextStrikethrough(RichTextStrikethrough)
+    RichTextSpoiler(RichTextSpoiler)
+    RichTextDateTime(RichTextDateTime)
+    RichTextTextMention(RichTextTextMention)
+    RichTextSubscript(RichTextSubscript)
+    RichTextSuperscript(RichTextSuperscript)
+    RichTextMarked(RichTextMarked)
+    RichTextCode(RichTextCode)
+    RichTextCustomEmoji(RichTextCustomEmoji)
+    RichTextMathematicalExpression(RichTextMathematicalExpression)
+    RichTextUrl(RichTextUrl)
+    RichTextEmailAddress(RichTextEmailAddress)
+    RichTextPhoneNumber(RichTextPhoneNumber)
+    RichTextBankCardNumber(RichTextBankCardNumber)
+    RichTextTonAddress(RichTextTonAddress)
+    RichTextMention(RichTextMention)
+    RichTextHashtag(RichTextHashtag)
+    RichTextCashtag(RichTextCashtag)
+    RichTextBotCommand(RichTextBotCommand)
+    RichTextButton(RichTextButton)
+    RichTextAnchor(RichTextAnchor)
+    RichTextAnchorLink(RichTextAnchorLink)
+    RichTextReference(RichTextReference)
+    RichTextReferenceLink(RichTextReferenceLink)
+}
+
+impl std.Json for RichTextUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .String(v) => std.Json.to_json(v, mut out, mut at)
+            .List(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextBold(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextItalic(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextUnderline(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextStrikethrough(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextSpoiler(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextDateTime(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextTextMention(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextSubscript(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextSuperscript(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextMarked(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextCode(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextCustomEmoji(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextMathematicalExpression(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextUrl(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextEmailAddress(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextPhoneNumber(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextBankCardNumber(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextTonAddress(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextMention(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextHashtag(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextCashtag(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextBotCommand(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextButton(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextAnchor(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextAnchorLink(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextReference(v) => std.Json.to_json(v, mut out, mut at)
+            .RichTextReferenceLink(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> RichTextUnion fails { std.json.Bad } {
+        std.Json.from_json_at<RichTextUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> RichTextUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        if peek.is_str() {
+            return .String(std.Json.from_json_at<str>(bytes, mut at, depth)?)
+        }
+        if peek.is_array() {
+            return .List(std.Json.from_json_at<Vec<RichTextUnion>>(bytes, mut at, depth)?)
+        }
+        let tag = json_tag(peek, "type")
+        if tag == "bold" {
+            return .RichTextBold(std.Json.from_json_at<RichTextBold>(bytes, mut at, depth)?)
+        }
+        if tag == "italic" {
+            return .RichTextItalic(std.Json.from_json_at<RichTextItalic>(bytes, mut at, depth)?)
+        }
+        if tag == "underline" {
+            return .RichTextUnderline(std.Json.from_json_at<RichTextUnderline>(bytes, mut at, depth)?)
+        }
+        if tag == "strikethrough" {
+            return .RichTextStrikethrough(std.Json.from_json_at<RichTextStrikethrough>(bytes, mut at, depth)?)
+        }
+        if tag == "spoiler" {
+            return .RichTextSpoiler(std.Json.from_json_at<RichTextSpoiler>(bytes, mut at, depth)?)
+        }
+        if tag == "date_time" {
+            return .RichTextDateTime(std.Json.from_json_at<RichTextDateTime>(bytes, mut at, depth)?)
+        }
+        if tag == "text_mention" {
+            return .RichTextTextMention(std.Json.from_json_at<RichTextTextMention>(bytes, mut at, depth)?)
+        }
+        if tag == "subscript" {
+            return .RichTextSubscript(std.Json.from_json_at<RichTextSubscript>(bytes, mut at, depth)?)
+        }
+        if tag == "superscript" {
+            return .RichTextSuperscript(std.Json.from_json_at<RichTextSuperscript>(bytes, mut at, depth)?)
+        }
+        if tag == "marked" {
+            return .RichTextMarked(std.Json.from_json_at<RichTextMarked>(bytes, mut at, depth)?)
+        }
+        if tag == "code" {
+            return .RichTextCode(std.Json.from_json_at<RichTextCode>(bytes, mut at, depth)?)
+        }
+        if tag == "custom_emoji" {
+            return .RichTextCustomEmoji(std.Json.from_json_at<RichTextCustomEmoji>(bytes, mut at, depth)?)
+        }
+        if tag == "mathematical_expression" {
+            return .RichTextMathematicalExpression(std.Json.from_json_at<RichTextMathematicalExpression>(bytes, mut at, depth)?)
+        }
+        if tag == "url" {
+            return .RichTextUrl(std.Json.from_json_at<RichTextUrl>(bytes, mut at, depth)?)
+        }
+        if tag == "email_address" {
+            return .RichTextEmailAddress(std.Json.from_json_at<RichTextEmailAddress>(bytes, mut at, depth)?)
+        }
+        if tag == "phone_number" {
+            return .RichTextPhoneNumber(std.Json.from_json_at<RichTextPhoneNumber>(bytes, mut at, depth)?)
+        }
+        if tag == "bank_card_number" {
+            return .RichTextBankCardNumber(std.Json.from_json_at<RichTextBankCardNumber>(bytes, mut at, depth)?)
+        }
+        if tag == "ton_address" {
+            return .RichTextTonAddress(std.Json.from_json_at<RichTextTonAddress>(bytes, mut at, depth)?)
+        }
+        if tag == "text_mention" {
+            return .RichTextMention(std.Json.from_json_at<RichTextMention>(bytes, mut at, depth)?)
+        }
+        if tag == "hashtag" {
+            return .RichTextHashtag(std.Json.from_json_at<RichTextHashtag>(bytes, mut at, depth)?)
+        }
+        if tag == "cashtag" {
+            return .RichTextCashtag(std.Json.from_json_at<RichTextCashtag>(bytes, mut at, depth)?)
+        }
+        if tag == "bot_command" {
+            return .RichTextBotCommand(std.Json.from_json_at<RichTextBotCommand>(bytes, mut at, depth)?)
+        }
+        if tag == "button" {
+            return .RichTextButton(std.Json.from_json_at<RichTextButton>(bytes, mut at, depth)?)
+        }
+        if tag == "anchor" {
+            return .RichTextAnchor(std.Json.from_json_at<RichTextAnchor>(bytes, mut at, depth)?)
+        }
+        if tag == "anchor_link" {
+            return .RichTextAnchorLink(std.Json.from_json_at<RichTextAnchorLink>(bytes, mut at, depth)?)
+        }
+        if tag == "reference" {
+            return .RichTextReference(std.Json.from_json_at<RichTextReference>(bytes, mut at, depth)?)
+        }
+        if tag == "reference_link" {
+            return .RichTextReferenceLink(std.Json.from_json_at<RichTextReferenceLink>(bytes, mut at, depth)?)
+        }
+        fail union_bad(start, "RichTextUnion")
+    }
+    fn absent() -> RichTextUnion fails { std.json.Bad } {
+        fail union_absent("RichTextUnion")
+    }
+}

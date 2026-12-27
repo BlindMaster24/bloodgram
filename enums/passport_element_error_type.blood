@@ -1,0 +1,15 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum PassportElementErrorType {
+    @std.Json(rename: "data") Data
+    @std.Json(rename: "front_side") FrontSide
+    @std.Json(rename: "reverse_side") ReverseSide
+    @std.Json(rename: "selfie") Selfie
+    @std.Json(rename: "file") File
+    @std.Json(rename: "files") Files
+    @std.Json(rename: "translation_file") TranslationFile
+    @std.Json(rename: "translation_files") TranslationFiles
+    @std.Json(rename: "unspecified") Unspecified
+}

@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum TransactionPartnerUserTransactionType {
+    @std.Json(rename: "invoice_payment") InvoicePayment
+    @std.Json(rename: "paid_media_payment") PaidMediaPayment
+    @std.Json(rename: "gift_purchase") GiftPurchase
+    @std.Json(rename: "premium_purchase") PremiumPurchase
+    @std.Json(rename: "business_account_transfer") BusinessAccountTransfer
+}

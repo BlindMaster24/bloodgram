@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct ChatBoostRemoved {
+    chat: Chat
+    boost_id: str
+    remove_date: i64
+    source: ChatBoostSourceUnion
+}

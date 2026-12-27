@@ -1,0 +1,36 @@
+/// Handwritten file upload descriptor; interacts with multipart transport.
+namespace bloodgram.types
+
+/// A file attached to a Bot API request.
+pub struct InputFile {
+    /// Unique name used in `attach://<name>` references and multipart parts.
+    pub attach_name: str
+    /// Filename reported to Telegram.
+    pub filename: str
+    /// File contents.
+    pub data: Vec<u8>
+    /// Optional MIME type.
+    pub mime_type: Option<str> = .None
+}
+
+/// The `attach://` URI for this file.
+pub fn InputFile.attach_uri(f: InputFile) -> str {
+    "attach://${f.attach_name}"
+}
+
+impl std.Json for InputFile {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        let uri = "attach://${x.attach_name}"
+        std.Json.to_json(uri, mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> InputFile fails { std.json.Bad } {
+        std.Json.from_json_at<InputFile>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(_bytes: [u8], mut at: u64, _depth: u64) -> InputFile fails { std.json.Bad } {
+        at = 0u64
+        fail std.json.Bad { at: 0u64, field: .None, expected: "InputFile", found: std.json.Token.Other }
+    }
+    fn absent() -> InputFile fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "InputFile", found: std.json.Token.Missing }
+    }
+}

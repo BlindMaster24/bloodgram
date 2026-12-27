@@ -1,0 +1,24 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct BotFullInfo {
+    id: i64
+    is_bot: bool
+    first_name: str
+    @std.Json(omit_empty: true) username: Option<str> = .None
+    @std.Json(omit_empty: true) active_usernames: Option<Vec<str>> = .None
+    can_join_groups: bool
+    can_read_all_group_messages: bool
+    supports_guest_queries: bool
+    supports_inline_queries: bool
+    @std.Json(omit_empty: true) inline_query_placeholder: Option<str> = .None
+    needs_inline_query_location: bool
+    can_connect_to_business: bool
+    has_main_web_app: bool
+    has_topics_enabled: bool
+    allows_users_to_create_topics: bool
+    has_topic_sidebar: bool
+    can_manage_bots: bool
+    supports_join_request_queries: bool
+}

@@ -1,0 +1,22 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct ChatPermissions {
+    @std.Json(omit_empty: true) can_send_messages: Option<bool> = .None
+    @std.Json(omit_empty: true) can_send_audios: Option<bool> = .None
+    @std.Json(omit_empty: true) can_send_documents: Option<bool> = .None
+    @std.Json(omit_empty: true) can_send_photos: Option<bool> = .None
+    @std.Json(omit_empty: true) can_send_videos: Option<bool> = .None
+    @std.Json(omit_empty: true) can_send_video_notes: Option<bool> = .None
+    @std.Json(omit_empty: true) can_send_voice_notes: Option<bool> = .None
+    @std.Json(omit_empty: true) can_send_polls: Option<bool> = .None
+    @std.Json(omit_empty: true) can_send_other_messages: Option<bool> = .None
+    @std.Json(omit_empty: true) can_add_web_page_previews: Option<bool> = .None
+    @std.Json(omit_empty: true) can_react_to_messages: Option<bool> = .None
+    @std.Json(omit_empty: true) can_edit_tag: Option<bool> = .None
+    @std.Json(omit_empty: true) can_change_info: Option<bool> = .None
+    @std.Json(omit_empty: true) can_invite_users: Option<bool> = .None
+    @std.Json(omit_empty: true) can_pin_messages: Option<bool> = .None
+    @std.Json(omit_empty: true) can_manage_topics: Option<bool> = .None
+}

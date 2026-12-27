@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct ChatBoost {
+    boost_id: str
+    add_date: i64
+    expiration_date: i64
+    source: ChatBoostSourceUnion
+}

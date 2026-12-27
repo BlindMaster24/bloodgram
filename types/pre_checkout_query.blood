@@ -1,0 +1,13 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct PreCheckoutQuery {
+    id: str
+    from: User
+    currency: str
+    total_amount: i64
+    invoice_payload: str
+    @std.Json(omit_empty: true) shipping_option_id: Option<str> = .None
+    @std.Json(omit_empty: true) order_info: Option<OrderInfo> = .None
+}

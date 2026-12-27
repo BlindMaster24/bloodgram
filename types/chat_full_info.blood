@@ -1,0 +1,61 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct ChatFullInfo {
+    id: i64
+    type: str
+    @std.Json(omit_empty: true) title: Option<str> = .None
+    @std.Json(omit_empty: true) username: Option<str> = .None
+    @std.Json(omit_empty: true) first_name: Option<str> = .None
+    @std.Json(omit_empty: true) last_name: Option<str> = .None
+    @std.Json(omit_empty: true) is_forum: Option<bool> = .None
+    @std.Json(omit_empty: true) is_direct_messages: Option<bool> = .None
+    accent_color_id: i64
+    max_reaction_count: i64
+    @std.Json(omit_empty: true) photo: Option<ChatPhoto> = .None
+    @std.Json(omit_empty: true) active_usernames: Option<Vec<str>> = .None
+    @std.Json(omit_empty: true) birthdate: Option<Birthdate> = .None
+    @std.Json(omit_empty: true) business_intro: Option<BusinessIntro> = .None
+    @std.Json(omit_empty: true) business_location: Option<BusinessLocation> = .None
+    @std.Json(omit_empty: true) business_opening_hours: Option<BusinessOpeningHours> = .None
+    @std.Json(omit_empty: true) personal_chat: Option<Chat> = .None
+    @std.Json(omit_empty: true) parent_chat: Option<Chat> = .None
+    @std.Json(omit_empty: true) available_reactions: Option<Vec<ReactionTypeUnion>> = .None
+    @std.Json(omit_empty: true) background_custom_emoji_id: Option<str> = .None
+    @std.Json(omit_empty: true) profile_accent_color_id: Option<i64> = .None
+    @std.Json(omit_empty: true) profile_background_custom_emoji_id: Option<str> = .None
+    @std.Json(omit_empty: true) emoji_status_custom_emoji_id: Option<str> = .None
+    @std.Json(omit_empty: true) emoji_status_expiration_date: Option<i64> = .None
+    @std.Json(omit_empty: true) bio: Option<str> = .None
+    @std.Json(omit_empty: true) has_private_forwards: Option<bool> = .None
+    @std.Json(omit_empty: true) has_restricted_voice_and_video_messages: Option<bool> = .None
+    @std.Json(omit_empty: true) join_to_send_messages: Option<bool> = .None
+    @std.Json(omit_empty: true) join_by_request: Option<bool> = .None
+    @std.Json(omit_empty: true) description: Option<str> = .None
+    @std.Json(omit_empty: true) invite_link: Option<str> = .None
+    @std.Json(omit_empty: true) pinned_message: Option<Message> = .None
+    @std.Json(omit_empty: true) permissions: Option<ChatPermissions> = .None
+    accepted_gift_types: AcceptedGiftTypes
+    @std.Json(omit_empty: true) can_send_paid_media: Option<bool> = .None
+    @std.Json(omit_empty: true) slow_mode_delay: Option<i64> = .None
+    @std.Json(omit_empty: true) unrestrict_boost_count: Option<i64> = .None
+    @std.Json(omit_empty: true) message_auto_delete_time: Option<i64> = .None
+    @std.Json(omit_empty: true) has_aggressive_anti_spam_enabled: Option<bool> = .None
+    @std.Json(omit_empty: true) has_hidden_members: Option<bool> = .None
+    @std.Json(omit_empty: true) has_protected_content: Option<bool> = .None
+    @std.Json(omit_empty: true) has_visible_history: Option<bool> = .None
+    @std.Json(omit_empty: true) sticker_set_name: Option<str> = .None
+    @std.Json(omit_empty: true) can_set_sticker_set: Option<bool> = .None
+    @std.Json(omit_empty: true) custom_emoji_sticker_set_name: Option<str> = .None
+    @std.Json(omit_empty: true) linked_chat_id: Option<i64> = .None
+    @std.Json(omit_empty: true) location: Option<ChatLocation> = .None
+    @std.Json(omit_empty: true) rating: Option<UserRating> = .None
+    @std.Json(omit_empty: true) first_profile_audio: Option<Audio> = .None
+    @std.Json(omit_empty: true) unique_gift_colors: Option<UniqueGiftColors> = .None
+    @std.Json(omit_empty: true) paid_message_star_count: Option<i64> = .None
+    @std.Json(omit_empty: true) guard_bot: Option<User> = .None
+    @std.Json(omit_empty: true) community: Option<Community> = .None
+    @std.Json(omit_empty: true) ton_wallet_card: Option<TonWalletCard> = .None
+    @std.Json(omit_empty: true) share_theme: Option<ChatShareThemeUnion> = .None
+}

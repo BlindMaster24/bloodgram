@@ -1,0 +1,13 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct KeyboardButtonRequestUsers {
+    request_id: i64
+    @std.Json(omit_empty: true) user_is_bot: Option<bool> = .None
+    @std.Json(omit_empty: true) user_is_premium: Option<bool> = .None
+    @std.Json(omit_empty: true) max_quantity: Option<i64> = .None
+    @std.Json(omit_empty: true) request_name: Option<bool> = .None
+    @std.Json(omit_empty: true) request_username: Option<bool> = .None
+    @std.Json(omit_empty: true) request_photo: Option<bool> = .None
+}

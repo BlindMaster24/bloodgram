@@ -1,0 +1,12 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct InputRichBlockMap {
+    type: str
+    location: Location
+    @std.Json(omit_empty: true) zoom: Option<i64> = .None
+    @std.Json(omit_empty: true) width: Option<i64> = .None
+    @std.Json(omit_empty: true) height: Option<i64> = .None
+    @std.Json(omit_empty: true) caption: Option<RichBlockCaption> = .None
+}

@@ -1,0 +1,17 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct ReplyParameters {
+    @std.Json(omit_empty: true) message_id: Option<i64> = .None
+    @std.Json(omit_empty: true) chat_id: Option<ChatIdUnion> = .None
+    @std.Json(omit_empty: true) ephemeral_message_id: Option<i64> = .None
+    @std.Json(omit_empty: true) allow_sending_without_reply: Option<bool> = .None
+    @std.Json(omit_empty: true) quote: Option<str> = .None
+    @std.Json(omit_empty: true) quote_parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) quote_entities: Option<Vec<MessageEntity>> = .None
+    @std.Json(omit_empty: true) quote_rich_texts: Option<Vec<RichTextUnion>> = .None
+    @std.Json(omit_empty: true) quote_position: Option<i64> = .None
+    @std.Json(omit_empty: true) checklist_task_id: Option<i64> = .None
+    @std.Json(omit_empty: true) poll_option_id: Option<str> = .None
+}

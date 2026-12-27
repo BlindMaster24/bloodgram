@@ -1,0 +1,33 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct ExternalReplyInfo {
+    origin: MessageOriginUnion
+    @std.Json(omit_empty: true) chat: Option<Chat> = .None
+    @std.Json(omit_empty: true) message_id: Option<i64> = .None
+    @std.Json(omit_empty: true) link_preview_options: Option<LinkPreviewOptions> = .None
+    @std.Json(omit_empty: true) animation: Option<Animation> = .None
+    @std.Json(omit_empty: true) audio: Option<Audio> = .None
+    @std.Json(omit_empty: true) document: Option<Document> = .None
+    @std.Json(omit_empty: true) live_photo: Option<LivePhoto> = .None
+    @std.Json(omit_empty: true) paid_media: Option<PaidMediaInfo> = .None
+    @std.Json(omit_empty: true) photo: Option<Vec<PhotoSize>> = .None
+    @std.Json(omit_empty: true) sticker: Option<Sticker> = .None
+    @std.Json(omit_empty: true) story: Option<Story> = .None
+    @std.Json(omit_empty: true) video: Option<Video> = .None
+    @std.Json(omit_empty: true) video_note: Option<VideoNote> = .None
+    @std.Json(omit_empty: true) voice: Option<Voice> = .None
+    @std.Json(omit_empty: true) widget: Option<Widget> = .None
+    @std.Json(omit_empty: true) has_media_spoiler: Option<bool> = .None
+    @std.Json(omit_empty: true) checklist: Option<Checklist> = .None
+    @std.Json(omit_empty: true) contact: Option<Contact> = .None
+    @std.Json(omit_empty: true) dice: Option<Dice> = .None
+    @std.Json(omit_empty: true) game: Option<Game> = .None
+    @std.Json(omit_empty: true) giveaway: Option<Giveaway> = .None
+    @std.Json(omit_empty: true) giveaway_winners: Option<GiveawayWinners> = .None
+    @std.Json(omit_empty: true) invoice: Option<Invoice> = .None
+    @std.Json(omit_empty: true) location: Option<Location> = .None
+    @std.Json(omit_empty: true) poll: Option<Poll> = .None
+    @std.Json(omit_empty: true) venue: Option<Venue> = .None
+}

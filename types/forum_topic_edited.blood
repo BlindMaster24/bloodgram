@@ -1,0 +1,8 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct ForumTopicEdited {
+    @std.Json(omit_empty: true) name: Option<str> = .None
+    @std.Json(omit_empty: true) icon_custom_emoji_id: Option<str> = .None
+}

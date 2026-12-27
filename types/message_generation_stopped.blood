@@ -1,0 +1,9 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct MessageGenerationStopped {
+    chat: Chat
+    @std.Json(omit_empty: true) message_thread_id: Option<i64> = .None
+    draft_id: i64
+}

@@ -1,0 +1,9 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct BusinessIntro {
+    @std.Json(omit_empty: true) title: Option<str> = .None
+    @std.Json(omit_empty: true) message: Option<str> = .None
+    @std.Json(omit_empty: true) sticker: Option<Sticker> = .None
+}

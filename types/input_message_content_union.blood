@@ -1,0 +1,62 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum InputMessageContentUnion {
+    InputTextMessageContent(InputTextMessageContent)
+    InputRichMessageContent(InputRichMessageContent)
+    InputLocationMessageContent(InputLocationMessageContent)
+    InputVenueMessageContent(InputVenueMessageContent)
+    InputContactMessageContent(InputContactMessageContent)
+    InputInvoiceMessageContent(InputInvoiceMessageContent)
+    InputWidgetMessageContent(InputWidgetMessageContent)
+    InputSharedWidgetMessageContent(InputSharedWidgetMessageContent)
+}
+
+impl std.Json for InputMessageContentUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .InputTextMessageContent(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichMessageContent(v) => std.Json.to_json(v, mut out, mut at)
+            .InputLocationMessageContent(v) => std.Json.to_json(v, mut out, mut at)
+            .InputVenueMessageContent(v) => std.Json.to_json(v, mut out, mut at)
+            .InputContactMessageContent(v) => std.Json.to_json(v, mut out, mut at)
+            .InputInvoiceMessageContent(v) => std.Json.to_json(v, mut out, mut at)
+            .InputWidgetMessageContent(v) => std.Json.to_json(v, mut out, mut at)
+            .InputSharedWidgetMessageContent(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> InputMessageContentUnion fails { std.json.Bad } {
+        std.Json.from_json_at<InputMessageContentUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> InputMessageContentUnion fails { std.json.Bad } {
+        let start = at
+        try {
+            return .InputTextMessageContent(std.Json.from_json_at<InputTextMessageContent>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InputRichMessageContent(std.Json.from_json_at<InputRichMessageContent>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InputLocationMessageContent(std.Json.from_json_at<InputLocationMessageContent>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InputVenueMessageContent(std.Json.from_json_at<InputVenueMessageContent>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InputContactMessageContent(std.Json.from_json_at<InputContactMessageContent>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InputInvoiceMessageContent(std.Json.from_json_at<InputInvoiceMessageContent>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InputWidgetMessageContent(std.Json.from_json_at<InputWidgetMessageContent>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InputSharedWidgetMessageContent(std.Json.from_json_at<InputSharedWidgetMessageContent>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        fail union_bad(start, "InputMessageContentUnion")
+    }
+    fn absent() -> InputMessageContentUnion fails { std.json.Bad } {
+        fail union_absent("InputMessageContentUnion")
+    }
+}

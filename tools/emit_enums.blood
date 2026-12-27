@@ -1,0 +1,64 @@
+/// Emit the generated string and integer enums from schema/enums.json.
+namespace bloodgram.tools.botapi_gen
+
+/// Write one Blood enum file per entry in schema/enums.json into enums/.
+pub fn emit_enums() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound } {
+    std.sys.Fs.make_dir_all("enums")?
+    let text = std.sys.Fs.read_text("schema/enums.json")?
+    let root = std.json.Value.parse(text)?
+    let list = root.get("enums")?
+    let .List { items } = list else { return }
+    for i in 0..items.len() {
+        let e = items[i].clone()
+        let name = e.get("name")?.as_str() ?? ""
+        let kind = e.get("kind")?.as_str() ?? "str"
+        let vars = e.get("variants")?
+        let .List { items: vs } = vars else { return }
+        let b = std.bytes.Bytes.new()
+        b.push_str("/// Generated from the pinned Bot API schema. Do not edit by hand.\n")
+        b.push_str("namespace bloodgram.enums\n\n")
+        if kind == "str" {
+            b.push_str("@derive(std.Json, std.Eq, Copy)\n")
+        } else {
+            b.push_str("@derive(std.Eq, Copy)\n")
+        }
+        b.push_str("pub enum ")
+        b.push_str(name)
+        b.push_str(" {\n")
+        for j in 0..vs.len() {
+            let v = vs[j].clone()
+            let vn = v.get("name")?.as_str() ?? ""
+            b.push_str("    ")
+            if kind == "str" {
+                let wire = v.get("wire")?.as_str() ?? ""
+                b.push_str("@std.Json(rename: \"")
+                b.push_str(wire)
+                b.push_str("\") ")
+            }
+            b.push_str(vn)
+            b.push_str("\n")
+        }
+        b.push_str("}\n")
+        if kind != "str" {
+            b.push_str("\n/// Numeric value of the enum variant.\npub fn ")
+            b.push_str(name)
+            b.push_str(".to_u32(c: ")
+            b.push_str(name)
+            b.push_str(") -> u32 {\n    match c {\n")
+            for j in 0..vs.len() {
+                let v = vs[j].clone()
+                let vn = v.get("name")?.as_str() ?? ""
+                let wire = v.get("wire")?.as_u64() ?? 0
+                b.push_str("        .")
+                b.push_str(vn)
+                b.push_str(" => ")
+                b.push_u64(wire)
+                b.push_str("\n")
+            }
+            b.push_str("    }\n}\n")
+        }
+        let fname = snake_case(name)
+        let path = "enums/${fname}.blood"
+        std.sys.write_text(path, b.to_str()?)?
+    }
+}

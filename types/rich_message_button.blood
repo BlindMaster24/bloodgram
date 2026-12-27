@@ -1,0 +1,17 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct RichMessageButton {
+    text: RichTextUnion
+    @std.Json(omit_empty: true) style: Option<str> = .None
+    @std.Json(omit_empty: true) url: Option<str> = .None
+    @std.Json(omit_empty: true) callback_data: Option<str> = .None
+    @std.Json(omit_empty: true) web_app: Option<WebAppInfo> = .None
+    @std.Json(omit_empty: true) login_url: Option<LoginUrl> = .None
+    @std.Json(omit_empty: true) switch_inline_query: Option<str> = .None
+    @std.Json(omit_empty: true) switch_inline_query_current_chat: Option<str> = .None
+    @std.Json(omit_empty: true) switch_inline_query_chosen_chat: Option<SwitchInlineQueryChosenChat> = .None
+    @std.Json(omit_empty: true) copy_text: Option<CopyTextButton> = .None
+    @std.Json(omit_empty: true) disabled: Option<DisabledButton> = .None
+}

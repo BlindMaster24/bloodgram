@@ -1,0 +1,8 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct StarAmount {
+    amount: i64
+    @std.Json(omit_empty: true) nanostar_amount: Option<i64> = .None
+}

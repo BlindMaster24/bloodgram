@@ -1,0 +1,40 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum ReactionTypeUnion {
+    ReactionTypeEmoji(ReactionTypeEmoji)
+    ReactionTypeCustomEmoji(ReactionTypeCustomEmoji)
+    ReactionTypePaid(ReactionTypePaid)
+}
+
+impl std.Json for ReactionTypeUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .ReactionTypeEmoji(v) => std.Json.to_json(v, mut out, mut at)
+            .ReactionTypeCustomEmoji(v) => std.Json.to_json(v, mut out, mut at)
+            .ReactionTypePaid(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> ReactionTypeUnion fails { std.json.Bad } {
+        std.Json.from_json_at<ReactionTypeUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> ReactionTypeUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        let tag = json_tag(peek, "type")
+        if tag == "emoji" {
+            return .ReactionTypeEmoji(std.Json.from_json_at<ReactionTypeEmoji>(bytes, mut at, depth)?)
+        }
+        if tag == "custom_emoji" {
+            return .ReactionTypeCustomEmoji(std.Json.from_json_at<ReactionTypeCustomEmoji>(bytes, mut at, depth)?)
+        }
+        if tag == "paid" {
+            return .ReactionTypePaid(std.Json.from_json_at<ReactionTypePaid>(bytes, mut at, depth)?)
+        }
+        fail union_bad(start, "ReactionTypeUnion")
+    }
+    fn absent() -> ReactionTypeUnion fails { std.json.Bad } {
+        fail union_absent("ReactionTypeUnion")
+    }
+}

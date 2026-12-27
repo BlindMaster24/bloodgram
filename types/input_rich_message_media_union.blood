@@ -1,0 +1,55 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum InputRichMessageMediaUnion {
+    InputMediaAnimation(InputMediaAnimation)
+    InputMediaAudio(InputMediaAudio)
+    InputMediaDocument(InputMediaDocument)
+    InputMediaPhoto(InputMediaPhoto)
+    InputMediaVideo(InputMediaVideo)
+    InputMediaVoiceNote(InputMediaVoiceNote)
+}
+
+impl std.Json for InputRichMessageMediaUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .InputMediaAnimation(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaAudio(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaDocument(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaPhoto(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaVideo(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaVoiceNote(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> InputRichMessageMediaUnion fails { std.json.Bad } {
+        std.Json.from_json_at<InputRichMessageMediaUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> InputRichMessageMediaUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        let tag = json_tag(peek, "type")
+        if tag == "animation" {
+            return .InputMediaAnimation(std.Json.from_json_at<InputMediaAnimation>(bytes, mut at, depth)?)
+        }
+        if tag == "audio" {
+            return .InputMediaAudio(std.Json.from_json_at<InputMediaAudio>(bytes, mut at, depth)?)
+        }
+        if tag == "document" {
+            return .InputMediaDocument(std.Json.from_json_at<InputMediaDocument>(bytes, mut at, depth)?)
+        }
+        if tag == "photo" {
+            return .InputMediaPhoto(std.Json.from_json_at<InputMediaPhoto>(bytes, mut at, depth)?)
+        }
+        if tag == "video" {
+            return .InputMediaVideo(std.Json.from_json_at<InputMediaVideo>(bytes, mut at, depth)?)
+        }
+        if tag == "voice_note" {
+            return .InputMediaVoiceNote(std.Json.from_json_at<InputMediaVoiceNote>(bytes, mut at, depth)?)
+        }
+        fail union_bad(start, "InputRichMessageMediaUnion")
+    }
+    fn absent() -> InputRichMessageMediaUnion fails { std.json.Bad } {
+        fail union_absent("InputRichMessageMediaUnion")
+    }
+}

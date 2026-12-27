@@ -1,0 +1,12 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum DiceEmoji {
+    @std.Json(rename: "🎲") Dice
+    @std.Json(rename: "🎯") Dart
+    @std.Json(rename: "🏀") Basketball
+    @std.Json(rename: "⚽") Football
+    @std.Json(rename: "🎰") SlotMachine
+    @std.Json(rename: "🎳") Bowling
+}

@@ -1,0 +1,13 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum BotCommandScopeType {
+    @std.Json(rename: "default") Default
+    @std.Json(rename: "all_private_chats") AllPrivateChats
+    @std.Json(rename: "all_group_chats") AllGroupChats
+    @std.Json(rename: "all_chat_administrators") AllChatAdministrators
+    @std.Json(rename: "chat") Chat
+    @std.Json(rename: "chat_administrators") ChatAdministrators
+    @std.Json(rename: "chat_member") ChatMember
+}

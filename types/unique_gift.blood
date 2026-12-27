@@ -1,0 +1,18 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct UniqueGift {
+    gift_id: str
+    base_name: str
+    name: str
+    number: i64
+    model: UniqueGiftModel
+    symbol: UniqueGiftSymbol
+    backdrop: UniqueGiftBackdrop
+    @std.Json(omit_empty: true) is_premium: Option<bool> = .None
+    @std.Json(omit_empty: true) is_burned: Option<bool> = .None
+    @std.Json(omit_empty: true) is_from_blockchain: Option<bool> = .None
+    @std.Json(omit_empty: true) colors: Option<UniqueGiftColors> = .None
+    @std.Json(omit_empty: true) publisher_chat: Option<Chat> = .None
+}

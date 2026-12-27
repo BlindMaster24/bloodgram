@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct OrderInfo {
+    @std.Json(omit_empty: true) name: Option<str> = .None
+    @std.Json(omit_empty: true) phone_number: Option<str> = .None
+    @std.Json(omit_empty: true) email: Option<str> = .None
+    @std.Json(omit_empty: true) shipping_address: Option<ShippingAddress> = .None
+}

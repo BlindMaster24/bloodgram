@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct InputRichBlockDetails {
+    type: str
+    summary: RichTextUnion
+    blocks: Vec<InputRichBlockUnion>
+    @std.Json(omit_empty: true) is_open: Option<bool> = .None
+}

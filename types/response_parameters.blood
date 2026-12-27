@@ -1,0 +1,8 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct ResponseParameters {
+    @std.Json(omit_empty: true) migrate_to_chat_id: Option<i64> = .None
+    @std.Json(omit_empty: true) retry_after: Option<i64> = .None
+}

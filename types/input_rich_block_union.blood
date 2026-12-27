@@ -1,0 +1,145 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum InputRichBlockUnion {
+    InputRichBlockParagraph(InputRichBlockParagraph)
+    InputRichBlockSectionHeading(InputRichBlockSectionHeading)
+    InputRichBlockPreformatted(InputRichBlockPreformatted)
+    InputRichBlockFooter(InputRichBlockFooter)
+    InputRichBlockDivider(InputRichBlockDivider)
+    InputRichBlockMathematicalExpression(InputRichBlockMathematicalExpression)
+    InputRichBlockAnchor(InputRichBlockAnchor)
+    InputRichBlockList(InputRichBlockList)
+    InputRichBlockBlockQuotation(InputRichBlockBlockQuotation)
+    InputRichBlockExpandableBlockQuotation(InputRichBlockExpandableBlockQuotation)
+    InputRichBlockPullQuotation(InputRichBlockPullQuotation)
+    InputRichBlockCollage(InputRichBlockCollage)
+    InputRichBlockSlideshow(InputRichBlockSlideshow)
+    InputRichBlockTable(InputRichBlockTable)
+    InputRichBlockDetails(InputRichBlockDetails)
+    InputRichBlockMap(InputRichBlockMap)
+    InputRichBlockButtons(InputRichBlockButtons)
+    InputRichBlockAnimation(InputRichBlockAnimation)
+    InputRichBlockAudio(InputRichBlockAudio)
+    InputRichBlockDocument(InputRichBlockDocument)
+    InputRichBlockPhoto(InputRichBlockPhoto)
+    InputRichBlockVideo(InputRichBlockVideo)
+    InputRichBlockVoiceNote(InputRichBlockVoiceNote)
+    InputRichBlockThinking(InputRichBlockThinking)
+}
+
+impl std.Json for InputRichBlockUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .InputRichBlockParagraph(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockSectionHeading(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockPreformatted(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockFooter(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockDivider(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockMathematicalExpression(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockAnchor(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockList(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockBlockQuotation(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockExpandableBlockQuotation(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockPullQuotation(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockCollage(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockSlideshow(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockTable(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockDetails(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockMap(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockButtons(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockAnimation(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockAudio(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockDocument(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockPhoto(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockVideo(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockVoiceNote(v) => std.Json.to_json(v, mut out, mut at)
+            .InputRichBlockThinking(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> InputRichBlockUnion fails { std.json.Bad } {
+        std.Json.from_json_at<InputRichBlockUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> InputRichBlockUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        let tag = json_tag(peek, "type")
+        if tag == "paragraph" {
+            return .InputRichBlockParagraph(std.Json.from_json_at<InputRichBlockParagraph>(bytes, mut at, depth)?)
+        }
+        if tag == "heading" {
+            return .InputRichBlockSectionHeading(std.Json.from_json_at<InputRichBlockSectionHeading>(bytes, mut at, depth)?)
+        }
+        if tag == "pre" {
+            return .InputRichBlockPreformatted(std.Json.from_json_at<InputRichBlockPreformatted>(bytes, mut at, depth)?)
+        }
+        if tag == "footer" {
+            return .InputRichBlockFooter(std.Json.from_json_at<InputRichBlockFooter>(bytes, mut at, depth)?)
+        }
+        if tag == "divider" {
+            return .InputRichBlockDivider(std.Json.from_json_at<InputRichBlockDivider>(bytes, mut at, depth)?)
+        }
+        if tag == "mathematical_expression" {
+            return .InputRichBlockMathematicalExpression(std.Json.from_json_at<InputRichBlockMathematicalExpression>(bytes, mut at, depth)?)
+        }
+        if tag == "anchor" {
+            return .InputRichBlockAnchor(std.Json.from_json_at<InputRichBlockAnchor>(bytes, mut at, depth)?)
+        }
+        if tag == "list" {
+            return .InputRichBlockList(std.Json.from_json_at<InputRichBlockList>(bytes, mut at, depth)?)
+        }
+        if tag == "blockquote" {
+            return .InputRichBlockBlockQuotation(std.Json.from_json_at<InputRichBlockBlockQuotation>(bytes, mut at, depth)?)
+        }
+        if tag == "expandable_blockquote" {
+            return .InputRichBlockExpandableBlockQuotation(std.Json.from_json_at<InputRichBlockExpandableBlockQuotation>(bytes, mut at, depth)?)
+        }
+        if tag == "pullquote" {
+            return .InputRichBlockPullQuotation(std.Json.from_json_at<InputRichBlockPullQuotation>(bytes, mut at, depth)?)
+        }
+        if tag == "collage" {
+            return .InputRichBlockCollage(std.Json.from_json_at<InputRichBlockCollage>(bytes, mut at, depth)?)
+        }
+        if tag == "slideshow" {
+            return .InputRichBlockSlideshow(std.Json.from_json_at<InputRichBlockSlideshow>(bytes, mut at, depth)?)
+        }
+        if tag == "table" {
+            return .InputRichBlockTable(std.Json.from_json_at<InputRichBlockTable>(bytes, mut at, depth)?)
+        }
+        if tag == "details" {
+            return .InputRichBlockDetails(std.Json.from_json_at<InputRichBlockDetails>(bytes, mut at, depth)?)
+        }
+        if tag == "map" {
+            return .InputRichBlockMap(std.Json.from_json_at<InputRichBlockMap>(bytes, mut at, depth)?)
+        }
+        if tag == "buttons" {
+            return .InputRichBlockButtons(std.Json.from_json_at<InputRichBlockButtons>(bytes, mut at, depth)?)
+        }
+        if tag == "animation" {
+            return .InputRichBlockAnimation(std.Json.from_json_at<InputRichBlockAnimation>(bytes, mut at, depth)?)
+        }
+        if tag == "audio" {
+            return .InputRichBlockAudio(std.Json.from_json_at<InputRichBlockAudio>(bytes, mut at, depth)?)
+        }
+        if tag == "document" {
+            return .InputRichBlockDocument(std.Json.from_json_at<InputRichBlockDocument>(bytes, mut at, depth)?)
+        }
+        if tag == "photo" {
+            return .InputRichBlockPhoto(std.Json.from_json_at<InputRichBlockPhoto>(bytes, mut at, depth)?)
+        }
+        if tag == "video" {
+            return .InputRichBlockVideo(std.Json.from_json_at<InputRichBlockVideo>(bytes, mut at, depth)?)
+        }
+        if tag == "voice_note" {
+            return .InputRichBlockVoiceNote(std.Json.from_json_at<InputRichBlockVoiceNote>(bytes, mut at, depth)?)
+        }
+        if tag == "thinking" {
+            return .InputRichBlockThinking(std.Json.from_json_at<InputRichBlockThinking>(bytes, mut at, depth)?)
+        }
+        fail union_bad(start, "InputRichBlockUnion")
+    }
+    fn absent() -> InputRichBlockUnion fails { std.json.Bad } {
+        fail union_absent("InputRichBlockUnion")
+    }
+}

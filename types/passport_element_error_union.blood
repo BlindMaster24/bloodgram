@@ -1,0 +1,70 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum PassportElementErrorUnion {
+    PassportElementErrorDataField(PassportElementErrorDataField)
+    PassportElementErrorFrontSide(PassportElementErrorFrontSide)
+    PassportElementErrorReverseSide(PassportElementErrorReverseSide)
+    PassportElementErrorSelfie(PassportElementErrorSelfie)
+    PassportElementErrorFile(PassportElementErrorFile)
+    PassportElementErrorFiles(PassportElementErrorFiles)
+    PassportElementErrorTranslationFile(PassportElementErrorTranslationFile)
+    PassportElementErrorTranslationFiles(PassportElementErrorTranslationFiles)
+    PassportElementErrorUnspecified(PassportElementErrorUnspecified)
+}
+
+impl std.Json for PassportElementErrorUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .PassportElementErrorDataField(v) => std.Json.to_json(v, mut out, mut at)
+            .PassportElementErrorFrontSide(v) => std.Json.to_json(v, mut out, mut at)
+            .PassportElementErrorReverseSide(v) => std.Json.to_json(v, mut out, mut at)
+            .PassportElementErrorSelfie(v) => std.Json.to_json(v, mut out, mut at)
+            .PassportElementErrorFile(v) => std.Json.to_json(v, mut out, mut at)
+            .PassportElementErrorFiles(v) => std.Json.to_json(v, mut out, mut at)
+            .PassportElementErrorTranslationFile(v) => std.Json.to_json(v, mut out, mut at)
+            .PassportElementErrorTranslationFiles(v) => std.Json.to_json(v, mut out, mut at)
+            .PassportElementErrorUnspecified(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> PassportElementErrorUnion fails { std.json.Bad } {
+        std.Json.from_json_at<PassportElementErrorUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> PassportElementErrorUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        let tag = json_tag(peek, "source")
+        if tag == "data" {
+            return .PassportElementErrorDataField(std.Json.from_json_at<PassportElementErrorDataField>(bytes, mut at, depth)?)
+        }
+        if tag == "front_side" {
+            return .PassportElementErrorFrontSide(std.Json.from_json_at<PassportElementErrorFrontSide>(bytes, mut at, depth)?)
+        }
+        if tag == "reverse_side" {
+            return .PassportElementErrorReverseSide(std.Json.from_json_at<PassportElementErrorReverseSide>(bytes, mut at, depth)?)
+        }
+        if tag == "selfie" {
+            return .PassportElementErrorSelfie(std.Json.from_json_at<PassportElementErrorSelfie>(bytes, mut at, depth)?)
+        }
+        if tag == "file" {
+            return .PassportElementErrorFile(std.Json.from_json_at<PassportElementErrorFile>(bytes, mut at, depth)?)
+        }
+        if tag == "files" {
+            return .PassportElementErrorFiles(std.Json.from_json_at<PassportElementErrorFiles>(bytes, mut at, depth)?)
+        }
+        if tag == "translation_file" {
+            return .PassportElementErrorTranslationFile(std.Json.from_json_at<PassportElementErrorTranslationFile>(bytes, mut at, depth)?)
+        }
+        if tag == "translation_files" {
+            return .PassportElementErrorTranslationFiles(std.Json.from_json_at<PassportElementErrorTranslationFiles>(bytes, mut at, depth)?)
+        }
+        if tag == "unspecified" {
+            return .PassportElementErrorUnspecified(std.Json.from_json_at<PassportElementErrorUnspecified>(bytes, mut at, depth)?)
+        }
+        fail union_bad(start, "PassportElementErrorUnion")
+    }
+    fn absent() -> PassportElementErrorUnion fails { std.json.Bad } {
+        fail union_absent("PassportElementErrorUnion")
+    }
+}

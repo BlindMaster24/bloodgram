@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct TextQuote {
+    text: str
+    @std.Json(omit_empty: true) entities: Option<Vec<MessageEntity>> = .None
+    @std.Json(omit_empty: true) rich_texts: Option<Vec<RichTextUnion>> = .None
+    position: i64
+    @std.Json(omit_empty: true) is_manual: Option<bool> = .None
+}

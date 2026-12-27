@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct WriteAccessAllowed {
+    @std.Json(omit_empty: true) from_request: Option<bool> = .None
+    @std.Json(omit_empty: true) web_app_name: Option<str> = .None
+    @std.Json(omit_empty: true) from_attachment_menu: Option<bool> = .None
+    @std.Json(omit_empty: true) inviter: Option<User> = .None
+}

@@ -1,0 +1,12 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct VideoNote {
+    file_id: str
+    file_unique_id: str
+    length: i64
+    duration: i64
+    @std.Json(omit_empty: true) thumbnail: Option<PhotoSize> = .None
+    @std.Json(omit_empty: true) file_size: Option<i64> = .None
+}

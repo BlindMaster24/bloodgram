@@ -1,0 +1,12 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct UniqueGiftColors {
+    model_custom_emoji_id: str
+    symbol_custom_emoji_id: str
+    light_theme_main_color: i64
+    light_theme_other_colors: Vec<i64>
+    dark_theme_main_color: i64
+    dark_theme_other_colors: Vec<i64>
+}

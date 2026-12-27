@@ -1,0 +1,145 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum RichBlockUnion {
+    RichBlockParagraph(RichBlockParagraph)
+    RichBlockSectionHeading(RichBlockSectionHeading)
+    RichBlockPreformatted(RichBlockPreformatted)
+    RichBlockFooter(RichBlockFooter)
+    RichBlockDivider(RichBlockDivider)
+    RichBlockMathematicalExpression(RichBlockMathematicalExpression)
+    RichBlockAnchor(RichBlockAnchor)
+    RichBlockList(RichBlockList)
+    RichBlockBlockQuotation(RichBlockBlockQuotation)
+    RichBlockExpandableBlockQuotation(RichBlockExpandableBlockQuotation)
+    RichBlockPullQuotation(RichBlockPullQuotation)
+    RichBlockCollage(RichBlockCollage)
+    RichBlockSlideshow(RichBlockSlideshow)
+    RichBlockTable(RichBlockTable)
+    RichBlockDetails(RichBlockDetails)
+    RichBlockMap(RichBlockMap)
+    RichBlockButtons(RichBlockButtons)
+    RichBlockAnimation(RichBlockAnimation)
+    RichBlockAudio(RichBlockAudio)
+    RichBlockDocument(RichBlockDocument)
+    RichBlockPhoto(RichBlockPhoto)
+    RichBlockVideo(RichBlockVideo)
+    RichBlockVoiceNote(RichBlockVoiceNote)
+    RichBlockThinking(RichBlockThinking)
+}
+
+impl std.Json for RichBlockUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .RichBlockParagraph(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockSectionHeading(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockPreformatted(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockFooter(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockDivider(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockMathematicalExpression(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockAnchor(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockList(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockBlockQuotation(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockExpandableBlockQuotation(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockPullQuotation(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockCollage(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockSlideshow(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockTable(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockDetails(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockMap(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockButtons(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockAnimation(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockAudio(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockDocument(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockPhoto(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockVideo(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockVoiceNote(v) => std.Json.to_json(v, mut out, mut at)
+            .RichBlockThinking(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> RichBlockUnion fails { std.json.Bad } {
+        std.Json.from_json_at<RichBlockUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> RichBlockUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        let tag = json_tag(peek, "type")
+        if tag == "paragraph" {
+            return .RichBlockParagraph(std.Json.from_json_at<RichBlockParagraph>(bytes, mut at, depth)?)
+        }
+        if tag == "heading" {
+            return .RichBlockSectionHeading(std.Json.from_json_at<RichBlockSectionHeading>(bytes, mut at, depth)?)
+        }
+        if tag == "pre" {
+            return .RichBlockPreformatted(std.Json.from_json_at<RichBlockPreformatted>(bytes, mut at, depth)?)
+        }
+        if tag == "footer" {
+            return .RichBlockFooter(std.Json.from_json_at<RichBlockFooter>(bytes, mut at, depth)?)
+        }
+        if tag == "divider" {
+            return .RichBlockDivider(std.Json.from_json_at<RichBlockDivider>(bytes, mut at, depth)?)
+        }
+        if tag == "mathematical_expression" {
+            return .RichBlockMathematicalExpression(std.Json.from_json_at<RichBlockMathematicalExpression>(bytes, mut at, depth)?)
+        }
+        if tag == "anchor" {
+            return .RichBlockAnchor(std.Json.from_json_at<RichBlockAnchor>(bytes, mut at, depth)?)
+        }
+        if tag == "list" {
+            return .RichBlockList(std.Json.from_json_at<RichBlockList>(bytes, mut at, depth)?)
+        }
+        if tag == "blockquote" {
+            return .RichBlockBlockQuotation(std.Json.from_json_at<RichBlockBlockQuotation>(bytes, mut at, depth)?)
+        }
+        if tag == "expandable_blockquote" {
+            return .RichBlockExpandableBlockQuotation(std.Json.from_json_at<RichBlockExpandableBlockQuotation>(bytes, mut at, depth)?)
+        }
+        if tag == "pullquote" {
+            return .RichBlockPullQuotation(std.Json.from_json_at<RichBlockPullQuotation>(bytes, mut at, depth)?)
+        }
+        if tag == "collage" {
+            return .RichBlockCollage(std.Json.from_json_at<RichBlockCollage>(bytes, mut at, depth)?)
+        }
+        if tag == "slideshow" {
+            return .RichBlockSlideshow(std.Json.from_json_at<RichBlockSlideshow>(bytes, mut at, depth)?)
+        }
+        if tag == "table" {
+            return .RichBlockTable(std.Json.from_json_at<RichBlockTable>(bytes, mut at, depth)?)
+        }
+        if tag == "details" {
+            return .RichBlockDetails(std.Json.from_json_at<RichBlockDetails>(bytes, mut at, depth)?)
+        }
+        if tag == "map" {
+            return .RichBlockMap(std.Json.from_json_at<RichBlockMap>(bytes, mut at, depth)?)
+        }
+        if tag == "buttons" {
+            return .RichBlockButtons(std.Json.from_json_at<RichBlockButtons>(bytes, mut at, depth)?)
+        }
+        if tag == "animation" {
+            return .RichBlockAnimation(std.Json.from_json_at<RichBlockAnimation>(bytes, mut at, depth)?)
+        }
+        if tag == "audio" {
+            return .RichBlockAudio(std.Json.from_json_at<RichBlockAudio>(bytes, mut at, depth)?)
+        }
+        if tag == "document" {
+            return .RichBlockDocument(std.Json.from_json_at<RichBlockDocument>(bytes, mut at, depth)?)
+        }
+        if tag == "photo" {
+            return .RichBlockPhoto(std.Json.from_json_at<RichBlockPhoto>(bytes, mut at, depth)?)
+        }
+        if tag == "video" {
+            return .RichBlockVideo(std.Json.from_json_at<RichBlockVideo>(bytes, mut at, depth)?)
+        }
+        if tag == "voice_note" {
+            return .RichBlockVoiceNote(std.Json.from_json_at<RichBlockVoiceNote>(bytes, mut at, depth)?)
+        }
+        if tag == "thinking" {
+            return .RichBlockThinking(std.Json.from_json_at<RichBlockThinking>(bytes, mut at, depth)?)
+        }
+        fail union_bad(start, "RichBlockUnion")
+    }
+    fn absent() -> RichBlockUnion fails { std.json.Bad } {
+        fail union_absent("RichBlockUnion")
+    }
+}

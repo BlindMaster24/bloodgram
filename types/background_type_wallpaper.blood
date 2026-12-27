@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct BackgroundTypeWallpaper {
+    type: str
+    document: Document
+    dark_theme_dimming: i64
+    @std.Json(omit_empty: true) is_blurred: Option<bool> = .None
+    @std.Json(omit_empty: true) is_moving: Option<bool> = .None
+}

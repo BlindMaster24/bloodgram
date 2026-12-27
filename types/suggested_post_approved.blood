@@ -1,0 +1,9 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct SuggestedPostApproved {
+    @std.Json(omit_empty: true) suggested_post_message: Option<Message> = .None
+    @std.Json(omit_empty: true) price: Option<SuggestedPostPrice> = .None
+    send_date: i64
+}

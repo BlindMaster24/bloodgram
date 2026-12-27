@@ -1,0 +1,40 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum BackgroundFillUnion {
+    BackgroundFillSolid(BackgroundFillSolid)
+    BackgroundFillGradient(BackgroundFillGradient)
+    BackgroundFillFreeformGradient(BackgroundFillFreeformGradient)
+}
+
+impl std.Json for BackgroundFillUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .BackgroundFillSolid(v) => std.Json.to_json(v, mut out, mut at)
+            .BackgroundFillGradient(v) => std.Json.to_json(v, mut out, mut at)
+            .BackgroundFillFreeformGradient(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> BackgroundFillUnion fails { std.json.Bad } {
+        std.Json.from_json_at<BackgroundFillUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> BackgroundFillUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        let tag = json_tag(peek, "type")
+        if tag == "solid" {
+            return .BackgroundFillSolid(std.Json.from_json_at<BackgroundFillSolid>(bytes, mut at, depth)?)
+        }
+        if tag == "gradient" {
+            return .BackgroundFillGradient(std.Json.from_json_at<BackgroundFillGradient>(bytes, mut at, depth)?)
+        }
+        if tag == "freeform_gradient" {
+            return .BackgroundFillFreeformGradient(std.Json.from_json_at<BackgroundFillFreeformGradient>(bytes, mut at, depth)?)
+        }
+        fail union_bad(start, "BackgroundFillUnion")
+    }
+    fn absent() -> BackgroundFillUnion fails { std.json.Bad } {
+        fail union_absent("BackgroundFillUnion")
+    }
+}

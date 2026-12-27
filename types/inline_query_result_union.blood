@@ -1,0 +1,122 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum InlineQueryResultUnion {
+    InlineQueryResultCachedAudio(InlineQueryResultCachedAudio)
+    InlineQueryResultCachedDocument(InlineQueryResultCachedDocument)
+    InlineQueryResultCachedGif(InlineQueryResultCachedGif)
+    InlineQueryResultCachedMpeg4Gif(InlineQueryResultCachedMpeg4Gif)
+    InlineQueryResultCachedPhoto(InlineQueryResultCachedPhoto)
+    InlineQueryResultCachedSticker(InlineQueryResultCachedSticker)
+    InlineQueryResultCachedVideo(InlineQueryResultCachedVideo)
+    InlineQueryResultCachedVoice(InlineQueryResultCachedVoice)
+    InlineQueryResultArticle(InlineQueryResultArticle)
+    InlineQueryResultAudio(InlineQueryResultAudio)
+    InlineQueryResultContact(InlineQueryResultContact)
+    InlineQueryResultGame(InlineQueryResultGame)
+    InlineQueryResultDocument(InlineQueryResultDocument)
+    InlineQueryResultGif(InlineQueryResultGif)
+    InlineQueryResultLocation(InlineQueryResultLocation)
+    InlineQueryResultMpeg4Gif(InlineQueryResultMpeg4Gif)
+    InlineQueryResultPhoto(InlineQueryResultPhoto)
+    InlineQueryResultVenue(InlineQueryResultVenue)
+    InlineQueryResultVideo(InlineQueryResultVideo)
+    InlineQueryResultVoice(InlineQueryResultVoice)
+}
+
+impl std.Json for InlineQueryResultUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .InlineQueryResultCachedAudio(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultCachedDocument(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultCachedGif(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultCachedMpeg4Gif(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultCachedPhoto(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultCachedSticker(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultCachedVideo(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultCachedVoice(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultArticle(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultAudio(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultContact(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultGame(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultDocument(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultGif(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultLocation(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultMpeg4Gif(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultPhoto(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultVenue(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultVideo(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultVoice(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> InlineQueryResultUnion fails { std.json.Bad } {
+        std.Json.from_json_at<InlineQueryResultUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> InlineQueryResultUnion fails { std.json.Bad } {
+        let start = at
+        try {
+            return .InlineQueryResultCachedAudio(std.Json.from_json_at<InlineQueryResultCachedAudio>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultCachedDocument(std.Json.from_json_at<InlineQueryResultCachedDocument>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultCachedGif(std.Json.from_json_at<InlineQueryResultCachedGif>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultCachedMpeg4Gif(std.Json.from_json_at<InlineQueryResultCachedMpeg4Gif>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultCachedPhoto(std.Json.from_json_at<InlineQueryResultCachedPhoto>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultCachedSticker(std.Json.from_json_at<InlineQueryResultCachedSticker>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultCachedVideo(std.Json.from_json_at<InlineQueryResultCachedVideo>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultCachedVoice(std.Json.from_json_at<InlineQueryResultCachedVoice>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultArticle(std.Json.from_json_at<InlineQueryResultArticle>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultAudio(std.Json.from_json_at<InlineQueryResultAudio>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultContact(std.Json.from_json_at<InlineQueryResultContact>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultGame(std.Json.from_json_at<InlineQueryResultGame>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultDocument(std.Json.from_json_at<InlineQueryResultDocument>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultGif(std.Json.from_json_at<InlineQueryResultGif>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultLocation(std.Json.from_json_at<InlineQueryResultLocation>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultMpeg4Gif(std.Json.from_json_at<InlineQueryResultMpeg4Gif>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultPhoto(std.Json.from_json_at<InlineQueryResultPhoto>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultVenue(std.Json.from_json_at<InlineQueryResultVenue>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultVideo(std.Json.from_json_at<InlineQueryResultVideo>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
+            return .InlineQueryResultVoice(std.Json.from_json_at<InlineQueryResultVoice>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        fail union_bad(start, "InlineQueryResultUnion")
+    }
+    fn absent() -> InlineQueryResultUnion fails { std.json.Bad } {
+        fail union_absent("InlineQueryResultUnion")
+    }
+}

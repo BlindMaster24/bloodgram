@@ -1,0 +1,12 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct Location {
+    latitude: f64
+    longitude: f64
+    @std.Json(omit_empty: true) horizontal_accuracy: Option<f64> = .None
+    @std.Json(omit_empty: true) live_period: Option<i64> = .None
+    @std.Json(omit_empty: true) heading: Option<i64> = .None
+    @std.Json(omit_empty: true) proximity_alert_radius: Option<i64> = .None
+}

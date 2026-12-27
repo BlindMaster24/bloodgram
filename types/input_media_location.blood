@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct InputMediaLocation {
+    type: str
+    latitude: f64
+    longitude: f64
+    @std.Json(omit_empty: true) horizontal_accuracy: Option<f64> = .None
+}

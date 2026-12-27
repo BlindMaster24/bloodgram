@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct MessageOriginChat {
+    type: str
+    date: i64
+    sender_chat: Chat
+    @std.Json(omit_empty: true) author_signature: Option<str> = .None
+}

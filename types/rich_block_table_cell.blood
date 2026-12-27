@@ -1,0 +1,12 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct RichBlockTableCell {
+    @std.Json(omit_empty: true) text: Option<RichTextUnion> = .None
+    @std.Json(omit_empty: true) is_header: Option<bool> = .None
+    @std.Json(omit_empty: true) colspan: Option<i64> = .None
+    @std.Json(omit_empty: true) rowspan: Option<i64> = .None
+    align: str
+    valign: str
+}

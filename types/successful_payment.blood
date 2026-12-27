@@ -1,0 +1,16 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct SuccessfulPayment {
+    currency: str
+    total_amount: i64
+    invoice_payload: str
+    @std.Json(omit_empty: true) subscription_expiration_date: Option<i64> = .None
+    @std.Json(omit_empty: true) is_recurring: Option<bool> = .None
+    @std.Json(omit_empty: true) is_first_recurring: Option<bool> = .None
+    @std.Json(omit_empty: true) shipping_option_id: Option<str> = .None
+    @std.Json(omit_empty: true) order_info: Option<OrderInfo> = .None
+    telegram_payment_charge_id: str
+    provider_payment_charge_id: str
+}

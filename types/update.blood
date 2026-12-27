@@ -1,0 +1,36 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct Update {
+    update_id: i64
+    @std.Json(omit_empty: true) message: Option<Message> = .None
+    @std.Json(omit_empty: true) edited_message: Option<Message> = .None
+    @std.Json(omit_empty: true) channel_post: Option<Message> = .None
+    @std.Json(omit_empty: true) edited_channel_post: Option<Message> = .None
+    @std.Json(omit_empty: true) business_connection: Option<BusinessConnection> = .None
+    @std.Json(omit_empty: true) business_message: Option<Message> = .None
+    @std.Json(omit_empty: true) edited_business_message: Option<Message> = .None
+    @std.Json(omit_empty: true) deleted_business_messages: Option<BusinessMessagesDeleted> = .None
+    @std.Json(omit_empty: true) guest_message: Option<Message> = .None
+    @std.Json(omit_empty: true) message_reaction: Option<MessageReactionUpdated> = .None
+    @std.Json(omit_empty: true) message_reaction_count: Option<MessageReactionCountUpdated> = .None
+    @std.Json(omit_empty: true) inline_query: Option<InlineQuery> = .None
+    @std.Json(omit_empty: true) chosen_inline_result: Option<ChosenInlineResult> = .None
+    @std.Json(omit_empty: true) callback_query: Option<CallbackQuery> = .None
+    @std.Json(omit_empty: true) widget_query: Option<WidgetQuery> = .None
+    @std.Json(omit_empty: true) shared_widget_query: Option<SharedWidgetQuery> = .None
+    @std.Json(omit_empty: true) shipping_query: Option<ShippingQuery> = .None
+    @std.Json(omit_empty: true) pre_checkout_query: Option<PreCheckoutQuery> = .None
+    @std.Json(omit_empty: true) purchased_paid_media: Option<PaidMediaPurchased> = .None
+    @std.Json(omit_empty: true) poll: Option<Poll> = .None
+    @std.Json(omit_empty: true) poll_answer: Option<PollAnswer> = .None
+    @std.Json(omit_empty: true) my_chat_member: Option<ChatMemberUpdated> = .None
+    @std.Json(omit_empty: true) chat_member: Option<ChatMemberUpdated> = .None
+    @std.Json(omit_empty: true) chat_join_request: Option<ChatJoinRequest> = .None
+    @std.Json(omit_empty: true) chat_boost: Option<ChatBoostUpdated> = .None
+    @std.Json(omit_empty: true) removed_chat_boost: Option<ChatBoostRemoved> = .None
+    @std.Json(omit_empty: true) managed_bot: Option<ManagedBotUpdated> = .None
+    @std.Json(omit_empty: true) subscription: Option<BotSubscriptionUpdated> = .None
+    @std.Json(omit_empty: true) stopped_message_generation: Option<MessageGenerationStopped> = .None
+}

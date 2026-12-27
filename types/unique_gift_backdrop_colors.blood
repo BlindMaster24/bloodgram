@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct UniqueGiftBackdropColors {
+    center_color: i64
+    edge_color: i64
+    symbol_color: i64
+    text_color: i64
+}

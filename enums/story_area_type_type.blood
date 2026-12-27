@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum StoryAreaTypeType {
+    @std.Json(rename: "location") Location
+    @std.Json(rename: "suggested_reaction") SuggestedReaction
+    @std.Json(rename: "link") Link
+    @std.Json(rename: "weather") Weather
+    @std.Json(rename: "unique_gift") UniqueGift
+}

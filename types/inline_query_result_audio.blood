@@ -1,0 +1,17 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct InlineQueryResultAudio {
+    type: str
+    id: str
+    audio_url: str
+    title: str
+    @std.Json(omit_empty: true) caption: Option<str> = .None
+    @std.Json(omit_empty: true) parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) caption_entities: Option<Vec<MessageEntity>> = .None
+    @std.Json(omit_empty: true) performer: Option<str> = .None
+    @std.Json(omit_empty: true) audio_duration: Option<i64> = .None
+    @std.Json(omit_empty: true) reply_markup: Option<InlineKeyboardMarkup> = .None
+    @std.Json(omit_empty: true) input_message_content: Option<InputMessageContentUnion> = .None
+}

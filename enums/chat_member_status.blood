@@ -1,0 +1,12 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum ChatMemberStatus {
+    @std.Json(rename: "creator") Creator
+    @std.Json(rename: "administrator") Administrator
+    @std.Json(rename: "member") Member
+    @std.Json(rename: "restricted") Restricted
+    @std.Json(rename: "left") Left
+    @std.Json(rename: "kicked") Kicked
+}

@@ -1,0 +1,27 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct Poll {
+    id: str
+    question: str
+    @std.Json(omit_empty: true) question_entities: Option<Vec<MessageEntity>> = .None
+    options: Vec<PollOption>
+    total_voter_count: i64
+    is_closed: bool
+    is_anonymous: bool
+    type: str
+    allows_multiple_answers: bool
+    allows_revoting: bool
+    members_only: bool
+    @std.Json(omit_empty: true) country_codes: Option<Vec<str>> = .None
+    @std.Json(omit_empty: true) correct_option_ids: Option<Vec<i64>> = .None
+    @std.Json(omit_empty: true) explanation: Option<str> = .None
+    @std.Json(omit_empty: true) explanation_entities: Option<Vec<MessageEntity>> = .None
+    @std.Json(omit_empty: true) explanation_media: Option<PollMedia> = .None
+    @std.Json(omit_empty: true) open_period: Option<i64> = .None
+    @std.Json(omit_empty: true) close_date: Option<i64> = .None
+    @std.Json(omit_empty: true) description: Option<str> = .None
+    @std.Json(omit_empty: true) description_entities: Option<Vec<MessageEntity>> = .None
+    @std.Json(omit_empty: true) media: Option<PollMedia> = .None
+}

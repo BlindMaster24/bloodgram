@@ -1,0 +1,9 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct Birthdate {
+    day: i64
+    month: i64
+    @std.Json(omit_empty: true) year: Option<i64> = .None
+}

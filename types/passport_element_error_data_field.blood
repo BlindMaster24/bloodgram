@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct PassportElementErrorDataField {
+    source: str
+    type: str
+    field_name: str
+    data_hash: str
+    message: str
+}

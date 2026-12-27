@@ -1,0 +1,14 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct InputMediaLivePhoto {
+    type: str
+    media: str
+    photo: str
+    @std.Json(omit_empty: true) caption: Option<str> = .None
+    @std.Json(omit_empty: true) parse_mode: Option<str> = .None
+    @std.Json(omit_empty: true) caption_entities: Option<Vec<MessageEntity>> = .None
+    @std.Json(omit_empty: true) show_caption_above_media: Option<bool> = .None
+    @std.Json(omit_empty: true) has_spoiler: Option<bool> = .None
+}

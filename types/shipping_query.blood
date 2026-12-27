@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct ShippingQuery {
+    id: str
+    from: User
+    invoice_payload: str
+    shipping_address: ShippingAddress
+}

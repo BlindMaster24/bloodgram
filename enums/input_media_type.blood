@@ -1,0 +1,15 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum InputMediaType {
+    @std.Json(rename: "animation") Animation
+    @std.Json(rename: "audio") Audio
+    @std.Json(rename: "document") Document
+    @std.Json(rename: "photo") Photo
+    @std.Json(rename: "video") Video
+    @std.Json(rename: "live_photo") LivePhoto
+    @std.Json(rename: "venue") Venue
+    @std.Json(rename: "sticker") Sticker
+    @std.Json(rename: "location") Location
+}

@@ -1,0 +1,13 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct MessageReactionUpdated {
+    chat: Chat
+    message_id: i64
+    @std.Json(omit_empty: true) user: Option<User> = .None
+    @std.Json(omit_empty: true) actor_chat: Option<Chat> = .None
+    date: i64
+    old_reaction: Vec<ReactionTypeUnion>
+    new_reaction: Vec<ReactionTypeUnion>
+}

@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct GiveawayCompleted {
+    winner_count: i64
+    @std.Json(omit_empty: true) unclaimed_prize_count: Option<i64> = .None
+    @std.Json(omit_empty: true) giveaway_message: Option<Message> = .None
+    @std.Json(omit_empty: true) is_star_giveaway: Option<bool> = .None
+}

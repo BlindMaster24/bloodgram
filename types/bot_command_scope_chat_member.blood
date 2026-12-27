@@ -1,0 +1,9 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct BotCommandScopeChatMember {
+    type: str
+    chat_id: ChatIdUnion
+    user_id: i64
+}

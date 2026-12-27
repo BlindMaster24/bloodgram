@@ -1,0 +1,60 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum BotCommandScopeUnion {
+    BotCommandScopeDefault(BotCommandScopeDefault)
+    BotCommandScopeAllPrivateChats(BotCommandScopeAllPrivateChats)
+    BotCommandScopeAllGroupChats(BotCommandScopeAllGroupChats)
+    BotCommandScopeAllChatAdministrators(BotCommandScopeAllChatAdministrators)
+    BotCommandScopeChat(BotCommandScopeChat)
+    BotCommandScopeChatAdministrators(BotCommandScopeChatAdministrators)
+    BotCommandScopeChatMember(BotCommandScopeChatMember)
+}
+
+impl std.Json for BotCommandScopeUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .BotCommandScopeDefault(v) => std.Json.to_json(v, mut out, mut at)
+            .BotCommandScopeAllPrivateChats(v) => std.Json.to_json(v, mut out, mut at)
+            .BotCommandScopeAllGroupChats(v) => std.Json.to_json(v, mut out, mut at)
+            .BotCommandScopeAllChatAdministrators(v) => std.Json.to_json(v, mut out, mut at)
+            .BotCommandScopeChat(v) => std.Json.to_json(v, mut out, mut at)
+            .BotCommandScopeChatAdministrators(v) => std.Json.to_json(v, mut out, mut at)
+            .BotCommandScopeChatMember(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> BotCommandScopeUnion fails { std.json.Bad } {
+        std.Json.from_json_at<BotCommandScopeUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> BotCommandScopeUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        let tag = json_tag(peek, "type")
+        if tag == "default" {
+            return .BotCommandScopeDefault(std.Json.from_json_at<BotCommandScopeDefault>(bytes, mut at, depth)?)
+        }
+        if tag == "all_private_chats" {
+            return .BotCommandScopeAllPrivateChats(std.Json.from_json_at<BotCommandScopeAllPrivateChats>(bytes, mut at, depth)?)
+        }
+        if tag == "all_group_chats" {
+            return .BotCommandScopeAllGroupChats(std.Json.from_json_at<BotCommandScopeAllGroupChats>(bytes, mut at, depth)?)
+        }
+        if tag == "all_chat_administrators" {
+            return .BotCommandScopeAllChatAdministrators(std.Json.from_json_at<BotCommandScopeAllChatAdministrators>(bytes, mut at, depth)?)
+        }
+        if tag == "chat" {
+            return .BotCommandScopeChat(std.Json.from_json_at<BotCommandScopeChat>(bytes, mut at, depth)?)
+        }
+        if tag == "chat_administrators" {
+            return .BotCommandScopeChatAdministrators(std.Json.from_json_at<BotCommandScopeChatAdministrators>(bytes, mut at, depth)?)
+        }
+        if tag == "chat_member" {
+            return .BotCommandScopeChatMember(std.Json.from_json_at<BotCommandScopeChatMember>(bytes, mut at, depth)?)
+        }
+        fail union_bad(start, "BotCommandScopeUnion")
+    }
+    fn absent() -> BotCommandScopeUnion fails { std.json.Bad } {
+        fail union_absent("BotCommandScopeUnion")
+    }
+}

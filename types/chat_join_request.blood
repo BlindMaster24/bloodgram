@@ -1,0 +1,13 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct ChatJoinRequest {
+    chat: Chat
+    from: User
+    user_chat_id: i64
+    date: i64
+    @std.Json(omit_empty: true) bio: Option<str> = .None
+    @std.Json(omit_empty: true) invite_link: Option<ChatInviteLink> = .None
+    @std.Json(omit_empty: true) query_id: Option<str> = .None
+}

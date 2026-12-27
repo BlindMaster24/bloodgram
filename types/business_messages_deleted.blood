@@ -1,0 +1,9 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct BusinessMessagesDeleted {
+    business_connection_id: str
+    chat: Chat
+    message_ids: Vec<i64>
+}

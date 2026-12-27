@@ -1,0 +1,40 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum WidgetQueryTypeUnion {
+    WidgetQueryTypeData(WidgetQueryTypeData)
+    WidgetQueryTypeSignData(WidgetQueryTypeSignData)
+    WidgetQueryTypeSentTransaction(WidgetQueryTypeSentTransaction)
+}
+
+impl std.Json for WidgetQueryTypeUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .WidgetQueryTypeData(v) => std.Json.to_json(v, mut out, mut at)
+            .WidgetQueryTypeSignData(v) => std.Json.to_json(v, mut out, mut at)
+            .WidgetQueryTypeSentTransaction(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> WidgetQueryTypeUnion fails { std.json.Bad } {
+        std.Json.from_json_at<WidgetQueryTypeUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> WidgetQueryTypeUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        let tag = json_tag(peek, "type")
+        if tag == "data" {
+            return .WidgetQueryTypeData(std.Json.from_json_at<WidgetQueryTypeData>(bytes, mut at, depth)?)
+        }
+        if tag == "sign_data" {
+            return .WidgetQueryTypeSignData(std.Json.from_json_at<WidgetQueryTypeSignData>(bytes, mut at, depth)?)
+        }
+        if tag == "sent_transaction" {
+            return .WidgetQueryTypeSentTransaction(std.Json.from_json_at<WidgetQueryTypeSentTransaction>(bytes, mut at, depth)?)
+        }
+        fail union_bad(start, "WidgetQueryTypeUnion")
+    }
+    fn absent() -> WidgetQueryTypeUnion fails { std.json.Bad } {
+        fail union_absent("WidgetQueryTypeUnion")
+    }
+}

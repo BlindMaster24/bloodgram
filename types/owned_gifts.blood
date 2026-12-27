@@ -1,0 +1,9 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct OwnedGifts {
+    total_count: i64
+    gifts: Vec<OwnedGiftUnion>
+    @std.Json(omit_empty: true) next_offset: Option<str> = .None
+}

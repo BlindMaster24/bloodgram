@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct PollAnswer {
+    poll_id: str
+    @std.Json(omit_empty: true) voter_chat: Option<Chat> = .None
+    @std.Json(omit_empty: true) user: Option<User> = .None
+    option_ids: Vec<i64>
+    option_persistent_ids: Vec<str>
+}

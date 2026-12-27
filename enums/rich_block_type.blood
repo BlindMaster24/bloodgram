@@ -1,0 +1,30 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum RichBlockType {
+    @std.Json(rename: "paragraph") Paragraph
+    @std.Json(rename: "heading") Heading
+    @std.Json(rename: "pre") Pre
+    @std.Json(rename: "footer") Footer
+    @std.Json(rename: "divider") Divider
+    @std.Json(rename: "mathematical_expression") MathematicalExpression
+    @std.Json(rename: "anchor") Anchor
+    @std.Json(rename: "list") List
+    @std.Json(rename: "blockquote") Blockquote
+    @std.Json(rename: "expandable_blockquote") ExpandableBlockquote
+    @std.Json(rename: "pullquote") Pullquote
+    @std.Json(rename: "collage") Collage
+    @std.Json(rename: "slideshow") Slideshow
+    @std.Json(rename: "table") Table
+    @std.Json(rename: "details") Details
+    @std.Json(rename: "map") Map
+    @std.Json(rename: "buttons") Buttons
+    @std.Json(rename: "animation") Animation
+    @std.Json(rename: "audio") Audio
+    @std.Json(rename: "document") Document
+    @std.Json(rename: "photo") Photo
+    @std.Json(rename: "video") Video
+    @std.Json(rename: "voice_note") VoiceNote
+    @std.Json(rename: "thinking") Thinking
+}

@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct Invoice {
+    title: str
+    description: str
+    start_parameter: str
+    currency: str
+    total_amount: i64
+}

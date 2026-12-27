@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct SharedWidgetQuery {
+    id: str
+    from: User
+    type: WidgetQueryTypeUnion
+    data: str
+    widget_id: str
+}

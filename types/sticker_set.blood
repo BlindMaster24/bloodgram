@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct StickerSet {
+    name: str
+    title: str
+    sticker_type: str
+    stickers: Vec<Sticker>
+    @std.Json(omit_empty: true) thumbnail: Option<PhotoSize> = .None
+}

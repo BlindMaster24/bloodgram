@@ -1,0 +1,13 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct TonNft {
+    address: str
+    @std.Json(omit_empty: true) collection_address: Option<str> = .None
+    index: str
+    name: str
+    description: str
+    @std.Json(omit_empty: true) attributes: Option<Vec<TonNftAttribute>> = .None
+    @std.Json(omit_empty: true) gift: Option<UniqueGift> = .None
+}

@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct StoryAreaTypeSuggestedReaction {
+    type: str
+    reaction_type: ReactionTypeUnion
+    @std.Json(omit_empty: true) is_dark: Option<bool> = .None
+    @std.Json(omit_empty: true) is_flipped: Option<bool> = .None
+}

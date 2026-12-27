@@ -1,0 +1,24 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Eq, Copy)
+pub enum TopicIconColor {
+    Blue
+    Yellow
+    Violet
+    Green
+    Rose
+    Red
+}
+
+/// Numeric value of the enum variant.
+pub fn TopicIconColor.to_u32(c: TopicIconColor) -> u32 {
+    match c {
+        .Blue => 7322096
+        .Yellow => 16766590
+        .Violet => 13338331
+        .Green => 9367192
+        .Rose => 16749490
+        .Red => 16478047
+    }
+}

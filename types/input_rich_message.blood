@@ -1,0 +1,12 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct InputRichMessage {
+    @std.Json(omit_empty: true) blocks: Option<Vec<InputRichBlockUnion>> = .None
+    @std.Json(omit_empty: true) html: Option<str> = .None
+    @std.Json(omit_empty: true) markdown: Option<str> = .None
+    @std.Json(omit_empty: true) media: Option<Vec<InputRichMessageMediaUnion>> = .None
+    @std.Json(omit_empty: true) is_rtl: Option<bool> = .None
+    @std.Json(omit_empty: true) skip_entity_detection: Option<bool> = .None
+}

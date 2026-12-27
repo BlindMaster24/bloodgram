@@ -1,0 +1,12 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct RichBlockListItem {
+    label: str
+    blocks: Vec<RichBlockUnion>
+    @std.Json(omit_empty: true) has_checkbox: Option<bool> = .None
+    @std.Json(omit_empty: true) is_checked: Option<bool> = .None
+    @std.Json(omit_empty: true) value: Option<i64> = .None
+    @std.Json(omit_empty: true) type: Option<str> = .None
+}

@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct StoryAreaTypeWeather {
+    type: str
+    temperature: f64
+    emoji: str
+    background_color: i64
+}

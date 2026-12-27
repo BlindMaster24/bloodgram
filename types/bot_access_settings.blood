@@ -1,0 +1,8 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct BotAccessSettings {
+    is_access_restricted: bool
+    @std.Json(omit_empty: true) added_users: Option<Vec<User>> = .None
+}

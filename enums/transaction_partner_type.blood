@@ -1,0 +1,13 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum TransactionPartnerType {
+    @std.Json(rename: "fragment") Fragment
+    @std.Json(rename: "other") Other
+    @std.Json(rename: "user") User
+    @std.Json(rename: "telegram_ads") TelegramAds
+    @std.Json(rename: "telegram_api") TelegramApi
+    @std.Json(rename: "affiliate_program") AffiliateProgram
+    @std.Json(rename: "chat") Chat
+}

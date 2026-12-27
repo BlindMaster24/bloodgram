@@ -1,0 +1,20 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct BusinessBotRights {
+    @std.Json(omit_empty: true) can_reply: Option<bool> = .None
+    @std.Json(omit_empty: true) can_read_messages: Option<bool> = .None
+    @std.Json(omit_empty: true) can_delete_sent_messages: Option<bool> = .None
+    @std.Json(omit_empty: true) can_delete_all_messages: Option<bool> = .None
+    @std.Json(omit_empty: true) can_edit_name: Option<bool> = .None
+    @std.Json(omit_empty: true) can_edit_bio: Option<bool> = .None
+    @std.Json(omit_empty: true) can_edit_profile_photo: Option<bool> = .None
+    @std.Json(omit_empty: true) can_edit_username: Option<bool> = .None
+    @std.Json(omit_empty: true) can_change_gift_settings: Option<bool> = .None
+    @std.Json(omit_empty: true) can_view_gifts_and_stars: Option<bool> = .None
+    @std.Json(omit_empty: true) can_convert_gifts_to_stars: Option<bool> = .None
+    @std.Json(omit_empty: true) can_transfer_and_upgrade_gifts: Option<bool> = .None
+    @std.Json(omit_empty: true) can_transfer_stars: Option<bool> = .None
+    @std.Json(omit_empty: true) can_manage_stories: Option<bool> = .None
+}

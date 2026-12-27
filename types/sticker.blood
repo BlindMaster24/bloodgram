@@ -1,0 +1,21 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct Sticker {
+    file_id: str
+    file_unique_id: str
+    type: str
+    width: i64
+    height: i64
+    is_animated: bool
+    is_video: bool
+    @std.Json(omit_empty: true) thumbnail: Option<PhotoSize> = .None
+    @std.Json(omit_empty: true) emoji: Option<str> = .None
+    @std.Json(omit_empty: true) set_name: Option<str> = .None
+    @std.Json(omit_empty: true) premium_animation: Option<File> = .None
+    @std.Json(omit_empty: true) mask_position: Option<MaskPosition> = .None
+    @std.Json(omit_empty: true) custom_emoji_id: Option<str> = .None
+    @std.Json(omit_empty: true) needs_repainting: Option<bool> = .None
+    @std.Json(omit_empty: true) file_size: Option<i64> = .None
+}

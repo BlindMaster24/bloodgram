@@ -1,0 +1,12 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct AreaPosition {
+    x_percentage: f64
+    y_percentage: f64
+    width_percentage: f64
+    height_percentage: f64
+    rotation_angle: f64
+    corner_radius_percentage: f64
+}

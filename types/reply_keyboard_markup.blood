@@ -1,0 +1,13 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct ReplyKeyboardMarkup {
+    keyboard: Vec<Vec<KeyboardButton>>
+    @std.Json(omit_empty: true) is_persistent: Option<bool> = .None
+    @std.Json(omit_empty: true) resize_keyboard: Option<bool> = .None
+    @std.Json(omit_empty: true) one_time_keyboard: Option<bool> = .None
+    @std.Json(omit_empty: true) input_field_placeholder: Option<str> = .None
+    @std.Json(omit_empty: true) selective: Option<bool> = .None
+    @std.Json(omit_empty: true) force_reply: Option<bool> = .None
+}

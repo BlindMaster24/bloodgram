@@ -1,0 +1,65 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum InputPollMediaUnion {
+    InputMediaAnimation(InputMediaAnimation)
+    InputMediaAudio(InputMediaAudio)
+    InputMediaDocument(InputMediaDocument)
+    InputMediaLivePhoto(InputMediaLivePhoto)
+    InputMediaLocation(InputMediaLocation)
+    InputMediaPhoto(InputMediaPhoto)
+    InputMediaVenue(InputMediaVenue)
+    InputMediaVideo(InputMediaVideo)
+}
+
+impl std.Json for InputPollMediaUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .InputMediaAnimation(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaAudio(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaDocument(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaLivePhoto(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaLocation(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaPhoto(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaVenue(v) => std.Json.to_json(v, mut out, mut at)
+            .InputMediaVideo(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> InputPollMediaUnion fails { std.json.Bad } {
+        std.Json.from_json_at<InputPollMediaUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> InputPollMediaUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        let tag = json_tag(peek, "type")
+        if tag == "animation" {
+            return .InputMediaAnimation(std.Json.from_json_at<InputMediaAnimation>(bytes, mut at, depth)?)
+        }
+        if tag == "audio" {
+            return .InputMediaAudio(std.Json.from_json_at<InputMediaAudio>(bytes, mut at, depth)?)
+        }
+        if tag == "document" {
+            return .InputMediaDocument(std.Json.from_json_at<InputMediaDocument>(bytes, mut at, depth)?)
+        }
+        if tag == "live_photo" {
+            return .InputMediaLivePhoto(std.Json.from_json_at<InputMediaLivePhoto>(bytes, mut at, depth)?)
+        }
+        if tag == "location" {
+            return .InputMediaLocation(std.Json.from_json_at<InputMediaLocation>(bytes, mut at, depth)?)
+        }
+        if tag == "photo" {
+            return .InputMediaPhoto(std.Json.from_json_at<InputMediaPhoto>(bytes, mut at, depth)?)
+        }
+        if tag == "venue" {
+            return .InputMediaVenue(std.Json.from_json_at<InputMediaVenue>(bytes, mut at, depth)?)
+        }
+        if tag == "video" {
+            return .InputMediaVideo(std.Json.from_json_at<InputMediaVideo>(bytes, mut at, depth)?)
+        }
+        fail union_bad(start, "InputPollMediaUnion")
+    }
+    fn absent() -> InputPollMediaUnion fails { std.json.Bad } {
+        fail union_absent("InputPollMediaUnion")
+    }
+}

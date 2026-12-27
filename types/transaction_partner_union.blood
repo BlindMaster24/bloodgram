@@ -1,0 +1,60 @@
+/// Generated union type from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+pub enum TransactionPartnerUnion {
+    TransactionPartnerUser(TransactionPartnerUser)
+    TransactionPartnerChat(TransactionPartnerChat)
+    TransactionPartnerAffiliateProgram(TransactionPartnerAffiliateProgram)
+    TransactionPartnerFragment(TransactionPartnerFragment)
+    TransactionPartnerTelegramAds(TransactionPartnerTelegramAds)
+    TransactionPartnerTelegramApi(TransactionPartnerTelegramApi)
+    TransactionPartnerOther(TransactionPartnerOther)
+}
+
+impl std.Json for TransactionPartnerUnion {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .TransactionPartnerUser(v) => std.Json.to_json(v, mut out, mut at)
+            .TransactionPartnerChat(v) => std.Json.to_json(v, mut out, mut at)
+            .TransactionPartnerAffiliateProgram(v) => std.Json.to_json(v, mut out, mut at)
+            .TransactionPartnerFragment(v) => std.Json.to_json(v, mut out, mut at)
+            .TransactionPartnerTelegramAds(v) => std.Json.to_json(v, mut out, mut at)
+            .TransactionPartnerTelegramApi(v) => std.Json.to_json(v, mut out, mut at)
+            .TransactionPartnerOther(v) => std.Json.to_json(v, mut out, mut at)
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> TransactionPartnerUnion fails { std.json.Bad } {
+        std.Json.from_json_at<TransactionPartnerUnion>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> TransactionPartnerUnion fails { std.json.Bad } {
+        let start = at
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        at = start
+        let tag = json_tag(peek, "type")
+        if tag == "user" {
+            return .TransactionPartnerUser(std.Json.from_json_at<TransactionPartnerUser>(bytes, mut at, depth)?)
+        }
+        if tag == "chat" {
+            return .TransactionPartnerChat(std.Json.from_json_at<TransactionPartnerChat>(bytes, mut at, depth)?)
+        }
+        if tag == "affiliate_program" {
+            return .TransactionPartnerAffiliateProgram(std.Json.from_json_at<TransactionPartnerAffiliateProgram>(bytes, mut at, depth)?)
+        }
+        if tag == "fragment" {
+            return .TransactionPartnerFragment(std.Json.from_json_at<TransactionPartnerFragment>(bytes, mut at, depth)?)
+        }
+        if tag == "telegram_ads" {
+            return .TransactionPartnerTelegramAds(std.Json.from_json_at<TransactionPartnerTelegramAds>(bytes, mut at, depth)?)
+        }
+        if tag == "telegram_api" {
+            return .TransactionPartnerTelegramApi(std.Json.from_json_at<TransactionPartnerTelegramApi>(bytes, mut at, depth)?)
+        }
+        if tag == "other" {
+            return .TransactionPartnerOther(std.Json.from_json_at<TransactionPartnerOther>(bytes, mut at, depth)?)
+        }
+        fail union_bad(start, "TransactionPartnerUnion")
+    }
+    fn absent() -> TransactionPartnerUnion fails { std.json.Bad } {
+        fail union_absent("TransactionPartnerUnion")
+    }
+}

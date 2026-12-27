@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct RichBlockPhoto {
+    type: str
+    photo: Vec<PhotoSize>
+    @std.Json(omit_empty: true) has_spoiler: Option<bool> = .None
+    @std.Json(omit_empty: true) caption: Option<RichBlockCaption> = .None
+}

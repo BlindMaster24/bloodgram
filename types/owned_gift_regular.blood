@@ -1,0 +1,21 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct OwnedGiftRegular {
+    type: str
+    gift: Gift
+    @std.Json(omit_empty: true) owned_gift_id: Option<str> = .None
+    @std.Json(omit_empty: true) sender_user: Option<User> = .None
+    send_date: i64
+    @std.Json(omit_empty: true) text: Option<str> = .None
+    @std.Json(omit_empty: true) entities: Option<Vec<MessageEntity>> = .None
+    @std.Json(omit_empty: true) is_private: Option<bool> = .None
+    @std.Json(omit_empty: true) is_saved: Option<bool> = .None
+    @std.Json(omit_empty: true) can_be_upgraded: Option<bool> = .None
+    @std.Json(omit_empty: true) was_refunded: Option<bool> = .None
+    @std.Json(omit_empty: true) convert_star_count: Option<i64> = .None
+    @std.Json(omit_empty: true) prepaid_upgrade_star_count: Option<i64> = .None
+    @std.Json(omit_empty: true) is_upgrade_separate: Option<bool> = .None
+    @std.Json(omit_empty: true) unique_gift_number: Option<i64> = .None
+}

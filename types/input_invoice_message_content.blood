@@ -1,0 +1,26 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct InputInvoiceMessageContent {
+    title: str
+    description: str
+    payload: str
+    @std.Json(omit_empty: true) provider_token: Option<str> = .None
+    currency: str
+    prices: Vec<LabeledPrice>
+    @std.Json(omit_empty: true) max_tip_amount: Option<i64> = .None
+    @std.Json(omit_empty: true) suggested_tip_amounts: Option<Vec<i64>> = .None
+    @std.Json(omit_empty: true) provider_data: Option<str> = .None
+    @std.Json(omit_empty: true) photo_url: Option<str> = .None
+    @std.Json(omit_empty: true) photo_size: Option<i64> = .None
+    @std.Json(omit_empty: true) photo_width: Option<i64> = .None
+    @std.Json(omit_empty: true) photo_height: Option<i64> = .None
+    @std.Json(omit_empty: true) need_name: Option<bool> = .None
+    @std.Json(omit_empty: true) need_phone_number: Option<bool> = .None
+    @std.Json(omit_empty: true) need_email: Option<bool> = .None
+    @std.Json(omit_empty: true) need_shipping_address: Option<bool> = .None
+    @std.Json(omit_empty: true) send_phone_number_to_provider: Option<bool> = .None
+    @std.Json(omit_empty: true) send_email_to_provider: Option<bool> = .None
+    @std.Json(omit_empty: true) is_flexible: Option<bool> = .None
+}

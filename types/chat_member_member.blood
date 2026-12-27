@@ -1,0 +1,10 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct ChatMemberMember {
+    status: str
+    @std.Json(omit_empty: true) tag: Option<str> = .None
+    user: User
+    @std.Json(omit_empty: true) until_date: Option<i64> = .None
+}

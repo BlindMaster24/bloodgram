@@ -1,0 +1,17 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.enums
+
+@derive(std.Json, std.Eq, Copy)
+pub enum ChatAction {
+    @std.Json(rename: "typing") Typing
+    @std.Json(rename: "upload_photo") UploadPhoto
+    @std.Json(rename: "record_video") RecordVideo
+    @std.Json(rename: "upload_video") UploadVideo
+    @std.Json(rename: "record_voice") RecordVoice
+    @std.Json(rename: "upload_voice") UploadVoice
+    @std.Json(rename: "upload_document") UploadDocument
+    @std.Json(rename: "choose_sticker") ChooseSticker
+    @std.Json(rename: "find_location") FindLocation
+    @std.Json(rename: "record_video_note") RecordVideoNote
+    @std.Json(rename: "upload_video_note") UploadVideoNote
+}

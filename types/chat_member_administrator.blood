@@ -1,0 +1,28 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct ChatMemberAdministrator {
+    status: str
+    user: User
+    can_be_edited: bool
+    is_anonymous: bool
+    can_manage_chat: bool
+    can_delete_messages: bool
+    can_manage_video_chats: bool
+    can_restrict_members: bool
+    can_promote_members: bool
+    can_change_info: bool
+    can_invite_users: bool
+    can_post_stories: bool
+    can_edit_stories: bool
+    can_delete_stories: bool
+    @std.Json(omit_empty: true) can_post_messages: Option<bool> = .None
+    @std.Json(omit_empty: true) can_edit_messages: Option<bool> = .None
+    @std.Json(omit_empty: true) can_pin_messages: Option<bool> = .None
+    @std.Json(omit_empty: true) can_manage_topics: Option<bool> = .None
+    @std.Json(omit_empty: true) can_manage_direct_messages: Option<bool> = .None
+    @std.Json(omit_empty: true) can_manage_tags: Option<bool> = .None
+    can_send_welcome_messages: bool
+    @std.Json(omit_empty: true) custom_title: Option<str> = .None
+}

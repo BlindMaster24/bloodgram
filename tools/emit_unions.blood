@@ -1,0 +1,143 @@
+/// Emit the generated Bot API unions from schema/unions.json.
+namespace bloodgram.tools.botapi_gen
+
+/// Write one Blood union file per entry in schema/unions.json into types/.
+pub fn emit_unions() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound } {
+    std.sys.Fs.make_dir_all("types")?
+    let text = std.sys.Fs.read_text("schema/unions.json")?
+    let root = std.json.Value.parse(text)?
+    let ulist = root.get("unions")?
+    let .List { items: us } = ulist else { return }
+    for i in 0..us.len() {
+        let u = us[i].clone()
+        let name = u.get("name")?.as_str() ?? ""
+        let kind = u.get("kind")?.as_str() ?? ""
+        let disc = opt_str(u, "discriminator")
+        let vars_v = u.get("variants")?
+        let .List { items: vs } = vars_v else { return }
+        let b = std.bytes.Bytes.new()
+        b.push_str("/// Generated union type from the pinned Bot API schema. Do not edit by hand.\n")
+        b.push_str("namespace bloodgram.types\n\n")
+        b.push_str("pub enum ")
+        b.push_str(name)
+        b.push_str(" {\n")
+        for j in 0..vs.len() {
+            let v = vs[j].clone()
+            let vn = v.get("name")?.as_str() ?? ""
+            let vt = v.get("type")?.as_str() ?? ""
+            b.push_str("    ")
+            b.push_str(vn)
+            b.push_str("(")
+            b.push_str(vt)
+            b.push_str(")\n")
+        }
+        b.push_str("}\n\n")
+        b.push_str("impl std.Json for ")
+        b.push_str(name)
+        b.push_str(" {\n")
+        b.push_str("    fn to_json(x: Self, mut out: [u8], mut at: u64) {\n        match x {\n")
+        for j in 0..vs.len() {
+            let v = vs[j].clone()
+            let vn = v.get("name")?.as_str() ?? ""
+            b.push_str("            .")
+            b.push_str(vn)
+            b.push_str("(v) => std.Json.to_json(v, mut out, mut at)\n")
+        }
+        b.push_str("        }\n    }\n")
+        b.push_str("    fn from_json(bytes: [u8], mut at: u64) -> ")
+        b.push_str(name)
+        b.push_str(" fails { std.json.Bad } {\n        std.Json.from_json_at<")
+        b.push_str(name)
+        b.push_str(">(bytes, mut at, 0u64)?\n    }\n")
+        b.push_str("    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> ")
+        b.push_str(name)
+        b.push_str(" fails { std.json.Bad } {\n")
+        if kind == "tagged" {
+            emit_peek(mut b)
+            b.push_str("        let tag = json_tag(peek, \"")
+            b.push_str(disc)
+            b.push_str("\")\n")
+            emit_tag_dispatch(mut b, vs)
+            b.push_str("        fail union_bad(start, \"")
+            b.push_str(name)
+            b.push_str("\")\n")
+        } else if kind == "untagged" {
+            b.push_str("        let start = at\n")
+            for j in 0..vs.len() {
+                let v = vs[j].clone()
+                let vn = v.get("name")?.as_str() ?? ""
+                let vt = v.get("type")?.as_str() ?? ""
+                b.push_str("        try {\n            return .")
+                b.push_str(vn)
+                b.push_str("(std.Json.from_json_at<")
+                b.push_str(vt)
+                b.push_str(">(bytes, mut at, depth)?)\n        } catch { std.json.Bad { .. } => { at = start } }\n")
+            }
+            b.push_str("        fail union_bad(start, \"")
+            b.push_str(name)
+            b.push_str("\")\n")
+        } else if kind == "chat_id" {
+            emit_peek(mut b)
+            b.push_str("        if peek.as_i64() is .Some(_) {\n            return .Integer(std.Json.from_json_at<i64>(bytes, mut at, depth)?)\n        }\n")
+            b.push_str("        if peek.is_str() {\n            return .String(std.Json.from_json_at<str>(bytes, mut at, depth)?)\n        }\n")
+            b.push_str("        fail union_bad(start, \"")
+            b.push_str(name)
+            b.push_str("\")\n")
+        } else if kind == "input_file" {
+            emit_peek(mut b)
+            b.push_str("        if peek.is_str() {\n            return .String(std.Json.from_json_at<str>(bytes, mut at, depth)?)\n        }\n")
+            b.push_str("        fail union_bad(start, \"")
+            b.push_str(name)
+            b.push_str("\")\n")
+        } else if kind == "maybe_inaccessible" {
+            emit_peek(mut b)
+            b.push_str("        let is_zero = match json_field(peek, \"date\") {\n            .Some(d) => (d.as_i64() ?? 1) == 0\n            .None => false\n        }\n")
+            b.push_str("        if is_zero {\n            return .InaccessibleMessage(std.Json.from_json_at<InaccessibleMessage>(bytes, mut at, depth)?)\n        }\n")
+            b.push_str("        .Message(std.Json.from_json_at<Message>(bytes, mut at, depth)?)\n")
+        } else if kind == "rich_text" {
+            emit_peek(mut b)
+            b.push_str("        if peek.is_str() {\n            return .String(std.Json.from_json_at<str>(bytes, mut at, depth)?)\n        }\n")
+            b.push_str("        if peek.is_array() {\n            return .List(std.Json.from_json_at<Vec<RichTextUnion>>(bytes, mut at, depth)?)\n        }\n")
+            b.push_str("        let tag = json_tag(peek, \"type\")\n")
+            emit_tag_dispatch(mut b, vs)
+            b.push_str("        fail union_bad(start, \"")
+            b.push_str(name)
+            b.push_str("\")\n")
+        } else {
+            b.push_str("        fail union_bad(at, \"")
+            b.push_str(name)
+            b.push_str("\")\n")
+        }
+        b.push_str("    }\n")
+        b.push_str("    fn absent() -> ")
+        b.push_str(name)
+        b.push_str(" fails { std.json.Bad } {\n        fail union_absent(\"")
+        b.push_str(name)
+        b.push_str("\")\n    }\n}\n")
+        let path = "types/${snake_case(name)}.blood"
+        std.sys.write_text(path, b.to_str()?)?
+    }
+}
+
+priv fn emit_peek(mut b: std.bytes.Bytes) {
+    b.push_str("        let start = at\n")
+    b.push_str("        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?\n")
+    b.push_str("        at = start\n")
+}
+
+priv fn emit_tag_dispatch(mut b: std.bytes.Bytes, vs: buf<std.json.Value>) {
+    for j in 0..vs.len() {
+        let v = vs[j].clone()
+        let tag = opt_str(v, "tag")
+        if tag == "" { continue }
+        let vn = opt_str(v, "name")
+        let vt = opt_str(v, "type")
+        b.push_str("        if tag == \"")
+        b.push_str(tag)
+        b.push_str("\" {\n            return .")
+        b.push_str(vn)
+        b.push_str("(std.Json.from_json_at<")
+        b.push_str(vt)
+        b.push_str(">(bytes, mut at, depth)?)\n        }\n")
+    }
+}

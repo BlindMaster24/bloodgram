@@ -1,0 +1,15 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct WebhookInfo {
+    url: str
+    has_custom_certificate: bool
+    pending_update_count: i64
+    @std.Json(omit_empty: true) ip_address: Option<str> = .None
+    @std.Json(omit_empty: true) last_error_date: Option<i64> = .None
+    @std.Json(omit_empty: true) last_error_message: Option<str> = .None
+    @std.Json(omit_empty: true) last_synchronization_error_date: Option<i64> = .None
+    @std.Json(omit_empty: true) max_connections: Option<i64> = .None
+    @std.Json(omit_empty: true) allowed_updates: Option<Vec<str>> = .None
+}

@@ -1,0 +1,17 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct ChatInviteLink {
+    invite_link: str
+    creator: User
+    creates_join_request: bool
+    is_primary: bool
+    is_revoked: bool
+    @std.Json(omit_empty: true) name: Option<str> = .None
+    @std.Json(omit_empty: true) expire_date: Option<i64> = .None
+    @std.Json(omit_empty: true) member_limit: Option<i64> = .None
+    @std.Json(omit_empty: true) pending_join_request_count: Option<i64> = .None
+    @std.Json(omit_empty: true) subscription_period: Option<i64> = .None
+    @std.Json(omit_empty: true) subscription_price: Option<i64> = .None
+}

@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct InputStoryContentVideo {
+    type: str
+    video: str
+    @std.Json(omit_empty: true) duration: Option<f64> = .None
+    @std.Json(omit_empty: true) cover_frame_timestamp: Option<f64> = .None
+    @std.Json(omit_empty: true) is_animation: Option<bool> = .None
+}

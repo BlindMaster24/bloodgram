@@ -1,0 +1,12 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct BackgroundTypePattern {
+    type: str
+    document: Document
+    fill: BackgroundFillUnion
+    intensity: i64
+    @std.Json(omit_empty: true) is_inverted: Option<bool> = .None
+    @std.Json(omit_empty: true) is_moving: Option<bool> = .None
+}

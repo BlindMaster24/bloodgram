@@ -1,0 +1,17 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct KeyboardButtonRequestChat {
+    request_id: i64
+    chat_is_channel: bool
+    @std.Json(omit_empty: true) chat_is_forum: Option<bool> = .None
+    @std.Json(omit_empty: true) chat_has_username: Option<bool> = .None
+    @std.Json(omit_empty: true) chat_is_created: Option<bool> = .None
+    @std.Json(omit_empty: true) user_administrator_rights: Option<ChatAdministratorRights> = .None
+    @std.Json(omit_empty: true) bot_administrator_rights: Option<ChatAdministratorRights> = .None
+    @std.Json(omit_empty: true) bot_is_member: Option<bool> = .None
+    @std.Json(omit_empty: true) request_title: Option<bool> = .None
+    @std.Json(omit_empty: true) request_username: Option<bool> = .None
+    @std.Json(omit_empty: true) request_photo: Option<bool> = .None
+}

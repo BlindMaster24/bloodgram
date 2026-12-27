@@ -1,0 +1,11 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct InlineQueryResultCachedSticker {
+    type: str
+    id: str
+    sticker_file_id: str
+    @std.Json(omit_empty: true) reply_markup: Option<InlineKeyboardMarkup> = .None
+    @std.Json(omit_empty: true) input_message_content: Option<InputMessageContentUnion> = .None
+}

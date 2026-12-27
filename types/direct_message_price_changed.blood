@@ -1,0 +1,8 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct DirectMessagePriceChanged {
+    are_direct_messages_enabled: bool
+    @std.Json(omit_empty: true) direct_message_star_count: Option<i64> = .None
+}

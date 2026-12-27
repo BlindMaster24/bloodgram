@@ -1,0 +1,16 @@
+/// Generated from the pinned Bot API schema. Do not edit by hand.
+namespace bloodgram.types
+
+@derive(std.Json)
+pub struct PollMedia {
+    @std.Json(omit_empty: true) animation: Option<Animation> = .None
+    @std.Json(omit_empty: true) audio: Option<Audio> = .None
+    @std.Json(omit_empty: true) document: Option<Document> = .None
+    @std.Json(omit_empty: true) link: Option<Link> = .None
+    @std.Json(omit_empty: true) live_photo: Option<LivePhoto> = .None
+    @std.Json(omit_empty: true) location: Option<Location> = .None
+    @std.Json(omit_empty: true) photo: Option<Vec<PhotoSize>> = .None
+    @std.Json(omit_empty: true) sticker: Option<Sticker> = .None
+    @std.Json(omit_empty: true) venue: Option<Venue> = .None
+    @std.Json(omit_empty: true) video: Option<Video> = .None
+}

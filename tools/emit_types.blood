@@ -1,0 +1,103 @@
+/// Emit the generated Bot API structs from schema/botapi-10.5.json.
+namespace bloodgram.tools.botapi_gen
+
+/// Map a Bot API type expression to a Blood type name.
+pub fn map_type(expr: str, schema_unions: Map<str, str>) -> str {
+    if expr == "Integer" { return "i64" }
+    if expr == "String" { return "str" }
+    if expr == "Boolean" { return "bool" }
+    if expr == "True" { return "bool" }
+    if expr == "Float" { return "f64" }
+    if expr == "Integer or String" { return "ChatIdUnion" }
+    if expr == "InlineKeyboardMarkup or ReplyKeyboardMarkup or ReplyKeyboardRemove or ForceReply" { return "ReplyMarkupUnion" }
+    if expr == "InputFile or String" { return "InputFileUnion" }
+    if expr == "Array of InputMediaAudio, InputMediaDocument, InputMediaLivePhoto, InputMediaPhoto and InputMediaVideo" { return "Vec<MediaUnion>" }
+    if expr == "InputMediaAnimation or InputMediaAudio or InputMediaDocument or InputMediaPhoto or InputMediaVideo or InputMediaVoiceNote" { return "InputRichMessageMediaUnion" }
+    if expr.starts_with("Array of ") {
+        let inner = expr[9..].clone()
+        let mapped = map_type(inner, schema_unions)
+        return "Vec<${mapped}>"
+    }
+    match schema_unions.lookup(expr) {
+        .Some(u) => u,
+        .None => expr,
+    }
+}
+
+/// Parse schema_type_to_union from schema/unions.json.
+pub fn schema_union_map(root: std.json.Value) -> Map<str, str> fails { std.NotFound } {
+    let m = Map.new<str, str>()
+    let .Some(found) = opt_get(root, "schema_type_to_union") else { return m }
+    let .Object { keys, values } = found else { return m }
+    let count = std.num.min(keys.len(), values.len())
+    for i in 0..count {
+        m.insert(keys[i].clone(), values[i].as_str() ?? "")
+    }
+    m
+}
+
+/// Write one Blood struct file per Bot API type that is not a union marker.
+pub fn emit_types() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound } {
+    std.sys.Fs.make_dir_all("types")?
+    let schema_text = std.sys.Fs.read_text("schema/botapi-10.5.json")?
+    let root = std.json.Value.parse(schema_text)?
+    let unions_text = std.sys.Fs.read_text("schema/unions.json")?
+    let unions_root = std.json.Value.parse(unions_text)?
+    let schema_unions = schema_union_map(unions_root)?
+    let items = root.get("items")?
+    let .List { items: sections } = items else { return }
+    for si in 0..sections.len() {
+        let .Some(found) = opt_get(sections[si], "children") else { continue }
+        let .List { items: cs } = found else { continue }
+        for ci in 0..cs.len() {
+            let it = cs[ci].clone()
+            let cat = opt_str(it, "category")
+            if cat != "types" { continue }
+            let name = it.get("name")?.as_str() ?? ""
+            if schema_unions.contains(name) { continue }
+            if name == "InputFile" { continue }
+            emit_one_type(name, it, schema_unions)?
+        }
+    }
+}
+
+priv fn emit_one_type(name: str, it: std.json.Value, schema_unions: Map<str, str>) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.NotFound } {
+    let b = std.bytes.Bytes.new()
+    b.push_str("/// Generated from the pinned Bot API schema. Do not edit by hand.\n")
+    b.push_str("namespace bloodgram.types\n\n")
+    b.push_str("@derive(std.Json)\n")
+    b.push_str("pub struct ")
+    b.push_str(name)
+    let anns = opt_get(it, "annotations")
+    let .Some(ann_value) = anns else {
+        b.push_str(" {}\n")
+        let empty_path = "types/${snake_case(name)}.blood"
+        std.sys.write_text(empty_path, b.to_str()?)?
+        return
+    }
+    let .List { items: fields } = ann_value else { return }
+    b.push_str(" {\n")
+    for fi in 0..fields.len() {
+        let f = fields[fi].clone()
+        let fname = f.get("name")?.as_str() ?? ""
+        let fexpr = f.get("type")?.as_str() ?? ""
+        let required = opt_bool(f, "required")
+        let mapped = map_type(fexpr, schema_unions)
+        if required {
+            b.push_str("    ")
+            b.push_str(fname)
+            b.push_str(": ")
+            b.push_str(mapped)
+            b.push_str("\n")
+        } else {
+            b.push_str("    @std.Json(omit_empty: true) ")
+            b.push_str(fname)
+            b.push_str(": Option<")
+            b.push_str(mapped)
+            b.push_str("> = .None\n")
+        }
+    }
+    b.push_str("}\n")
+    let path = "types/${snake_case(name)}.blood"
+    std.sys.write_text(path, b.to_str()?)?
+}
