@@ -2,6 +2,10 @@
 
 All notable changes to bloodgram. Format follows Keep a Changelog; versions use semantic versioning.
 
+## [1.0.0] - 2026-12-28
+
+Stable API release on Blood 0.0.25 (194 tests, green CI). Includes the complete Bot API 10.5 generated surface, transport, dispatcher/middleware/filters/FSM (Memory + SQLite), scenes, polling/webhook, formatting/entities, keyboards/media/callback helpers, HMAC validation and examples. See docs/ROADMAP.md for the post-1.0 additive backlog.
+
 ## [Unreleased]
 
 ### Added

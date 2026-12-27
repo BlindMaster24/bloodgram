@@ -6,7 +6,7 @@ Telegram Bot API framework for the Blood programming language (Bot API 10.5 base
 
 ## Status
 
-`v0.1.0` (pre-alpha): the Bot API 10.5 code generator (38 enums, 393 structs, 37 unions, 194 method parameter structs), typed `Bot` client with 193 generated method wrappers, HTTP transport with multipart uploads and retries, long polling, webhook `WebhookApp` layer, typed dispatcher with filters/middleware/actions, FSM with Memory and SQLite storage, scene helpers, formatting/keyboard/callback/deep-link/WebApp utilities and offline testing helpers are implemented and covered by tests.
+`v1.0.0` (stable core): the Bot API 10.5 code generator (38 enums, 393 structs, 37 unions, 194 method parameter structs), typed `Bot` client with 193 generated method wrappers, HTTP transport with multipart uploads and retries, long polling, webhook `WebhookApp` layer, typed dispatcher with filters/middleware/actions, FSM with Memory and SQLite storage, scene helpers, formatting/keyboard/callback/deep-link/WebApp utilities and offline testing helpers are implemented and covered by tests.
 
 ## Requirements
 
