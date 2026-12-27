@@ -1,0 +1,47 @@
+namespace bloodgram.tests
+
+test "multipart builds text fields and skips nulls" {
+    let src = r#"{"chat_id":123,"text":"hi","disable_notification":true,"reply_markup":{"remove_keyboard":true},"skip":null}"#
+    let body = bloodgram.multipart.build(src, [], "B")?
+    let expected = "--B\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n123\r\n--B\r\nContent-Disposition: form-data; name=\"text\"\r\n\r\nhi\r\n--B\r\nContent-Disposition: form-data; name=\"disable_notification\"\r\n\r\ntrue\r\n--B\r\nContent-Disposition: form-data; name=\"reply_markup\"\r\n\r\n{\"remove_keyboard\":true}\r\n--B--\r\n"
+    assert std.text.from_utf8_slice(body)? == expected
+}
+
+test "multipart uploads a top-level attach file under the field name" {
+    let f = bloodgram.types.InputFile { attach_name: "p1", filename: "a.jpg", data: std.bytes.of_str("PNGDATA"), mime_type: .Some("image/jpeg") }
+    let body = bloodgram.multipart.build(r#"{"chat_id":1,"photo":"attach://p1"}"#, [f], "B")?
+    let expected = "--B\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n1\r\n--B\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"a.jpg\"\r\nContent-Type: image/jpeg\r\n\r\nPNGDATA\r\n--B--\r\n"
+    assert std.text.from_utf8_slice(body)? == expected
+}
+
+test "multipart sends nested attach files under their attach name" {
+    let f = bloodgram.types.InputFile { attach_name: "pic", filename: "p.png", data: std.bytes.of_str("X") }
+    let body = bloodgram.multipart.build(r#"{"media":[{"type":"photo","media":"attach://pic","caption":"c"}]}"#, [f], "B")?
+    let text = std.text.from_utf8_slice(body)?
+    assert text.contains(r#"name="pic"; filename="p.png""#)
+    assert text.contains("Content-Type: application/octet-stream")
+    assert text.contains(r#"[{"type":"photo","media":"attach://pic","caption":"c"}]"#)
+}
+
+test "multipart escapes quotes and backslashes in filenames" {
+    let f = bloodgram.types.InputFile { attach_name: "f", filename: "a\"b\\c.txt", data: std.bytes.of_str("x") }
+    let body = bloodgram.multipart.build(r#"{"document":"attach://f"}"#, [f], "B")?
+    let text = std.text.from_utf8_slice(body)?
+    assert text.contains("filename=\"a\\\"b\\\\c.txt\"")
+}
+
+test "multipart preserves UTF-8 file bytes" {
+    let data = std.bytes.of_str("é")
+    let f = bloodgram.types.InputFile { attach_name: "f", filename: "x.txt", data: data }
+    let body = bloodgram.multipart.build(r#"{"document":"attach://f"}"#, [f], "B")?
+    assert std.text.from_utf8_slice(body)?.contains("é")
+}
+
+test "multipart rejects non-object parameters" {
+    let failed = try { let _ = bloodgram.multipart.build("[1,2]", [], "B")?; false } catch { _ => true }
+    assert failed
+}
+
+test "multipart content type names the boundary" {
+    assert bloodgram.multipart.content_type("xyz") == "multipart/form-data; boundary=xyz"
+}

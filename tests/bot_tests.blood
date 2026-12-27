@@ -1,0 +1,92 @@
+namespace bloodgram.tests
+
+const BOT_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const ME_JSON: str = r#"{"ok":true,"result":{"id":123456,"is_bot":true,"first_name":"Bot","username":"test_bot","can_join_groups":true,"can_read_all_group_messages":false,"supports_guest_queries":false,"supports_inline_queries":false,"needs_inline_query_location":false,"can_connect_to_business":false,"has_main_web_app":false,"has_topics_enabled":false,"allows_users_to_create_topics":false,"has_topic_sidebar":false,"can_manage_bots":false,"supports_join_request_queries":false}}"#
+const MESSAGE_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1700000000,"chat":{"id":10,"type":"private"},"text":"hi"}}"#
+
+test "Bot.new parses the numeric bot id from the token" {
+    let b = bloodgram.bot.Bot.new(BOT_TOKEN)
+    assert b.bot_id == 123456
+    assert bloodgram.bot.token_bot_id("12:short") == 12
+    assert bloodgram.bot.token_bot_id("bad") == 0
+}
+
+test "get_me caches the bot profile" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${BOT_TOKEN}/getMe", 200, ME_JSON)
+        let b = bloodgram.bot.Bot.new(BOT_TOKEN)
+        let me = b.get_me()?
+        assert me.id == 123456
+        let name = b.username()?
+        assert name == "test_bot"
+        assert http.ClientStubCtrl.request_count() == 1
+    }
+}
+
+test "send_message wrapper posts typed params and applies defaults" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${BOT_TOKEN}/sendMessage", 200, MESSAGE_JSON)
+        let b = bloodgram.bot.Bot.new(BOT_TOKEN)
+        b.defaults = bloodgram.bot.DefaultBotProperties { parse_mode: .Some("HTML"), disable_notification: .Some(true) }
+        let msg = b.send_message(bloodgram.methods.SendMessage { text: "hi", chat_id: .Some(bloodgram.types.ChatIdUnion.Integer(10)) })?
+        assert msg.message_id == 7
+        let reqs = http.ClientStubCtrl.requests()
+        let body_ok = match reqs[0].body { .Json { data } => data.contains("\"parse_mode\":\"HTML\"") && data.contains("\"disable_notification\":true") && data.contains("\"text\":\"hi\""), _ => false }
+        assert body_ok
+    }
+}
+
+test "typed wrapper surfaces an API error" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${BOT_TOKEN}/sendMessage", 401, r#"{"ok":false,"error_code":401,"description":"Unauthorized"}"#)
+        let b = bloodgram.bot.Bot.new(BOT_TOKEN)
+        let ok = try { let _ = b.send_message(bloodgram.methods.SendMessage { text: "x" })?; false } catch { e => match e {
+            .Api(t) => t.code == 401 && t.description == "Unauthorized"
+            _ => false,
+        } }
+        assert ok
+    }
+}
+
+test "send_photo wrapper uploads an InputFile with multipart" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${BOT_TOKEN}/sendPhoto", 200, MESSAGE_JSON)
+        let b = bloodgram.bot.Bot.new(BOT_TOKEN)
+        let f = bloodgram.types.InputFile { attach_name: "photo", filename: "cat.jpg", data: std.bytes.of_str("JPG"), mime_type: .Some("image/jpeg") }
+        let msg = b.send_photo(bloodgram.methods.SendPhoto { photo: bloodgram.types.InputFileUnion.File(f), chat_id: .Some(bloodgram.types.ChatIdUnion.Integer(10)) })?
+        assert msg.message_id == 7
+        let reqs = http.ClientStubCtrl.requests()
+        let body_ok = match reqs[0].body { .Bytes { data } => std.text.from_utf8_slice(data)?.contains("filename=\"cat.jpg\"") && std.text.from_utf8_slice(data)?.contains("JPG"), _ => false }
+        assert body_ok
+    }
+}
+
+test "send_photo wrapper sends JSON for a file_id" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${BOT_TOKEN}/sendPhoto", 200, MESSAGE_JSON)
+        let b = bloodgram.bot.Bot.new(BOT_TOKEN)
+        let msg = b.send_photo(bloodgram.methods.SendPhoto { photo: bloodgram.types.InputFileUnion.String("file123"), chat_id: .Some(bloodgram.types.ChatIdUnion.Integer(10)) })?
+        assert msg.message_id == 7
+        let reqs = http.ClientStubCtrl.requests()
+        let body_ok = match reqs[0].body { .Json { data } => data.contains("\"photo\":\"file123\""), _ => false }
+        assert body_ok
+    }
+}
+
+test "download_file fetches bytes from the file endpoint" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        http.ClientStubCtrl.on_get("/file/bot${BOT_TOKEN}/photos/doc_1.jpg", 200, "JPEGDATA")
+        let b = bloodgram.bot.Bot.new(BOT_TOKEN)
+        let data = b.download_file("photos/doc_1.jpg")?
+        assert std.text.from_utf8_slice(data)? == "JPEGDATA"
+    }
+}
+
+test "get_webhook_info wrapper calls a parameterless method" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${BOT_TOKEN}/getWebhookInfo", 200, r#"{"ok":true,"result":{"url":"","has_custom_certificate":false,"pending_update_count":0}}"#)
+        let b = bloodgram.bot.Bot.new(BOT_TOKEN)
+        let info = b.get_webhook_info()?
+        assert info.pending_update_count == 0
+    }
+}

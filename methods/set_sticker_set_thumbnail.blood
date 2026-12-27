@@ -8,3 +8,16 @@ pub struct SetStickerSetThumbnail {
     @std.Json(omit_empty: true) thumbnail: Option<bloodgram.types.InputFileUnion> = .None
     format: str
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn SetStickerSetThumbnail.attachments(p: SetStickerSetThumbnail) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    match p.thumbnail {
+        .Some(v) => match v {
+            .File(f) => files.push(f.clone())
+            .String(_) => {}
+        }
+        .None => {}
+    }
+    files
+}

@@ -10,8 +10,8 @@ Status legend: [x] done, [~] in progress, [ ] pending.
 
 ## Phase 2 — Transport and Bot client
 - [x] 2.1 Typed Telegram API errors (TelegramError with code/description/retry_after/migrate_to_chat_id), BotError, token validation and redaction; 8 tests.
-- [ ] 2.2 HTTP/2 + TLS session on `pkg/http` / `pkg/tls`: JSON and multipart bodies, upload/download, timeouts, retries with backoff; local server and fault-injection tests.
-- [ ] 2.3 `Bot`: default properties, cached getMe/getWebhookInfo, generated method wrappers, file download/upload, raw call.
+- [x] 2.2 HTTP transport on `pkg/http` (HTTP/2 + TLS): JSON and multipart bodies, upload/download, timeouts, retry classification and backoff with stub/fault tests.
+- [x] 2.3 `Bot`: DefaultBotProperties applied by wrappers, cached getMe/username, 193 generated typed wrappers, InputFile attachments, file download, raw call.
 
 ## Phase 3 — Dispatcher, filters, middleware
 - [ ] 3.1 Update model helpers: event kinds for every update type, unknown update handling.

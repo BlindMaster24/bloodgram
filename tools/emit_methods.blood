@@ -1,4 +1,5 @@
-/// Emit the generated Bot API method parameter structs from schema/botapi-10.5.json.
+/// Emit the generated Bot API method parameter structs, attachments helpers,
+/// catalog module and typed Bot method wrappers from the pinned schema.
 namespace bloodgram.tools.botapi_gen
 
 /// Uppercase the first letter of a name.
@@ -37,7 +38,12 @@ pub fn qualify_type(t: str) -> str {
     "bloodgram.types.${t}"
 }
 
-/// Write one parameter struct per Bot API method plus a catalog module.
+priv fn list_len(v: std.json.Value) -> u64 {
+    let .List { items } = v else { return 0 }
+    items.len()
+}
+
+/// Write one parameter struct per Bot API method plus the catalog and Bot wrappers.
 pub fn emit_methods() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound } {
     std.sys.Fs.make_dir_all("methods")?
     let schema_text = std.sys.Fs.read_text("schema/botapi-10.5.json")?
@@ -56,6 +62,9 @@ pub fn emit_methods() needs { std.sys.Fs } fails { std.sys.IoError, std.Malforme
     let schema_unions = schema_union_map(unions_root)?
     let names = std.bytes.Bytes.new()
     let arms = std.bytes.Bytes.new()
+    let wrappers = std.bytes.Bytes.new()
+    wrappers.push_str("/// Generated typed Bot method wrappers. Do not edit by hand.\n")
+    wrappers.push_str("namespace bloodgram.bot\n")
     let count: u64 = 0
     let items = root.get("items")?
     let .List { items: sections } = items else { return }
@@ -67,7 +76,7 @@ pub fn emit_methods() needs { std.sys.Fs } fails { std.sys.IoError, std.Malforme
             if opt_str(it, "category") != "methods" { continue }
             let api_name = it.get("name")?.as_str() ?? ""
             let struct_name = upper_first(api_name)
-            emit_one_method(struct_name, api_name, it, schema_unions)?
+            let has_files = emit_one_method(struct_name, api_name, it, schema_unions)?
             if count > 0 { names.push_str(", ") }
             names.push_str("\"")
             names.push_str(api_name)
@@ -80,6 +89,9 @@ pub fn emit_methods() needs { std.sys.Fs } fails { std.sys.IoError, std.Malforme
             arms.push_str("\" { return \"")
             arms.push_str(blood_ret)
             arms.push_str("\" }\n")
+            if api_name != "getMe" {
+                emit_wrapper(mut wrappers, api_name, struct_name, has_files, it, py_ret)?
+            }
         }
     }
     let catalog = std.bytes.Bytes.new()
@@ -96,10 +108,82 @@ pub fn emit_methods() needs { std.sys.Fs } fails { std.sys.IoError, std.Malforme
     catalog.push_bytes(arms.view_of())
     catalog.push_str("    \"\"\n}\n")
     std.sys.write_text("methods/catalog.blood", catalog.to_str()?)?
+    std.sys.write_text("methods/bot_methods.blood", wrappers.to_str()?)?
 }
 
-priv fn emit_one_method(struct_name: str, api_name: str, it: std.json.Value, schema_unions: Map<str, str>) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.NotFound } {
+priv fn emit_wrapper(mut wrappers: std.bytes.Bytes, api_name: str, struct_name: str, has_files: bool, it: std.json.Value, py_ret: str) fails { std.NotFound } {
+    let ret_ty = qualify_type(map_return(py_ret))
+    let has_fields = match opt_get(it, "annotations") {
+        .Some(v) => list_len(v) > 0,
+        .None => false,
+    }
+    wrappers.push_str("\n/// Typed wrapper for Bot API method `")
+    wrappers.push_str(api_name)
+    wrappers.push_str("`.\n")
+    wrappers.push_str("pub fn Bot.")
+    wrappers.push_str(snake_case(struct_name))
+    wrappers.push_str("(b: Bot")
+    if has_fields {
+        wrappers.push_str(", params: bloodgram.methods.")
+        wrappers.push_str(struct_name)
+    }
+    wrappers.push_str(") -> ")
+    wrappers.push_str(ret_ty)
+    wrappers.push_str(" needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {\n")
+    if has_fields {
+        wrappers.push_str("    let p = params.clone()\n")
+        emit_defaults(mut wrappers, it, struct_name)?
+        if has_files {
+            wrappers.push_str("    let files = p.attachments()\n")
+            wrappers.push_str("    b.call_with_files<bloodgram.methods.")
+            wrappers.push_str(struct_name)
+            wrappers.push_str(", ")
+            wrappers.push_str(ret_ty)
+            wrappers.push_str(">(\"")
+            wrappers.push_str(api_name)
+            wrappers.push_str("\", p, files)?\n")
+        } else {
+            wrappers.push_str("    b.call<bloodgram.methods.")
+            wrappers.push_str(struct_name)
+            wrappers.push_str(", ")
+            wrappers.push_str(ret_ty)
+            wrappers.push_str(">(\"")
+            wrappers.push_str(api_name)
+            wrappers.push_str("\", p)?\n")
+        }
+    } else {
+        wrappers.push_str("    b.call_empty<")
+        wrappers.push_str(ret_ty)
+        wrappers.push_str(">(\"")
+        wrappers.push_str(api_name)
+        wrappers.push_str("\")?\n")
+    }
+    wrappers.push_str("}\n")
+}
+
+priv fn emit_defaults(mut wrappers: std.bytes.Bytes, it: std.json.Value, struct_name: str) fails { std.NotFound } {
+    let _ = struct_name
+    let anns = opt_get(it, "annotations")
+    let .Some(ann_value) = anns else { return }
+    let .List { items: fs } = ann_value else { return }
+    for fi in 0..fs.len() {
+        let f = fs[fi].clone()
+        if opt_bool(f, "required") { continue }
+        let fnm = f.get("name")?.as_str() ?? ""
+        if fnm == "parse_mode" {
+            wrappers.push_str("    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }\n")
+        } else if fnm == "disable_notification" {
+            wrappers.push_str("    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }\n")
+        } else if fnm == "protect_content" {
+            wrappers.push_str("    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }\n")
+        }
+    }
+}
+
+priv fn emit_one_method(struct_name: str, api_name: str, it: std.json.Value, schema_unions: Map<str, str>) -> bool needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.NotFound } {
     let b = std.bytes.Bytes.new()
+    let att = std.bytes.Bytes.new()
+    let has_files: bool = false
     b.push_str("/// Generated method parameters for ")
     b.push_str(api_name)
     b.push_str(". Do not edit by hand.\n")
@@ -111,13 +195,13 @@ priv fn emit_one_method(struct_name: str, api_name: str, it: std.json.Value, sch
     let .Some(ann_value) = anns else {
         b.push_str(" {}\n")
         std.sys.write_text("methods/${snake_case(struct_name)}.blood", b.to_str()?)?
-        return
+        return false
     }
-    let .List { items: fields } = ann_value else { return }
+    let .List { items: fields } = ann_value else { return false }
     if fields.len() == 0 {
         b.push_str(" {}\n")
         std.sys.write_text("methods/${snake_case(struct_name)}.blood", b.to_str()?)?
-        return
+        return false
     }
     b.push_str(" {\n")
     for fi in 0..fields.len() {
@@ -139,7 +223,29 @@ priv fn emit_one_method(struct_name: str, api_name: str, it: std.json.Value, sch
             b.push_str(mapped)
             b.push_str("> = .None\n")
         }
+        if fexpr == "InputFile or String" {
+            has_files = true
+            if required {
+                att.push_str("    match p.")
+                att.push_str(fname)
+                att.push_str(" {\n        .File(f) => files.push(f.clone())\n        .String(_) => {}\n    }\n")
+            } else {
+                att.push_str("    match p.")
+                att.push_str(fname)
+                att.push_str(" {\n        .Some(v) => match v {\n            .File(f) => files.push(f.clone())\n            .String(_) => {}\n        }\n        .None => {}\n    }\n")
+            }
+        }
     }
     b.push_str("}\n")
+    if has_files {
+        b.push_str("\n/// File attachments referenced by this method's parameters.\npub fn ")
+        b.push_str(struct_name)
+        b.push_str(".attachments(p: ")
+        b.push_str(struct_name)
+        b.push_str(") -> Vec<bloodgram.types.InputFile> {\n    let files: Vec<bloodgram.types.InputFile> = []\n")
+        b.push_bytes(att.view_of())
+        b.push_str("    files\n}\n")
+    }
     std.sys.write_text("methods/${snake_case(struct_name)}.blood", b.to_str()?)?
+    has_files
 }

@@ -1,0 +1,1238 @@
+/// Generated typed Bot method wrappers. Do not edit by hand.
+namespace bloodgram.bot
+
+/// Typed wrapper for Bot API method `getUpdates`.
+pub fn Bot.get_updates(b: Bot, params: bloodgram.methods.GetUpdates) -> Vec<bloodgram.types.Update> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetUpdates, Vec<bloodgram.types.Update>>("getUpdates", p)?
+}
+
+/// Typed wrapper for Bot API method `setWebhook`.
+pub fn Bot.set_webhook(b: Bot, params: bloodgram.methods.SetWebhook) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetWebhook, bool>("setWebhook", p)?
+}
+
+/// Typed wrapper for Bot API method `deleteWebhook`.
+pub fn Bot.delete_webhook(b: Bot, params: bloodgram.methods.DeleteWebhook) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeleteWebhook, bool>("deleteWebhook", p)?
+}
+
+/// Typed wrapper for Bot API method `getWebhookInfo`.
+pub fn Bot.get_webhook_info(b: Bot) -> bloodgram.types.WebhookInfo needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    b.call_empty<bloodgram.types.WebhookInfo>("getWebhookInfo")?
+}
+
+/// Typed wrapper for Bot API method `logOut`.
+pub fn Bot.log_out(b: Bot) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    b.call_empty<bool>("logOut")?
+}
+
+/// Typed wrapper for Bot API method `close`.
+pub fn Bot.close(b: Bot) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    b.call_empty<bool>("close")?
+}
+
+/// Typed wrapper for Bot API method `sendMessage`.
+pub fn Bot.send_message(b: Bot, params: bloodgram.methods.SendMessage) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.SendMessage, bloodgram.types.Message>("sendMessage", p)?
+}
+
+/// Typed wrapper for Bot API method `forwardMessage`.
+pub fn Bot.forward_message(b: Bot, params: bloodgram.methods.ForwardMessage) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.ForwardMessage, bloodgram.types.Message>("forwardMessage", p)?
+}
+
+/// Typed wrapper for Bot API method `forwardMessages`.
+pub fn Bot.forward_messages(b: Bot, params: bloodgram.methods.ForwardMessages) -> Vec<bloodgram.types.MessageId> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.ForwardMessages, Vec<bloodgram.types.MessageId>>("forwardMessages", p)?
+}
+
+/// Typed wrapper for Bot API method `copyMessage`.
+pub fn Bot.copy_message(b: Bot, params: bloodgram.methods.CopyMessage) -> bloodgram.types.MessageId needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.CopyMessage, bloodgram.types.MessageId>("copyMessage", p)?
+}
+
+/// Typed wrapper for Bot API method `copyMessages`.
+pub fn Bot.copy_messages(b: Bot, params: bloodgram.methods.CopyMessages) -> Vec<bloodgram.types.MessageId> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.CopyMessages, Vec<bloodgram.types.MessageId>>("copyMessages", p)?
+}
+
+/// Typed wrapper for Bot API method `sendPhoto`.
+pub fn Bot.send_photo(b: Bot, params: bloodgram.methods.SendPhoto) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SendPhoto, bloodgram.types.Message>("sendPhoto", p, files)?
+}
+
+/// Typed wrapper for Bot API method `sendLivePhoto`.
+pub fn Bot.send_live_photo(b: Bot, params: bloodgram.methods.SendLivePhoto) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SendLivePhoto, bloodgram.types.Message>("sendLivePhoto", p, files)?
+}
+
+/// Typed wrapper for Bot API method `sendAudio`.
+pub fn Bot.send_audio(b: Bot, params: bloodgram.methods.SendAudio) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SendAudio, bloodgram.types.Message>("sendAudio", p, files)?
+}
+
+/// Typed wrapper for Bot API method `sendDocument`.
+pub fn Bot.send_document(b: Bot, params: bloodgram.methods.SendDocument) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SendDocument, bloodgram.types.Message>("sendDocument", p, files)?
+}
+
+/// Typed wrapper for Bot API method `sendVideo`.
+pub fn Bot.send_video(b: Bot, params: bloodgram.methods.SendVideo) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SendVideo, bloodgram.types.Message>("sendVideo", p, files)?
+}
+
+/// Typed wrapper for Bot API method `sendAnimation`.
+pub fn Bot.send_animation(b: Bot, params: bloodgram.methods.SendAnimation) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SendAnimation, bloodgram.types.Message>("sendAnimation", p, files)?
+}
+
+/// Typed wrapper for Bot API method `sendVoice`.
+pub fn Bot.send_voice(b: Bot, params: bloodgram.methods.SendVoice) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SendVoice, bloodgram.types.Message>("sendVoice", p, files)?
+}
+
+/// Typed wrapper for Bot API method `sendVideoNote`.
+pub fn Bot.send_video_note(b: Bot, params: bloodgram.methods.SendVideoNote) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SendVideoNote, bloodgram.types.Message>("sendVideoNote", p, files)?
+}
+
+/// Typed wrapper for Bot API method `sendWidget`.
+pub fn Bot.send_widget(b: Bot, params: bloodgram.methods.SendWidget) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.SendWidget, bloodgram.types.Message>("sendWidget", p)?
+}
+
+/// Typed wrapper for Bot API method `sendSharedWidget`.
+pub fn Bot.send_shared_widget(b: Bot, params: bloodgram.methods.SendSharedWidget) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.SendSharedWidget, bloodgram.types.Message>("sendSharedWidget", p)?
+}
+
+/// Typed wrapper for Bot API method `sendPaidMedia`.
+pub fn Bot.send_paid_media(b: Bot, params: bloodgram.methods.SendPaidMedia) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.SendPaidMedia, bloodgram.types.Message>("sendPaidMedia", p)?
+}
+
+/// Typed wrapper for Bot API method `sendMediaGroup`.
+pub fn Bot.send_media_group(b: Bot, params: bloodgram.methods.SendMediaGroup) -> Vec<bloodgram.types.Message> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.SendMediaGroup, Vec<bloodgram.types.Message>>("sendMediaGroup", p)?
+}
+
+/// Typed wrapper for Bot API method `sendLocation`.
+pub fn Bot.send_location(b: Bot, params: bloodgram.methods.SendLocation) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.SendLocation, bloodgram.types.Message>("sendLocation", p)?
+}
+
+/// Typed wrapper for Bot API method `sendVenue`.
+pub fn Bot.send_venue(b: Bot, params: bloodgram.methods.SendVenue) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.SendVenue, bloodgram.types.Message>("sendVenue", p)?
+}
+
+/// Typed wrapper for Bot API method `sendContact`.
+pub fn Bot.send_contact(b: Bot, params: bloodgram.methods.SendContact) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.SendContact, bloodgram.types.Message>("sendContact", p)?
+}
+
+/// Typed wrapper for Bot API method `sendPoll`.
+pub fn Bot.send_poll(b: Bot, params: bloodgram.methods.SendPoll) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.SendPoll, bloodgram.types.Message>("sendPoll", p)?
+}
+
+/// Typed wrapper for Bot API method `sendChecklist`.
+pub fn Bot.send_checklist(b: Bot, params: bloodgram.methods.SendChecklist) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.SendChecklist, bloodgram.types.Message>("sendChecklist", p)?
+}
+
+/// Typed wrapper for Bot API method `sendDice`.
+pub fn Bot.send_dice(b: Bot, params: bloodgram.methods.SendDice) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.SendDice, bloodgram.types.Message>("sendDice", p)?
+}
+
+/// Typed wrapper for Bot API method `sendMessageDraft`.
+pub fn Bot.send_message_draft(b: Bot, params: bloodgram.methods.SendMessageDraft) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    b.call<bloodgram.methods.SendMessageDraft, bool>("sendMessageDraft", p)?
+}
+
+/// Typed wrapper for Bot API method `sendChatAction`.
+pub fn Bot.send_chat_action(b: Bot, params: bloodgram.methods.SendChatAction) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SendChatAction, bool>("sendChatAction", p)?
+}
+
+/// Typed wrapper for Bot API method `setMessageReaction`.
+pub fn Bot.set_message_reaction(b: Bot, params: bloodgram.methods.SetMessageReaction) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetMessageReaction, bool>("setMessageReaction", p)?
+}
+
+/// Typed wrapper for Bot API method `getUserProfilePhotos`.
+pub fn Bot.get_user_profile_photos(b: Bot, params: bloodgram.methods.GetUserProfilePhotos) -> bloodgram.types.UserProfilePhotos needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetUserProfilePhotos, bloodgram.types.UserProfilePhotos>("getUserProfilePhotos", p)?
+}
+
+/// Typed wrapper for Bot API method `getUserProfileAudios`.
+pub fn Bot.get_user_profile_audios(b: Bot, params: bloodgram.methods.GetUserProfileAudios) -> bloodgram.types.UserProfileAudios needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetUserProfileAudios, bloodgram.types.UserProfileAudios>("getUserProfileAudios", p)?
+}
+
+/// Typed wrapper for Bot API method `setUserEmojiStatus`.
+pub fn Bot.set_user_emoji_status(b: Bot, params: bloodgram.methods.SetUserEmojiStatus) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetUserEmojiStatus, bool>("setUserEmojiStatus", p)?
+}
+
+/// Typed wrapper for Bot API method `getFile`.
+pub fn Bot.get_file(b: Bot, params: bloodgram.methods.GetFile) -> bloodgram.types.File needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetFile, bloodgram.types.File>("getFile", p)?
+}
+
+/// Typed wrapper for Bot API method `banChatMember`.
+pub fn Bot.ban_chat_member(b: Bot, params: bloodgram.methods.BanChatMember) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.BanChatMember, bool>("banChatMember", p)?
+}
+
+/// Typed wrapper for Bot API method `unbanChatMember`.
+pub fn Bot.unban_chat_member(b: Bot, params: bloodgram.methods.UnbanChatMember) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.UnbanChatMember, bool>("unbanChatMember", p)?
+}
+
+/// Typed wrapper for Bot API method `restrictChatMember`.
+pub fn Bot.restrict_chat_member(b: Bot, params: bloodgram.methods.RestrictChatMember) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.RestrictChatMember, bool>("restrictChatMember", p)?
+}
+
+/// Typed wrapper for Bot API method `promoteChatMember`.
+pub fn Bot.promote_chat_member(b: Bot, params: bloodgram.methods.PromoteChatMember) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.PromoteChatMember, bool>("promoteChatMember", p)?
+}
+
+/// Typed wrapper for Bot API method `setChatAdministratorCustomTitle`.
+pub fn Bot.set_chat_administrator_custom_title(b: Bot, params: bloodgram.methods.SetChatAdministratorCustomTitle) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetChatAdministratorCustomTitle, bool>("setChatAdministratorCustomTitle", p)?
+}
+
+/// Typed wrapper for Bot API method `setChatMemberTag`.
+pub fn Bot.set_chat_member_tag(b: Bot, params: bloodgram.methods.SetChatMemberTag) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetChatMemberTag, bool>("setChatMemberTag", p)?
+}
+
+/// Typed wrapper for Bot API method `banChatSenderChat`.
+pub fn Bot.ban_chat_sender_chat(b: Bot, params: bloodgram.methods.BanChatSenderChat) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.BanChatSenderChat, bool>("banChatSenderChat", p)?
+}
+
+/// Typed wrapper for Bot API method `unbanChatSenderChat`.
+pub fn Bot.unban_chat_sender_chat(b: Bot, params: bloodgram.methods.UnbanChatSenderChat) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.UnbanChatSenderChat, bool>("unbanChatSenderChat", p)?
+}
+
+/// Typed wrapper for Bot API method `setChatPermissions`.
+pub fn Bot.set_chat_permissions(b: Bot, params: bloodgram.methods.SetChatPermissions) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetChatPermissions, bool>("setChatPermissions", p)?
+}
+
+/// Typed wrapper for Bot API method `exportChatInviteLink`.
+pub fn Bot.export_chat_invite_link(b: Bot, params: bloodgram.methods.ExportChatInviteLink) -> str needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.ExportChatInviteLink, str>("exportChatInviteLink", p)?
+}
+
+/// Typed wrapper for Bot API method `createChatInviteLink`.
+pub fn Bot.create_chat_invite_link(b: Bot, params: bloodgram.methods.CreateChatInviteLink) -> bloodgram.types.ChatInviteLink needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.CreateChatInviteLink, bloodgram.types.ChatInviteLink>("createChatInviteLink", p)?
+}
+
+/// Typed wrapper for Bot API method `editChatInviteLink`.
+pub fn Bot.edit_chat_invite_link(b: Bot, params: bloodgram.methods.EditChatInviteLink) -> bloodgram.types.ChatInviteLink needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.EditChatInviteLink, bloodgram.types.ChatInviteLink>("editChatInviteLink", p)?
+}
+
+/// Typed wrapper for Bot API method `createChatSubscriptionInviteLink`.
+pub fn Bot.create_chat_subscription_invite_link(b: Bot, params: bloodgram.methods.CreateChatSubscriptionInviteLink) -> bloodgram.types.ChatInviteLink needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.CreateChatSubscriptionInviteLink, bloodgram.types.ChatInviteLink>("createChatSubscriptionInviteLink", p)?
+}
+
+/// Typed wrapper for Bot API method `editChatSubscriptionInviteLink`.
+pub fn Bot.edit_chat_subscription_invite_link(b: Bot, params: bloodgram.methods.EditChatSubscriptionInviteLink) -> bloodgram.types.ChatInviteLink needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.EditChatSubscriptionInviteLink, bloodgram.types.ChatInviteLink>("editChatSubscriptionInviteLink", p)?
+}
+
+/// Typed wrapper for Bot API method `revokeChatInviteLink`.
+pub fn Bot.revoke_chat_invite_link(b: Bot, params: bloodgram.methods.RevokeChatInviteLink) -> bloodgram.types.ChatInviteLink needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.RevokeChatInviteLink, bloodgram.types.ChatInviteLink>("revokeChatInviteLink", p)?
+}
+
+/// Typed wrapper for Bot API method `approveChatJoinRequest`.
+pub fn Bot.approve_chat_join_request(b: Bot, params: bloodgram.methods.ApproveChatJoinRequest) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.ApproveChatJoinRequest, bool>("approveChatJoinRequest", p)?
+}
+
+/// Typed wrapper for Bot API method `declineChatJoinRequest`.
+pub fn Bot.decline_chat_join_request(b: Bot, params: bloodgram.methods.DeclineChatJoinRequest) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeclineChatJoinRequest, bool>("declineChatJoinRequest", p)?
+}
+
+/// Typed wrapper for Bot API method `answerChatJoinRequestQuery`.
+pub fn Bot.answer_chat_join_request_query(b: Bot, params: bloodgram.methods.AnswerChatJoinRequestQuery) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.AnswerChatJoinRequestQuery, bool>("answerChatJoinRequestQuery", p)?
+}
+
+/// Typed wrapper for Bot API method `sendChatJoinRequestWebApp`.
+pub fn Bot.send_chat_join_request_web_app(b: Bot, params: bloodgram.methods.SendChatJoinRequestWebApp) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SendChatJoinRequestWebApp, bool>("sendChatJoinRequestWebApp", p)?
+}
+
+/// Typed wrapper for Bot API method `setChatPhoto`.
+pub fn Bot.set_chat_photo(b: Bot, params: bloodgram.methods.SetChatPhoto) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetChatPhoto, bool>("setChatPhoto", p)?
+}
+
+/// Typed wrapper for Bot API method `deleteChatPhoto`.
+pub fn Bot.delete_chat_photo(b: Bot, params: bloodgram.methods.DeleteChatPhoto) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeleteChatPhoto, bool>("deleteChatPhoto", p)?
+}
+
+/// Typed wrapper for Bot API method `setChatTitle`.
+pub fn Bot.set_chat_title(b: Bot, params: bloodgram.methods.SetChatTitle) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetChatTitle, bool>("setChatTitle", p)?
+}
+
+/// Typed wrapper for Bot API method `setChatDescription`.
+pub fn Bot.set_chat_description(b: Bot, params: bloodgram.methods.SetChatDescription) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetChatDescription, bool>("setChatDescription", p)?
+}
+
+/// Typed wrapper for Bot API method `pinChatMessage`.
+pub fn Bot.pin_chat_message(b: Bot, params: bloodgram.methods.PinChatMessage) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    b.call<bloodgram.methods.PinChatMessage, bool>("pinChatMessage", p)?
+}
+
+/// Typed wrapper for Bot API method `unpinChatMessage`.
+pub fn Bot.unpin_chat_message(b: Bot, params: bloodgram.methods.UnpinChatMessage) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.UnpinChatMessage, bool>("unpinChatMessage", p)?
+}
+
+/// Typed wrapper for Bot API method `unpinAllChatMessages`.
+pub fn Bot.unpin_all_chat_messages(b: Bot, params: bloodgram.methods.UnpinAllChatMessages) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.UnpinAllChatMessages, bool>("unpinAllChatMessages", p)?
+}
+
+/// Typed wrapper for Bot API method `leaveChat`.
+pub fn Bot.leave_chat(b: Bot, params: bloodgram.methods.LeaveChat) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.LeaveChat, bool>("leaveChat", p)?
+}
+
+/// Typed wrapper for Bot API method `getChat`.
+pub fn Bot.get_chat(b: Bot, params: bloodgram.methods.GetChat) -> bloodgram.types.ChatFullInfo needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetChat, bloodgram.types.ChatFullInfo>("getChat", p)?
+}
+
+/// Typed wrapper for Bot API method `getChatAdministrators`.
+pub fn Bot.get_chat_administrators(b: Bot, params: bloodgram.methods.GetChatAdministrators) -> Vec<bloodgram.types.ResultChatMemberUnion> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetChatAdministrators, Vec<bloodgram.types.ResultChatMemberUnion>>("getChatAdministrators", p)?
+}
+
+/// Typed wrapper for Bot API method `getChatMemberCount`.
+pub fn Bot.get_chat_member_count(b: Bot, params: bloodgram.methods.GetChatMemberCount) -> i64 needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetChatMemberCount, i64>("getChatMemberCount", p)?
+}
+
+/// Typed wrapper for Bot API method `getChatMember`.
+pub fn Bot.get_chat_member(b: Bot, params: bloodgram.methods.GetChatMember) -> bloodgram.types.ResultChatMemberUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetChatMember, bloodgram.types.ResultChatMemberUnion>("getChatMember", p)?
+}
+
+/// Typed wrapper for Bot API method `getChatShareThemeBackdrops`.
+pub fn Bot.get_chat_share_theme_backdrops(b: Bot) -> bloodgram.types.ChatShareThemeBackdrops needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    b.call_empty<bloodgram.types.ChatShareThemeBackdrops>("getChatShareThemeBackdrops")?
+}
+
+/// Typed wrapper for Bot API method `getUserPersonalChatMessages`.
+pub fn Bot.get_user_personal_chat_messages(b: Bot, params: bloodgram.methods.GetUserPersonalChatMessages) -> Vec<bloodgram.types.Message> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetUserPersonalChatMessages, Vec<bloodgram.types.Message>>("getUserPersonalChatMessages", p)?
+}
+
+/// Typed wrapper for Bot API method `setChatStickerSet`.
+pub fn Bot.set_chat_sticker_set(b: Bot, params: bloodgram.methods.SetChatStickerSet) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetChatStickerSet, bool>("setChatStickerSet", p)?
+}
+
+/// Typed wrapper for Bot API method `deleteChatStickerSet`.
+pub fn Bot.delete_chat_sticker_set(b: Bot, params: bloodgram.methods.DeleteChatStickerSet) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeleteChatStickerSet, bool>("deleteChatStickerSet", p)?
+}
+
+/// Typed wrapper for Bot API method `getForumTopicIconStickers`.
+pub fn Bot.get_forum_topic_icon_stickers(b: Bot) -> Vec<bloodgram.types.Sticker> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    b.call_empty<Vec<bloodgram.types.Sticker>>("getForumTopicIconStickers")?
+}
+
+/// Typed wrapper for Bot API method `createForumTopic`.
+pub fn Bot.create_forum_topic(b: Bot, params: bloodgram.methods.CreateForumTopic) -> bloodgram.types.ForumTopic needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.CreateForumTopic, bloodgram.types.ForumTopic>("createForumTopic", p)?
+}
+
+/// Typed wrapper for Bot API method `editForumTopic`.
+pub fn Bot.edit_forum_topic(b: Bot, params: bloodgram.methods.EditForumTopic) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.EditForumTopic, bool>("editForumTopic", p)?
+}
+
+/// Typed wrapper for Bot API method `closeForumTopic`.
+pub fn Bot.close_forum_topic(b: Bot, params: bloodgram.methods.CloseForumTopic) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.CloseForumTopic, bool>("closeForumTopic", p)?
+}
+
+/// Typed wrapper for Bot API method `reopenForumTopic`.
+pub fn Bot.reopen_forum_topic(b: Bot, params: bloodgram.methods.ReopenForumTopic) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.ReopenForumTopic, bool>("reopenForumTopic", p)?
+}
+
+/// Typed wrapper for Bot API method `deleteForumTopic`.
+pub fn Bot.delete_forum_topic(b: Bot, params: bloodgram.methods.DeleteForumTopic) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeleteForumTopic, bool>("deleteForumTopic", p)?
+}
+
+/// Typed wrapper for Bot API method `unpinAllForumTopicMessages`.
+pub fn Bot.unpin_all_forum_topic_messages(b: Bot, params: bloodgram.methods.UnpinAllForumTopicMessages) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.UnpinAllForumTopicMessages, bool>("unpinAllForumTopicMessages", p)?
+}
+
+/// Typed wrapper for Bot API method `editGeneralForumTopic`.
+pub fn Bot.edit_general_forum_topic(b: Bot, params: bloodgram.methods.EditGeneralForumTopic) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.EditGeneralForumTopic, bool>("editGeneralForumTopic", p)?
+}
+
+/// Typed wrapper for Bot API method `closeGeneralForumTopic`.
+pub fn Bot.close_general_forum_topic(b: Bot, params: bloodgram.methods.CloseGeneralForumTopic) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.CloseGeneralForumTopic, bool>("closeGeneralForumTopic", p)?
+}
+
+/// Typed wrapper for Bot API method `reopenGeneralForumTopic`.
+pub fn Bot.reopen_general_forum_topic(b: Bot, params: bloodgram.methods.ReopenGeneralForumTopic) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.ReopenGeneralForumTopic, bool>("reopenGeneralForumTopic", p)?
+}
+
+/// Typed wrapper for Bot API method `hideGeneralForumTopic`.
+pub fn Bot.hide_general_forum_topic(b: Bot, params: bloodgram.methods.HideGeneralForumTopic) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.HideGeneralForumTopic, bool>("hideGeneralForumTopic", p)?
+}
+
+/// Typed wrapper for Bot API method `unhideGeneralForumTopic`.
+pub fn Bot.unhide_general_forum_topic(b: Bot, params: bloodgram.methods.UnhideGeneralForumTopic) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.UnhideGeneralForumTopic, bool>("unhideGeneralForumTopic", p)?
+}
+
+/// Typed wrapper for Bot API method `unpinAllGeneralForumTopicMessages`.
+pub fn Bot.unpin_all_general_forum_topic_messages(b: Bot, params: bloodgram.methods.UnpinAllGeneralForumTopicMessages) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.UnpinAllGeneralForumTopicMessages, bool>("unpinAllGeneralForumTopicMessages", p)?
+}
+
+/// Typed wrapper for Bot API method `answerCallbackQuery`.
+pub fn Bot.answer_callback_query(b: Bot, params: bloodgram.methods.AnswerCallbackQuery) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.AnswerCallbackQuery, bool>("answerCallbackQuery", p)?
+}
+
+/// Typed wrapper for Bot API method `answerWidgetQuery`.
+pub fn Bot.answer_widget_query(b: Bot, params: bloodgram.methods.AnswerWidgetQuery) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.AnswerWidgetQuery, bool>("answerWidgetQuery", p)?
+}
+
+/// Typed wrapper for Bot API method `answerGuestQuery`.
+pub fn Bot.answer_guest_query(b: Bot, params: bloodgram.methods.AnswerGuestQuery) -> bloodgram.types.SentGuestMessage needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.AnswerGuestQuery, bloodgram.types.SentGuestMessage>("answerGuestQuery", p)?
+}
+
+/// Typed wrapper for Bot API method `getUserChatBoosts`.
+pub fn Bot.get_user_chat_boosts(b: Bot, params: bloodgram.methods.GetUserChatBoosts) -> bloodgram.types.UserChatBoosts needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetUserChatBoosts, bloodgram.types.UserChatBoosts>("getUserChatBoosts", p)?
+}
+
+/// Typed wrapper for Bot API method `getBusinessConnection`.
+pub fn Bot.get_business_connection(b: Bot, params: bloodgram.methods.GetBusinessConnection) -> bloodgram.types.BusinessConnection needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetBusinessConnection, bloodgram.types.BusinessConnection>("getBusinessConnection", p)?
+}
+
+/// Typed wrapper for Bot API method `getManagedBotToken`.
+pub fn Bot.get_managed_bot_token(b: Bot, params: bloodgram.methods.GetManagedBotToken) -> str needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetManagedBotToken, str>("getManagedBotToken", p)?
+}
+
+/// Typed wrapper for Bot API method `replaceManagedBotToken`.
+pub fn Bot.replace_managed_bot_token(b: Bot, params: bloodgram.methods.ReplaceManagedBotToken) -> str needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.ReplaceManagedBotToken, str>("replaceManagedBotToken", p)?
+}
+
+/// Typed wrapper for Bot API method `getManagedBotAccessSettings`.
+pub fn Bot.get_managed_bot_access_settings(b: Bot, params: bloodgram.methods.GetManagedBotAccessSettings) -> bloodgram.types.BotAccessSettings needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetManagedBotAccessSettings, bloodgram.types.BotAccessSettings>("getManagedBotAccessSettings", p)?
+}
+
+/// Typed wrapper for Bot API method `setManagedBotAccessSettings`.
+pub fn Bot.set_managed_bot_access_settings(b: Bot, params: bloodgram.methods.SetManagedBotAccessSettings) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetManagedBotAccessSettings, bool>("setManagedBotAccessSettings", p)?
+}
+
+/// Typed wrapper for Bot API method `setMySettings`.
+pub fn Bot.set_my_settings(b: Bot, params: bloodgram.methods.SetMySettings) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetMySettings, bool>("setMySettings", p)?
+}
+
+/// Typed wrapper for Bot API method `setMyCommands`.
+pub fn Bot.set_my_commands(b: Bot, params: bloodgram.methods.SetMyCommands) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetMyCommands, bool>("setMyCommands", p)?
+}
+
+/// Typed wrapper for Bot API method `deleteMyCommands`.
+pub fn Bot.delete_my_commands(b: Bot, params: bloodgram.methods.DeleteMyCommands) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeleteMyCommands, bool>("deleteMyCommands", p)?
+}
+
+/// Typed wrapper for Bot API method `getMyCommands`.
+pub fn Bot.get_my_commands(b: Bot, params: bloodgram.methods.GetMyCommands) -> Vec<bloodgram.types.BotCommand> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetMyCommands, Vec<bloodgram.types.BotCommand>>("getMyCommands", p)?
+}
+
+/// Typed wrapper for Bot API method `setMyName`.
+pub fn Bot.set_my_name(b: Bot, params: bloodgram.methods.SetMyName) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetMyName, bool>("setMyName", p)?
+}
+
+/// Typed wrapper for Bot API method `getMyName`.
+pub fn Bot.get_my_name(b: Bot, params: bloodgram.methods.GetMyName) -> bloodgram.types.BotName needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetMyName, bloodgram.types.BotName>("getMyName", p)?
+}
+
+/// Typed wrapper for Bot API method `setMyDescription`.
+pub fn Bot.set_my_description(b: Bot, params: bloodgram.methods.SetMyDescription) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetMyDescription, bool>("setMyDescription", p)?
+}
+
+/// Typed wrapper for Bot API method `getMyDescription`.
+pub fn Bot.get_my_description(b: Bot, params: bloodgram.methods.GetMyDescription) -> bloodgram.types.BotDescription needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetMyDescription, bloodgram.types.BotDescription>("getMyDescription", p)?
+}
+
+/// Typed wrapper for Bot API method `setMyShortDescription`.
+pub fn Bot.set_my_short_description(b: Bot, params: bloodgram.methods.SetMyShortDescription) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetMyShortDescription, bool>("setMyShortDescription", p)?
+}
+
+/// Typed wrapper for Bot API method `getMyShortDescription`.
+pub fn Bot.get_my_short_description(b: Bot, params: bloodgram.methods.GetMyShortDescription) -> bloodgram.types.BotShortDescription needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetMyShortDescription, bloodgram.types.BotShortDescription>("getMyShortDescription", p)?
+}
+
+/// Typed wrapper for Bot API method `setMyProfilePhoto`.
+pub fn Bot.set_my_profile_photo(b: Bot, params: bloodgram.methods.SetMyProfilePhoto) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetMyProfilePhoto, bool>("setMyProfilePhoto", p)?
+}
+
+/// Typed wrapper for Bot API method `removeMyProfilePhoto`.
+pub fn Bot.remove_my_profile_photo(b: Bot) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    b.call_empty<bool>("removeMyProfilePhoto")?
+}
+
+/// Typed wrapper for Bot API method `setChatMenuButton`.
+pub fn Bot.set_chat_menu_button(b: Bot, params: bloodgram.methods.SetChatMenuButton) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetChatMenuButton, bool>("setChatMenuButton", p)?
+}
+
+/// Typed wrapper for Bot API method `getChatMenuButton`.
+pub fn Bot.get_chat_menu_button(b: Bot, params: bloodgram.methods.GetChatMenuButton) -> bloodgram.types.ResultMenuButtonUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetChatMenuButton, bloodgram.types.ResultMenuButtonUnion>("getChatMenuButton", p)?
+}
+
+/// Typed wrapper for Bot API method `setMyDefaultAdministratorRights`.
+pub fn Bot.set_my_default_administrator_rights(b: Bot, params: bloodgram.methods.SetMyDefaultAdministratorRights) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetMyDefaultAdministratorRights, bool>("setMyDefaultAdministratorRights", p)?
+}
+
+/// Typed wrapper for Bot API method `getMyDefaultAdministratorRights`.
+pub fn Bot.get_my_default_administrator_rights(b: Bot, params: bloodgram.methods.GetMyDefaultAdministratorRights) -> bloodgram.types.ChatAdministratorRights needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetMyDefaultAdministratorRights, bloodgram.types.ChatAdministratorRights>("getMyDefaultAdministratorRights", p)?
+}
+
+/// Typed wrapper for Bot API method `getAvailableGifts`.
+pub fn Bot.get_available_gifts(b: Bot) -> bloodgram.types.Gifts needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    b.call_empty<bloodgram.types.Gifts>("getAvailableGifts")?
+}
+
+/// Typed wrapper for Bot API method `sendGift`.
+pub fn Bot.send_gift(b: Bot, params: bloodgram.methods.SendGift) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SendGift, bool>("sendGift", p)?
+}
+
+/// Typed wrapper for Bot API method `giftPremiumSubscription`.
+pub fn Bot.gift_premium_subscription(b: Bot, params: bloodgram.methods.GiftPremiumSubscription) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GiftPremiumSubscription, bool>("giftPremiumSubscription", p)?
+}
+
+/// Typed wrapper for Bot API method `verifyUser`.
+pub fn Bot.verify_user(b: Bot, params: bloodgram.methods.VerifyUser) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.VerifyUser, bool>("verifyUser", p)?
+}
+
+/// Typed wrapper for Bot API method `verifyChat`.
+pub fn Bot.verify_chat(b: Bot, params: bloodgram.methods.VerifyChat) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.VerifyChat, bool>("verifyChat", p)?
+}
+
+/// Typed wrapper for Bot API method `removeUserVerification`.
+pub fn Bot.remove_user_verification(b: Bot, params: bloodgram.methods.RemoveUserVerification) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.RemoveUserVerification, bool>("removeUserVerification", p)?
+}
+
+/// Typed wrapper for Bot API method `removeChatVerification`.
+pub fn Bot.remove_chat_verification(b: Bot, params: bloodgram.methods.RemoveChatVerification) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.RemoveChatVerification, bool>("removeChatVerification", p)?
+}
+
+/// Typed wrapper for Bot API method `readBusinessMessage`.
+pub fn Bot.read_business_message(b: Bot, params: bloodgram.methods.ReadBusinessMessage) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.ReadBusinessMessage, bool>("readBusinessMessage", p)?
+}
+
+/// Typed wrapper for Bot API method `deleteBusinessMessages`.
+pub fn Bot.delete_business_messages(b: Bot, params: bloodgram.methods.DeleteBusinessMessages) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeleteBusinessMessages, bool>("deleteBusinessMessages", p)?
+}
+
+/// Typed wrapper for Bot API method `setBusinessAccountName`.
+pub fn Bot.set_business_account_name(b: Bot, params: bloodgram.methods.SetBusinessAccountName) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetBusinessAccountName, bool>("setBusinessAccountName", p)?
+}
+
+/// Typed wrapper for Bot API method `setBusinessAccountUsername`.
+pub fn Bot.set_business_account_username(b: Bot, params: bloodgram.methods.SetBusinessAccountUsername) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetBusinessAccountUsername, bool>("setBusinessAccountUsername", p)?
+}
+
+/// Typed wrapper for Bot API method `setBusinessAccountBio`.
+pub fn Bot.set_business_account_bio(b: Bot, params: bloodgram.methods.SetBusinessAccountBio) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetBusinessAccountBio, bool>("setBusinessAccountBio", p)?
+}
+
+/// Typed wrapper for Bot API method `setBusinessAccountProfilePhoto`.
+pub fn Bot.set_business_account_profile_photo(b: Bot, params: bloodgram.methods.SetBusinessAccountProfilePhoto) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetBusinessAccountProfilePhoto, bool>("setBusinessAccountProfilePhoto", p)?
+}
+
+/// Typed wrapper for Bot API method `removeBusinessAccountProfilePhoto`.
+pub fn Bot.remove_business_account_profile_photo(b: Bot, params: bloodgram.methods.RemoveBusinessAccountProfilePhoto) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.RemoveBusinessAccountProfilePhoto, bool>("removeBusinessAccountProfilePhoto", p)?
+}
+
+/// Typed wrapper for Bot API method `setBusinessAccountGiftSettings`.
+pub fn Bot.set_business_account_gift_settings(b: Bot, params: bloodgram.methods.SetBusinessAccountGiftSettings) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetBusinessAccountGiftSettings, bool>("setBusinessAccountGiftSettings", p)?
+}
+
+/// Typed wrapper for Bot API method `getBusinessAccountStarBalance`.
+pub fn Bot.get_business_account_star_balance(b: Bot, params: bloodgram.methods.GetBusinessAccountStarBalance) -> bloodgram.types.StarAmount needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetBusinessAccountStarBalance, bloodgram.types.StarAmount>("getBusinessAccountStarBalance", p)?
+}
+
+/// Typed wrapper for Bot API method `transferBusinessAccountStars`.
+pub fn Bot.transfer_business_account_stars(b: Bot, params: bloodgram.methods.TransferBusinessAccountStars) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.TransferBusinessAccountStars, bool>("transferBusinessAccountStars", p)?
+}
+
+/// Typed wrapper for Bot API method `getBusinessAccountGifts`.
+pub fn Bot.get_business_account_gifts(b: Bot, params: bloodgram.methods.GetBusinessAccountGifts) -> bloodgram.types.OwnedGifts needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetBusinessAccountGifts, bloodgram.types.OwnedGifts>("getBusinessAccountGifts", p)?
+}
+
+/// Typed wrapper for Bot API method `getUserGifts`.
+pub fn Bot.get_user_gifts(b: Bot, params: bloodgram.methods.GetUserGifts) -> bloodgram.types.OwnedGifts needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetUserGifts, bloodgram.types.OwnedGifts>("getUserGifts", p)?
+}
+
+/// Typed wrapper for Bot API method `getChatGifts`.
+pub fn Bot.get_chat_gifts(b: Bot, params: bloodgram.methods.GetChatGifts) -> bloodgram.types.OwnedGifts needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetChatGifts, bloodgram.types.OwnedGifts>("getChatGifts", p)?
+}
+
+/// Typed wrapper for Bot API method `getUniqueGift`.
+pub fn Bot.get_unique_gift(b: Bot, params: bloodgram.methods.GetUniqueGift) -> bloodgram.types.UniqueGift needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetUniqueGift, bloodgram.types.UniqueGift>("getUniqueGift", p)?
+}
+
+/// Typed wrapper for Bot API method `convertGiftToStars`.
+pub fn Bot.convert_gift_to_stars(b: Bot, params: bloodgram.methods.ConvertGiftToStars) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.ConvertGiftToStars, bool>("convertGiftToStars", p)?
+}
+
+/// Typed wrapper for Bot API method `upgradeGift`.
+pub fn Bot.upgrade_gift(b: Bot, params: bloodgram.methods.UpgradeGift) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.UpgradeGift, bool>("upgradeGift", p)?
+}
+
+/// Typed wrapper for Bot API method `transferGift`.
+pub fn Bot.transfer_gift(b: Bot, params: bloodgram.methods.TransferGift) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.TransferGift, bool>("transferGift", p)?
+}
+
+/// Typed wrapper for Bot API method `deleteBusinessAccountGift`.
+pub fn Bot.delete_business_account_gift(b: Bot, params: bloodgram.methods.DeleteBusinessAccountGift) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeleteBusinessAccountGift, bool>("deleteBusinessAccountGift", p)?
+}
+
+/// Typed wrapper for Bot API method `postStory`.
+pub fn Bot.post_story(b: Bot, params: bloodgram.methods.PostStory) -> bloodgram.types.Story needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.PostStory, bloodgram.types.Story>("postStory", p)?
+}
+
+/// Typed wrapper for Bot API method `repostStory`.
+pub fn Bot.repost_story(b: Bot, params: bloodgram.methods.RepostStory) -> bloodgram.types.Story needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.RepostStory, bloodgram.types.Story>("repostStory", p)?
+}
+
+/// Typed wrapper for Bot API method `editStory`.
+pub fn Bot.edit_story(b: Bot, params: bloodgram.methods.EditStory) -> bloodgram.types.Story needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    b.call<bloodgram.methods.EditStory, bloodgram.types.Story>("editStory", p)?
+}
+
+/// Typed wrapper for Bot API method `deleteStory`.
+pub fn Bot.delete_story(b: Bot, params: bloodgram.methods.DeleteStory) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeleteStory, bool>("deleteStory", p)?
+}
+
+/// Typed wrapper for Bot API method `answerWebAppQuery`.
+pub fn Bot.answer_web_app_query(b: Bot, params: bloodgram.methods.AnswerWebAppQuery) -> bloodgram.types.SentWebAppMessage needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.AnswerWebAppQuery, bloodgram.types.SentWebAppMessage>("answerWebAppQuery", p)?
+}
+
+/// Typed wrapper for Bot API method `savePreparedInlineMessage`.
+pub fn Bot.save_prepared_inline_message(b: Bot, params: bloodgram.methods.SavePreparedInlineMessage) -> bloodgram.types.PreparedInlineMessage needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SavePreparedInlineMessage, bloodgram.types.PreparedInlineMessage>("savePreparedInlineMessage", p)?
+}
+
+/// Typed wrapper for Bot API method `savePreparedKeyboardButton`.
+pub fn Bot.save_prepared_keyboard_button(b: Bot, params: bloodgram.methods.SavePreparedKeyboardButton) -> bloodgram.types.PreparedKeyboardButton needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SavePreparedKeyboardButton, bloodgram.types.PreparedKeyboardButton>("savePreparedKeyboardButton", p)?
+}
+
+/// Typed wrapper for Bot API method `editMessageText`.
+pub fn Bot.edit_message_text(b: Bot, params: bloodgram.methods.EditMessageText) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    b.call<bloodgram.methods.EditMessageText, bloodgram.types.MessageOrBoolUnion>("editMessageText", p)?
+}
+
+/// Typed wrapper for Bot API method `editMessageCaption`.
+pub fn Bot.edit_message_caption(b: Bot, params: bloodgram.methods.EditMessageCaption) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    b.call<bloodgram.methods.EditMessageCaption, bloodgram.types.MessageOrBoolUnion>("editMessageCaption", p)?
+}
+
+/// Typed wrapper for Bot API method `editMessageMedia`.
+pub fn Bot.edit_message_media(b: Bot, params: bloodgram.methods.EditMessageMedia) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.EditMessageMedia, bloodgram.types.MessageOrBoolUnion>("editMessageMedia", p)?
+}
+
+/// Typed wrapper for Bot API method `editMessageLiveLocation`.
+pub fn Bot.edit_message_live_location(b: Bot, params: bloodgram.methods.EditMessageLiveLocation) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.EditMessageLiveLocation, bloodgram.types.MessageOrBoolUnion>("editMessageLiveLocation", p)?
+}
+
+/// Typed wrapper for Bot API method `stopMessageLiveLocation`.
+pub fn Bot.stop_message_live_location(b: Bot, params: bloodgram.methods.StopMessageLiveLocation) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.StopMessageLiveLocation, bloodgram.types.MessageOrBoolUnion>("stopMessageLiveLocation", p)?
+}
+
+/// Typed wrapper for Bot API method `editMessageChecklist`.
+pub fn Bot.edit_message_checklist(b: Bot, params: bloodgram.methods.EditMessageChecklist) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.EditMessageChecklist, bloodgram.types.Message>("editMessageChecklist", p)?
+}
+
+/// Typed wrapper for Bot API method `editMessageWidgetData`.
+pub fn Bot.edit_message_widget_data(b: Bot, params: bloodgram.methods.EditMessageWidgetData) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.EditMessageWidgetData, bool>("editMessageWidgetData", p)?
+}
+
+/// Typed wrapper for Bot API method `editSharedWidgetData`.
+pub fn Bot.edit_shared_widget_data(b: Bot, params: bloodgram.methods.EditSharedWidgetData) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.EditSharedWidgetData, bool>("editSharedWidgetData", p)?
+}
+
+/// Typed wrapper for Bot API method `editMessageReplyMarkup`.
+pub fn Bot.edit_message_reply_markup(b: Bot, params: bloodgram.methods.EditMessageReplyMarkup) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.EditMessageReplyMarkup, bloodgram.types.MessageOrBoolUnion>("editMessageReplyMarkup", p)?
+}
+
+/// Typed wrapper for Bot API method `stopPoll`.
+pub fn Bot.stop_poll(b: Bot, params: bloodgram.methods.StopPoll) -> bloodgram.types.Poll needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.StopPoll, bloodgram.types.Poll>("stopPoll", p)?
+}
+
+/// Typed wrapper for Bot API method `editEphemeralMessageText`.
+pub fn Bot.edit_ephemeral_message_text(b: Bot, params: bloodgram.methods.EditEphemeralMessageText) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    b.call<bloodgram.methods.EditEphemeralMessageText, bool>("editEphemeralMessageText", p)?
+}
+
+/// Typed wrapper for Bot API method `editEphemeralMessageMedia`.
+pub fn Bot.edit_ephemeral_message_media(b: Bot, params: bloodgram.methods.EditEphemeralMessageMedia) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.EditEphemeralMessageMedia, bool>("editEphemeralMessageMedia", p)?
+}
+
+/// Typed wrapper for Bot API method `editEphemeralMessageCaption`.
+pub fn Bot.edit_ephemeral_message_caption(b: Bot, params: bloodgram.methods.EditEphemeralMessageCaption) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    b.call<bloodgram.methods.EditEphemeralMessageCaption, bool>("editEphemeralMessageCaption", p)?
+}
+
+/// Typed wrapper for Bot API method `editEphemeralMessageReplyMarkup`.
+pub fn Bot.edit_ephemeral_message_reply_markup(b: Bot, params: bloodgram.methods.EditEphemeralMessageReplyMarkup) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.EditEphemeralMessageReplyMarkup, bool>("editEphemeralMessageReplyMarkup", p)?
+}
+
+/// Typed wrapper for Bot API method `approveSuggestedPost`.
+pub fn Bot.approve_suggested_post(b: Bot, params: bloodgram.methods.ApproveSuggestedPost) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.ApproveSuggestedPost, bool>("approveSuggestedPost", p)?
+}
+
+/// Typed wrapper for Bot API method `declineSuggestedPost`.
+pub fn Bot.decline_suggested_post(b: Bot, params: bloodgram.methods.DeclineSuggestedPost) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeclineSuggestedPost, bool>("declineSuggestedPost", p)?
+}
+
+/// Typed wrapper for Bot API method `deleteMessage`.
+pub fn Bot.delete_message(b: Bot, params: bloodgram.methods.DeleteMessage) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeleteMessage, bool>("deleteMessage", p)?
+}
+
+/// Typed wrapper for Bot API method `deleteMessages`.
+pub fn Bot.delete_messages(b: Bot, params: bloodgram.methods.DeleteMessages) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeleteMessages, bool>("deleteMessages", p)?
+}
+
+/// Typed wrapper for Bot API method `deleteEphemeralMessage`.
+pub fn Bot.delete_ephemeral_message(b: Bot, params: bloodgram.methods.DeleteEphemeralMessage) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeleteEphemeralMessage, bool>("deleteEphemeralMessage", p)?
+}
+
+/// Typed wrapper for Bot API method `deleteMessageReaction`.
+pub fn Bot.delete_message_reaction(b: Bot, params: bloodgram.methods.DeleteMessageReaction) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeleteMessageReaction, bool>("deleteMessageReaction", p)?
+}
+
+/// Typed wrapper for Bot API method `deleteAllMessageReactions`.
+pub fn Bot.delete_all_message_reactions(b: Bot, params: bloodgram.methods.DeleteAllMessageReactions) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeleteAllMessageReactions, bool>("deleteAllMessageReactions", p)?
+}
+
+/// Typed wrapper for Bot API method `sendSticker`.
+pub fn Bot.send_sticker(b: Bot, params: bloodgram.methods.SendSticker) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SendSticker, bloodgram.types.Message>("sendSticker", p, files)?
+}
+
+/// Typed wrapper for Bot API method `getStickerSet`.
+pub fn Bot.get_sticker_set(b: Bot, params: bloodgram.methods.GetStickerSet) -> bloodgram.types.StickerSet needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetStickerSet, bloodgram.types.StickerSet>("getStickerSet", p)?
+}
+
+/// Typed wrapper for Bot API method `getCustomEmojiStickers`.
+pub fn Bot.get_custom_emoji_stickers(b: Bot, params: bloodgram.methods.GetCustomEmojiStickers) -> Vec<bloodgram.types.Sticker> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetCustomEmojiStickers, Vec<bloodgram.types.Sticker>>("getCustomEmojiStickers", p)?
+}
+
+/// Typed wrapper for Bot API method `uploadStickerFile`.
+pub fn Bot.upload_sticker_file(b: Bot, params: bloodgram.methods.UploadStickerFile) -> bloodgram.types.File needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.UploadStickerFile, bloodgram.types.File>("uploadStickerFile", p)?
+}
+
+/// Typed wrapper for Bot API method `createNewStickerSet`.
+pub fn Bot.create_new_sticker_set(b: Bot, params: bloodgram.methods.CreateNewStickerSet) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.CreateNewStickerSet, bool>("createNewStickerSet", p)?
+}
+
+/// Typed wrapper for Bot API method `addStickerToSet`.
+pub fn Bot.add_sticker_to_set(b: Bot, params: bloodgram.methods.AddStickerToSet) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.AddStickerToSet, bool>("addStickerToSet", p)?
+}
+
+/// Typed wrapper for Bot API method `setStickerPositionInSet`.
+pub fn Bot.set_sticker_position_in_set(b: Bot, params: bloodgram.methods.SetStickerPositionInSet) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetStickerPositionInSet, bool>("setStickerPositionInSet", p)?
+}
+
+/// Typed wrapper for Bot API method `deleteStickerFromSet`.
+pub fn Bot.delete_sticker_from_set(b: Bot, params: bloodgram.methods.DeleteStickerFromSet) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeleteStickerFromSet, bool>("deleteStickerFromSet", p)?
+}
+
+/// Typed wrapper for Bot API method `replaceStickerInSet`.
+pub fn Bot.replace_sticker_in_set(b: Bot, params: bloodgram.methods.ReplaceStickerInSet) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.ReplaceStickerInSet, bool>("replaceStickerInSet", p)?
+}
+
+/// Typed wrapper for Bot API method `setStickerEmojiList`.
+pub fn Bot.set_sticker_emoji_list(b: Bot, params: bloodgram.methods.SetStickerEmojiList) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetStickerEmojiList, bool>("setStickerEmojiList", p)?
+}
+
+/// Typed wrapper for Bot API method `setStickerKeywords`.
+pub fn Bot.set_sticker_keywords(b: Bot, params: bloodgram.methods.SetStickerKeywords) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetStickerKeywords, bool>("setStickerKeywords", p)?
+}
+
+/// Typed wrapper for Bot API method `setStickerMaskPosition`.
+pub fn Bot.set_sticker_mask_position(b: Bot, params: bloodgram.methods.SetStickerMaskPosition) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetStickerMaskPosition, bool>("setStickerMaskPosition", p)?
+}
+
+/// Typed wrapper for Bot API method `setStickerSetTitle`.
+pub fn Bot.set_sticker_set_title(b: Bot, params: bloodgram.methods.SetStickerSetTitle) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetStickerSetTitle, bool>("setStickerSetTitle", p)?
+}
+
+/// Typed wrapper for Bot API method `setStickerSetThumbnail`.
+pub fn Bot.set_sticker_set_thumbnail(b: Bot, params: bloodgram.methods.SetStickerSetThumbnail) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SetStickerSetThumbnail, bool>("setStickerSetThumbnail", p, files)?
+}
+
+/// Typed wrapper for Bot API method `setCustomEmojiStickerSetThumbnail`.
+pub fn Bot.set_custom_emoji_sticker_set_thumbnail(b: Bot, params: bloodgram.methods.SetCustomEmojiStickerSetThumbnail) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetCustomEmojiStickerSetThumbnail, bool>("setCustomEmojiStickerSetThumbnail", p)?
+}
+
+/// Typed wrapper for Bot API method `deleteStickerSet`.
+pub fn Bot.delete_sticker_set(b: Bot, params: bloodgram.methods.DeleteStickerSet) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.DeleteStickerSet, bool>("deleteStickerSet", p)?
+}
+
+/// Typed wrapper for Bot API method `sendRichMessage`.
+pub fn Bot.send_rich_message(b: Bot, params: bloodgram.methods.SendRichMessage) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.SendRichMessage, bloodgram.types.Message>("sendRichMessage", p)?
+}
+
+/// Typed wrapper for Bot API method `sendRichMessageDraft`.
+pub fn Bot.send_rich_message_draft(b: Bot, params: bloodgram.methods.SendRichMessageDraft) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SendRichMessageDraft, bool>("sendRichMessageDraft", p)?
+}
+
+/// Typed wrapper for Bot API method `answerInlineQuery`.
+pub fn Bot.answer_inline_query(b: Bot, params: bloodgram.methods.AnswerInlineQuery) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.AnswerInlineQuery, bool>("answerInlineQuery", p)?
+}
+
+/// Typed wrapper for Bot API method `sendInvoice`.
+pub fn Bot.send_invoice(b: Bot, params: bloodgram.methods.SendInvoice) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.SendInvoice, bloodgram.types.Message>("sendInvoice", p)?
+}
+
+/// Typed wrapper for Bot API method `createInvoiceLink`.
+pub fn Bot.create_invoice_link(b: Bot, params: bloodgram.methods.CreateInvoiceLink) -> str needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.CreateInvoiceLink, str>("createInvoiceLink", p)?
+}
+
+/// Typed wrapper for Bot API method `answerShippingQuery`.
+pub fn Bot.answer_shipping_query(b: Bot, params: bloodgram.methods.AnswerShippingQuery) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.AnswerShippingQuery, bool>("answerShippingQuery", p)?
+}
+
+/// Typed wrapper for Bot API method `answerPreCheckoutQuery`.
+pub fn Bot.answer_pre_checkout_query(b: Bot, params: bloodgram.methods.AnswerPreCheckoutQuery) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.AnswerPreCheckoutQuery, bool>("answerPreCheckoutQuery", p)?
+}
+
+/// Typed wrapper for Bot API method `getMyStarBalance`.
+pub fn Bot.get_my_star_balance(b: Bot) -> bloodgram.types.StarAmount needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    b.call_empty<bloodgram.types.StarAmount>("getMyStarBalance")?
+}
+
+/// Typed wrapper for Bot API method `getStarTransactions`.
+pub fn Bot.get_star_transactions(b: Bot, params: bloodgram.methods.GetStarTransactions) -> bloodgram.types.StarTransactions needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetStarTransactions, bloodgram.types.StarTransactions>("getStarTransactions", p)?
+}
+
+/// Typed wrapper for Bot API method `refundStarPayment`.
+pub fn Bot.refund_star_payment(b: Bot, params: bloodgram.methods.RefundStarPayment) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.RefundStarPayment, bool>("refundStarPayment", p)?
+}
+
+/// Typed wrapper for Bot API method `editUserStarSubscription`.
+pub fn Bot.edit_user_star_subscription(b: Bot, params: bloodgram.methods.EditUserStarSubscription) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.EditUserStarSubscription, bool>("editUserStarSubscription", p)?
+}
+
+/// Typed wrapper for Bot API method `setPassportDataErrors`.
+pub fn Bot.set_passport_data_errors(b: Bot, params: bloodgram.methods.SetPassportDataErrors) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetPassportDataErrors, bool>("setPassportDataErrors", p)?
+}
+
+/// Typed wrapper for Bot API method `sendGame`.
+pub fn Bot.send_game(b: Bot, params: bloodgram.methods.SendGame) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification.clone() }
+    if p.protect_content is .None { p.protect_content = b.defaults.protect_content.clone() }
+    b.call<bloodgram.methods.SendGame, bloodgram.types.Message>("sendGame", p)?
+}
+
+/// Typed wrapper for Bot API method `setGameScore`.
+pub fn Bot.set_game_score(b: Bot, params: bloodgram.methods.SetGameScore) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.SetGameScore, bloodgram.types.MessageOrBoolUnion>("setGameScore", p)?
+}
+
+/// Typed wrapper for Bot API method `getGameHighScores`.
+pub fn Bot.get_game_high_scores(b: Bot, params: bloodgram.methods.GetGameHighScores) -> Vec<bloodgram.types.GameHighScore> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let p = params.clone()
+    b.call<bloodgram.methods.GetGameHighScores, Vec<bloodgram.types.GameHighScore>>("getGameHighScores", p)?
+}

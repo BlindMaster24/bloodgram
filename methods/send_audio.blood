@@ -24,3 +24,20 @@ pub struct SendAudio {
     @std.Json(omit_empty: true) reply_parameters: Option<bloodgram.types.ReplyParameters> = .None
     @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.ReplyMarkupUnion> = .None
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn SendAudio.attachments(p: SendAudio) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    match p.audio {
+        .File(f) => files.push(f.clone())
+        .String(_) => {}
+    }
+    match p.thumbnail {
+        .Some(v) => match v {
+            .File(f) => files.push(f.clone())
+            .String(_) => {}
+        }
+        .None => {}
+    }
+    files
+}

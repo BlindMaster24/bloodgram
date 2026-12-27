@@ -34,10 +34,8 @@ priv fn field(v: std.json.Value, key: str) -> Option<std.json.Value> {
     try { .Some(v.get(key)?) } catch { NotFound {} => .None }
 }
 
-/// Parse a Bot API error envelope body into a TelegramError, or .None when the body
-/// is not a JSON object with an error_code.
-pub fn parse_error_body(body: str) -> Option<TelegramError> {
-    let root = try { std.json.Value.parse(body)? } catch { std.json.Bad { .. } => return .None }
+/// Build a TelegramError from a parsed JSON error object, or .None when it has no error_code.
+pub fn error_from_value(root: std.json.Value) -> Option<TelegramError> {
     if !root.is_object() { return .None }
     let code = match field(root, "error_code") {
         .Some(v) => v.as_i64() ?? 0,
@@ -63,6 +61,13 @@ pub fn parse_error_body(body: str) -> Option<TelegramError> {
         .None => Option<i64>.None,
     }
     .Some(TelegramError { code, description, retry_after, migrate_to_chat_id })
+}
+
+/// Parse a Bot API error envelope body into a TelegramError, or .None when the body
+/// is not a JSON object with an error_code.
+pub fn parse_error_body(body: str) -> Option<TelegramError> {
+    let root = try { std.json.Value.parse(body)? } catch { std.json.Bad { .. } => return .None }
+    error_from_value(root)
 }
 
 /// One-line human-readable description of a client error.

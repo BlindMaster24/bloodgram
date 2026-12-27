@@ -1,0 +1,117 @@
+namespace bloodgram.tests
+
+const TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+
+priv fn test_config() -> bloodgram.transport.TransportConfig {
+    bloodgram.transport.TransportConfig { base_url: "http://local" }
+}
+
+test "endpoint builds the bot method URL" {
+    assert bloodgram.transport.endpoint(test_config(), TOKEN, "sendMessage") == "http://local/bot${TOKEN}/sendMessage"
+}
+
+test "execute_raw posts JSON and returns the result" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        http.ClientStubCtrl.on_post("/bot${TOKEN}/sendMessage", 200, r#"{"ok":true,"result":{"message_id":5}}"#)
+        let v = bloodgram.transport.execute_raw(test_config(), TOKEN, "sendMessage", r#"{"chat_id":1,"text":"hi"}"#, [], "B")?
+        assert v.get("message_id")?.as_i64() == .Some(5)
+        assert http.ClientStubCtrl.request_count() == 1
+        let reqs = http.ClientStubCtrl.requests()
+        assert reqs[0].url == "http://local/bot${TOKEN}/sendMessage"
+        assert reqs[0].headers.get("content-type") is .None
+        let body_ok = match reqs[0].body { .Json { data } => data == r#"{"chat_id":1,"text":"hi"}"#, _ => false }
+        assert body_ok
+    }
+}
+
+test "execute_raw maps a Telegram error envelope to an Api error" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        http.ClientStubCtrl.on_post("/bot${TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}"#)
+        let ok = try { let _ = bloodgram.transport.execute_raw(test_config(), TOKEN, "sendMessage", "{}", [], "B")?; false } catch { e => match e {
+            .Api(t) => t.code == 400 && t.description == "Bad Request: chat not found"
+            _ => false,
+        } }
+        assert ok
+    }
+}
+
+test "execute_raw rejects a malformed token without sending a request" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        let ok = try { let _ = bloodgram.transport.execute_raw(test_config(), "bad", "getMe", "{}", [], "B")?; false } catch { e => match e {
+            .InvalidToken(_) => true
+            _ => false,
+        } }
+        assert ok
+        assert http.ClientStubCtrl.request_count() == 0
+    }
+}
+
+test "execute_raw wraps HTTP transport failures" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        http.ClientStubCtrl.on_error(http.Method.Post, http.StubMatch.Prefix { prefix: "/bot" }, http.RequestError.Cancelled)
+        let ok = try { let _ = bloodgram.transport.execute_raw(test_config(), TOKEN, "getMe", "{}", [], "B")?; false } catch { e => match e {
+            .Transport(ce) => match ce { .Request { kind, .. } => kind is http.RequestError.Cancelled, _ => false }
+            _ => false,
+        } }
+        assert ok
+    }
+}
+
+test "execute_raw sends multipart when files are present" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        http.ClientStubCtrl.on_post("/bot${TOKEN}/sendPhoto", 200, r#"{"ok":true,"result":true}"#)
+        let f = bloodgram.types.InputFile { attach_name: "photo", filename: "p.jpg", data: std.bytes.of_str("PNG") }
+        let v = bloodgram.transport.execute_raw(test_config(), TOKEN, "sendPhoto", r#"{"chat_id":1,"photo":"attach://photo"}"#, [f], "B")?
+        assert v.as_bool() == .Some(true)
+        let reqs = http.ClientStubCtrl.requests()
+        assert reqs[0].headers.get("content-type") == .Some("multipart/form-data; boundary=B")
+        let body_ok = match reqs[0].body { .Bytes { data } => std.text.from_utf8_slice(data)?.contains("filename=\"p.jpg\""), _ => false }
+        assert body_ok
+    }
+}
+
+test "retry_delay_ms doubles and caps exponential backoff" {
+    assert bloodgram.transport.retry_delay_ms(0, .None, 100, 1000) == 100
+    assert bloodgram.transport.retry_delay_ms(1, .None, 100, 1000) == 200
+    assert bloodgram.transport.retry_delay_ms(3, .None, 100, 1000) == 800
+    assert bloodgram.transport.retry_delay_ms(10, .None, 100, 1000) == 1000
+}
+
+test "retry_delay_ms prefers a positive retry_after and caps it" {
+    assert bloodgram.transport.retry_delay_ms(2, .Some(2), 100, 5000) == 2000
+    assert bloodgram.transport.retry_delay_ms(2, .Some(10), 100, 5000) == 5000
+    assert bloodgram.transport.retry_delay_ms(2, .Some(0), 100, 5000) == 400
+}
+
+test "retryable classifies API errors" {
+    let api429 = bloodgram.errors.BotError.Api(bloodgram.errors.TelegramError { code: 429, description: "slow" })
+    let api500 = bloodgram.errors.BotError.Api(bloodgram.errors.TelegramError { code: 500, description: "oops" })
+    let api400 = bloodgram.errors.BotError.Api(bloodgram.errors.TelegramError { code: 400, description: "bad" })
+    assert bloodgram.transport.retryable(api429) == true
+    assert bloodgram.transport.retryable(api500) == true
+    assert bloodgram.transport.retryable(api400) == false
+}
+
+test "execute_with_retry retries a 429 up to max_retries" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${TOKEN}/sendMessage", 429, r#"{"ok":false,"error_code":429,"description":"Too Many Requests","parameters":{"retry_after":1}}"#)
+        let ok = try { let _ = bloodgram.transport.execute_with_retry(test_config(), TOKEN, "sendMessage", "{}", [], "B", 2, 10, 1000)?; false } catch { e => match e {
+            .Api(t) => t.code == 429
+            _ => false,
+        } }
+        assert ok
+        assert http.ClientStubCtrl.request_count() == 3
+    }
+}
+
+test "execute_with_retry does not retry a 400" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#)
+        let ok = try { let _ = bloodgram.transport.execute_with_retry(test_config(), TOKEN, "sendMessage", "{}", [], "B", 3, 10, 1000)?; false } catch { e => match e {
+            .Api(t) => t.code == 400
+            _ => false,
+        } }
+        assert ok
+        assert http.ClientStubCtrl.request_count() == 1
+    }
+}

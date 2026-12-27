@@ -22,3 +22,13 @@ pub struct SendPhoto {
     @std.Json(omit_empty: true) reply_parameters: Option<bloodgram.types.ReplyParameters> = .None
     @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.ReplyMarkupUnion> = .None
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn SendPhoto.attachments(p: SendPhoto) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    match p.photo {
+        .File(f) => files.push(f.clone())
+        .String(_) => {}
+    }
+    files
+}

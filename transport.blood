@@ -1,0 +1,165 @@
+/// HTTP transport for Bot API requests: request building, response envelope
+/// decoding, retry classification and backoff delays.
+namespace bloodgram.transport
+
+/// Transport configuration for Bot API HTTP requests.
+@derive(std.Show)
+pub struct TransportConfig {
+    /// Bot API server origin without a trailing slash.
+    pub base_url: str = "https://api.telegram.org"
+    /// Connect timeout in milliseconds (0 disables).
+    pub connect_timeout_ms: u64 = 10_000
+    /// Response headers timeout in milliseconds (0 disables).
+    pub headers_timeout_ms: u64 = 30_000
+    /// Total request timeout in milliseconds (0 disables).
+    pub total_timeout_ms: u64 = 60_000
+    /// Idle body-read timeout in milliseconds (0 disables).
+    pub idle_timeout_ms: u64 = 30_000
+    /// Maximum response body size in bytes.
+    pub max_response_bytes: u64 = 8_388_608
+}
+
+/// Read an object key, returning .None when absent.
+priv fn json_field(v: std.json.Value, key: str) -> Option<std.json.Value> {
+    try { .Some(v.get(key)?) } catch { NotFound {} => .None }
+}
+
+/// Full Bot API endpoint URL for `method`.
+pub fn endpoint(config: TransportConfig, token: str, method: str) -> str {
+    "${config.base_url}/bot${token}/${method}"
+}
+
+/// Build the HTTP request for a Bot API method call.
+pub fn build_request(
+    config: TransportConfig,
+    token: str,
+    method: str,
+    params_json: str,
+    files: Vec<bloodgram.types.InputFile>,
+    boundary: str,
+) -> http.ClientRequest fails { http.InvalidHeader, std.json.Bad, std.Malformed } {
+    let url = endpoint(config, token, method)
+    let timeout = http.ClientTimeout {
+        connect_ms: config.connect_timeout_ms,
+        headers_ms: config.headers_timeout_ms,
+        total_ms: config.total_timeout_ms,
+        idle_ms: config.idle_timeout_ms,
+    }
+    let req = http.ClientRequest.post(url).with_timeout(timeout).with_max_response_bytes(config.max_response_bytes)
+    if files.len() == 0 {
+        return req.with_json_body(params_json)
+    }
+    let body = bloodgram.multipart.build(params_json, files, boundary)?
+    let ct = bloodgram.multipart.content_type(boundary)
+    req.with_header("Content-Type", ct)?.with_bytes_body(move body)
+}
+
+/// Decode a Bot API response envelope and return its `result` value.
+pub fn parse_response(body: str, status: u16) -> std.json.Value fails { bloodgram.errors.BotError } {
+    let root = try { std.json.Value.parse(body)? } catch { _ => fail bloodgram.errors.BotError.BadResponse("response body is not JSON") }
+    if !root.is_object() { fail bloodgram.errors.BotError.BadResponse("response is not a JSON object") }
+    let ok = match json_field(root, "ok") {
+        .Some(v) => v.as_bool() ?? false
+        .None => false
+    }
+    if !ok {
+        match bloodgram.errors.error_from_value(root) {
+            .Some(e) => fail bloodgram.errors.BotError.Api(e)
+            .None => fail bloodgram.errors.BotError.BadResponse("error response without error_code")
+        }
+    }
+    match json_field(root, "result") {
+        .Some(v) => v
+        .None => fail bloodgram.errors.BotError.BadResponse("response has no result"),
+    }
+}
+
+/// Send one Bot API request and return the decoded `result` JSON value.
+pub fn execute_raw(
+    config: TransportConfig,
+    token: str,
+    method: str,
+    params_json: str,
+    files: Vec<bloodgram.types.InputFile>,
+    boundary: str,
+) -> std.json.Value needs { http.Client } fails { bloodgram.errors.BotError } {
+    if !bloodgram.valid_token(token) {
+        fail bloodgram.errors.BotError.InvalidToken("token must be <digits>:<35 chars of [A-Za-z0-9_-]>")
+    }
+    let req = try { build_request(config, token, method, params_json, files, boundary)? } catch { _ => fail bloodgram.errors.BotError.BadResponse("could not build request") }
+    let resp = try { http.Client.execute(req)? } catch { e => fail bloodgram.errors.BotError.Transport(e) }
+    let body = try { std.text.from_utf8_slice(resp.body)? } catch { _ => fail bloodgram.errors.BotError.BadResponse("response body is not UTF-8") }
+    parse_response(body, resp.status)?
+}
+
+/// Whether a failed request may be retried.
+pub fn retryable(err: bloodgram.errors.BotError) -> bool {
+    match err {
+        .Api(t) => t.code == 429 || t.code >= 500
+        .Transport(e) => e.is_retryable()
+        _ => false,
+    }
+}
+
+/// Server-provided retry_after hint in seconds, when present.
+pub fn retry_after_hint(err: bloodgram.errors.BotError) -> Option<i64> {
+    match err {
+        .Api(t) => t.retry_after
+        _ => Option<i64>.None,
+    }
+}
+
+/// Delay before retry `attempt` (0-based) in milliseconds. Uses retry_after when the
+/// server supplied a positive hint, otherwise doubles base_ms per attempt up to max_ms.
+pub fn retry_delay_ms(attempt: u64, retry_after_secs: Option<i64>, base_ms: u64, max_ms: u64) -> u64 {
+    match retry_after_secs {
+        .Some(secs) => {
+            if secs > 0 {
+                let ms = secs.to_u64() * 1000
+                if ms > max_ms { return max_ms }
+                return ms
+            }
+        }
+        .None => {}
+    }
+    let delay = base_ms
+    let n: u64 = 0
+    while n < attempt && delay < max_ms {
+        if delay > max_ms / 2 {
+            delay = max_ms
+        } else {
+            delay *= 2
+        }
+        n += 1
+    }
+    if delay > max_ms { max_ms } else { delay }
+}
+
+/// Send a request with retries for retryable failures, sleeping between attempts.
+pub fn execute_with_retry(
+    config: TransportConfig,
+    token: str,
+    method: str,
+    params_json: str,
+    files: Vec<bloodgram.types.InputFile>,
+    boundary: str,
+    max_retries: u64,
+    base_ms: u64,
+    max_ms: u64,
+) -> std.json.Value needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    loop (attempt: u64 = 0) {
+        let outcome: Result<std.json.Value, bloodgram.errors.BotError> = try {
+            .Ok(execute_raw(config, token, method, params_json, files, boundary)?)
+        } catch { e => .Err(e) }
+        match outcome {
+            .Ok(v) => return v
+            .Err(e) => {
+                let hint = retry_after_hint(e)
+                if attempt >= max_retries || !retryable(e) { fail e }
+                let delay = retry_delay_ms(attempt, hint, base_ms, max_ms)
+                std.sys.Clock.sleep(std.time.millis(delay.to_i64()))
+                continue(attempt + 1)
+            }
+        }
+    }
+}

@@ -1,0 +1,152 @@
+/// Bot API client: configuration, raw calls, typed calls, file download and caching.
+namespace bloodgram.bot
+
+/// Default request properties copied into outgoing parameters when unset.
+@derive(std.Show, std.Eq)
+pub struct DefaultBotProperties {
+    /// Default parse_mode for text and caption fields.
+    pub parse_mode: Option<str> = .None
+    /// Default disable_notification flag.
+    pub disable_notification: Option<bool> = .None
+    /// Default protect_content flag.
+    pub protect_content: Option<bool> = .None
+}
+
+/// Bot client configuration.
+@derive(std.Show)
+pub struct BotConfig {
+    /// Telegram bot token.
+    pub token: str
+    /// HTTP transport settings.
+    pub transport: bloodgram.transport.TransportConfig = bloodgram.transport.TransportConfig {}
+    /// Maximum number of retries for retryable failures.
+    pub max_retries: u64 = 2
+    /// Base retry delay in milliseconds.
+    pub retry_base_ms: u64 = 250
+    /// Maximum retry delay in milliseconds.
+    pub retry_max_ms: u64 = 5_000
+    /// Default properties applied to generated method wrappers.
+    pub defaults: DefaultBotProperties = DefaultBotProperties {}
+}
+
+/// Telegram Bot API client.
+pub struct Bot {
+    /// Telegram bot token.
+    pub token: str
+    /// HTTP transport settings.
+    pub transport: bloodgram.transport.TransportConfig = bloodgram.transport.TransportConfig {}
+    /// Maximum number of retries for retryable failures.
+    pub max_retries: u64 = 2
+    /// Base retry delay in milliseconds.
+    pub retry_base_ms: u64 = 250
+    /// Maximum retry delay in milliseconds.
+    pub retry_max_ms: u64 = 5_000
+    /// Default properties applied to generated method wrappers.
+    pub defaults: DefaultBotProperties = DefaultBotProperties {}
+    /// Numeric bot id parsed from the token prefix.
+    pub bot_id: i64 = 0
+    /// Cached result of getMe, when fetched.
+    pub cached_me: Option<bloodgram.types.BotFullInfo> = .None
+}
+
+/// Numeric bot id before the colon of a bot token, or 0 when not a numeric prefix.
+pub fn token_bot_id(token: str) -> i64 {
+    let value: i64 = 0
+    let seen: u64 = 0
+    for i in 0..token.len() {
+        let c = token.byte(i)
+        if c < '0' || c > '9' { return value }
+        if value > 100_000_000_000_000 { return value }
+        value = value * 10 + (c - '0').to_i64()
+        seen += 1
+    }
+    let _ = seen
+    value
+}
+
+/// Build a Bot from configuration.
+pub fn Bot.from_config(config: BotConfig) -> Bot {
+    Bot {
+        token: config.token.clone(),
+        transport: config.transport.clone(),
+        max_retries: config.max_retries,
+        retry_base_ms: config.retry_base_ms,
+        retry_max_ms: config.retry_max_ms,
+        defaults: config.defaults.clone(),
+        bot_id: token_bot_id(config.token),
+    }
+}
+
+/// Create a Bot with default transport settings.
+pub fn Bot.new(token: str) -> Bot {
+    Bot.from_config(BotConfig { token: token.clone() })
+}
+
+/// Decode a JSON result into R, mapping decode failures to BotError.Decode.
+priv fn decode_result<R: std.Json>(value: std.json.Value) -> R fails { bloodgram.errors.BotError } {
+    let text = std.json.encode(value)
+    try { std.json.decode<R>(text)? } catch { _ => fail bloodgram.errors.BotError.Decode("result does not match the expected type") }
+}
+
+/// Send a raw Bot API method call with JSON parameters and optional file uploads.
+pub fn Bot.call_raw(b: Bot, method: str, params_json: str, files: Vec<bloodgram.types.InputFile>) -> std.json.Value needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let now = std.sys.Clock.now()
+    let boundary = "----bloodgram${b.bot_id}_${now}"
+    bloodgram.transport.execute_with_retry(b.transport, b.token, method, params_json, files, boundary, b.max_retries, b.retry_base_ms, b.retry_max_ms)?
+}
+
+/// Send a typed Bot API method call without file uploads.
+pub fn Bot.call<P: std.Json, R: std.Json>(b: Bot, method: str, params: P) -> R needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    b.call_with_files<P, R>(method, params, [])?
+}
+
+/// Send a typed Bot API method call with file uploads.
+pub fn Bot.call_with_files<P: std.Json, R: std.Json>(b: Bot, method: str, params: P, files: Vec<bloodgram.types.InputFile>) -> R needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params_json = std.json.encode<P>(params)
+    let value = b.call_raw(method, params_json, files)?
+    decode_result<R>(value)?
+}
+
+/// Send a typed Bot API method call that takes no parameters.
+pub fn Bot.call_empty<R: std.Json>(b: Bot, method: str) -> R needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let value = b.call_raw(method, "{}", [])?
+    decode_result<R>(value)?
+}
+
+/// Fetch BotFullInfo for the bot, caching the result on the Bot.
+pub fn Bot.get_me(mut b: Bot) -> bloodgram.types.BotFullInfo needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let cached = b.cached_me.clone()
+    match cached {
+        .Some(u) => return u,
+        .None => {}
+    }
+    let info: bloodgram.types.BotFullInfo = b.call_empty("getMe")?
+    b.cached_me = .Some(info.clone())
+    info
+}
+
+/// Username of the bot, fetching getMe on first use.
+pub fn Bot.username(mut b: Bot) -> str needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let info = b.get_me()?
+    info.username ?? ""
+}
+
+/// Download a file by its Telegram file_path (from getFile).
+pub fn Bot.download_file(b: Bot, file_path: str) -> Vec<u8> needs { http.Client } fails { bloodgram.errors.BotError } {
+    if !bloodgram.valid_token(b.token) {
+        fail bloodgram.errors.BotError.InvalidToken("token must be <digits>:<35 chars of [A-Za-z0-9_-]>")
+    }
+    let url = "${b.transport.base_url}/file/bot${b.token}/${file_path}"
+    let timeout = http.ClientTimeout {
+        connect_ms: b.transport.connect_timeout_ms,
+        headers_ms: b.transport.headers_timeout_ms,
+        total_ms: b.transport.total_timeout_ms,
+        idle_ms: b.transport.idle_timeout_ms,
+    }
+    let req = http.ClientRequest.get(url).with_timeout(timeout).with_max_response_bytes(b.transport.max_response_bytes)
+    let resp = try { http.Client.execute(req)? } catch { e => fail bloodgram.errors.BotError.Transport(e) }
+    if resp.status != 200u16 {
+        fail bloodgram.errors.BotError.BadResponse("file download returned HTTP ${resp.status}")
+    }
+    resp.body.clone()
+}

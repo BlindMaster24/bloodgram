@@ -1,0 +1,99 @@
+/// multipart/form-data encoder for Bot API requests with file uploads.
+namespace bloodgram.multipart
+
+/// Escape a parameter name or filename for a quoted Content-Disposition value.
+priv fn quote_param(s: str) -> str {
+    let escaped = s.replace("\\", "\\\\").replace("\"", "\\\"")
+    escaped.replace("\r", " ").replace("\n", " ")
+}
+
+/// Append a text form field part.
+priv fn push_text_part(mut b: std.bytes.Bytes, boundary: str, name: str, value: str) {
+    b.push_str("--")
+    b.push_str(boundary)
+    b.push_str("\r\nContent-Disposition: form-data; name=\"")
+    b.push_str(quote_param(name))
+    b.push_str("\"\r\n\r\n")
+    b.push_str(value)
+    b.push_str("\r\n")
+}
+
+/// Append a file part for `file` under the multipart field `name`.
+priv fn push_file_part(mut b: std.bytes.Bytes, boundary: str, name: str, file: bloodgram.types.InputFile) {
+    b.push_str("--")
+    b.push_str(boundary)
+    b.push_str("\r\nContent-Disposition: form-data; name=\"")
+    b.push_str(quote_param(name))
+    b.push_str("\"; filename=\"")
+    b.push_str(quote_param(file.filename))
+    b.push_str("\"\r\nContent-Type: ")
+    let mime = match file.mime_type {
+        .Some(m) => m
+        .None => "application/octet-stream"
+    }
+    b.push_str(mime)
+    b.push_str("\r\n\r\n")
+    b.push_bytes(file.data)
+    b.push_str("\r\n")
+}
+
+/// Index of the file whose attach name equals `name`.
+priv fn find_file(files: Vec<bloodgram.types.InputFile>, name: str) -> Option<u64> {
+    for i in 0..files.len() {
+        if files[i].attach_name == name { return .Some(i) }
+    }
+    .None
+}
+
+/// Value of the multipart Content-Type header for `boundary`.
+pub fn content_type(boundary: str) -> str {
+    "multipart/form-data; boundary=${boundary}"
+}
+
+/// Encode JSON method parameters and file uploads as a multipart/form-data body.
+/// Top-level `attach://<name>` string fields become file parts named after the field;
+/// any remaining files are sent under their attach_name.
+pub fn build(params_json: str, files: Vec<bloodgram.types.InputFile>, boundary: str) -> Vec<u8> fails { std.json.Bad, std.Malformed } {
+    let root = std.json.Value.parse(params_json)?
+    let .Object { keys, values } = root else { fail std.Malformed { at: 0u64 } }
+    let count = std.num.min(keys.len(), values.len())
+    let used: Vec<bool> = Vec.filled(files.len(), false)
+    let b = std.bytes.Bytes.new()
+    for i in 0..count {
+        let key = keys[i]
+        let val = values[i].clone()
+        if val.is_null() { continue }
+        if val.is_array() || val.is_object() {
+            push_text_part(mut b, boundary, key, val.encode())
+            continue
+        }
+        match val {
+            .Bool { value } => push_text_part(mut b, boundary, key, if value { "true" } else { "false" })
+            .Number { value } => push_text_part(mut b, boundary, key, value.text)
+            .Str { value } => {
+                if value.starts_with("attach://") {
+                    let attach = value[9..].clone()
+                    match find_file(files, attach) {
+                        .Some(idx) => {
+                            used[idx] = true
+                            push_file_part(mut b, boundary, key, files[idx])
+                        }
+                        .None => push_text_part(mut b, boundary, key, value)
+                    }
+                } else {
+                    push_text_part(mut b, boundary, key, value)
+                }
+            }
+            _ => {}
+        }
+    }
+    for j in 0..files.len() {
+        if !used[j] {
+            push_file_part(mut b, boundary, files[j].attach_name, files[j])
+        }
+    }
+    b.push_str("--")
+    b.push_str(boundary)
+    b.push_str("--\r\n")
+    b.into_vec()
+}
