@@ -1,0 +1,18 @@
+/// Send long text split at UTF-16 limits, preserving entities.
+namespace bloodgram.bot
+
+/// Send text in chunks of at most limit UTF-16 units, preserving entity offsets per chunk.
+pub fn Bot.send_long_text(b: Bot, chat_id: bloodgram.types.ChatIdUnion, text: str, entities: Vec<bloodgram.types.MessageEntity>, limit: u64 = 4096u64) -> Vec<bloodgram.types.Message> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let chunks = bloodgram.util.split_text(text, entities, limit)
+    let sent: Vec<bloodgram.types.Message> = Vec.new()
+    for i in 0..chunks.len() {
+        let ch = chunks[i].clone()
+        let params = bloodgram.methods.SendMessage {
+            chat_id: Option.Some(chat_id.clone()),
+            text: ch.text.clone(),
+            entities: if ch.entities.len() > 0u64 { Option.Some(ch.entities.clone()) } else { Option.None },
+        }
+        sent.push(b.send_message(params)?)
+    }
+    sent
+}

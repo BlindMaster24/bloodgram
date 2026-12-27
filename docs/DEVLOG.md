@@ -37,3 +37,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added inline_web_app_button and inline_switch_inline_button helpers; 1 test (161 total).
 - Added Action.edit_text and Action.delete_message helpers; 1 test (162 total).
 - Added Scene and SceneStep filters to MessageFilter/CallbackFilter; 1 test (163 total).
+- Added Bot.send_long_text chunked sender preserving entities; 1 test (164 total).
