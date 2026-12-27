@@ -1,0 +1,12 @@
+namespace bloodgram.tests
+
+test "FsmContext bool helpers persist values" {
+    provide { bloodgram.fsm.MemoryStorage } {
+        let c = bloodgram.fsm.open_context(tc_key())?
+        c.set_bool("ok", true)?
+        assert c.get_bool("ok") is .Some(true)
+        c.set_bool("ok", false)?
+        assert c.get_bool("ok") is .Some(false)
+        assert c.get_bool("missing") is .None
+    }
+}

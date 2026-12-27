@@ -145,3 +145,18 @@ pub fn FsmContext.get_i64(c: FsmContext, field: str) -> Option<i64> {
         .None => Option<i64>.None,
     }
 }
+
+/// Store a boolean field in FSM data.
+pub fn FsmContext.set_bool(mut c: FsmContext, field: str, value: bool) needs { FsmStorage } fails { StorageError } {
+    let encoded = std.json.encode<bool>(value)
+    let jv = std.json.Value.parse(encoded) ?? std.json.Value.Null
+    c.set_data(field, jv)?
+}
+
+/// Read a boolean field from FSM data.
+pub fn FsmContext.get_bool(c: FsmContext, field: str) -> Option<bool> {
+    match c.get(field) {
+        .Some(v) => v.as_bool(),
+        .None => Option<bool>.None,
+    }
+}

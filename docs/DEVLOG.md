@@ -45,3 +45,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added Bot.send_action and Bot.typing chat action helpers; 1 test (169 total).
 - Added Dispatcher auto_answer_callbacks option and auto answerCallbackQuery after handled callbacks; 1 test (170 total).
 - Added Bot.send_html and Bot.send_markdown_v2 parse_mode helpers; 1 test (171 total).
+- Added FsmContext.set_bool/get_bool helpers; 1 test (172 total); README feature summary updated.
