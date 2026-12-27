@@ -7,6 +7,7 @@ All notable changes to bloodgram. Format follows Keep a Changelog; versions use 
 ### Added
 
 - `unparse_html` and `unparse_markdown_v2` utilities rendering MessageEntity lists with UTF-16 spans, nested/crossing tags, links, pre language and HTML-only blockquote/custom_emoji.
+- Telegram Login Widget verification: `AuthWidgetData`, `auth_widget_check_string`, `verify_auth_widget`, `verify_auth_widget_query`.
 
 ## [0.1.0] - 2026-12-27
 

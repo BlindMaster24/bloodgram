@@ -29,7 +29,7 @@ Status legend: [x] done, [~] in progress, [ ] pending.
 
 ## Phase 5 — Utilities and test world
 - [~] 5.1 Formatting: UTF-16 helpers, escaping, entity builders and entity-driven unparse_html/unparse_markdown_v2 (nested/crossing entities, links, pre language, custom emoji/blockquote HTML); 13 tests; HTML/MarkdownV2 to entities parsing pending.
-- [ ] 5.2 Keyboards, callback-data codec, media groups, deep links, WebApp HMAC validation, auth widget, backoff, callback-answer and chat-action middleware.
+- [~] 5.2 Keyboards, callback-data codec, media groups, deep links, WebApp initData HMAC validation, Login Widget auth validation (raw query + struct), backoff; callback-answer/chat-action middleware pending.
 - [ ] 5.3 `bloodgram.test`: fake Telegram world (updates, call log, overrides, actors), offline run through real dispatcher.
 
 ## Phase 6 — Docs, examples, release

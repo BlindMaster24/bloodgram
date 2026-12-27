@@ -1,0 +1,34 @@
+namespace bloodgram.tests
+
+const WIDGET_TOKEN: str = "123456:ABC-DEF"
+const WIDGET_SIG: str = "81b6fbe1a29e867bbb93f8fdfe6d1cee4555daaa23e2caa4dd80e1a957606b80"
+
+test "verify_auth_widget accepts the reference signature and rejects tampering" {
+    let data = bloodgram.util.AuthWidgetData {
+        id: 42i64,
+        first_name: "Alice",
+        last_name: Option.Some("Smith"),
+        username: Option.Some("alice"),
+        photo_url: Option.Some("https://example.com/p.png"),
+        auth_date: 1700000000i64,
+        hash: WIDGET_SIG.clone(),
+    }
+    assert bloodgram.util.verify_auth_widget(data.clone(), WIDGET_TOKEN) == true
+    let bad = data.clone()
+    bad.hash = "0000000000000000000000000000000000000000000000000000000000000000"
+    assert bloodgram.util.verify_auth_widget(bad, WIDGET_TOKEN) == false
+    let tampered = data.clone()
+    tampered.first_name = "Mallory"
+    assert bloodgram.util.verify_auth_widget(tampered, WIDGET_TOKEN) == false
+}
+
+test "verify_auth_widget_query parses and verifies percent-encoded query" {
+    let q = "id=42&first_name=Alice&last_name=Smith&username=alice&photo_url=https%3A%2F%2Fexample.com%2Fp.png&auth_date=1700000000&hash=${WIDGET_SIG}"
+    let parsed = bloodgram.util.verify_auth_widget_query(q, WIDGET_TOKEN) ?? return
+    assert parsed.id == 42i64 && parsed.auth_date == 1700000000i64
+    assert parsed.first_name == "Alice"
+    assert parsed.last_name is .Some("Smith")
+    assert parsed.photo_url is .Some("https://example.com/p.png")
+    let bad = q.replace("Alice", "Bob")
+    assert bloodgram.util.verify_auth_widget_query(bad, WIDGET_TOKEN) is .None
+}

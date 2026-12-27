@@ -148,3 +148,139 @@ pub fn verify_webapp_init_data(init_data: str, bot_token: str) -> Option<WebAppI
     }
     .Some(WebAppInitData { query_id, user, auth_date, hash: given, data_check_string: check_string, fields })
 }
+
+/// Telegram Login Widget payload after verification.
+@derive(std.Show)
+pub struct AuthWidgetData {
+    pub id: i64
+    pub first_name: str
+    pub last_name: Option<str> = .None
+    pub username: Option<str> = .None
+    pub photo_url: Option<str> = .None
+    pub auth_date: i64
+    pub hash: str
+}
+
+priv struct AuthField { priv key: str, priv value: str }
+
+pub fn auth_widget_check_string(data: AuthWidgetData) -> str {
+    let fields: Vec<AuthField> = Vec.new()
+    fields.push(AuthField { key: "auth_date", value: "${data.auth_date}" })
+    fields.push(AuthField { key: "first_name", value: data.first_name.clone() })
+    fields.push(AuthField { key: "id", value: "${data.id}" })
+    match data.last_name {
+        .Some(v) => fields.push(AuthField { key: "last_name", value: v.clone() }),
+        .None => {}
+    }
+    match data.photo_url {
+        .Some(v) => fields.push(AuthField { key: "photo_url", value: v.clone() }),
+        .None => {}
+    }
+    match data.username {
+        .Some(v) => fields.push(AuthField { key: "username", value: v.clone() }),
+        .None => {}
+    }
+    fields.sort_by({ a, b => std.text.cmp(a.key, b.key) })
+    let out = std.bytes.Bytes.new()
+    for j in 0..fields.len() {
+        if j > 0u64 { out.push_byte('\n') }
+        out.push_str(fields[j].key)
+        out.push_byte('=')
+        out.push_str(fields[j].value)
+    }
+    out.to_str() ?? ""
+}
+
+priv fn verify_auth_widget_signature(check_string: str, given: str, bot_token: str) -> bool {
+    if given.len() != 64u64 { return false }
+    let secret_key = std.crypto.sha256(std.bytes.of_str(bot_token))
+    let mac = std.crypto.HmacSha256.new(secret_key)
+    mac.update(std.bytes.of_str(check_string))
+    let expected = mac.finish()
+    let provided = std.bytes.Bytes.new()
+    for j in 0..32u64 {
+        let hi = hex_val(given.byte(j * 2u64))
+        let lo = hex_val(given.byte(j * 2u64 + 1u64))
+        match hi {
+            .Some(h) => match lo {
+                .Some(l) => provided.push_byte(h * 16u8 + l),
+                .None => return false,
+            },
+            .None => return false,
+        }
+    }
+    constant_time_eq(provided.view_of(), expected)
+}
+
+/// Verify hash of a parsed Telegram Login Widget payload.
+pub fn verify_auth_widget(data: AuthWidgetData, bot_token: str) -> bool {
+    let check = auth_widget_check_string(data.clone())
+    verify_auth_widget_signature(check, data.hash.clone(), bot_token)
+}
+
+priv fn auth_map_get(m: Map<str, str>, key: str) -> Option<str> {
+    try { .Some(m.get(key)?) } catch { std.NotFound { .. } => Option<str>.None }
+}
+
+/// Parse and verify a raw URL-encoded Login Widget query string.
+pub fn verify_auth_widget_query(query: str, bot_token: str) -> Option<AuthWidgetData> {
+    let raw_fields: Vec<AuthField> = Vec.new()
+    let n = query.len()
+    let start: u64 = 0u64
+    let i: u64 = 0u64
+    while i <= n {
+        if i == n || query.byte(i) == '&' {
+            if i > start {
+                let chunk = query[start..i].clone()
+                let eq: Option<u64> = try { .Some(chunk.find("=")?) } catch { NotFound {} => .None }
+                match eq {
+                    .Some(pos) => {
+                        let k = percent_decode(chunk[0..pos].clone()) ?? return Option<AuthWidgetData>.None
+                        let v = percent_decode(chunk[pos + 1u64..].clone()) ?? return Option<AuthWidgetData>.None
+                        raw_fields.push(AuthField { key: k, value: v })
+                    }
+                    .None => {}
+                }
+            }
+            start = i + 1u64
+        }
+        i += 1u64
+    }
+    let given_hash: str = ""
+    let dcs_fields: Vec<AuthField> = Vec.new()
+    for j in 0..raw_fields.len() {
+        let f = raw_fields[j].clone()
+        if f.key == "hash" {
+            given_hash = f.value.clone()
+        } else {
+            dcs_fields.push(f)
+        }
+    }
+    if given_hash.len() == 0u64 { return Option<AuthWidgetData>.None }
+    dcs_fields.sort_by({ a, b => std.text.cmp(a.key, b.key) })
+    let dcs = std.bytes.Bytes.new()
+    for j in 0..dcs_fields.len() {
+        if j > 0u64 { dcs.push_byte('\n') }
+        dcs.push_str(dcs_fields[j].key)
+        dcs.push_byte('=')
+        dcs.push_str(dcs_fields[j].value)
+    }
+    let check_string = dcs.to_str() ?? ""
+    if !verify_auth_widget_signature(check_string, given_hash, bot_token) { return Option<AuthWidgetData>.None }
+    let map = Map.new<str, str>()
+    for j in 0..raw_fields.len() { map.insert(raw_fields[j].key.clone(), raw_fields[j].value.clone()) }
+    let id_str = auth_map_get(map, "id") ?? return Option<AuthWidgetData>.None
+    let auth_date_str = auth_map_get(map, "auth_date") ?? return Option<AuthWidgetData>.None
+    let first_name = auth_map_get(map, "first_name") ?? return Option<AuthWidgetData>.None
+    let id_val: i64 = try { id_str.parse_i64()? } catch { std.Malformed { .. } => return Option<AuthWidgetData>.None, std.Overflow { .. } => return Option<AuthWidgetData>.None }
+    let date_val: i64 = try { auth_date_str.parse_i64()? } catch { std.Malformed { .. } => return Option<AuthWidgetData>.None, std.Overflow { .. } => return Option<AuthWidgetData>.None }
+    .Some(AuthWidgetData {
+        id: id_val,
+        first_name: first_name.clone(),
+        last_name: auth_map_get(map, "last_name"),
+        username: auth_map_get(map, "username"),
+        photo_url: auth_map_get(map, "photo_url"),
+        auth_date: date_val,
+        hash: given_hash,
+    })
+}

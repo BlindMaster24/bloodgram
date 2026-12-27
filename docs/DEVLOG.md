@@ -26,3 +26,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added real examples echo_bot, fsm_form, webhook_bot; fixed webhook example to provide http.Client.Host. Reason: smoke example alone did not show real usage. Verified: blood check, lint clean, echo_bot/fsm_form/webhook_bot build.
 - Added blood-resource.json manifest for Awesome Blood and rewrote README with layout, examples, library tour and aiogram inspiration note.
 - Added src/util/unparse.blood: unparse_html and unparse_markdown_v2 with UTF-16 spans, nested/crossing entity stack, code/pre escaping, links, mentions, blockquotes/custom emoji (HTML); 7 tests. Full suite 138 tests pass.
+- Telegram Login Widget verification: auth_widget_check_string, verify_auth_widget, verify_auth_widget_query with percent-decoding and HMAC-SHA256 reference vector tests (2 tests). Suite 140 tests.
