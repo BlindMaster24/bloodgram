@@ -1,0 +1,10 @@
+namespace bloodgram.tests
+
+test "inline web app and switch inline buttons encode JSON" {
+    let w = bloodgram.util.inline_web_app_button("Open", "https://app.example.com")
+    let j = std.json.encode(w)
+    assert j.contains("\"text\":\"Open\"") && j.contains("\"web_app\"") && j.contains("https://app.example.com")
+    let s = bloodgram.util.inline_switch_inline_button("Search", "cats")
+    let js = std.json.encode(s)
+    assert js.contains("\"switch_inline_query\":\"cats\"")
+}

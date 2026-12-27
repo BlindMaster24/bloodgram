@@ -34,3 +34,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added src/util/media.blood: media_photo/video/document/audio build MediaUnion items for sendMediaGroup, as_input_media conversion for editMessageMedia; 2 tests (157 total).
 - Added Action.answer_callback/chat_action and HandlerOutput.answer_callback helpers; 1 test (158 total).
 - Added src/util/split.blood: truncate_text and split_text with UTF-16/emoji-safe boundaries and entity clipping/shifting; 2 tests (160 total).
+- Added inline_web_app_button and inline_switch_inline_button helpers; 1 test (161 total).

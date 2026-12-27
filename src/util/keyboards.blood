@@ -30,3 +30,13 @@ pub fn reply_keyboard(rows: Vec<Vec<bloodgram.types.KeyboardButton>>, resize: bo
 pub fn remove_keyboard() -> bloodgram.types.ReplyKeyboardRemove {
     bloodgram.types.ReplyKeyboardRemove { remove_keyboard: true }
 }
+
+/// Inline button that opens a Telegram Web App.
+pub fn inline_web_app_button(text: str, url: str) -> bloodgram.types.InlineKeyboardButton {
+    bloodgram.types.InlineKeyboardButton { text: text.clone(), web_app: Option.Some(bloodgram.types.WebAppInfo { url: url.clone() }) }
+}
+
+/// Inline button that switches to inline mode with a query.
+pub fn inline_switch_inline_button(text: str, query: str) -> bloodgram.types.InlineKeyboardButton {
+    bloodgram.types.InlineKeyboardButton { text: text.clone(), switch_inline_query: Option.Some(query.clone()) }
+}
