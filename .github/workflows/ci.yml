@@ -36,3 +36,4 @@ jobs:
         run: |
           output="$("$RUNNER_TEMP/echo")"
           test "$output" = "hello from bloodgram (Telegram Bot API 10.5)"
+# CI pinned to Blood toolchain v0.0.23
