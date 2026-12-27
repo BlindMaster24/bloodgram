@@ -1,6 +1,4 @@
-/// Packages loaded by a bare command. "." is the bloodgram library package at the repository root;
-/// "examples" holds runnable programs that depend on it.
 Workspace {
-    members: [".", "examples"]
-    toolchain: "0.0.23"
+  members: [".", "examples", "tools"],
+  toolchain: "0.0.23",
 }

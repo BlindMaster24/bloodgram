@@ -1,0 +1,5 @@
+Package {
+  name: "bloodgram.tools",
+  version: "0.1.0",
+  entry: "bloodgram.tools.botapi_gen.main",
+}
