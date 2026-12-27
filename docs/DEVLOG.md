@@ -49,3 +49,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added Bot.set_webhook_url and Bot.remove_webhook helpers; 1 test (173 total).
 - Added callback_pack_i64/callback_unpack_i64 helpers; 1 test (174 total).
 - Added callback_parts raw splitter; 1 test (175 total).
+- Added HTML/MarkdownV2 entity roundtrip tests with emoji; 2 tests (177 total).

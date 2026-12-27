@@ -1,0 +1,37 @@
+namespace bloodgram.tests
+
+test "HTML format entities roundtrip text and offsets" {
+    let text = "Hello \u{1F44B} world"
+    let ents: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    ents.push(bloodgram.util.bold_entity(6i64, 5i64))
+    ents.push(bloodgram.util.italic_entity(0i64, 5i64))
+    let html = bloodgram.util.unparse_html(text, ents)
+    let back = bloodgram.util.parse_html(html)?
+    assert back.text == text
+    assert back.entities.len() == 2u64
+    let b = md_find_back(back, "bold") ?? return
+    assert b.offset == 6i64 && b.length == 5i64
+    let i = md_find_back(back, "italic") ?? return
+    assert i.offset == 0i64 && i.length == 5i64
+}
+
+priv fn md_find_back(p: bloodgram.util.ParsedText, kind: str) -> Option<bloodgram.types.MessageEntity> {
+    for i in 0..p.entities.len() {
+        if p.entities[i].type == kind { return Option.Some(p.entities[i].clone()) }
+    }
+    Option<bloodgram.types.MessageEntity>.None
+}
+
+test "MarkdownV2 format entities roundtrip text and offsets" {
+    let text = "code and link"
+    let ents: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    ents.push(bloodgram.util.code_entity(0i64, 4i64))
+    ents.push(bloodgram.util.link_entity(9i64, 4i64, "https://x.example/a"))
+    let md = bloodgram.util.unparse_markdown_v2(text, ents)
+    let back = bloodgram.util.parse_markdown_v2(md)?
+    assert back.text == text
+    let c = md_find_back(back.clone(), "code") ?? return
+    assert c.offset == 0i64 && c.length == 4i64
+    let l = md_find_back(back, "text_link") ?? return
+    assert l.offset == 9i64 && l.length == 4i64
+}
