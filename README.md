@@ -6,7 +6,7 @@ Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) p
 
 ## Status
 
-`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property/fuzz corpus tests, multipart boundary hardening, nested router composition, PR #3 audit fixes and PR #4 follow-ups with **288 tests** passing on Blood `0.0.25` with a pinned Bot API `10.5` schema and reproducible generator.
+`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property/fuzz corpus tests, multipart boundary hardening, nested router composition, PR #3 audit fixes and PR #4 follow-ups with **293 tests** passing on Blood `0.0.25` with a pinned Bot API `10.5` schema and reproducible generator.
 
 The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, whose cryptography is unaudited; review [SECURITY.md](SECURITY.md) before deploying to production.
 
@@ -15,6 +15,7 @@ The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, wh
 ### Generated Bot API 10.5 surface
 - Pinned schema snapshot (`schema/`) plus a deterministic Blood generator (`tools/botapi_gen`).
 - 38 enums, 395 structs, 37 unions, 194 method parameter structs, a method catalog and 193 typed `Bot` wrappers.
+- Generator audit tests verify every schema method produces its parameter struct, field mappings, attachment helper, typed wrapper, catalog return type and `DefaultBotProperties` application; runtime stub tests cover new 10.5 method families and multi-file uploads.
 - `InputFile` attachment support (`attach://`) and typed `MessageOrBoolUnion` / `ChatIdUnion` / media helpers.
 
 ### Bot client and transport

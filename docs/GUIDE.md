@@ -15,7 +15,7 @@ let msg = bot.send_message(bloodgram.methods.SendMessage {
 - `Bot.new(token)` creates a client with default transport, retry settings and defaults.
 - `Bot.from_config(BotConfig { token, transport, max_retries, retry_base_ms, retry_max_ms, defaults })` customizes the client.
 - `DefaultBotProperties { parse_mode, disable_notification, protect_content }` are applied by generated wrappers when the corresponding method field is unset.
-- Generated wrappers cover 193 Bot API 10.5 methods (for example `send_message`, `get_updates`, `answer_callback_query`, `send_photo`). Zero-argument methods take only `b`.
+- Generated wrappers cover 193 Bot API 10.5 methods (for example `send_message`, `get_updates`, `answer_widget_query`, `send_live_photo`, `send_paid_media`). `getMe` is covered by the handwritten caching `Bot.get_me`. Zero-argument methods take only `b`. Generator audit tests compare all 194 schema methods against the pinned schema (struct fields, required/optional markers, attachment helpers, wrapper signatures, catalog return types and `DefaultBotProperties` lines); multi-file methods such as `sendLivePhoto` and `sendDocument` attach both required and optional `InputFile` parts.
 - `bot.call<P, R>(method, params)` encodes typed parameters and decodes a typed result; `bot.call_empty<R>(method)` is for methods without parameters.
 - `bot.call_with_files<P, R>(method, params, files)` sends multipart requests. Upload methods with `InputFileUnion.File(InputFile { attach_name, filename, data, mime_type })` switch to multipart automatically.
 - `bot.call_raw(method, params_json, files)` returns `std.json.Value` for unmodelled or experimental methods.

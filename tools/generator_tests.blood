@@ -40,3 +40,173 @@ test "upper_first capitalizes method names" {
     assert upper_first("sendMessage") == "SendMessage"
     assert upper_first("getMe") == "GetMe"
 }
+
+priv fn count_text(hay: str, needle: str) -> u64 {
+    let n = 0u64
+    let i = 0u64
+    let hlen = hay.len()
+    let nlen = needle.len()
+    if nlen == 0u64 || hlen < nlen { return 0u64 }
+    while i + nlen <= hlen {
+        let matched = true
+        for j in 0..nlen {
+            if hay.byte(i + j) != needle.byte(j) {
+                matched = false
+                break
+            }
+        }
+        if matched {
+            n += 1u64
+            i += nlen
+        } else {
+            i += 1u64
+        }
+    }
+    n
+}
+
+test "generated method files and wrappers match the pinned schema" {
+    provide { std.sys.SystemFs } {
+        let schema_text = std.sys.Fs.read_text("schema/botapi-10.5.json")?
+        let root = std.json.Value.parse(schema_text)?
+        let methods_text = std.sys.Fs.read_text("schema/methods.json")?
+        let mroot = std.json.Value.parse(methods_text)?
+        let unions_text = std.sys.Fs.read_text("schema/unions.json")?
+        let uroot = std.json.Value.parse(unions_text)?
+        let schema_unions = schema_union_map(uroot)?
+        let returns = Map.new<str, str>()
+        let .List { items: method_list } = mroot.get("methods")? else { return }
+        for mi in 0..method_list.len() {
+            let mm = method_list[mi].clone()
+            returns.insert(mm.get("name")?.as_str() ?? "", mm.get("return_type")?.as_str() ?? "")
+        }
+        let wrappers = std.sys.Fs.read_text("src/generated/methods/bot_methods.blood")?
+        let catalog = std.sys.Fs.read_text("src/generated/methods/catalog.blood")?
+        let .List { items: sections } = root.get("items")? else { return }
+        let method_count = 0u64
+        let expected_parse_defaults = 0u64
+        let expected_notify_defaults = 0u64
+        let expected_protect_defaults = 0u64
+        for si in 0..sections.len() {
+            let .Some(children) = opt_get(sections[si], "children") else { continue }
+            let .List { items: cs } = children else { continue }
+            for ci in 0..cs.len() {
+                let it = cs[ci].clone()
+                if opt_str(it, "category") != "methods" { continue }
+                let api_name = it.get("name")?.as_str() ?? ""
+                let struct_name = upper_first(api_name)
+                method_count += 1u64
+                let struct_text = std.sys.Fs.read_text("src/generated/methods/${snake_case(struct_name)}.blood")?
+                assert struct_text.contains("pub struct ${struct_name}")
+                let field_count = 0u64
+                let file_count = 0u64
+                let anns = opt_get(it, "annotations")
+                match anns {
+                    .Some(av) => match av {
+                        .List { items: fs } => {
+                            for fi in 0..fs.len() {
+                                let f = fs[fi].clone()
+                                let fname = f.get("name")?.as_str() ?? ""
+                                let fexpr = f.get("type")?.as_str() ?? ""
+                                let required = opt_bool(f, "required")
+                                let mapped = qualify_type(map_type(fexpr, schema_unions))
+                                field_count += 1u64
+                                if required {
+                                    assert struct_text.contains("    ${fname}: ${mapped}\n")
+                                } else {
+                                    assert struct_text.contains("    @std.Json(omit_empty: true) ${fname}: Option<${mapped}> = .None\n")
+                                    if fname == "parse_mode" { expected_parse_defaults += 1u64 }
+                                    if fname == "disable_notification" { expected_notify_defaults += 1u64 }
+                                    if fname == "protect_content" { expected_protect_defaults += 1u64 }
+                                }
+                                if fexpr.contains("InputFile") {
+                                    assert is_file_param(fexpr)
+                                }
+                                if is_file_param(fexpr) {
+                                    file_count += 1u64
+                                }
+                            }
+                        }
+                        _ => {}
+                    }
+                    .None => {}
+                }
+                let has_attachments = struct_text.contains("pub fn ${struct_name}.attachments(p: ${struct_name})")
+                if file_count > 0u64 {
+                    assert has_attachments
+                    assert count_text(struct_text, ".File(f) => files.push(f.clone())") == file_count
+                } else {
+                    assert !has_attachments
+                }
+                let py_ret = match returns.lookup(api_name) { .Some(x) => x, .None => "bool" }
+                let ret_ty = qualify_type(map_return(py_ret))
+                assert catalog.contains("if method == \"${api_name}\" { return \"${map_return(py_ret)}\" }")
+                if api_name == "getMe" {
+                    assert !wrappers.contains("pub fn Bot.get_me(")
+                } else {
+                    let sig = if field_count > 0u64 {
+                        "pub fn Bot.${snake_case(struct_name)}(b: Bot, params: bloodgram.methods.${struct_name}) -> ${ret_ty} needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {"
+                    } else {
+                        "pub fn Bot.${snake_case(struct_name)}(b: Bot) -> ${ret_ty} needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {"
+                    }
+                    assert wrappers.contains(sig)
+                    if field_count == 0u64 {
+                        assert wrappers.contains("b.call_empty<${ret_ty}>(\"${api_name}\")?")
+                    } else if file_count > 0u64 {
+                        assert wrappers.contains("let files = p.attachments()\n    b.call_with_files<bloodgram.methods.${struct_name}, ${ret_ty}>(\"${api_name}\", p, files)?")
+                    } else {
+                        assert wrappers.contains("b.call<bloodgram.methods.${struct_name}, ${ret_ty}>(\"${api_name}\", p)?")
+                    }
+                }
+            }
+        }
+        assert method_count == 194u64
+        assert method_list.len() == 194u64
+        assert count_text(wrappers, "if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }") == expected_parse_defaults
+        assert count_text(wrappers, "if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }") == expected_notify_defaults
+        assert count_text(wrappers, "if p.protect_content is .None { p.protect_content = b.defaults.protect_content }") == expected_protect_defaults
+    }
+}
+
+test "schema method parameter expressions map cleanly to Blood types" {
+    provide { std.sys.SystemFs } {
+        let schema_text = std.sys.Fs.read_text("schema/botapi-10.5.json")?
+        let root = std.json.Value.parse(schema_text)?
+        let unions_text = std.sys.Fs.read_text("schema/unions.json")?
+        let uroot = std.json.Value.parse(unions_text)?
+        let schema_unions = schema_union_map(uroot)?
+        let .List { items: sections } = root.get("items")? else { return }
+        let seen = Map.new<str, bool>()
+        for si in 0..sections.len() {
+            let .Some(children) = opt_get(sections[si], "children") else { continue }
+            let .List { items: cs } = children else { continue }
+            for ci in 0..cs.len() {
+                let it = cs[ci].clone()
+                if opt_str(it, "category") != "methods" { continue }
+                let anns = opt_get(it, "annotations")
+                match anns {
+                    .Some(av) => match av {
+                        .List { items: fs } => {
+                            for fi in 0..fs.len() {
+                                let fexpr = fs[fi].clone().get("type")?.as_str() ?? ""
+                                let mapped = map_type(fexpr, schema_unions)
+                                assert mapped.len() > 0u64
+                                assert !mapped.starts_with("Array of ")
+                                if fexpr.contains("InputFile") {
+                                    assert is_file_param(fexpr)
+                                    assert fexpr == "InputFile" || fexpr == "InputFile or String"
+                                } else {
+                                    assert !is_file_param(fexpr)
+                                }
+                                if !seen.contains(fexpr) { seen.insert(fexpr, true) }
+                            }
+                        }
+                        _ => {}
+                    }
+                    .None => {}
+                }
+            }
+        }
+        assert seen.len() > 0u64
+    }
+}

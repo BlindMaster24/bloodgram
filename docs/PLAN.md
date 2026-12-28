@@ -28,10 +28,11 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 - [x] Merged PR #3 audit fixes (20 bugs, 37 regression tests), PR #4 follow-ups (chat boost context, HTML5 numeric entities, `is_file_param` + upload regression test) and PR #5-#8 documentation corrections.
 - [x] Integrated agent/gram into main; merged suite: **287 tests** passing on Blood 0.0.25.
 - [x] EventContext coverage audit: table-driven test over all 29 Update payload kinds + `Other` and variants; fixed direct-messages topic thread fallback and synthesized business-connection chat (288 tests).
+- [x] Generated surface audit: generator tests over pinned schema verify all 194 method structs, field mappings, attachments, wrappers, catalog returns and defaults across all methods; runtime stub tests cover new 10.5 method families, multi-file uploads and default overrides; regeneration verified deterministic (293 tests).
 
 ## In progress
 
-- [~] Hardening round (generated surface audit, transport/multipart fuzz, end-to-end integration).
+- [~] Hardening round (transport/multipart/retry fuzz, end-to-end integration).
 
 ## Pending (post-1.1 backlog)
 

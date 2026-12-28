@@ -1,0 +1,159 @@
+namespace bloodgram.tests
+
+const SURF_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const SURF_MSG_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"}}}"#
+
+priv fn surf_article() -> bloodgram.types.InlineQueryResultUnion {
+    let content = bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent {
+        message_text: "guest reply",
+    })
+    bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle {
+        type: "article",
+        id: "guest-1",
+        title: "Guest",
+        input_message_content: content,
+    })
+}
+
+test "generated wrappers cover new Bot API 10.5 method families" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/sendWidget", 200, SURF_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/sendSharedWidget", 200, SURF_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/sendPaidMedia", 200, SURF_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/sendRichMessage", 200, SURF_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/sendRichMessageDraft", 200, r#"{"ok":true,"result":true}"#)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/answerWidgetQuery", 200, r#"{"ok":true,"result":true}"#)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/answerGuestQuery", 200, r#"{"ok":true,"result":{"inline_message_id":"im-g"}}"#)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/getManagedBotToken", 200, r#"{"ok":true,"result":"managed-token"}"#)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/replaceManagedBotToken", 200, r#"{"ok":true,"result":"new-token"}"#)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/setMySettings", 200, r#"{"ok":true,"result":true}"#)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/verifyUser", 200, r#"{"ok":true,"result":true}"#)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/createForumTopic", 200, r#"{"ok":true,"result":{"message_thread_id":77,"name":"News","icon_color":7322096}}"#)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/getAvailableGifts", 200, r#"{"ok":true,"result":{"gifts":[]}}"#)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/getMyStarBalance", 200, r#"{"ok":true,"result":{"amount":9}}"#)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/getFile", 200, r#"{"ok":true,"result":{"file_id":"f1","file_unique_id":"u1","file_path":"photos/a.jpg"}}"#)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/deleteMessages", 200, r#"{"ok":true,"result":true}"#)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/postStory", 200, r#"{"ok":true,"result":{"chat":{"id":10,"type":"private"},"id":5}}"#)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/editMessageMedia", 200, SURF_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/sendChecklist", 200, SURF_MSG_JSON)
+        let b = bloodgram.bot.Bot.new(SURF_TOKEN.clone())
+        let cid = bloodgram.types.ChatIdUnion.Integer(10)
+        let _ = b.send_widget(bloodgram.methods.SendWidget { chat_id: cid.clone(), html: "<b>hi</b>", caption: Option.Some("widget-cap") })?
+        let _ = b.send_shared_widget(bloodgram.methods.SendSharedWidget { chat_id: cid.clone(), widget_id: "wid-1" })?
+        let paid_photo = bloodgram.types.InputPaidMediaUnion.InputPaidMediaPhoto(bloodgram.types.InputPaidMediaPhoto { type: "photo", media: "https://x/paid.jpg" })
+        let _ = b.send_paid_media(bloodgram.methods.SendPaidMedia { chat_id: cid.clone(), star_count: 25i64, media: [paid_photo] })?
+        let rich = bloodgram.types.InputRichMessage { markdown: Option.Some("**hi**") }
+        let _ = b.send_rich_message(bloodgram.methods.SendRichMessage { chat_id: Option.Some(cid.clone()), rich_message: rich.clone() })?
+        let _ = b.send_rich_message_draft(bloodgram.methods.SendRichMessageDraft { chat_id: 10i64, draft_id: 3i64, rich_message: rich.clone() })?
+        assert b.answer_widget_query(bloodgram.methods.AnswerWidgetQuery { widget_query_id: "wq-1", data: Option.Some("ok") })? == true
+        let guest = b.answer_guest_query(bloodgram.methods.AnswerGuestQuery { guest_query_id: "gq-1", result: surf_article() })?
+        assert guest.inline_message_id == "im-g"
+        assert b.get_managed_bot_token(bloodgram.methods.GetManagedBotToken { user_id: 7i64 })? == "managed-token"
+        assert b.replace_managed_bot_token(bloodgram.methods.ReplaceManagedBotToken { user_id: 7i64 })? == "new-token"
+        assert b.set_my_settings(bloodgram.methods.SetMySettings { can_manage_bots: Option.Some(true), supports_inline_queries: Option.Some(false) })? == true
+        assert b.verify_user(bloodgram.methods.VerifyUser { user_id: 7i64, custom_description: Option.Some("verified") })? == true
+        let topic = b.create_forum_topic(bloodgram.methods.CreateForumTopic { chat_id: cid.clone(), name: "News" })?
+        assert topic.message_thread_id == 77i64
+        let gifts = b.get_available_gifts()?
+        assert gifts.gifts.len() == 0u64
+        let balance = b.get_my_star_balance()?
+        assert balance.amount == 9i64
+        let file = b.get_file(bloodgram.methods.GetFile { file_id: "f1" })?
+        assert file.file_path == Option.Some("photos/a.jpg")
+        assert b.delete_messages(bloodgram.methods.DeleteMessages { chat_id: cid.clone(), message_ids: [1i64, 2i64] })? == true
+        let story_content = bloodgram.types.InputStoryContentUnion.InputStoryContentPhoto(bloodgram.types.InputStoryContentPhoto { type: "photo", photo: "https://x/s.jpg" })
+        let story = b.post_story(bloodgram.methods.PostStory { business_connection_id: "bc-1", content: story_content, active_period: 86_400i64 })?
+        assert story.id == 5i64
+        let edit_media = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: "https://x/e.jpg" })
+        let edited = b.edit_message_media(bloodgram.methods.EditMessageMedia { chat_id: Option.Some(cid.clone()), message_id: Option.Some(5i64), media: edit_media })?
+        let edited_id = match edited { .Message(m) => m.message_id, .Bool(_) => -1i64 }
+        assert edited_id == 7i64
+        let checklist = bloodgram.types.InputChecklist { title: "Plan", tasks: [bloodgram.types.InputChecklistTask { id: 1i64, text: "Do" }] }
+        let _ = b.send_checklist(bloodgram.methods.SendChecklist { business_connection_id: "bc-1", chat_id: cid.clone(), checklist: checklist })?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 19u64
+        let ok_widget = match reqs[0u64].body { .Json { data } => data.contains("\"caption\":\"widget-cap\"") && data.contains("\"html\""), _ => false }
+        let ok_shared = match reqs[1u64].body { .Json { data } => data.contains("\"widget_id\":\"wid-1\""), _ => false }
+        let ok_paid = match reqs[2u64].body { .Json { data } => data.contains("\"star_count\":25") && data.contains("paid.jpg"), _ => false }
+        let ok_rich = match reqs[3u64].body { .Json { data } => data.contains("**hi**"), _ => false }
+        let ok_topic = match reqs[11u64].body { .Json { data } => data.contains("\"name\":\"News\""), _ => false }
+        let ok_checklist = match reqs[18u64].body { .Json { data } => data.contains("\"title\":\"Plan\"") && data.contains("\"id\":1"), _ => false }
+        assert ok_widget && ok_shared && ok_paid && ok_rich && ok_topic && ok_checklist
+    }
+}
+
+test "sendLivePhoto and sendDocument attach multiple files via multipart" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/sendLivePhoto", 200, SURF_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/sendDocument", 200, SURF_MSG_JSON)
+        let b = bloodgram.bot.Bot.new(SURF_TOKEN.clone())
+        let cid = Option.Some(bloodgram.types.ChatIdUnion.Integer(10))
+        let live = bloodgram.types.InputFile { attach_name: "live", filename: "live.mov", data: std.bytes.of_str("LIVE"), mime_type: Option.Some("video/quicktime") }
+        let poster = bloodgram.types.InputFile { attach_name: "poster", filename: "poster.jpg", data: std.bytes.of_str("JPG"), mime_type: Option.Some("image/jpeg") }
+        let _ = b.send_live_photo(bloodgram.methods.SendLivePhoto {
+            chat_id: cid.clone(),
+            live_photo: bloodgram.types.InputFileUnion.File(live),
+            photo: bloodgram.types.InputFileUnion.File(poster),
+            caption: Option.Some("live-cap"),
+        })?
+        let doc = bloodgram.types.InputFile { attach_name: "doc", filename: "doc.bin", data: std.bytes.of_str("DOC"), mime_type: Option.Some("application/pdf") }
+        let thumb = bloodgram.types.InputFile { attach_name: "thumb", filename: "thumb.jpg", data: std.bytes.of_str("THUMB"), mime_type: Option.Some("image/jpeg") }
+        let _ = b.send_document(bloodgram.methods.SendDocument {
+            chat_id: cid.clone(),
+            document: bloodgram.types.InputFileUnion.File(doc),
+            thumbnail: Option.Some(bloodgram.types.InputFileUnion.File(thumb)),
+        })?
+        let _ = b.send_document(bloodgram.methods.SendDocument {
+            chat_id: cid,
+            document: bloodgram.types.InputFileUnion.String("file-id"),
+            thumbnail: Option.Some(bloodgram.types.InputFileUnion.String("thumb-id")),
+        })?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 3u64
+        let live_body = match reqs[0u64].body { .Bytes { data } => std.text.from_utf8_slice(data)?, _ => "" }
+        let doc_body = match reqs[1u64].body { .Bytes { data } => std.text.from_utf8_slice(data)?, _ => "" }
+        let string_doc = match reqs[2u64].body { .Json { data } => data, _ => "" }
+        assert live_body.contains("name=\"live_photo\"; filename=\"live.mov\"")
+        assert live_body.contains("name=\"photo\"; filename=\"poster.jpg\"")
+        assert live_body.contains("Content-Type: video/quicktime")
+        assert live_body.contains("live-cap")
+        assert doc_body.contains("name=\"document\"; filename=\"doc.bin\"")
+        assert doc_body.contains("name=\"thumbnail\"; filename=\"thumb.jpg\"")
+        assert string_doc.contains("\"document\":\"file-id\"")
+        assert string_doc.contains("\"thumbnail\":\"thumb-id\"")
+    }
+}
+
+test "generated wrappers apply DefaultBotProperties and preserve explicit overrides" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${SURF_TOKEN}/sendVideo", 200, SURF_MSG_JSON)
+        let b = bloodgram.bot.Bot.new(SURF_TOKEN.clone())
+        b.defaults = bloodgram.bot.DefaultBotProperties {
+            parse_mode: Option.Some("HTML"),
+            disable_notification: Option.Some(true),
+            protect_content: Option.Some(true),
+        }
+        let cid = Option.Some(bloodgram.types.ChatIdUnion.Integer(10))
+        let _ = b.send_video(bloodgram.methods.SendVideo {
+            chat_id: cid.clone(),
+            video: bloodgram.types.InputFileUnion.String("vid-1"),
+        })?
+        let _ = b.send_video(bloodgram.methods.SendVideo {
+            chat_id: cid,
+            video: bloodgram.types.InputFileUnion.String("vid-2"),
+            parse_mode: Option.Some("MarkdownV2"),
+            disable_notification: Option.Some(false),
+            protect_content: Option.Some(false),
+        })?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 2u64
+        let defaulted = match reqs[0u64].body { .Json { data } => data, _ => "" }
+        let explicit = match reqs[1u64].body { .Json { data } => data, _ => "" }
+        assert defaulted.contains("\"parse_mode\":\"HTML\"")
+        assert defaulted.contains("\"disable_notification\":true")
+        assert defaulted.contains("\"protect_content\":true")
+        assert explicit.contains("\"parse_mode\":\"MarkdownV2\"")
+        assert explicit.contains("\"disable_notification\":false")
+        assert explicit.contains("\"protect_content\":false")
+    }
+}
