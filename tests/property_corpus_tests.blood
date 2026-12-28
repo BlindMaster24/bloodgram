@@ -1,0 +1,89 @@
+namespace bloodgram.tests
+
+priv struct PropRng {
+    pub state: u64
+}
+
+priv fn prop_next(mut r: PropRng) -> u64 {
+    r.state = r.state.wrapping_mul(6364136223846793005u64).wrapping_add(1442695040888963407u64)
+    r.state >> 17u64
+}
+
+priv fn prop_pick(mut r: PropRng, alphabet: [str]) -> str {
+    alphabet[(prop_next(mut r) % alphabet.len())].clone()
+}
+
+priv fn prop_build_text(mut rng: PropRng, alphabet: [str], max_pieces: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    let count = 1u64 + (prop_next(mut rng) % max_pieces)
+    for _i in 0..count {
+        out.push_str(prop_pick(mut rng, alphabet))
+    }
+    out.to_str() ?? ""
+}
+
+test "UTF-16 split and truncate invariants hold across the generated corpus" {
+    let rng = PropRng { state: 0x1234_5678_9abc_def0u64 }
+    let alphabet: Vec<str> = ["a", "Z", "9", " ", "Привет", "😀", "ё", "\n"]
+    for _case in 0..80u64 {
+        let text = prop_build_text(mut rng, alphabet, 10u64)
+        let total = bloodgram.util.utf16_len(text)
+        assert bloodgram.util.utf16_to_byte(text, total) == Option.Some(text.len())
+        assert bloodgram.util.utf16_slice(text, 0u64, total) == Option.Some(text.clone())
+        let max = 2u64 + (prop_next(mut rng) % 12u64)
+        let chunks = bloodgram.util.split_text(text, [], max)
+        let joined = std.bytes.Bytes.new()
+        for ci in 0..chunks.len() {
+            joined.push_str(chunks[ci].text)
+            assert bloodgram.util.utf16_len(chunks[ci].text) <= max
+        }
+        assert (joined.to_str() ?? "") == text
+        let truncated = bloodgram.util.truncate_text(text, [], max)
+        assert bloodgram.util.utf16_len(truncated.text) <= max
+        assert text.starts_with(truncated.text)
+        assert chunks[0u64].text == truncated.text
+    }
+}
+
+test "HTML escaping roundtrips across the generated text corpus" {
+    let rng = PropRng { state: 0x0fed_cba9_8765_4321u64 }
+    let alphabet: Vec<str> = ["a", "&", "<", ">", "\"", "'", " ", "Привет", "😀", "\n"]
+    for _case in 0..80u64 {
+        let text = prop_build_text(mut rng, alphabet, 10u64)
+        let escaped = bloodgram.util.escape_html(text)
+        let parsed = bloodgram.util.parse_html(escaped)?
+        assert parsed.text == text
+        assert parsed.entities.len() == 0u64
+    }
+}
+
+test "callback packing roundtrips across the generated corpus" {
+    let rng = PropRng { state: 0xdead_beef_cafe_babeu64 }
+    let alphabet: Vec<str> = ["a", "7", "_", "Ж", "😀", "-"]
+    let prefixes: Vec<str> = ["p", "cb", "page", "act"]
+    for _case in 0..80u64 {
+        let prefix = prefixes[prop_next(mut rng) % prefixes.len()].clone()
+        let parts: Vec<str> = Vec.new()
+        parts.push(prop_build_text(mut rng, alphabet, 2u64))
+        parts.push(prop_build_text(mut rng, alphabet, 2u64))
+        let packed = bloodgram.util.callback_pack(prefix.clone(), parts.clone()) ?? return
+        assert packed.len() <= bloodgram.util.CALLBACK_DATA_MAX_BYTES
+        let unpacked = bloodgram.util.callback_unpack(prefix, packed) ?? return
+        assert unpacked.len() == parts.len()
+        for pi in 0..parts.len() {
+            assert unpacked[pi] == parts[pi]
+        }
+    }
+}
+
+test "split_text keeps a surrogate pair that exceeds max_utf16" {
+    let chunks = bloodgram.util.split_text("a😀b", [], 1u64)
+    assert chunks.len() == 3u64
+    assert chunks[0u64].text == "a"
+    assert chunks[1u64].text == "😀"
+    assert bloodgram.util.utf16_len(chunks[1u64].text) == 2u64
+    assert chunks[2u64].text == "b"
+    let joined = std.bytes.Bytes.new()
+    for i in 0..chunks.len() { joined.push_str(chunks[i].text) }
+    assert (joined.to_str() ?? "") == "a😀b"
+}

@@ -249,3 +249,71 @@ pub fn Bot.get_chat_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user
     let params = bloodgram.methods.GetChatMember { chat_id: chat_id.clone(), user_id }
     b.get_chat_member(params)?
 }
+
+/// Send a payment invoice with a list of labeled prices.
+pub fn Bot.send_invoice_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, title: str, description: str, payload: str, currency: str, prices: Vec<bloodgram.types.LabeledPrice>, provider_token: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendInvoice {
+        chat_id: chat_id.clone(),
+        title: title.clone(),
+        description: description.clone(),
+        payload: payload.clone(),
+        provider_token: provider_token.clone(),
+        currency: currency.clone(),
+        prices: prices.clone(),
+    }
+    b.send_invoice(params)?
+}
+
+/// Answer a pre-checkout query; provide error_message when ok is false.
+pub fn Bot.answer_pre_checkout_of(b: Bot, pre_checkout_query_id: str, ok: bool, error_message: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.AnswerPreCheckoutQuery {
+        pre_checkout_query_id: pre_checkout_query_id.clone(),
+        ok,
+        error_message: error_message.clone(),
+    }
+    b.answer_pre_checkout_query(params)?
+}
+
+/// Answer a shipping query with optional shipping options or error message.
+pub fn Bot.answer_shipping_of(b: Bot, shipping_query_id: str, ok: bool, shipping_options: Option<Vec<bloodgram.types.ShippingOption>> = .None, error_message: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.AnswerShippingQuery {
+        shipping_query_id: shipping_query_id.clone(),
+        ok,
+        shipping_options: shipping_options.clone(),
+        error_message: error_message.clone(),
+    }
+    b.answer_shipping_query(params)?
+}
+
+/// Send a Telegram game by short name.
+pub fn Bot.send_game_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, game_short_name: str) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SendGame {
+        chat_id: chat_id.clone(),
+        game_short_name: game_short_name.clone(),
+    }
+    b.send_game(params)?
+}
+
+/// Set a game score for a user in a chat message or inline message.
+pub fn Bot.set_game_score_of(b: Bot, user_id: i64, score: i64, chat_id: Option<i64> = .None, message_id: Option<i64> = .None, inline_message_id: Option<str> = .None, disable_edit_message: bool = false) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.SetGameScore {
+        user_id,
+        score,
+        disable_edit_message: Option.Some(disable_edit_message),
+        chat_id,
+        message_id,
+        inline_message_id: inline_message_id.clone(),
+    }
+    b.set_game_score(params)?
+}
+
+/// Fetch game high scores for a user in a chat/inline message.
+pub fn Bot.get_game_high_scores_of(b: Bot, user_id: i64, chat_id: Option<i64> = .None, message_id: Option<i64> = .None, inline_message_id: Option<str> = .None) -> Vec<bloodgram.types.GameHighScore> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let params = bloodgram.methods.GetGameHighScores {
+        user_id,
+        chat_id,
+        message_id,
+        inline_message_id: inline_message_id.clone(),
+    }
+    b.get_game_high_scores(params)?
+}

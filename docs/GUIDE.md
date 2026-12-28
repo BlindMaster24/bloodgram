@@ -30,6 +30,7 @@ Helpers are thin typed wrappers over generated methods and live in `src/bot/acti
 - Actions: `send_action`, `typing`.
 - URLs and media: `send_photo_url`, `send_document_url`, `send_video_url`, `send_voice_url`, `send_audio_url`, `send_animation_url`, `send_sticker_url`, `send_video_note_url`, `send_media_group_of`, `send_location_to`.
 - Interactive: `send_poll_regular`, `send_quiz`, `send_contact_of`, `send_dice_of`, `answer_callback_text`.
+- Payments and games: `send_invoice_of`, `answer_pre_checkout_of`, `answer_shipping_of`, `send_game_to`, `set_game_score_of`, `get_game_high_scores_of`.
 - Management: `forward_message_to`, `copy_message_to`, `edit_message_text_of`, `delete_message_of`, `pin_message_of`, `unpin_message_of`, `ban_member_of`, `unban_member_of`, `set_commands_of`, `get_webhook_info_of`, `set_webhook_url`, `remove_webhook`.
 - Chats: `set_chat_title_of`, `set_chat_description_of`, `leave_chat_of`, `get_chat_member_of`.
 
@@ -111,7 +112,7 @@ ctx.set_data("name", std.json.Value.Str { value: "Ann" })?
 - Entity builders: `entity(kind, offset, length)`, `text_link_entity`, `bold_entity`, `italic_entity`, `code_entity`, `pre_entity(offset, length, language)`, `link_entity`, `underline_entity`, `strikethrough_entity`, `spoiler_entity`.
 - Parsing formatted text into plain text plus entities: `parse_html(input)` and `parse_markdown_v2(input)` return `ParsedText` and fail with typed errors on malformed markup.
 - Rendering plain text plus entities back to markup: `unparse_html(text, entities)` and `unparse_markdown_v2(text, entities)` handle nested/crossing entities, links, mentions, code/pre language and HTML-only blockquote/custom emoji.
-- Splitting: `truncate_text(text, entities, max_utf16)` and `split_text(text, entities, max_utf16)` return `TextChunk` values with entities clipped/shifted; `Bot.send_long_text` sends all chunks.
+- Splitting: `truncate_text(text, entities, max_utf16)` and `split_text(text, entities, max_utf16)` return `TextChunk` values with entities clipped/shifted; `Bot.send_long_text` sends all chunks. `split_text` never drops text: if `max_utf16` is smaller than the next code point (for example 1 with an emoji), that chunk includes the whole surrogate pair.
 
 ## 7. Keyboards, media, callbacks and links
 
@@ -119,7 +120,8 @@ ctx.set_data("name", std.json.Value.Str { value: "Ann" })?
 - Media: `media_photo`, `media_video`, `media_document`, `media_audio`, `as_input_media`.
 - Callback data: `callback_pack(prefix, parts)`, `callback_unpack(prefix, data)` (':' separator, 64-byte limit), `callback_pack_i64`, `callback_unpack_i64`, `callback_parts`, `callback_prefix`, `callback_matches_prefix`.
 - Deep links: `deep_link(username, payload)`, `valid_start_payload(payload)`.
-- Commands: `parse_command("/ban@mybot user 1")` returns `("ban", "user 1")`.
+- Commands: `parse_command("/ban@mybot user 1")` returns `("ban", "user 1")`, splitting on any whitespace and trimming the argument tail.
+- Deep links: `deep_link(username, payload)` accepts only ASCII letters, digits and `_` in the username.
 
 ## 8. WebApp and Login Widget verification
 

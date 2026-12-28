@@ -6,7 +6,7 @@ Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) p
 
 ## Status
 
-`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers and has **204 tests** passing on Blood `0.0.25` with a pinned Bot API `10.5` schema and reproducible generator.
+`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, property corpus tests and PR #3 audit fixes with **246 tests** passing on Blood `0.0.25` with a pinned Bot API `10.5` schema and reproducible generator.
 
 The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, whose cryptography is unaudited; review [SECURITY.md](SECURITY.md) before deploying to production.
 
@@ -21,7 +21,7 @@ The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, wh
 - `bloodgram.bot.Bot` with `call`, `call_with_files`, `call_empty`, `call_raw`, cached `get_me`/`username`, `download_file` and `download_to_file`.
 - `BotConfig` and `DefaultBotProperties` (`parse_mode`, `disable_notification`, `protect_content`).
 - `bloodgram.transport` on `pkg/http`: JSON and multipart requests, timeouts, retry classification, exponential backoff and typed errors.
-- Built-in helpers for sending text, HTML, MarkdownV2, photos/documents/video/audio/voice/animation/stickers by URL, media groups, locations, contacts, polls/quizzes, dice, video notes, chat actions, long split text, webhooks, chat/member management and callback answers.
+- Built-in helpers for sending text, HTML, MarkdownV2, photos/documents/video/audio/voice/animation/stickers by URL, media groups, locations, contacts, polls/quizzes, dice, video notes, chat actions, long split text, webhooks, chat/member management, callback answers, payments and games.
 
 ### Dispatcher, filters and actions
 - Typed handlers for messages, callback/inline queries, chosen inline results, polls, poll answers, checkout, shipping, join requests, reactions, business connections, chat member updates and generic updates.

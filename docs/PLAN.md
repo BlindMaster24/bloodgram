@@ -20,16 +20,19 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 - [x] Optional Redis FSM storage (RESP2 codec, `RedisLink`/`RedisTcp`, `RedisFsmStorage`).
 - [x] SQLite FSM schema versioning/migration and `SqliteStorageTtl` sliding TTL.
 - [x] Dispatcher error handlers (`ErrorHandler`, `Dispatcher.on_error`) with recovery/propagation tests.
+- [x] Payment/game Bot helpers and deterministic property corpus tests (UTF-16, HTML escape/parse, callback codec); fixed `split_text` surrogate progress.
+- [x] Merged PR #3 audit fixes (20 bugs, 37 regression tests) on top of main.
 
 ## In progress
 
-- [~] Prepare next feature batch (remaining Bot UX helpers, nested router helpers, fuzz tests).
+- [~] Prepare next feature batch (nested router helpers, inline/WebApp helpers, fuzz/parser hardening).
 
 ## Pending (post-1.1 backlog)
 
 - [~] Nested routers beyond `Dispatcher.merge` (error handlers done).
-- [ ] Extra Bot helpers for payments/games/inline/WebApp flows.
-- [ ] Property/fuzz harnesses for parsers and codecs.
+- [~] Extra Bot helpers for payments/games done on main; inline/WebApp flows pending.
+- [~] Property corpus tests for UTF-16/HTML/callbacks done on main; parser fuzz harness pending.
+- [x] Bug-hunt audit fixes from PR #3 merged.
 
 ## Gate for every batch
 

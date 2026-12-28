@@ -169,3 +169,17 @@ d.on_error(on_action_error)
 ```
 
 Errors raised while executing handler actions are passed to registered error handlers. Error handlers may persist FSM changes and run fallback actions; unhandled errors keep propagating.
+
+## Payments and games
+
+```blood
+let prices: Vec<bloodgram.types.LabeledPrice> = Vec.new()
+prices.push(bloodgram.types.LabeledPrice { label: "Premium", amount: 500i64 })
+let invoice = bot.send_invoice_of(cid, "Order", "Order description", "order:42", "USD", prices, Option.Some(provider_token))?
+let accepted = bot.answer_pre_checkout_of("checkout-query-id", true)?
+let game = bot.send_game_to(cid, "my_game")?
+let score = bot.set_game_score_of(user_id, 120i64, Option.Some(chat_id), Option.Some(message_id))?
+let highs = bot.get_game_high_scores_of(user_id, Option.Some(chat_id), Option.Some(message_id))?
+```
+
+For rejected queries pass `ok = false` plus `error_message`; flexible shipping uses `answer_shipping_of(query_id, true, Option.Some(options))`.

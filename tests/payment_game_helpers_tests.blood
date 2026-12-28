@@ -1,0 +1,32 @@
+namespace bloodgram.tests
+
+const PAY_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+
+priv fn pay_ping(_ctx: bloodgram.dispatcher.EventContext, _m: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+test "Bot payment and game helpers post expected methods" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${PAY_TOKEN}/sendInvoice", 200, r#"{"ok":true,"result":{"message_id":1,"date":1,"chat":{"id":10,"type":"private"}}}"#)
+        http.ClientStubCtrl.on_post("/bot${PAY_TOKEN}/answerPreCheckoutQuery", 200, r#"{"ok":true,"result":true}"#)
+        http.ClientStubCtrl.on_post("/bot${PAY_TOKEN}/answerShippingQuery", 200, r#"{"ok":true,"result":true}"#)
+        http.ClientStubCtrl.on_post("/bot${PAY_TOKEN}/sendGame", 200, r#"{"ok":true,"result":{"message_id":2,"date":1,"chat":{"id":10,"type":"private"}}}"#)
+        http.ClientStubCtrl.on_post("/bot${PAY_TOKEN}/setGameScore", 200, r#"{"ok":true,"result":{"message_id":3,"date":1,"chat":{"id":10,"type":"private"}}}"#)
+        http.ClientStubCtrl.on_post("/bot${PAY_TOKEN}/getGameHighScores", 200, r#"{"ok":true,"result":[{"position":1,"user":{"id":7,"is_bot":false,"first_name":"A"},"score":99}]}"#)
+        let b = bloodgram.bot.Bot.new(PAY_TOKEN)
+        let cid = bloodgram.types.ChatIdUnion.Integer(10)
+        let prices: Vec<bloodgram.types.LabeledPrice> = Vec.new()
+        prices.push(bloodgram.types.LabeledPrice { label: "Item", amount: 500i64 })
+        let _ = b.send_invoice_of(cid.clone(), "Order", "Desc", "payload-1", "USD", prices, Option.Some("provider"))?
+        assert b.answer_pre_checkout_of("pc1", true)?
+        assert b.answer_shipping_of("sh1", false, Option.None, Option.Some("no shipping"))?
+        let _ = b.send_game_to(cid.clone(), "my_game")?
+        let _ = b.set_game_score_of(7i64, 99i64, Option.Some(10i64), Option.Some(3i64))?
+        let scores = b.get_game_high_scores_of(7i64, Option.Some(10i64), Option.Some(3i64))?
+        assert scores.len() == 1u64
+        let reqs = http.ClientStubCtrl.requests()
+        let invoice_ok = match reqs[0u64].body { .Json { data } => data.contains("sendInvoice") == false && data.contains("payload-1") && data.contains("USD") && data.contains("provider"), _ => false }
+        assert invoice_ok
+    }
+}

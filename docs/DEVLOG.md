@@ -75,3 +75,5 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Consolidated documentation suite before further feature work: rewrote README, CHANGELOG (Keep a Changelog categories, Unreleased + 1.1.0/1.0.0/0.1.0), GUIDE, DESIGN, ROADMAP, PLAN, SECURITY, blood-resource.json (version 1.1.0, maturity beta), added GETTING_STARTED/COOKBOOK/TESTING guides and examples/README.md; verified build/test/lint gates.
 - Added Redis FSM storage (RESP2 codec, RedisLink/RedisTcp, RedisFsmStorage) and SQLite migrations/TTL layer (SqliteStorageTtl, schema_version, expires_at migration); 5 new tests.
 - Added Dispatcher error handlers (on_error, ErrorHandler, merge support, FSM changes) and 3 tests.
+- Reviewed, approved and merged PR #3 (20 bug fixes, 37 regression tests): verified clean merge with main, 241 tests, lint clean, deterministic generator output; commented in English.
+- Added payment/game Bot helpers (1 test), deterministic property corpus tests for UTF-16/HTML/callback invariants (4 tests), and fixed split_text surrogate-pair progress.

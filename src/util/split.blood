@@ -53,6 +53,8 @@ pub fn truncate_text(text: str, entities: Vec<bloodgram.types.MessageEntity>, ma
 }
 
 /// Split text into chunks of at most max_utf16 UTF-16 units, shifting/clipping entities per chunk.
+/// If max_utf16 is smaller than the next code point (for example 1 with an emoji), that chunk
+/// includes the whole code point so no text is ever dropped.
 pub fn split_text(text: str, entities: Vec<bloodgram.types.MessageEntity>, max_utf16: u64) -> Vec<TextChunk> {
     let chunks: Vec<TextChunk> = Vec.new()
     if max_utf16 == 0u64 { return chunks }
@@ -66,12 +68,20 @@ pub fn split_text(text: str, entities: Vec<bloodgram.types.MessageEntity>, max_u
         let fit = if total - start_u > max_utf16 { max_utf16 } else { total - start_u }
         let start_b = utf16_to_byte(text, start_u) ?? text.len()
         let end_u0 = start_u + fit
-        let end_u = end_u0
-        let end_b_opt = utf16_to_byte(text, end_u)
-        while end_b_opt.is_none() && end_u > start_u {
-            end_u -= 1u64
-            end_b_opt = utf16_to_byte(text, end_u)
+        let mut_end_u = end_u0
+        let end_b_opt = utf16_to_byte(text, mut_end_u)
+        while end_b_opt.is_none() && mut_end_u > start_u {
+            mut_end_u -= 1u64
+            end_b_opt = utf16_to_byte(text, mut_end_u)
         }
+        if mut_end_u <= start_u {
+            mut_end_u = start_u + 1u64
+            while mut_end_u < total && utf16_to_byte(text, mut_end_u).is_none() {
+                mut_end_u += 1u64
+            }
+            end_b_opt = utf16_to_byte(text, mut_end_u)
+        }
+        let end_u = mut_end_u
         let end_b = end_b_opt ?? text.len()
         let piece = if end_b > start_b { text[start_b..end_b].clone() } else { "" }
         chunks.push(TextChunk { text: piece, entities: clip_entities(entities, start_u, end_u) })
