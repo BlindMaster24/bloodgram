@@ -109,6 +109,13 @@ test "Command filter matches names, mentions and require_mention" {
     assert bloodgram.dispatcher.matches_message(allowed, ctx, other_bot) == false
 }
 
+test "Command filter matches a bot mention case-insensitively" {
+    let ctx = disp_ctx("/echo@MY_BOT hi")
+    let msg = disp_msg_for("/echo@MY_BOT hi")
+    let required = bloodgram.dispatcher.MessageFilter.Command { name: "echo", require_mention: true }
+    assert bloodgram.dispatcher.matches_message(required, ctx, msg) == true
+}
+
 test "CommandStart, Text, TextContains, ChatType and UpdateKind filters" {
     let ctx = disp_ctx("/start payload")
     let msg = disp_msg_for("/start payload")

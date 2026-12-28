@@ -8,3 +8,11 @@ test "parse_command extracts command and args" {
     assert bloodgram.util.parse_command("hello") is .None
     assert bloodgram.util.parse_command("/") is .None
 }
+
+test "parse_command splits on whitespace and trims args" {
+    let a = bloodgram.util.parse_command("/ban@mybot\tuser 1") ?? ("", "")
+    assert a.0 == "ban" && a.1 == "user 1"
+    let b = bloodgram.util.parse_command("/cmd   arg  ") ?? ("", "")
+    assert b.0 == "cmd" && b.1 == "arg"
+    assert bloodgram.util.parse_command("/@bot") is .None
+}

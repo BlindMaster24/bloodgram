@@ -99,18 +99,21 @@ pub fn scene_enter(scene: str, step: str) -> FsmChange {
     FsmChange.SetState { state: scene_state(scene, step) }
 }
 
-/// FsmChange that leaves the current scene and clears its data.
+/// FsmChange that leaves the current scene by clearing the saved state.
 pub fn scene_leave() -> FsmChange {
     FsmChange.ClearState
 }
 
 /// Whether state belongs to the named scene.
 pub fn is_in_scene(state: Option<str>, scene: str) -> bool {
-    match state.clone() {
-        .Some(s) => match parse_scene_state(s) {
-            .Some(parsed) => parsed.scene == scene,
-            .None => false,
-        },
+    match state {
+        .Some(s) => {
+            if s == "scene:${scene}" { return true }
+            match parse_scene_state(s) {
+                .Some(parsed) => parsed.scene == scene,
+                .None => false,
+            }
+        }
         .None => false,
     }
 }

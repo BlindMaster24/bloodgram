@@ -11,3 +11,16 @@ pub struct SetWebhook {
     @std.Json(omit_empty: true) drop_pending_updates: Option<bool> = .None
     @std.Json(omit_empty: true) secret_token: Option<str> = .None
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn SetWebhook.attachments(p: SetWebhook) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    match p.certificate {
+        .Some(v) => match v {
+            .File(f) => files.push(f.clone())
+            .String(_) => {}
+        }
+        .None => {}
+    }
+    files
+}

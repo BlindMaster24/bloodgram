@@ -115,9 +115,9 @@ pub fn retry_delay_ms(attempt: u64, retry_after_secs: Option<i64>, base_ms: u64,
     match retry_after_secs {
         .Some(secs) => {
             if secs > 0 {
-                let ms = secs.to_u64() * 1000
-                if ms > max_ms { return max_ms }
-                return ms
+                let secs_u = secs.to_u64()
+                if secs_u > max_ms / 1000u64 { return max_ms }
+                return secs_u * 1000u64
             }
         }
         .None => {}

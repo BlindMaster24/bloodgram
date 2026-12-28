@@ -6,3 +6,13 @@ pub struct SetChatPhoto {
     chat_id: bloodgram.types.ChatIdUnion
     photo: bloodgram.types.InputFileUnion
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn SetChatPhoto.attachments(p: SetChatPhoto) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    match p.photo {
+        .File(f) => files.push(f.clone())
+        .String(_) => {}
+    }
+    files
+}

@@ -31,7 +31,7 @@ priv fn push_file_part(mut b: std.bytes.Bytes, boundary: str, name: str, file: b
         .Some(m) => m
         .None => "application/octet-stream"
     }
-    b.push_str(mime)
+    b.push_str(mime.replace("\r\n", " ").replace("\r", " ").replace("\n", " "))
     b.push_str("\r\n\r\n")
     b.push_bytes(file.data)
     b.push_str("\r\n")

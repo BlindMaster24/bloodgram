@@ -94,7 +94,12 @@ priv fn open_tag(ent: bloodgram.types.MessageEntity, html: bool) -> Option<str> 
         }
     }
     if kind == "text_link" { return .Some("[") }
-    if kind == "text_mention" { return .Some("[") }
+    if kind == "text_mention" {
+        match ent.user {
+            .Some(_) => return .Some("["),
+            .None => return Option<str>.None,
+        }
+    }
     Option<str>.None
 }
 
@@ -143,7 +148,7 @@ priv fn event_before(a: Event, b: Event) -> bool {
     if a.is_open != b.is_open { return !a.is_open }
     if a.is_open && a.end != b.end { return a.end > b.end }
     if !a.is_open && !b.is_open && a.start != b.start { return a.start > b.start }
-    a.order < b.order
+    if a.is_open { a.order < b.order } else { a.order > b.order }
 }
 
 priv fn in_code(stack: Vec<u64>, spans: Vec<Span>, entities: Vec<bloodgram.types.MessageEntity>) -> bool {

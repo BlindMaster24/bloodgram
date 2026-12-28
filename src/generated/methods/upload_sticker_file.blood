@@ -7,3 +7,13 @@ pub struct UploadStickerFile {
     sticker: bloodgram.types.InputFileUnion
     sticker_format: str
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn UploadStickerFile.attachments(p: UploadStickerFile) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    match p.sticker {
+        .File(f) => files.push(f.clone())
+        .String(_) => {}
+    }
+    files
+}

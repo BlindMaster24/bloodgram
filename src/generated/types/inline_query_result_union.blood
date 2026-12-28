@@ -16,10 +16,10 @@ pub enum InlineQueryResultUnion {
     InlineQueryResultGame(InlineQueryResultGame)
     InlineQueryResultDocument(InlineQueryResultDocument)
     InlineQueryResultGif(InlineQueryResultGif)
+    InlineQueryResultVenue(InlineQueryResultVenue)
     InlineQueryResultLocation(InlineQueryResultLocation)
     InlineQueryResultMpeg4Gif(InlineQueryResultMpeg4Gif)
     InlineQueryResultPhoto(InlineQueryResultPhoto)
-    InlineQueryResultVenue(InlineQueryResultVenue)
     InlineQueryResultVideo(InlineQueryResultVideo)
     InlineQueryResultVoice(InlineQueryResultVoice)
 }
@@ -41,10 +41,10 @@ impl std.Json for InlineQueryResultUnion {
             .InlineQueryResultGame(v) => std.Json.to_json(v, mut out, mut at)
             .InlineQueryResultDocument(v) => std.Json.to_json(v, mut out, mut at)
             .InlineQueryResultGif(v) => std.Json.to_json(v, mut out, mut at)
+            .InlineQueryResultVenue(v) => std.Json.to_json(v, mut out, mut at)
             .InlineQueryResultLocation(v) => std.Json.to_json(v, mut out, mut at)
             .InlineQueryResultMpeg4Gif(v) => std.Json.to_json(v, mut out, mut at)
             .InlineQueryResultPhoto(v) => std.Json.to_json(v, mut out, mut at)
-            .InlineQueryResultVenue(v) => std.Json.to_json(v, mut out, mut at)
             .InlineQueryResultVideo(v) => std.Json.to_json(v, mut out, mut at)
             .InlineQueryResultVoice(v) => std.Json.to_json(v, mut out, mut at)
         }
@@ -97,6 +97,9 @@ impl std.Json for InlineQueryResultUnion {
             return .InlineQueryResultGif(std.Json.from_json_at<InlineQueryResultGif>(bytes, mut at, depth)?)
         } catch { std.json.Bad { .. } => { at = start } }
         try {
+            return .InlineQueryResultVenue(std.Json.from_json_at<InlineQueryResultVenue>(bytes, mut at, depth)?)
+        } catch { std.json.Bad { .. } => { at = start } }
+        try {
             return .InlineQueryResultLocation(std.Json.from_json_at<InlineQueryResultLocation>(bytes, mut at, depth)?)
         } catch { std.json.Bad { .. } => { at = start } }
         try {
@@ -104,9 +107,6 @@ impl std.Json for InlineQueryResultUnion {
         } catch { std.json.Bad { .. } => { at = start } }
         try {
             return .InlineQueryResultPhoto(std.Json.from_json_at<InlineQueryResultPhoto>(bytes, mut at, depth)?)
-        } catch { std.json.Bad { .. } => { at = start } }
-        try {
-            return .InlineQueryResultVenue(std.Json.from_json_at<InlineQueryResultVenue>(bytes, mut at, depth)?)
         } catch { std.json.Bad { .. } => { at = start } }
         try {
             return .InlineQueryResultVideo(std.Json.from_json_at<InlineQueryResultVideo>(bytes, mut at, depth)?)

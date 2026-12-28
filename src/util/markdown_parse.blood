@@ -10,6 +10,9 @@ pub struct MarkdownParseError {
 priv struct MdOpen {
     pub kind: str
     pub start: u64
+    pub url: str = ""
+    pub label_end: u64 = 0u64
+    pub after: u64 = 0u64
 }
 
 priv fn md_err(pos: u64, detail: str) -> MarkdownParseError {
@@ -33,22 +36,40 @@ priv fn md_push_byte(mut out: std.bytes.Bytes, mut utf16_pos: u64, b: u8) {
     }
 }
 
-priv fn md_unescape_into(text: str, _start: u64, raw: str) -> str {
-    let out = std.bytes.Bytes.new()
-    let i: u64 = 0u64
-    let n = raw.len()
+priv fn md_find_label_end(s: str, from: u64) -> Option<u64> {
+    let i = from
+    let n = s.len()
     while i < n {
-        let b = raw.byte(i)
+        let b = s.byte(i)
         if b == '\\' && i + 1u64 < n {
-            out.push_byte(raw.byte(i + 1u64))
             i += 2u64
             continue
         }
-        out.push_byte(b)
+        if b == '\x60' {
+            let j: u64 = i + 1u64
+            let closed = false
+            while j < n {
+                let c = s.byte(j)
+                if c == '\\' && j + 1u64 < n {
+                    j += 2u64
+                    continue
+                }
+                if c == '\x60' {
+                    closed = true
+                    j += 1u64
+                    break
+                }
+                j += 1u64
+            }
+            if closed {
+                i = j
+                continue
+            }
+        }
+        if b == ']' { return Option<u64>.Some(i) }
         i += 1u64
     }
-    let _ = text
-    out.to_str() ?? ""
+    Option<u64>.None
 }
 
 /// Parse Telegram MarkdownV2 into plain text and entity spans (UTF-16 offsets).
@@ -60,6 +81,29 @@ pub fn parse_markdown_v2(input: str) -> ParsedText fails { MarkdownParseError } 
     let n = input.len()
     let i: u64 = 0u64
     while i < n {
+        if stack.len() > 0u64 {
+            let top = stack[stack.len() - 1u64].clone()
+            if top.kind == "text_link" && i == top.label_end {
+                let open = stack.pop() ?? top.clone()
+                let length = (utf16_pos - open.start).to_i64()
+                if length > 0i64 {
+                    if open.url.starts_with("tg://user?id=") {
+                        let uid_opt: Option<i64> = try { Option.Some(open.url[13u64..].parse_i64()?) } catch { std.Malformed { .. } => Option<i64>.None, std.Overflow { .. } => Option<i64>.None }
+                        match uid_opt {
+                            .Some(uid) => {
+                                let u = bloodgram.types.User { id: uid, is_bot: false, first_name: "" }
+                                entities.push(bloodgram.types.MessageEntity { type: "text_mention", offset: open.start.to_i64(), length, user: Option.Some(u) })
+                            }
+                            .None => entities.push(bloodgram.types.MessageEntity { type: "text_link", offset: open.start.to_i64(), length, url: Option.Some(open.url.clone()) }),
+                        }
+                    } else {
+                        entities.push(bloodgram.types.MessageEntity { type: "text_link", offset: open.start.to_i64(), length, url: Option.Some(open.url.clone()) })
+                    }
+                }
+                i = open.after
+                continue
+            }
+        }
         let b = input.byte(i)
         if b == '\\' {
             if i + 1u64 >= n { fail md_err(i, "dangling escape") }
@@ -83,8 +127,15 @@ pub fn parse_markdown_v2(input: str) -> ParsedText fails { MarkdownParseError } 
             if content_end > content_start && input.byte(content_end - 1u64) == '\n' { content_end -= 1u64 }
             let content = input[content_start..content_end].clone()
             let mut_j: u64 = 0u64
-            while mut_j < content.len() {
-                md_push_byte(mut out, mut utf16_pos, content.byte(mut_j))
+            let content_len = content.len()
+            while mut_j < content_len {
+                let c = content.byte(mut_j)
+                if c == '\\' && mut_j + 1u64 < content_len {
+                    md_push_byte(mut out, mut utf16_pos, content.byte(mut_j + 1u64))
+                    mut_j += 2u64
+                    continue
+                }
+                md_push_byte(mut out, mut utf16_pos, c)
                 mut_j += 1u64
             }
             let length = (utf16_pos - start_off).to_i64()
@@ -131,7 +182,7 @@ pub fn parse_markdown_v2(input: str) -> ParsedText fails { MarkdownParseError } 
         // Inline link or mention: [label](url).
         if b == '[' {
             let tag_start = i
-            let close_label: Option<u64> = md_find_from(input, i + 1u64, "]")
+            let close_label: Option<u64> = md_find_label_end(input, i + 1u64)
             let label_end = match close_label { .Some(p) => p, .None => fail md_err(tag_start, "unclosed link label") }
             if label_end + 1u64 >= n || input.byte(label_end + 1u64) != '(' { fail md_err(tag_start, "link label without target") }
             let j = label_end + 2u64
@@ -150,25 +201,8 @@ pub fn parse_markdown_v2(input: str) -> ParsedText fails { MarkdownParseError } 
             }
             if !closed { fail md_err(tag_start, "unclosed link target") }
             let url = url_bytes.to_str() ?? ""
-            let label = md_unescape_into(input, tag_start, input[tag_start + 1u64..label_end].clone())
-            let start_off = utf16_pos
-            for k in 0..label.len() { md_push_byte(mut out, mut utf16_pos, label.byte(k)) }
-            let length = (utf16_pos - start_off).to_i64()
-            if length > 0i64 {
-                if url.starts_with("tg://user?id=") {
-                    let uid_opt: Option<i64> = try { Option.Some(url[13u64..].parse_i64()?) } catch { std.Malformed { .. } => Option<i64>.None, std.Overflow { .. } => Option<i64>.None }
-                    match uid_opt {
-                        .Some(uid) => {
-                            let u = bloodgram.types.User { id: uid, is_bot: false, first_name: "" }
-                            entities.push(bloodgram.types.MessageEntity { type: "text_mention", offset: start_off.to_i64(), length, user: Option.Some(u) })
-                        }
-                        .None => entities.push(bloodgram.types.MessageEntity { type: "text_link", offset: start_off.to_i64(), length, url: Option.Some(url.clone()) }),
-                    }
-                } else {
-                    entities.push(bloodgram.types.MessageEntity { type: "text_link", offset: start_off.to_i64(), length, url: Option.Some(url.clone()) })
-                }
-            }
-            i = j
+            stack.push(MdOpen { kind: "text_link", start: utf16_pos, url: url, label_end: label_end, after: j })
+            i += 1u64
             continue
         }
         // Formatting markers.

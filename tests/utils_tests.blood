@@ -25,6 +25,10 @@ test "utf16_slice extracts by UTF-16 offsets and rejects split code points" {
     assert bloodgram.util.utf16_slice("a😀b", 0, 10) is .None
 }
 
+test "utf16_slice rejects an overflowing range" {
+    assert bloodgram.util.utf16_slice("abc", 1, std.u64.MAX) is .None
+}
+
 test "escape_html escapes ampersand, angle brackets and keeps unicode" {
     assert bloodgram.util.escape_html("a & b < c > d \"q\"") == "a &amp; b &lt; c &gt; d \"q\""
     assert bloodgram.util.escape_html("Привет") == "Привет"
@@ -97,6 +101,13 @@ test "deep_link validates usernames and start payloads" {
     assert bloodgram.util.deep_link("bot", "x".repeat(65)) is .None
     assert bloodgram.util.valid_start_payload("x".repeat(64)) == true
     assert bloodgram.util.valid_start_payload("x".repeat(65)) == false
+}
+
+test "deep_link rejects invalid username characters" {
+    assert bloodgram.util.deep_link("bot#frag", "") is .None
+    assert bloodgram.util.deep_link("bad/name", "") is .None
+    assert bloodgram.util.deep_link("a?b", "") is .None
+    assert bloodgram.util.deep_link("a@b", "") is .None
 }
 
 const WEBAPP_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"

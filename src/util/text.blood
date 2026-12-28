@@ -79,16 +79,21 @@ pub fn spoiler_entity(offset: i64, length: i64) -> bloodgram.types.MessageEntity
 /// Parse "/cmd@bot args" into (command without slash/@bot, trimmed args tail).
 pub fn parse_command(text: str) -> Option<(str, str)> {
     if !text.starts_with("/") { return Option<(str, str)>.None }
-    let sp: Option<u64> = try { .Some(text.find(" ")?) } catch { std.NotFound { .. } => Option<u64>.None }
-    let end = match sp { .Some(v) => v, .None => text.len() }
-    let mut_head_end = end
-    let i: u64 = 1u64
-    while i < end {
-        if text.byte(i) == '@' { mut_head_end = i; break }
-        i += 1u64
+    let n = text.len()
+    let end: u64 = n
+    for i in 1..n {
+        let c = text.byte(i)
+        if c == ' ' || c == '\t' || c == '\n' || c == '\r' {
+            end = i
+            break
+        }
     }
-    if mut_head_end <= 1u64 { return Option<(str, str)>.None }
-    let cmd = text[1u64..mut_head_end].clone()
-    let args = match sp { .Some(v) => text[v + 1u64..text.len()].clone(), .None => "" }
+    if end <= 1u64 { return Option<(str, str)>.None }
+    let token = text[1u64..end].clone()
+    let at: Option<u64> = try { .Some(token.find("@")?) } catch { std.NotFound { .. } => Option<u64>.None }
+    let head_end = match at { .Some(p) => p, .None => token.len() }
+    if head_end == 0u64 { return Option<(str, str)>.None }
+    let cmd = token[0u64..head_end].clone()
+    let args = if end < n { text[end..n].trim().clone() } else { "" }
     Option.Some((cmd, args))
 }

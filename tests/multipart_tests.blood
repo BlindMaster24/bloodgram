@@ -45,3 +45,10 @@ test "multipart rejects non-object parameters" {
 test "multipart content type names the boundary" {
     assert bloodgram.multipart.content_type("xyz") == "multipart/form-data; boundary=xyz"
 }
+
+test "multipart sanitizes line breaks in mime types" {
+    let f = bloodgram.types.InputFile { attach_name: "f", filename: "a.bin", data: std.bytes.of_str("x"), mime_type: .Some("text/plain\r\nX-Injected: yes") }
+    let body = bloodgram.multipart.build(r#"{"document":"attach://f"}"#, [f], "B")?
+    let text = std.text.from_utf8_slice(body)?
+    assert text.contains("Content-Type: text/plain X-Injected: yes\r\n\r\n")
+}

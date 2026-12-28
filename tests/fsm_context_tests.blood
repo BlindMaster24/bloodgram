@@ -78,6 +78,10 @@ test "is_in_scene checks scene membership" {
     assert bloodgram.fsm.is_in_scene(Option<str>.None, "booking") == false
 }
 
+test "is_in_scene recognizes a root scene state" {
+    assert bloodgram.fsm.is_in_scene(.Some("scene:booking"), "booking") == true
+}
+
 test "scene_enter and scene_leave build FsmChange values" {
     let enter = bloodgram.fsm.scene_enter("booking", "date")
     assert enter is .SetState { state } && state == "scene:booking:date"
