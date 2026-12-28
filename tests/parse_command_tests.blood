@@ -1,0 +1,10 @@
+namespace bloodgram.tests
+
+test "parse_command extracts command and args" {
+    let a = bloodgram.util.parse_command("/ban@mybot user 1") ?? ("", "")
+    assert a.0 == "ban" && a.1 == "user 1"
+    let b = bloodgram.util.parse_command("/start") ?? ("", "")
+    assert b.0 == "start" && b.1 == ""
+    assert bloodgram.util.parse_command("hello") is .None
+    assert bloodgram.util.parse_command("/") is .None
+}

@@ -75,3 +75,20 @@ pub fn strikethrough_entity(offset: i64, length: i64) -> bloodgram.types.Message
 pub fn spoiler_entity(offset: i64, length: i64) -> bloodgram.types.MessageEntity {
     bloodgram.types.MessageEntity { type: "spoiler", offset, length }
 }
+
+/// Parse "/cmd@bot args" into (command without slash/@bot, trimmed args tail).
+pub fn parse_command(text: str) -> Option<(str, str)> {
+    if !text.starts_with("/") { return Option<(str, str)>.None }
+    let sp: Option<u64> = try { .Some(text.find(" ")?) } catch { std.NotFound { .. } => Option<u64>.None }
+    let end = match sp { .Some(v) => v, .None => text.len() }
+    let mut_head_end = end
+    let i: u64 = 1u64
+    while i < end {
+        if text.byte(i) == '@' { mut_head_end = i; break }
+        i += 1u64
+    }
+    if mut_head_end <= 1u64 { return Option<(str, str)>.None }
+    let cmd = text[1u64..mut_head_end].clone()
+    let args = match sp { .Some(v) => text[v + 1u64..text.len()].clone(), .None => "" }
+    Option.Some((cmd, args))
+}

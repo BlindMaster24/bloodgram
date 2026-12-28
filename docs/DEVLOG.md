@@ -68,3 +68,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Prepared stable v1.0.0 documentation: updated CHANGELOG, README status and ROADMAP with post-1.0 additive backlog.
 - Added Dispatcher.merge to combine router dispatchers handler lists; 1 test (195 total).
 - Added Dispatcher.merge handler aggregation and test (195 total).
+- Added util.parse_command(text) helper and test (196 total).
