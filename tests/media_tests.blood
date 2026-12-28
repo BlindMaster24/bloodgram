@@ -24,3 +24,13 @@ test "media group request encodes multiple InputMedia items" {
     let j = std.json.encode<bloodgram.methods.SendMediaGroup>(req)
     assert j.contains("\"type\":\"photo\"") && j.contains("\"type\":\"video\"")
 }
+
+test "as_input_media converts a live photo" {
+    let m = bloodgram.types.MediaUnion.InputMediaLivePhoto(bloodgram.types.InputMediaLivePhoto { type: "live_photo", media: "l1", photo: "p1" })
+    let conv = bloodgram.util.as_input_media(m)
+    let ok = match conv {
+        .Some(x) => match x { .InputMediaLivePhoto(v) => v.media == "l1" && v.photo == "p1", _ => false }
+        .None => false
+    }
+    assert ok
+}
