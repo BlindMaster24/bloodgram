@@ -6,11 +6,11 @@ Telegram Bot API framework for the Blood programming language (Bot API 10.5 base
 
 ## Status
 
-`v1.1.0` (stable core): the Bot API 10.5 code generator (38 enums, 393 structs, 37 unions, 194 method parameter structs), typed `Bot` client with 193 generated method wrappers, HTTP transport with multipart uploads and retries, long polling, webhook `WebhookApp` layer, typed dispatcher with filters/middleware/actions, FSM with Memory and SQLite storage, scene helpers, formatting/keyboard/callback/deep-link/WebApp utilities and offline testing helpers are implemented and covered by tests.
+`v1.1.0` (stable core): the Bot API 10.5 code generator (38 enums, 395 structs, 37 unions, 194 method parameter structs), typed `Bot` client with 193 generated method wrappers, HTTP transport with multipart uploads and retries, long polling, webhook `WebhookApp` layer, typed dispatcher with filters/middleware/actions, FSM with Memory and SQLite storage, scene helpers, formatting/keyboard/callback/deep-link/WebApp utilities and offline testing helpers are implemented and covered by tests.
 
 ## Requirements
 
-- Blood 0.0.23, pinned in `workspace.blood` (set `BLOOD_TOOLCHAIN_AUTO=1` in non-interactive shells so Blood can download the pinned toolchain)
+- Blood 0.0.25, pinned in `workspace.blood` (set `BLOOD_TOOLCHAIN_AUTO=1` in non-interactive shells so Blood can download the pinned toolchain)
 - Clang 16+ to build native binaries
 
 ## Layout
@@ -84,14 +84,14 @@ pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloo
 ## Using bloodgram in your project
 
 ```sh
-blood pkg add github:BlindMaster24/bloodgram@v0.1.0
+blood pkg add github:BlindMaster24/bloodgram@v1.1.0
 ```
 
 The repository also carries a `blood-resource.json` manifest for the Awesome Blood catalog.
 
 ## Development
 
-The workspace pins Blood 0.0.23 in `workspace.blood`. GitHub CI fetches locked packages, runs `blood check`, `blood test`, `blood lint`, builds the smoke example and keeps the Blood store in a cache pruned daily to the newest three entries at 09:00 UTC (12:00 Europe/Minsk).
+The workspace pins Blood 0.0.25 in `workspace.blood`. GitHub CI fetches locked packages, runs `blood check`, `blood test`, `blood lint`, builds the smoke example and keeps the Blood store in a cache pruned daily to the newest three entries at 09:00 UTC (12:00 Europe/Minsk).
 
 Regenerate the Bot API code after changing the schema:
 
@@ -103,7 +103,7 @@ rm .tools-gen.exe
 
 ## Inspiration
 
-API design is inspired by [aiogram](https://github.com/aiogram/aiogram) (Telegram Bot API framework for Python). The implementation is idiomatic Blood with compile-time typing and no runtime introspection; intentional deviations are recorded in [docs/DESIGN.md](docs/DESIGN.md). See [CHANGELOG.md](CHANGELOG.md) for the 0.1.0 scope and known limitations.
+API design is inspired by [aiogram](https://github.com/aiogram/aiogram) (Telegram Bot API framework for Python). The implementation is idiomatic Blood with compile-time typing and no runtime introspection; intentional deviations are recorded in [docs/DESIGN.md](docs/DESIGN.md). See [CHANGELOG.md](CHANGELOG.md) for release notes and known limitations.
 
 ## License
 
