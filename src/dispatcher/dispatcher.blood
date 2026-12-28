@@ -391,6 +391,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
         }
     }
     let total_actions: u64 = 0
+    let answered: bool = false
     if bloodgram.events.is_message_kind(cur_ctx.update_kind) {
         match bloodgram.events.message_of(cur_update.clone()) {
             .Some(ev) => {
@@ -417,7 +418,6 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
     if cur_ctx.update_kind == bloodgram.events.UpdateKind.CallbackQuery {
         match cur_update.callback_query.clone() {
             .Some(ev) => {
-                let answered: bool = false
                 for i in 0..d.callback_handlers.len() {
                     let f = d.callback_handlers[i].filter.clone()
                     let h = d.callback_handlers[i].handler
@@ -697,18 +697,19 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
             let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, callback_id)?
             total_actions += run.0
             cur_ctx = run.2
+            if run.1 { answered = true }
             match out.result {
                 .Skip => {}
                 .Handled => {
                     match cb_id {
-                        .Some(id) => if !run.1 { total_actions += auto_answer_callback(b, d.auto_answer_callbacks, id)? },
+                        .Some(id) => if !answered { total_actions += auto_answer_callback(b, d.auto_answer_callbacks, id)? },
                         .None => {}
                     }
                     return make_report(cur_ctx, true, total_actions)
                 }
                 .Stop => {
                     match cb_id {
-                        .Some(id) => if !run.1 { total_actions += auto_answer_callback(b, d.auto_answer_callbacks, id)? },
+                        .Some(id) => if !answered { total_actions += auto_answer_callback(b, d.auto_answer_callbacks, id)? },
                         .None => {}
                     }
                     return make_report(cur_ctx, true, total_actions)
