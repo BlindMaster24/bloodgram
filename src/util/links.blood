@@ -16,7 +16,11 @@ pub fn valid_start_payload(payload: str) -> bool {
 pub fn deep_link(bot_username: str, payload: str) -> Option<str> {
     let name = if bot_username.starts_with("@") { bot_username[1..].clone() } else { bot_username.clone() }
     if name.len() == 0 { return Option<str>.None }
-    if name.contains("/") || name.contains("?") || name.contains(" ") { return Option<str>.None }
+    for i in 0..name.len() {
+        let c = name.byte(i)
+        let ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'
+        if !ok { return Option<str>.None }
+    }
     if !valid_start_payload(payload) { return Option<str>.None }
     if payload.len() == 0 {
         .Some("https://t.me/${name}")

@@ -99,6 +99,13 @@ test "deep_link validates usernames and start payloads" {
     assert bloodgram.util.valid_start_payload("x".repeat(65)) == false
 }
 
+test "deep_link rejects invalid username characters" {
+    assert bloodgram.util.deep_link("bot#frag", "") is .None
+    assert bloodgram.util.deep_link("bad/name", "") is .None
+    assert bloodgram.util.deep_link("a?b", "") is .None
+    assert bloodgram.util.deep_link("a@b", "") is .None
+}
+
 const WEBAPP_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
 const WEBAPP_INIT_DATA: str = "auth_date=1700000000&query_id=AAE&user=%7B%22id%22%3A42%2C%22is_bot%22%3Afalse%2C%22first_name%22%3A%22Ann%22%7D&hash=91386371573689602e8a244a1a03484dc88aa542cfe9615a3168d0f3286ac608"
 const WEBAPP_DCS: str = "auth_date=1700000000\nquery_id=AAE\nuser={\"id\":42,\"is_bot\":false,\"first_name\":\"Ann\"}"
