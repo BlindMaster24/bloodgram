@@ -304,6 +304,33 @@ let link = bot.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec {
     provider_token: Option.Some(provider_token),
 })?
 ```
+## Moderation, invite links and forum topics
+
+Permission presets live in `bloodgram.util` and serialize explicit flags so the resulting JSON does not depend on implicit server defaults:
+
+```blood
+let muted = bloodgram.util.chat_permissions_read_only()
+let topic_icon = bloodgram.util.TOPIC_ICON_BLUE
+
+let _ = bot.restrict_member_of(chat_id.clone(), user_id, muted, Option.Some(until_unix), Option.Some(true))?;
+let _ = bot.set_chat_permissions_of(chat_id.clone(), bloodgram.util.chat_permissions_text_only(), Option.Some(true))?;
+let _ = bot.ban_member_of(chat_id.clone(), user_id, Option.Some(until_unix), Option.Some(true))?;
+let _ = bot.promote_member_of(chat_id.clone(), user_id, bloodgram.util.chat_admin_rights_full())?;
+
+let link = bot.create_chat_invite_link_of(chat_id.clone(), Option.Some("release"), Option.None, Option.Some(500i64), Option.Some(false))?;
+let _ = bot.revoke_chat_invite_link_of(chat_id.clone(), link.invite_link)?;
+let _ = bot.approve_chat_join_request_of(chat_id.clone(), applicant_id)?;
+
+let topic = bot.create_forum_topic_of(chat_id.clone(), "Releases", Option.Some(topic_icon), Option.None)?;
+let _ = bot.edit_forum_topic_of(chat_id.clone(), topic.message_thread_id, Option.Some("Release notes"), Option.None)?;
+let _ = bot.close_forum_topic_of(chat_id.clone(), topic.message_thread_id)?;
+
+let _ = bot.copy_messages_to(target_chat, source_chat, [10i64, 11i64], Option.None, Option.None, true, true, false)?;
+let _ = bot.edit_message_caption_of(chat_id.clone(), 42i64, Option.Some("Updated caption"), Option.Some("HTML"), Option.None, Option.None)?;
+```
+
+Copying/forwarding validates that message ids are strictly increasing; invite links validate the 30-day subscription period/price and reject `creates_join_request` with `member_limit`; forum topics validate names and the six supported icon colors. Every invalid input fails with `BotError.InvalidInput` before any HTTP request.
+
 ## Hardened multipart encoding
 
 ```blood

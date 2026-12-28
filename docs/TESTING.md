@@ -81,6 +81,14 @@ Temporary directories are closed with `defer` even when assertions fail.
 
 `WebhookRouter` can be implemented by a test layer returning a dispatcher with test handlers. Tests cover wrong secret (`403`), malformed JSON (`400`), successful dispatch (`200`) and internal dispatch failure (`500`) through `handle_webhook` directly, avoiding a real socket.
 
+## Administration and topic helper tests
+
+`tests/admin_helpers_tests.blood` (10 tests) verifies:
+
+- `bloodgram.util` permission presets (`chat_permissions_read_only`, `chat_permissions_text_only`, `chat_permissions_full`), `chat_admin_rights_full`, and all six topic icon color constants/validation via JSON serialization and boundary checks.
+- Stub payloads for `restrict_member_of`, `set_chat_permissions_of`, `promote_member_of`, `ban_member_of` (until_date/revoke_messages), `unban_member_of` (only_if_banned), `pin_message_of` (disable_notification), `delete_messages_of`, `copy_messages_to`/`forward_messages_to` (bulk ids, thread/topic targets and flags), caption/reply-markup/media edits, invite/subscription link helpers, join request approve/decline, sender-chat bans and the complete forum topic helper family.
+- Invalid-input tables asserting `BotError.InvalidInput` and zero HTTP requests for IDs, ordering, limits, UTC/UTF-16 lengths, invite option conflicts, subscription prices/periods, topic names/colors/threads and missing caption when parse_mode is set.
+
 ## Transport, multipart and webhook hardening tests
 
 `tests/transport_hardening_tests.blood` and `tests/webhook_app_tests.blood` cover:
@@ -117,7 +125,7 @@ See the production deployment section of [COOKBOOK.md](COOKBOOK.md) for reverse 
 
 ## Deterministic and corpus tests
 
-Current suite: **306 tests**. Use fixed tokens, update ids and timestamps.
+Current suite: **316 tests**. Use fixed tokens, update ids and timestamps.
 
 - Deterministic seeded generators (fixed LCG seeds in `tests/property_corpus_tests.blood`, `tests/parser_fuzz_hardening_tests.blood` and `tests/corpus_hardening_tests.blood`) build text, entity and command corpora without randomness or clock dependence.
 - Escape/parse and unparse/parse invariants cover HTML and MarkdownV2 with ASCII reserved characters, Cyrillic, emoji, attributeless/quoted HTML attributes, crossing/nested entities, links, mentions, pre/code blocks and UTF-16 surrogate offsets. Generated entity sets match valid Telegram combinations: code/pre do not overlap other entities, link-like entities do not overlap, and MarkdownV2 corpora avoid overlapping same-type spans and touching italic/underline boundaries where MarkdownV2 markers are ambiguous.

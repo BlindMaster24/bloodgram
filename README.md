@@ -6,7 +6,7 @@ Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) p
 
 ## Status
 
-`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property/fuzz corpus tests, multipart boundary hardening, nested router composition, PR #3 audit fixes, PR #4 follow-ups, EventContext/generated-surface audits and transport/multipart hardening and end-to-end integration tests with **306 tests** passing on Blood `0.0.25` with a pinned Bot API `10.5` schema and reproducible generator.
+`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property/fuzz corpus tests, multipart boundary hardening, nested router composition, PR #3 audit fixes, PR #4 follow-ups, EventContext/generated-surface audits, transport/multipart hardening, end-to-end integration tests and moderation/topic helper batches with **316 tests** passing on Blood `0.0.25` with a pinned Bot API `10.5` schema and reproducible generator.
 
 The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, whose cryptography is unaudited; review [SECURITY.md](SECURITY.md) before deploying to production.
 
@@ -23,7 +23,8 @@ The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, wh
 - `BotConfig` and `DefaultBotProperties` (`parse_mode`, `disable_notification`, `protect_content`).
 - `bloodgram.transport` on `pkg/http`: JSON and multipart requests, timeouts, retry classification, exponential backoff with zero/cap/overflow guards, strict response envelope/HTTP-status validation and typed errors.
 - Built-in helpers for sending text, HTML, MarkdownV2, photos/documents/video/audio/voice/animation/stickers by URL, media groups, locations, contacts, polls/quizzes, dice, video notes, chat actions, long split text, webhooks, chat/member management, callback answers, payments and games, inline queries/WebApp/prepared messages, Telegram Stars/gifts/paid media and invoice links.
-- Convenience helpers validate Bot API constraints before sending a request and fail with `BotError.InvalidInput` (for example inline result limits, HTTPS Web App URLs, premium gift price pairs, Stars ranges and XTR invoice rules).
+- Convenience helpers validate Bot API constraints before sending a request and fail with `BotError.InvalidInput` (for example inline result limits, HTTPS Web App URLs, invite-link option combinations, bulk message id ordering, forum topic names/colors, premium gift price pairs, Stars ranges and XTR invoice rules).
+- Structured helpers in `bloodgram.util` cover chat permission presets (`chat_permissions_read_only`, `chat_permissions_full`, `chat_permissions_text_only`), full administrator rights (`chat_admin_rights_full`) and forum topic icon color constants/validation (`TOPIC_ICON_*`, `topic_icon_colors`, `valid_topic_icon_color`).
 
 ### Dispatcher, filters and actions
 - Typed handlers for messages, callback/inline queries, chosen inline results, polls, poll answers, checkout, shipping, join requests, reactions, business connections, chat member updates and generic updates.

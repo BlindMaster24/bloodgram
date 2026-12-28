@@ -137,26 +137,48 @@ pub fn Bot.delete_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, messa
     b.delete_message(params)?
 }
 
-/// Ban a member from a chat.
-pub fn Bot.ban_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    let params = bloodgram.methods.BanChatMember { chat_id: chat_id.clone(), user_id }
+/// Ban a member from a chat, optionally until a Unix timestamp and revoking messages.
+pub fn Bot.ban_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64, until_date: Option<i64> = .None, revoke_messages: Option<bool> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_user_id(user_id)?
+    validate_until_date(until_date)?
+    let params = bloodgram.methods.BanChatMember {
+        chat_id: chat_id.clone(),
+        user_id,
+        until_date: until_date,
+        revoke_messages: revoke_messages,
+    }
     b.ban_chat_member(params)?
 }
 
-/// Unban a previously banned member.
-pub fn Bot.unban_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    let params = bloodgram.methods.UnbanChatMember { chat_id: chat_id.clone(), user_id }
+/// Unban a previously banned member, optionally only when currently banned.
+pub fn Bot.unban_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64, only_if_banned: Option<bool> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_user_id(user_id)?
+    let params = bloodgram.methods.UnbanChatMember {
+        chat_id: chat_id.clone(),
+        user_id,
+        only_if_banned: only_if_banned,
+    }
     b.unban_chat_member(params)?
 }
 
-/// Pin a message in a chat.
-pub fn Bot.pin_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    let params = bloodgram.methods.PinChatMessage { chat_id: chat_id.clone(), message_id }
+/// Pin a message in a chat, optionally without notifying members.
+pub fn Bot.pin_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: i64, disable_notification: Option<bool> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_message_id(message_id)?
+    let params = bloodgram.methods.PinChatMessage {
+        chat_id: chat_id.clone(),
+        message_id,
+        disable_notification: disable_notification,
+    }
     b.pin_chat_message(params)?
 }
 
-/// Unpin a message in a chat.
+/// Unpin a message in a chat (or the most recent pinned message when message_id is omitted).
 pub fn Bot.unpin_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: Option<i64> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_positive_option(message_id, "message_id")?
     let params = bloodgram.methods.UnpinChatMessage { chat_id: chat_id.clone(), message_id }
     b.unpin_chat_message(params)?
 }
@@ -659,4 +681,483 @@ pub fn Bot.create_invoice_link_of(b: Bot, spec: InvoiceLinkSpec) -> str needs { 
         subscription_period: spec.subscription_period,
     }
     b.create_invoice_link(params)?
+}
+
+// ---------------------------------------------------------------------------
+// Chat moderation and administration helpers
+// ---------------------------------------------------------------------------
+
+priv fn validate_user_id(user_id: i64) fails { bloodgram.errors.BotError } {
+    if user_id <= 0i64 { fail bloodgram.errors.BotError.InvalidInput("user_id must be positive") }
+}
+
+priv fn validate_message_id(message_id: i64) fails { bloodgram.errors.BotError } {
+    if message_id <= 0i64 { fail bloodgram.errors.BotError.InvalidInput("message_id must be positive") }
+}
+
+priv fn validate_until_date(until_date: Option<i64>) fails { bloodgram.errors.BotError } {
+    match until_date {
+        .Some(value) => if value < 0i64 { fail bloodgram.errors.BotError.InvalidInput("until_date must not be negative") }
+        .None => {}
+    }
+}
+
+priv fn validate_positive_option(value: Option<i64>, field: str) fails { bloodgram.errors.BotError } {
+    match value {
+        .Some(v) => if v <= 0i64 { fail bloodgram.errors.BotError.InvalidInput("${field} must be positive") }
+        .None => {}
+    }
+}
+
+priv fn validate_message_ids(message_ids: Vec<i64>, strictly_increasing: bool) fails { bloodgram.errors.BotError } {
+    if message_ids.len() == 0u64 || message_ids.len() > 100u64 {
+        fail bloodgram.errors.BotError.InvalidInput("message_ids must contain between 1 and 100 ids")
+    }
+    let previous = 0i64
+    for i in 0..message_ids.len() {
+        let id = message_ids[i]
+        if id <= 0i64 { fail bloodgram.errors.BotError.InvalidInput("message_ids must be positive") }
+        if strictly_increasing && i > 0u64 && id <= previous {
+            fail bloodgram.errors.BotError.InvalidInput("message_ids must be strictly increasing")
+        }
+        previous = id
+    }
+}
+
+priv fn validate_invite_link(link: str) fails { bloodgram.errors.BotError } {
+    if link.len() <= 8u64 || !link.starts_with("https://") {
+        fail bloodgram.errors.BotError.InvalidInput("invite_link must be an https URL")
+    }
+    for i in 0..link.len() {
+        let b = link.byte(i)
+        if b <= 32u8 || b == 127u8 {
+            fail bloodgram.errors.BotError.InvalidInput("invite_link must not contain whitespace or control characters")
+        }
+    }
+}
+
+priv fn validate_invite_options(name: Option<str>, expire_date: Option<i64>, member_limit: Option<i64>, creates_join_request: Option<bool>) fails { bloodgram.errors.BotError } {
+    validate_optional_text(name, 32u64, "invite link name")?
+    match expire_date {
+        .Some(value) => if value < 0i64 { fail bloodgram.errors.BotError.InvalidInput("expire_date must not be negative") }
+        .None => {}
+    }
+    match member_limit {
+        .Some(value) => if value < 1i64 || value > 99_999i64 {
+            fail bloodgram.errors.BotError.InvalidInput("member_limit must be between 1 and 99999")
+        }
+        .None => {}
+    }
+    let requests_approval = match creates_join_request { .Some(v) => v, .None => false }
+    if requests_approval && member_limit is .Some(_) {
+        fail bloodgram.errors.BotError.InvalidInput("member_limit cannot be combined with creates_join_request")
+    }
+}
+
+/// Restrict a member with explicit chat permissions and an optional restriction expiry.
+pub fn Bot.restrict_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64, permissions: bloodgram.types.ChatPermissions, until_date: Option<i64> = .None, use_independent_chat_permissions: Option<bool> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_user_id(user_id)?
+    validate_until_date(until_date)?
+    let params = bloodgram.methods.RestrictChatMember {
+        chat_id: chat_id.clone(),
+        user_id,
+        permissions: permissions.clone(),
+        use_independent_chat_permissions: use_independent_chat_permissions,
+        until_date: until_date,
+    }
+    b.restrict_chat_member(params)?
+}
+
+/// Set default chat permissions for non-administrator members.
+pub fn Bot.set_chat_permissions_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, permissions: bloodgram.types.ChatPermissions, use_independent_chat_permissions: Option<bool> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    let params = bloodgram.methods.SetChatPermissions {
+        chat_id: chat_id.clone(),
+        permissions: permissions.clone(),
+        use_independent_chat_permissions: use_independent_chat_permissions,
+    }
+    b.set_chat_permissions(params)?
+}
+
+/// Promote a member to administrator with typed administrator rights.
+pub fn Bot.promote_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64, rights: bloodgram.types.ChatAdministratorRights) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_user_id(user_id)?
+    let params = bloodgram.methods.PromoteChatMember {
+        chat_id: chat_id.clone(),
+        user_id,
+        is_anonymous: Option.Some(rights.is_anonymous),
+        can_manage_chat: Option.Some(rights.can_manage_chat),
+        can_delete_messages: Option.Some(rights.can_delete_messages),
+        can_manage_video_chats: Option.Some(rights.can_manage_video_chats),
+        can_restrict_members: Option.Some(rights.can_restrict_members),
+        can_promote_members: Option.Some(rights.can_promote_members),
+        can_change_info: Option.Some(rights.can_change_info),
+        can_invite_users: Option.Some(rights.can_invite_users),
+        can_post_stories: Option.Some(rights.can_post_stories),
+        can_edit_stories: Option.Some(rights.can_edit_stories),
+        can_delete_stories: Option.Some(rights.can_delete_stories),
+        can_post_messages: rights.can_post_messages,
+        can_edit_messages: rights.can_edit_messages,
+        can_pin_messages: rights.can_pin_messages,
+        can_manage_topics: rights.can_manage_topics,
+        can_manage_direct_messages: rights.can_manage_direct_messages,
+        can_manage_tags: rights.can_manage_tags,
+        can_send_welcome_messages: Option.Some(rights.can_send_welcome_messages),
+    }
+    b.promote_chat_member(params)?
+}
+
+/// Delete up to 100 messages by id.
+pub fn Bot.delete_messages_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_ids: Vec<i64>) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_message_ids(message_ids.clone(), false)?
+    let params = bloodgram.methods.DeleteMessages { chat_id: chat_id.clone(), message_ids: message_ids.clone() }
+    b.delete_messages(params)?
+}
+
+/// Copy 1-100 messages in strictly increasing id order with optional flags.
+pub fn Bot.copy_messages_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, from_chat_id: bloodgram.types.ChatIdUnion, message_ids: Vec<i64>, message_thread_id: Option<i64> = .None, direct_messages_topic_id: Option<i64> = .None, disable_notification: bool = false, protect_content: bool = false, remove_caption: bool = false) -> Vec<bloodgram.types.MessageId> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_chat_id(from_chat_id.clone())?
+    validate_message_ids(message_ids.clone(), true)?
+    validate_positive_option(message_thread_id, "message_thread_id")?
+    validate_positive_option(direct_messages_topic_id, "direct_messages_topic_id")?
+    let params = bloodgram.methods.CopyMessages {
+        chat_id: chat_id.clone(),
+        from_chat_id: from_chat_id.clone(),
+        message_ids: message_ids.clone(),
+        message_thread_id: message_thread_id,
+        direct_messages_topic_id: direct_messages_topic_id,
+        disable_notification: Option.Some(disable_notification),
+        protect_content: Option.Some(protect_content),
+        remove_caption: Option.Some(remove_caption),
+    }
+    b.copy_messages(params)?
+}
+
+/// Forward 1-100 messages in strictly increasing id order with optional flags.
+pub fn Bot.forward_messages_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, from_chat_id: bloodgram.types.ChatIdUnion, message_ids: Vec<i64>, message_thread_id: Option<i64> = .None, direct_messages_topic_id: Option<i64> = .None, disable_notification: bool = false, protect_content: bool = false) -> Vec<bloodgram.types.MessageId> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_chat_id(from_chat_id.clone())?
+    validate_message_ids(message_ids.clone(), true)?
+    validate_positive_option(message_thread_id, "message_thread_id")?
+    validate_positive_option(direct_messages_topic_id, "direct_messages_topic_id")?
+    let params = bloodgram.methods.ForwardMessages {
+        chat_id: chat_id.clone(),
+        from_chat_id: from_chat_id.clone(),
+        message_ids: message_ids.clone(),
+        message_thread_id: message_thread_id,
+        direct_messages_topic_id: direct_messages_topic_id,
+        disable_notification: Option.Some(disable_notification),
+        protect_content: Option.Some(protect_content),
+    }
+    b.forward_messages(params)?
+}
+
+/// Edit a message caption with validation of length, parse mode and optional keyboard/position flags.
+pub fn Bot.edit_message_caption_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: i64, caption: Option<str> = .None, parse_mode: Option<str> = .None, reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None, show_caption_above_media: Option<bool> = .None) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_message_id(message_id)?
+    validate_optional_text(caption, 1024u64, "caption")?
+    validate_text_parse_mode(caption, parse_mode)?
+    let params = bloodgram.methods.EditMessageCaption {
+        chat_id: Option.Some(chat_id.clone()),
+        message_id: Option.Some(message_id),
+        caption: caption.clone(),
+        parse_mode: parse_mode.clone(),
+        show_caption_above_media: show_caption_above_media,
+        reply_markup: reply_markup.clone(),
+    }
+    b.edit_message_caption(params)?
+}
+
+/// Replace the inline keyboard of a message; pass an empty inline keyboard to remove it.
+pub fn Bot.edit_message_reply_markup_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: i64, reply_markup: bloodgram.types.InlineKeyboardMarkup) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_message_id(message_id)?
+    let params = bloodgram.methods.EditMessageReplyMarkup {
+        chat_id: Option.Some(chat_id.clone()),
+        message_id: Option.Some(message_id),
+        reply_markup: Option.Some(reply_markup.clone()),
+    }
+    b.edit_message_reply_markup(params)?
+}
+
+/// Replace the media of a message with an InputMediaUnion and optional inline keyboard.
+pub fn Bot.edit_message_media_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: i64, media: bloodgram.types.InputMediaUnion, reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_message_id(message_id)?
+    let params = bloodgram.methods.EditMessageMedia {
+        chat_id: Option.Some(chat_id.clone()),
+        message_id: Option.Some(message_id),
+        media: media.clone(),
+        reply_markup: reply_markup.clone(),
+    }
+    b.edit_message_media(params)?
+}
+
+/// Unpin all pinned messages in a chat.
+pub fn Bot.unpin_all_messages_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    let params = bloodgram.methods.UnpinAllChatMessages { chat_id: chat_id.clone() }
+    b.unpin_all_chat_messages(params)?
+}
+
+/// Ban a sender channel/supergroup from a chat.
+pub fn Bot.ban_sender_chat_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, sender_chat_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    if sender_chat_id == 0i64 { fail bloodgram.errors.BotError.InvalidInput("sender_chat_id must not be zero") }
+    let params = bloodgram.methods.BanChatSenderChat { chat_id: chat_id.clone(), sender_chat_id }
+    b.ban_chat_sender_chat(params)?
+}
+
+/// Unban a sender channel/supergroup from a chat.
+pub fn Bot.unban_sender_chat_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, sender_chat_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    if sender_chat_id == 0i64 { fail bloodgram.errors.BotError.InvalidInput("sender_chat_id must not be zero") }
+    let params = bloodgram.methods.UnbanChatSenderChat { chat_id: chat_id.clone(), sender_chat_id }
+    b.unban_chat_sender_chat(params)?
+}
+
+// ---------------------------------------------------------------------------
+// Invite link and join request helpers
+// ---------------------------------------------------------------------------
+
+/// Create an additional invite link with validated name, expiry, member limit and approval flags.
+pub fn Bot.create_chat_invite_link_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, name: Option<str> = .None, expire_date: Option<i64> = .None, member_limit: Option<i64> = .None, creates_join_request: Option<bool> = .None) -> bloodgram.types.ChatInviteLink needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_invite_options(name, expire_date, member_limit, creates_join_request)?
+    let params = bloodgram.methods.CreateChatInviteLink {
+        chat_id: chat_id.clone(),
+        name: name.clone(),
+        expire_date: expire_date,
+        member_limit: member_limit,
+        creates_join_request: creates_join_request,
+    }
+    b.create_chat_invite_link(params)?
+}
+
+/// Edit an existing invite link with validated options.
+pub fn Bot.edit_chat_invite_link_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, invite_link: str, name: Option<str> = .None, expire_date: Option<i64> = .None, member_limit: Option<i64> = .None, creates_join_request: Option<bool> = .None) -> bloodgram.types.ChatInviteLink needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_invite_link(invite_link)?
+    validate_invite_options(name, expire_date, member_limit, creates_join_request)?
+    let params = bloodgram.methods.EditChatInviteLink {
+        chat_id: chat_id.clone(),
+        invite_link: invite_link.clone(),
+        name: name.clone(),
+        expire_date: expire_date,
+        member_limit: member_limit,
+        creates_join_request: creates_join_request,
+    }
+    b.edit_chat_invite_link(params)?
+}
+
+/// Revoke an invite link.
+pub fn Bot.revoke_chat_invite_link_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, invite_link: str) -> bloodgram.types.ChatInviteLink needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_invite_link(invite_link)?
+    let params = bloodgram.methods.RevokeChatInviteLink {
+        chat_id: chat_id.clone(),
+        invite_link: invite_link.clone(),
+    }
+    b.revoke_chat_invite_link(params)?
+}
+
+/// Export the primary invite link of a chat.
+pub fn Bot.export_chat_invite_link_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> str needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    let params = bloodgram.methods.ExportChatInviteLink { chat_id: chat_id.clone() }
+    b.export_chat_invite_link(params)?
+}
+
+/// Create a Telegram Stars subscription invite link (30-day period, 1-10000 Stars).
+pub fn Bot.create_chat_subscription_invite_link_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, subscription_period: i64, subscription_price: i64, name: Option<str> = .None) -> bloodgram.types.ChatInviteLink needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_optional_text(name, 32u64, "invite link name")?
+    if subscription_period != 2_592_000i64 {
+        fail bloodgram.errors.BotError.InvalidInput("subscription_period must be 2592000 seconds")
+    }
+    if subscription_price < 1i64 || subscription_price > 10_000i64 {
+        fail bloodgram.errors.BotError.InvalidInput("subscription_price must be between 1 and 10000")
+    }
+    let params = bloodgram.methods.CreateChatSubscriptionInviteLink {
+        chat_id: chat_id.clone(),
+        name: name.clone(),
+        subscription_period,
+        subscription_price,
+    }
+    b.create_chat_subscription_invite_link(params)?
+}
+
+/// Edit a subscription invite link name.
+pub fn Bot.edit_chat_subscription_invite_link_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, invite_link: str, name: Option<str> = .None) -> bloodgram.types.ChatInviteLink needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_invite_link(invite_link)?
+    validate_optional_text(name, 32u64, "invite link name")?
+    let params = bloodgram.methods.EditChatSubscriptionInviteLink {
+        chat_id: chat_id.clone(),
+        invite_link: invite_link.clone(),
+        name: name.clone(),
+    }
+    b.edit_chat_subscription_invite_link(params)?
+}
+
+/// Approve a pending chat join request.
+pub fn Bot.approve_chat_join_request_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_user_id(user_id)?
+    let params = bloodgram.methods.ApproveChatJoinRequest { chat_id: chat_id.clone(), user_id }
+    b.approve_chat_join_request(params)?
+}
+
+/// Decline a pending chat join request.
+pub fn Bot.decline_chat_join_request_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_user_id(user_id)?
+    let params = bloodgram.methods.DeclineChatJoinRequest { chat_id: chat_id.clone(), user_id }
+    b.decline_chat_join_request(params)?
+}
+
+// ---------------------------------------------------------------------------
+// Forum topic helpers
+// ---------------------------------------------------------------------------
+
+priv fn validate_topic_name(name: str, allow_empty: bool) fails { bloodgram.errors.BotError } {
+    let length = bloodgram.util.utf16_len(name)
+    if !allow_empty && length == 0u64 {
+        fail bloodgram.errors.BotError.InvalidInput("forum topic name must not be empty")
+    }
+    if length > 128u64 {
+        fail bloodgram.errors.BotError.InvalidInput("forum topic name must be at most 128 characters")
+    }
+}
+
+priv fn validate_forum_topic_target(chat_id: bloodgram.types.ChatIdUnion, message_thread_id: i64) fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    if message_thread_id <= 0i64 {
+        fail bloodgram.errors.BotError.InvalidInput("message_thread_id must be positive")
+    }
+}
+
+/// Create a forum topic with a validated name and optional supported icon color/custom emoji.
+pub fn Bot.create_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, name: str, icon_color: Option<i64> = .None, icon_custom_emoji_id: Option<str> = .None) -> bloodgram.types.ForumTopic needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_topic_name(name, false)?
+    match icon_color {
+        .Some(color) => {
+            if !bloodgram.util.valid_topic_icon_color(color) {
+                fail bloodgram.errors.BotError.InvalidInput("icon_color must be one of the supported forum topic icon colors")
+            }
+        }
+        .None => {}
+    }
+    match icon_custom_emoji_id {
+        .Some(id) => if id.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("icon_custom_emoji_id must not be empty") }
+        .None => {}
+    }
+    let params = bloodgram.methods.CreateForumTopic {
+        chat_id: chat_id.clone(),
+        name: name.clone(),
+        icon_color: icon_color,
+        icon_custom_emoji_id: icon_custom_emoji_id.clone(),
+    }
+    b.create_forum_topic(params)?
+}
+
+/// Edit a forum topic name and/or custom emoji icon; at least one field must be provided.
+pub fn Bot.edit_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_thread_id: i64, name: Option<str> = .None, icon_custom_emoji_id: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_forum_topic_target(chat_id.clone(), message_thread_id)?
+    if name is .None && icon_custom_emoji_id is .None {
+        fail bloodgram.errors.BotError.InvalidInput("editForumTopic requires name or icon_custom_emoji_id")
+    }
+    match name {
+        .Some(value) => validate_topic_name(value, true)?
+        .None => {}
+    }
+    let params = bloodgram.methods.EditForumTopic {
+        chat_id: chat_id.clone(),
+        message_thread_id,
+        name: name.clone(),
+        icon_custom_emoji_id: icon_custom_emoji_id.clone(),
+    }
+    b.edit_forum_topic(params)?
+}
+
+/// Close a forum topic.
+pub fn Bot.close_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_thread_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_forum_topic_target(chat_id.clone(), message_thread_id)?
+    let params = bloodgram.methods.CloseForumTopic { chat_id: chat_id.clone(), message_thread_id }
+    b.close_forum_topic(params)?
+}
+
+/// Reopen a closed forum topic.
+pub fn Bot.reopen_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_thread_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_forum_topic_target(chat_id.clone(), message_thread_id)?
+    let params = bloodgram.methods.ReopenForumTopic { chat_id: chat_id.clone(), message_thread_id }
+    b.reopen_forum_topic(params)?
+}
+
+/// Delete a forum topic and all its messages.
+pub fn Bot.delete_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_thread_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_forum_topic_target(chat_id.clone(), message_thread_id)?
+    let params = bloodgram.methods.DeleteForumTopic { chat_id: chat_id.clone(), message_thread_id }
+    b.delete_forum_topic(params)?
+}
+
+/// Rename the general forum topic (1-128 characters).
+pub fn Bot.edit_general_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, name: str) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_topic_name(name, false)?
+    let params = bloodgram.methods.EditGeneralForumTopic { chat_id: chat_id.clone(), name: name.clone() }
+    b.edit_general_forum_topic(params)?
+}
+
+/// Close the general forum topic.
+pub fn Bot.close_general_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    let params = bloodgram.methods.CloseGeneralForumTopic { chat_id: chat_id.clone() }
+    b.close_general_forum_topic(params)?
+}
+
+/// Reopen the general forum topic.
+pub fn Bot.reopen_general_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    let params = bloodgram.methods.ReopenGeneralForumTopic { chat_id: chat_id.clone() }
+    b.reopen_general_forum_topic(params)?
+}
+
+/// Hide the general forum topic.
+pub fn Bot.hide_general_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    let params = bloodgram.methods.HideGeneralForumTopic { chat_id: chat_id.clone() }
+    b.hide_general_forum_topic(params)?
+}
+
+/// Unhide the general forum topic.
+pub fn Bot.unhide_general_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    let params = bloodgram.methods.UnhideGeneralForumTopic { chat_id: chat_id.clone() }
+    b.unhide_general_forum_topic(params)?
+}
+
+/// Unpin all pinned messages in a forum topic.
+pub fn Bot.unpin_all_forum_topic_messages_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_thread_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_forum_topic_target(chat_id.clone(), message_thread_id)?
+    let params = bloodgram.methods.UnpinAllForumTopicMessages { chat_id: chat_id.clone(), message_thread_id }
+    b.unpin_all_forum_topic_messages(params)?
+}
+
+/// Unpin all pinned messages in the general forum topic.
+pub fn Bot.unpin_all_general_forum_topic_messages_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    let params = bloodgram.methods.UnpinAllGeneralForumTopicMessages { chat_id: chat_id.clone() }
+    b.unpin_all_general_forum_topic_messages(params)?
+}
+
+/// Fetch custom emoji stickers allowed as forum topic icons.
+pub fn Bot.get_forum_topic_icon_stickers_of(b: Bot) -> Vec<bloodgram.types.Sticker> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    b.get_forum_topic_icon_stickers()?
 }

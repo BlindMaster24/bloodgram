@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+#### Administration and forum helpers
+- Added validated Bot helpers for moderation and chat administration: `restrict_member_of`, `set_chat_permissions_of`, `promote_member_of`, `delete_messages_of`, `copy_messages_to`, `forward_messages_to`, `edit_message_caption_of`, `edit_message_reply_markup_of`, `edit_message_media_of`, `unpin_all_messages_of`, `ban_sender_chat_of`, `unban_sender_chat_of`, and backward-compatible optional flags on `ban_member_of` (`until_date`, `revoke_messages`), `unban_member_of` (`only_if_banned`) and `pin_message_of` (`disable_notification`).
+- Added invite/join-request helpers: `create_chat_invite_link_of`, `edit_chat_invite_link_of`, `revoke_chat_invite_link_of`, `export_chat_invite_link_of`, `create_chat_subscription_invite_link_of`, `edit_chat_subscription_invite_link_of`, `approve_chat_join_request_of`, `decline_chat_join_request_of`.
+- Added forum topic helpers: `create_forum_topic_of`, `edit_forum_topic_of`, `close_forum_topic_of`, `reopen_forum_topic_of`, `delete_forum_topic_of`, `edit/close/reopen/hide/unhide_general_forum_topic_of`, `unpin_all_forum_topic_messages_of`, `unpin_all_general_forum_topic_messages_of`, `get_forum_topic_icon_stickers_of`.
+- Added `src/util/admin.blood`: chat permission presets (`chat_permissions_read_only`, `chat_permissions_text_only`, `chat_permissions_full`), `chat_admin_rights_full`, forum topic icon color constants (`TOPIC_ICON_*`), `topic_icon_colors` and `valid_topic_icon_color`.
+- Added 10 stub/validation tests covering payload serialization, boundary values and zero-request `BotError.InvalidInput` failures.
+
 - Optional Redis-backed FSM storage: `RedisLink` service, `RedisTcp` transport layer, RESP2 command encoder/reply decoder and `RedisFsmStorage(prefix)` FSM layer.
 - SQLite FSM schema versioning and automatic migration of legacy `fsm` tables to add `expires_at`, plus `SqliteStorageTtl(path, ttl_secs)` sliding-TTL layer with expiry checks and refresh on writes.
 - Tests for RESP encoding/decoding, Redis FSM semantics, legacy SQLite migration and TTL expiry/refresh using `std.sys.Clock.Test`.
