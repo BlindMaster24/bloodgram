@@ -223,7 +223,7 @@ priv fn emit_one_method(struct_name: str, api_name: str, it: std.json.Value, sch
             b.push_str(mapped)
             b.push_str("> = .None\n")
         }
-        if fexpr == "InputFile or String" {
+        if fexpr == "InputFile or String" || fexpr == "InputFile" {
             has_files = true
             if required {
                 att.push_str("    match p.")

@@ -10,7 +10,8 @@ pub fn Bot.get_updates(b: Bot, params: bloodgram.methods.GetUpdates) -> Vec<bloo
 /// Typed wrapper for Bot API method `setWebhook`.
 pub fn Bot.set_webhook(b: Bot, params: bloodgram.methods.SetWebhook) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
-    b.call<bloodgram.methods.SetWebhook, bool>("setWebhook", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SetWebhook, bool>("setWebhook", p, files)?
 }
 
 /// Typed wrapper for Bot API method `deleteWebhook`.
@@ -398,7 +399,8 @@ pub fn Bot.send_chat_join_request_web_app(b: Bot, params: bloodgram.methods.Send
 /// Typed wrapper for Bot API method `setChatPhoto`.
 pub fn Bot.set_chat_photo(b: Bot, params: bloodgram.methods.SetChatPhoto) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
-    b.call<bloodgram.methods.SetChatPhoto, bool>("setChatPhoto", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SetChatPhoto, bool>("setChatPhoto", p, files)?
 }
 
 /// Typed wrapper for Bot API method `deleteChatPhoto`.
@@ -1066,7 +1068,8 @@ pub fn Bot.get_custom_emoji_stickers(b: Bot, params: bloodgram.methods.GetCustom
 /// Typed wrapper for Bot API method `uploadStickerFile`.
 pub fn Bot.upload_sticker_file(b: Bot, params: bloodgram.methods.UploadStickerFile) -> bloodgram.types.File needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
-    b.call<bloodgram.methods.UploadStickerFile, bloodgram.types.File>("uploadStickerFile", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.UploadStickerFile, bloodgram.types.File>("uploadStickerFile", p, files)?
 }
 
 /// Typed wrapper for Bot API method `createNewStickerSet`.
