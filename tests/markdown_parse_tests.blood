@@ -82,3 +82,12 @@ test "parse_markdown_v2 parses formatting inside link labels" {
     assert link.offset == 0i64 && link.length == 4i64
     assert bold.offset == 0i64 && bold.length == 4i64
 }
+
+test "parse_markdown_v2 parses code spans with brackets inside link labels" {
+    let p = bloodgram.util.parse_markdown_v2("[`a]b`](https://e)")?
+    let link = md_ent(p.clone(), "text_link") ?? bloodgram.types.MessageEntity { type: "missing", offset: -1, length: 0 }
+    let code = md_ent(p.clone(), "code") ?? bloodgram.types.MessageEntity { type: "missing", offset: -1, length: 0 }
+    assert p.text == "a]b"
+    assert link.offset == 0i64 && link.length == 3i64
+    assert code.offset == 0i64 && code.length == 3i64
+}

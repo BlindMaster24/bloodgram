@@ -36,7 +36,7 @@ priv fn md_push_byte(mut out: std.bytes.Bytes, mut utf16_pos: u64, b: u8) {
     }
 }
 
-priv fn md_find_unescaped(s: str, from: u64, target: u8) -> Option<u64> {
+priv fn md_find_label_end(s: str, from: u64) -> Option<u64> {
     let i = from
     let n = s.len()
     while i < n {
@@ -45,7 +45,28 @@ priv fn md_find_unescaped(s: str, from: u64, target: u8) -> Option<u64> {
             i += 2u64
             continue
         }
-        if b == target { return Option<u64>.Some(i) }
+        if b == '\x60' {
+            let j: u64 = i + 1u64
+            let closed = false
+            while j < n {
+                let c = s.byte(j)
+                if c == '\\' && j + 1u64 < n {
+                    j += 2u64
+                    continue
+                }
+                if c == '\x60' {
+                    closed = true
+                    j += 1u64
+                    break
+                }
+                j += 1u64
+            }
+            if closed {
+                i = j
+                continue
+            }
+        }
+        if b == ']' { return Option<u64>.Some(i) }
         i += 1u64
     }
     Option<u64>.None
@@ -161,7 +182,7 @@ pub fn parse_markdown_v2(input: str) -> ParsedText fails { MarkdownParseError } 
         // Inline link or mention: [label](url).
         if b == '[' {
             let tag_start = i
-            let close_label: Option<u64> = md_find_unescaped(input, i + 1u64, ']')
+            let close_label: Option<u64> = md_find_label_end(input, i + 1u64)
             let label_end = match close_label { .Some(p) => p, .None => fail md_err(tag_start, "unclosed link label") }
             if label_end + 1u64 >= n || input.byte(label_end + 1u64) != '(' { fail md_err(tag_start, "link label without target") }
             let j = label_end + 2u64
