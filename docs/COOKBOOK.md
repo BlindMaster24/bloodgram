@@ -1,6 +1,6 @@
 # bloodgram cookbook
 
-Task-oriented recipes built on the public API. Each snippet is self-contained and uses only exported functions.
+Task-oriented recipes built on the public API. Each snippet shows the relevant exported calls and assumes surrounding setup such as `bot`, `d` and handler variables unless defined in the snippet.
 
 ## Commands with arguments
 
@@ -18,7 +18,7 @@ priv fn on_ban(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Mes
 d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "ban" }, on_ban)
 ```
 
-Use `MessageFilter.CommandStart` for `/start` and pass `require_mention = true` when addressing a bot in groups.
+Use `MessageFilter.CommandStart` for `/start`; to require an explicit `@botusername` (for example in groups), use `MessageFilter.Command { name: "start", require_mention: true }`.
 
 ## Callback buttons
 
@@ -65,7 +65,7 @@ let rendered = bloodgram.util.unparse_markdown_v2(entities.text, entities.entiti
 ## Sending media groups
 
 ```blood
-let media = [
+let media: Vec<bloodgram.types.MediaUnion> = [
     bloodgram.util.media_photo("https://example.com/1.jpg", Option.Some("One")),
     bloodgram.util.media_photo("https://example.com/2.jpg", Option.Some("Two")),
 ]
@@ -77,7 +77,7 @@ Edit existing media with `as_input_media(media_item)`.
 ## Polls and quizzes
 
 ```blood
-let options = ["Red", "Blue"]
+let options: Vec<str> = ["Red", "Blue"]
 let poll = bot.send_poll_regular(bloodgram.types.ChatIdUnion.Integer(10), "Pick a color", options)?
 let quiz = bot.send_quiz(bloodgram.types.ChatIdUnion.Integer(10), "2 + 2?", options, 1i64)?
 ```
@@ -94,7 +94,7 @@ priv fn on_start(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.M
 d.on_message(bloodgram.dispatcher.MessageFilter.Scene { name: "form" }, on_step)
 ```
 
-Use `MessageFilter.SceneStep { name: "form", step: "name" }` to route exact steps, `scene_leave` / `leave(ctx)` to exit, and `ctx.fsm_data` (or `FsmContext` helpers) to read stored answers.
+Use `MessageFilter.SceneStep { name: "form", step: "name" }` to route exact steps, `bloodgram.fsm.scene_leave()` to clear the state, and `bloodgram.scenes.leave(ctx)` to return to the previous scene from history; read stored answers with `ctx.fsm_data` (or `FsmContext` helpers).
 
 ## Stateful data helpers
 
@@ -123,7 +123,7 @@ provide { http.Client.Host, bloodgram.fsm.MemoryStorage, AppRouter, bloodgram.we
 }
 ```
 
-`handle_webhook` returns `403` for a wrong secret, `400` for malformed JSON, `500` for dispatch errors and `200` on success.
+`handle_webhook` returns `403` for a wrong secret (when a secret is configured), `400` for a malformed update, `500` for dispatch errors and `200` on success.
 
 ## Validating WebApp and Login Widget data
 
