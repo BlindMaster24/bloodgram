@@ -40,7 +40,8 @@ Dependencies point downward: `util` is pure; `fsm` depends only on std/p`bsqlite
 - `Bot` owns token, transport configuration, retry policy, defaults and cached profile. Generated wrappers apply `DefaultBotProperties` for fields the method supports and route requests with files through `call_with_files`.
 - `transport.execute_with_retry` classifies failures: retryable API statuses (`429`, `5xx`) and retryable transport failures use exponential backoff bounded by `retry_max_ms`, honouring `retry_after` hints.
 - `multipart.build` turns top-level `attach://` fields into file parts and sends remaining files by `attach_name`.
-- Errors are typed: `TelegramError` preserves code, description, `retry_after`, `migrate_to_chat_id`; `BotError` wraps API, transport, token, response, decode and storage failures.
+- Errors are typed: `TelegramError` preserves code, description, `retry_after`, `migrate_to_chat_id`; `BotError` wraps API, transport, token, response, decode, storage and pre-flight input validation (`InvalidInput`) failures.
+- Convenience helpers validate documented Bot API constraints locally before sending a request (result ids/count, prepared button request kinds, HTTPS Web App URLs, gift text limits, premium price pairs, paid-media Star/media ranges, XTR invoice rules); the generated method wrappers remain thin and unvalidated.
 
 ## Dispatcher and actions
 

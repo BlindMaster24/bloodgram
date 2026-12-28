@@ -317,3 +317,346 @@ pub fn Bot.get_game_high_scores_of(b: Bot, user_id: i64, chat_id: Option<i64> = 
     }
     b.get_game_high_scores(params)?
 }
+
+// ---------------------------------------------------------------------------
+// Inline query, Web App and prepared-message helpers
+// ---------------------------------------------------------------------------
+
+priv fn inline_result_id(result: bloodgram.types.InlineQueryResultUnion) -> str {
+    match result {
+        .InlineQueryResultCachedAudio(v) => v.id.clone()
+        .InlineQueryResultCachedDocument(v) => v.id.clone()
+        .InlineQueryResultCachedGif(v) => v.id.clone()
+        .InlineQueryResultCachedMpeg4Gif(v) => v.id.clone()
+        .InlineQueryResultCachedPhoto(v) => v.id.clone()
+        .InlineQueryResultCachedSticker(v) => v.id.clone()
+        .InlineQueryResultCachedVideo(v) => v.id.clone()
+        .InlineQueryResultCachedVoice(v) => v.id.clone()
+        .InlineQueryResultArticle(v) => v.id.clone()
+        .InlineQueryResultAudio(v) => v.id.clone()
+        .InlineQueryResultContact(v) => v.id.clone()
+        .InlineQueryResultGame(v) => v.id.clone()
+        .InlineQueryResultDocument(v) => v.id.clone()
+        .InlineQueryResultGif(v) => v.id.clone()
+        .InlineQueryResultVenue(v) => v.id.clone()
+        .InlineQueryResultLocation(v) => v.id.clone()
+        .InlineQueryResultMpeg4Gif(v) => v.id.clone()
+        .InlineQueryResultPhoto(v) => v.id.clone()
+        .InlineQueryResultVideo(v) => v.id.clone()
+        .InlineQueryResultVoice(v) => v.id.clone()
+    }
+}
+
+priv fn validate_inline_result(result: bloodgram.types.InlineQueryResultUnion) fails { bloodgram.errors.BotError } {
+    let id = inline_result_id(result)
+    if id.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("inline query result id must not be empty") }
+    if id.len() > 64u64 { fail bloodgram.errors.BotError.InvalidInput("inline query result id must be at most 64 bytes") }
+}
+
+priv fn validate_inline_results(results: Vec<bloodgram.types.InlineQueryResultUnion>) fails { bloodgram.errors.BotError } {
+    if results.len() > 50u64 { fail bloodgram.errors.BotError.InvalidInput("answerInlineQuery accepts at most 50 results") }
+    for i in 0..results.len() {
+        let res = results[i].clone()
+        validate_inline_result(res)?
+        let id = inline_result_id(res)
+        for j in 0..i {
+            if inline_result_id(results[j]) == id { fail bloodgram.errors.BotError.InvalidInput("inline query result ids must be unique") }
+        }
+    }
+}
+
+priv fn valid_web_app_url(url: str) -> bool {
+    if !url.starts_with("https://") { return false }
+    if url.len() <= 8u64 { return false }
+    for i in 8..url.len() {
+        let b = url.byte(i)
+        if b <= 32u8 || b == 127u8 { return false }
+    }
+    true
+}
+
+priv fn validate_optional_text(text: Option<str>, max_units: u64, field: str) fails { bloodgram.errors.BotError } {
+    match text {
+        .Some(t) => {
+            if bloodgram.util.utf16_len(t) > max_units {
+                fail bloodgram.errors.BotError.InvalidInput("${field} exceeds ${max_units} characters")
+            }
+        }
+        .None => {}
+    }
+}
+
+priv fn validate_text_parse_mode(text: Option<str>, parse_mode: Option<str>) fails { bloodgram.errors.BotError } {
+    match parse_mode {
+        .Some(_) => match text {
+            .Some(_) => {}
+            .None => fail bloodgram.errors.BotError.InvalidInput("parse_mode requires text"),
+        },
+        .None => {}
+    }
+}
+
+priv fn validate_chat_id(chat_id: bloodgram.types.ChatIdUnion) fails { bloodgram.errors.BotError } {
+    match chat_id {
+        .Integer(id) => if id == 0i64 { fail bloodgram.errors.BotError.InvalidInput("chat id must not be zero") }
+        .String(name) => if name.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("chat username must not be empty") }
+    }
+}
+
+/// Answer a Web App query with an inline query result.
+pub fn Bot.answer_web_app_query_of(b: Bot, web_app_query_id: str, result: bloodgram.types.InlineQueryResultUnion) -> bloodgram.types.SentWebAppMessage needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if web_app_query_id.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("web_app_query_id must not be empty") }
+    validate_inline_result(result)?
+    let params = bloodgram.methods.AnswerWebAppQuery {
+        web_app_query_id: web_app_query_id.clone(),
+        result: result.clone(),
+    }
+    b.answer_web_app_query(params)?
+}
+
+/// Answer an inline query with validated results (at most 50 unique ids, cache_time >= 0, offset <= 64 bytes).
+pub fn Bot.answer_inline_query_results(b: Bot, inline_query_id: str, results: Vec<bloodgram.types.InlineQueryResultUnion>, cache_time: Option<i64> = .None, is_personal: Option<bool> = .None, next_offset: Option<str> = .None, button: Option<bloodgram.types.InlineQueryResultsButton> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if inline_query_id.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("inline_query_id must not be empty") }
+    validate_inline_results(results)?
+    match cache_time {
+        .Some(t) => if t < 0i64 { fail bloodgram.errors.BotError.InvalidInput("cache_time must not be negative") }
+        .None => {}
+    }
+    match next_offset {
+        .Some(offset) => if offset.len() > 64u64 { fail bloodgram.errors.BotError.InvalidInput("next_offset must be at most 64 bytes") }
+        .None => {}
+    }
+    let params = bloodgram.methods.AnswerInlineQuery {
+        inline_query_id: inline_query_id.clone(),
+        results: results.clone(),
+        cache_time: cache_time,
+        is_personal: is_personal,
+        next_offset: next_offset.clone(),
+        button: button.clone(),
+    }
+    b.answer_inline_query(params)?
+}
+
+/// Save a prepared inline message for a Mini App user; at least one chat type must be allowed.
+pub fn Bot.save_prepared_inline_message_of(b: Bot, user_id: i64, result: bloodgram.types.InlineQueryResultUnion, allow_user_chats: Option<bool> = .None, allow_bot_chats: Option<bool> = .None, allow_group_chats: Option<bool> = .None, allow_channel_chats: Option<bool> = .None) -> bloodgram.types.PreparedInlineMessage needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if user_id <= 0i64 { fail bloodgram.errors.BotError.InvalidInput("user_id must be positive") }
+    validate_inline_result(result)?
+    let enabled = false
+    match allow_user_chats { .Some(v) => if v { enabled = true }, .None => {} }
+    match allow_bot_chats { .Some(v) => if v { enabled = true }, .None => {} }
+    match allow_group_chats { .Some(v) => if v { enabled = true }, .None => {} }
+    match allow_channel_chats { .Some(v) => if v { enabled = true }, .None => {} }
+    if !enabled { fail bloodgram.errors.BotError.InvalidInput("savePreparedInlineMessage requires at least one allowed chat type") }
+    let params = bloodgram.methods.SavePreparedInlineMessage {
+        user_id,
+        result: result.clone(),
+        allow_user_chats: allow_user_chats,
+        allow_bot_chats: allow_bot_chats,
+        allow_group_chats: allow_group_chats,
+        allow_channel_chats: allow_channel_chats,
+    }
+    b.save_prepared_inline_message(params)?
+}
+
+/// Save a prepared keyboard button of type request_users, request_chat or request_managed_bot.
+pub fn Bot.save_prepared_keyboard_button_of(b: Bot, user_id: i64, button: bloodgram.types.KeyboardButton) -> bloodgram.types.PreparedKeyboardButton needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if user_id <= 0i64 { fail bloodgram.errors.BotError.InvalidInput("user_id must be positive") }
+    if button.text.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("button text must not be empty") }
+    let kinds = 0u64
+    match button.request_users.clone() { .Some(_) => kinds += 1u64, .None => {} }
+    match button.request_chat.clone() { .Some(_) => kinds += 1u64, .None => {} }
+    match button.request_managed_bot.clone() { .Some(_) => kinds += 1u64, .None => {} }
+    if kinds != 1u64 { fail bloodgram.errors.BotError.InvalidInput("prepared keyboard button must use exactly one of request_users, request_chat or request_managed_bot") }
+    let params = bloodgram.methods.SavePreparedKeyboardButton { user_id, button: button.clone() }
+    b.save_prepared_keyboard_button(params)?
+}
+
+/// Show a Mini App before deciding a chat join request query.
+pub fn Bot.send_chat_join_request_web_app_of(b: Bot, chat_join_request_query_id: str, web_app_url: str) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if chat_join_request_query_id.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("chat_join_request_query_id must not be empty") }
+    if !valid_web_app_url(web_app_url) { fail bloodgram.errors.BotError.InvalidInput("web_app_url must be an https URL without whitespace") }
+    let params = bloodgram.methods.SendChatJoinRequestWebApp {
+        chat_join_request_query_id: chat_join_request_query_id.clone(),
+        web_app_url: web_app_url.clone(),
+    }
+    b.send_chat_join_request_web_app(params)?
+}
+
+/// Resolve a chat join request query with approve, decline or queue.
+pub fn Bot.answer_chat_join_request_query_of(b: Bot, chat_join_request_query_id: str, result: str) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if chat_join_request_query_id.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("chat_join_request_query_id must not be empty") }
+    if result != "approve" && result != "decline" && result != "queue" {
+        fail bloodgram.errors.BotError.InvalidInput("join request query result must be approve, decline or queue")
+    }
+    let params = bloodgram.methods.AnswerChatJoinRequestQuery {
+        chat_join_request_query_id: chat_join_request_query_id.clone(),
+        result: result.clone(),
+    }
+    b.answer_chat_join_request_query(params)?
+}
+
+// ---------------------------------------------------------------------------
+// Telegram Stars, gifts, paid media and invoice-link helpers
+// ---------------------------------------------------------------------------
+
+priv fn validate_gift_text(text: Option<str>, parse_mode: Option<str>) fails { bloodgram.errors.BotError } {
+    validate_optional_text(text, 128u64, "gift text")?
+    validate_text_parse_mode(text, parse_mode)?
+}
+
+/// Send a gift to a user by id.
+pub fn Bot.send_gift_to_user(b: Bot, user_id: i64, gift_id: str, text: Option<str> = .None, parse_mode: Option<str> = .None, pay_for_upgrade: bool = false) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if user_id <= 0i64 { fail bloodgram.errors.BotError.InvalidInput("user_id must be positive") }
+    if gift_id.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("gift_id must not be empty") }
+    validate_gift_text(text, parse_mode)?
+    let params = bloodgram.methods.SendGift {
+        user_id: Option.Some(user_id),
+        gift_id: gift_id.clone(),
+        pay_for_upgrade: Option.Some(pay_for_upgrade),
+        text: text.clone(),
+        text_parse_mode: parse_mode.clone(),
+    }
+    b.send_gift(params)?
+}
+
+/// Send a gift to a channel chat.
+pub fn Bot.send_gift_to_chat(b: Bot, chat_id: bloodgram.types.ChatIdUnion, gift_id: str, text: Option<str> = .None, parse_mode: Option<str> = .None, pay_for_upgrade: bool = false) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id)?
+    if gift_id.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("gift_id must not be empty") }
+    validate_gift_text(text, parse_mode)?
+    let params = bloodgram.methods.SendGift {
+        chat_id: Option.Some(chat_id.clone()),
+        gift_id: gift_id.clone(),
+        pay_for_upgrade: Option.Some(pay_for_upgrade),
+        text: text.clone(),
+        text_parse_mode: parse_mode.clone(),
+    }
+    b.send_gift(params)?
+}
+
+/// Gift a Telegram Premium subscription; month_count/star_count must be 3/1000, 6/1500 or 12/2500.
+pub fn Bot.gift_premium_subscription_to(b: Bot, user_id: i64, month_count: i64, star_count: i64, text: Option<str> = .None, parse_mode: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if user_id <= 0i64 { fail bloodgram.errors.BotError.InvalidInput("user_id must be positive") }
+    let price_ok = (month_count == 3i64 && star_count == 1000i64) || (month_count == 6i64 && star_count == 1500i64) || (month_count == 12i64 && star_count == 2500i64)
+    if !price_ok { fail bloodgram.errors.BotError.InvalidInput("premium gift must be 3/1000, 6/1500 or 12/2500 months/stars") }
+    validate_gift_text(text, parse_mode)?
+    let params = bloodgram.methods.GiftPremiumSubscription {
+        user_id,
+        month_count,
+        star_count,
+        text: text.clone(),
+        text_parse_mode: parse_mode.clone(),
+    }
+    b.gift_premium_subscription(params)?
+}
+
+/// Refund a successful Telegram Stars payment.
+pub fn Bot.refund_star_payment_of(b: Bot, user_id: i64, telegram_payment_charge_id: str) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if user_id <= 0i64 { fail bloodgram.errors.BotError.InvalidInput("user_id must be positive") }
+    if telegram_payment_charge_id.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("telegram_payment_charge_id must not be empty") }
+    let params = bloodgram.methods.RefundStarPayment {
+        user_id,
+        telegram_payment_charge_id: telegram_payment_charge_id.clone(),
+    }
+    b.refund_star_payment(params)?
+}
+
+/// Fetch Telegram Star transactions with validated pagination (offset >= 0, limit 1-100).
+pub fn Bot.get_star_transactions_of(b: Bot, offset: Option<i64> = .None, limit: Option<i64> = .None) -> bloodgram.types.StarTransactions needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    match offset {
+        .Some(v) => if v < 0i64 { fail bloodgram.errors.BotError.InvalidInput("offset must not be negative") }
+        .None => {}
+    }
+    match limit {
+        .Some(v) => if v < 1i64 || v > 100i64 { fail bloodgram.errors.BotError.InvalidInput("limit must be between 1 and 100") }
+        .None => {}
+    }
+    let params = bloodgram.methods.GetStarTransactions { offset: offset, limit: limit }
+    b.get_star_transactions(params)?
+}
+
+/// Send paid media; star_count must be 1-25000 and media must contain 1-10 items.
+pub fn Bot.send_paid_media_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, star_count: i64, media: Vec<bloodgram.types.InputPaidMediaUnion>, caption: Option<str> = .None, payload: Option<str> = .None, parse_mode: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id)?
+    if star_count < 1i64 || star_count > 25_000i64 { fail bloodgram.errors.BotError.InvalidInput("star_count must be between 1 and 25000") }
+    if media.len() == 0u64 || media.len() > 10u64 { fail bloodgram.errors.BotError.InvalidInput("paid media must contain between 1 and 10 items") }
+    validate_optional_text(caption, 1024u64, "caption")?
+    validate_text_parse_mode(caption, parse_mode)?
+    match payload {
+        .Some(p) => if p.len() > 128u64 { fail bloodgram.errors.BotError.InvalidInput("payload must be at most 128 bytes") }
+        .None => {}
+    }
+    let params = bloodgram.methods.SendPaidMedia {
+        chat_id: chat_id.clone(),
+        star_count,
+        media: media.clone(),
+        caption: caption.clone(),
+        payload: payload.clone(),
+        parse_mode: parse_mode.clone(),
+    }
+    b.send_paid_media(params)?
+}
+
+/// Parameters for createInvoiceLink; validated by Bot.create_invoice_link_of.
+pub struct InvoiceLinkSpec {
+    /// Product name, 1-32 characters.
+    pub title: str
+    /// Product description, 1-255 characters.
+    pub description: str
+    /// Bot-defined invoice payload, 1-128 bytes.
+    pub payload: str
+    /// Three-letter ISO 4217 currency code; use XTR for Telegram Stars.
+    pub currency: str
+    /// Price breakdown; exactly one item for XTR, 1-100 items otherwise.
+    pub prices: Vec<bloodgram.types.LabeledPrice>
+    /// Payment provider token; empty or omitted for Telegram Stars.
+    pub provider_token: Option<str> = .None
+    /// Subscription period in seconds; only 2592000 (30 days) is supported and only for XTR.
+    pub subscription_period: Option<i64> = .None
+}
+
+priv fn valid_currency_code(code: str) -> bool {
+    if code.len() != 3u64 { return false }
+    for i in 0..3u64 {
+        let b = code.byte(i)
+        if b < 'A' || b > 'Z' { return false }
+    }
+    true
+}
+
+/// Create an invoice link from a validated InvoiceLinkSpec.
+pub fn Bot.create_invoice_link_of(b: Bot, spec: InvoiceLinkSpec) -> str needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let title_len = bloodgram.util.utf16_len(spec.title)
+    if title_len == 0u64 || title_len > 32u64 { fail bloodgram.errors.BotError.InvalidInput("invoice title must be 1-32 characters") }
+    let desc_len = bloodgram.util.utf16_len(spec.description)
+    if desc_len == 0u64 || desc_len > 255u64 { fail bloodgram.errors.BotError.InvalidInput("invoice description must be 1-255 characters") }
+    if spec.payload.len() == 0u64 || spec.payload.len() > 128u64 { fail bloodgram.errors.BotError.InvalidInput("invoice payload must be 1-128 bytes") }
+    if !valid_currency_code(spec.currency) { fail bloodgram.errors.BotError.InvalidInput("currency must be a three-letter uppercase ISO 4217 code") }
+    if spec.prices.len() == 0u64 || spec.prices.len() > 100u64 { fail bloodgram.errors.BotError.InvalidInput("prices must contain between 1 and 100 items") }
+    for i in 0..spec.prices.len() {
+        let price = spec.prices[i].clone()
+        if price.label.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("price label must not be empty") }
+        if price.amount < 0i64 { fail bloodgram.errors.BotError.InvalidInput("price amount must not be negative") }
+    }
+    if spec.currency == "XTR" {
+        if spec.prices.len() != 1u64 { fail bloodgram.errors.BotError.InvalidInput("XTR invoices require exactly one price item") }
+        if spec.prices[0u64].amount <= 0i64 { fail bloodgram.errors.BotError.InvalidInput("XTR price amount must be positive") }
+    }
+    match spec.subscription_period {
+        .Some(period) => {
+            if period != 2_592_000i64 { fail bloodgram.errors.BotError.InvalidInput("subscription_period must be 2592000 seconds") }
+            if spec.currency != "XTR" { fail bloodgram.errors.BotError.InvalidInput("subscription_period requires currency XTR") }
+        }
+        .None => {}
+    }
+    let params = bloodgram.methods.CreateInvoiceLink {
+        title: spec.title.clone(),
+        description: spec.description.clone(),
+        payload: spec.payload.clone(),
+        provider_token: spec.provider_token.clone(),
+        currency: spec.currency.clone(),
+        prices: spec.prices.clone(),
+        subscription_period: spec.subscription_period,
+    }
+    b.create_invoice_link(params)?
+}

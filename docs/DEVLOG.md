@@ -77,3 +77,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added Dispatcher error handlers (on_error, ErrorHandler, merge support, FSM changes) and 3 tests.
 - Reviewed, approved and merged PR #3 (20 bug fixes, 37 regression tests): verified clean merge with main, 241 tests, lint clean, deterministic generator output; commented in English.
 - Added payment/game Bot helpers (1 test), deterministic property corpus tests for UTF-16/HTML/callback invariants (4 tests), and fixed split_text surrogate-pair progress.
+- Added inline/WebApp/prepared-message Bot helpers and Stars/gift/paid-media/invoice-link helpers with pre-flight validation (new `BotError.InvalidInput`) and 8 stub-based tests; suite 254 tests. Reason: cover Bot API 10.5 inline/WebApp, prepared-message, Stars and payment flows with typed helpers that catch constraint violations before HTTP. Verified with blood check/test/lint and echo example build.

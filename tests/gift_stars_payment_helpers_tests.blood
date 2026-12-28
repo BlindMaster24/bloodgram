@@ -1,0 +1,144 @@
+namespace bloodgram.tests
+
+const GSP_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+
+priv fn gsp_long_text(byte: u8, count: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    for _i in 0..count {
+        out.push_byte(byte)
+    }
+    out.to_str() ?? ""
+}
+
+priv fn gsp_photo(media: str) -> bloodgram.types.InputPaidMediaUnion {
+    bloodgram.types.InputPaidMediaUnion.InputPaidMediaPhoto(bloodgram.types.InputPaidMediaPhoto { type: "photo", media: media.clone() })
+}
+
+priv fn gsp_prices(label: str, amount: i64) -> Vec<bloodgram.types.LabeledPrice> {
+    let prices: Vec<bloodgram.types.LabeledPrice> = Vec.new()
+    prices.push(bloodgram.types.LabeledPrice { label: label.clone(), amount })
+    prices
+}
+
+test "Bot gift, star, paid media and invoice link helpers post expected methods" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${GSP_TOKEN}/sendGift", 200, r#"{"ok":true,"result":true}"#)
+        http.ClientStubCtrl.on_post("/bot${GSP_TOKEN}/giftPremiumSubscription", 200, r#"{"ok":true,"result":true}"#)
+        http.ClientStubCtrl.on_post("/bot${GSP_TOKEN}/refundStarPayment", 200, r#"{"ok":true,"result":true}"#)
+        http.ClientStubCtrl.on_post("/bot${GSP_TOKEN}/getStarTransactions", 200, r#"{"ok":true,"result":{"transactions":[{"id":"tx1","amount":5,"date":1}]}}"#)
+        http.ClientStubCtrl.on_post("/bot${GSP_TOKEN}/sendPaidMedia", 200, r#"{"ok":true,"result":{"message_id":21,"date":1,"chat":{"id":10,"type":"private"}}}"#)
+        http.ClientStubCtrl.on_post("/bot${GSP_TOKEN}/createInvoiceLink", 200, r#"{"ok":true,"result":"https://t.me/invoice/abc"}"#)
+        let b = bloodgram.bot.Bot.new(GSP_TOKEN.clone())
+        assert b.send_gift_to_user(7i64, "g1", Option.Some("Happy"), Option.Some("HTML"), true)? == true
+        assert b.send_gift_to_chat(bloodgram.types.ChatIdUnion.String("@channel"), "g2")? == true
+        assert b.gift_premium_subscription_to(7i64, 3i64, 1000i64, Option.Some("Enjoy"), Option.None)? == true
+        assert b.refund_star_payment_of(7i64, "charge-1")? == true
+        let txs = b.get_star_transactions_of(Option.Some(0i64), Option.Some(100i64))?
+        assert txs.transactions.len() == 1u64 && txs.transactions[0u64].id == "tx1"
+        let msg = b.send_paid_media_of(bloodgram.types.ChatIdUnion.Integer(10), 25i64, [gsp_photo("https://x/1.jpg")], Option.Some("Cap"), Option.Some("pay"), Option.Some("HTML"))?
+        assert msg.message_id == 21i64
+        let spec = bloodgram.bot.InvoiceLinkSpec {
+            title: "Order",
+            description: "Order description",
+            payload: "order-42",
+            currency: "USD",
+            prices: gsp_prices("Item", 500i64),
+            provider_token: Option.Some("provider"),
+        }
+        assert b.create_invoice_link_of(spec)? == "https://t.me/invoice/abc"
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 7u64
+        let ok0 = match reqs[0u64].body { .Json { data } => data.contains("\"user_id\":7") && data.contains("\"gift_id\":\"g1\"") && data.contains("Happy") && data.contains("\"pay_for_upgrade\":true"), _ => false }
+        let ok1 = match reqs[1u64].body { .Json { data } => data.contains("\"chat_id\":\"@channel\"") && data.contains("\"gift_id\":\"g2\""), _ => false }
+        let ok2 = match reqs[2u64].body { .Json { data } => data.contains("\"month_count\":3") && data.contains("\"star_count\":1000"), _ => false }
+        let ok3 = match reqs[3u64].body { .Json { data } => data.contains("\"telegram_payment_charge_id\":\"charge-1\""), _ => false }
+        let ok4 = match reqs[4u64].body { .Json { data } => data.contains("\"offset\":0") && data.contains("\"limit\":100"), _ => false }
+        let ok5 = match reqs[5u64].body { .Json { data } => data.contains("\"star_count\":25") && data.contains("Cap") && data.contains("pay"), _ => false }
+        let ok6 = match reqs[6u64].body { .Json { data } => data.contains("\"currency\":\"USD\"") && data.contains("\"provider_token\":\"provider\"") && data.contains("Order description"), _ => false }
+        assert ok0 && ok1 && ok2 && ok3 && ok4 && ok5 && ok6
+    }
+}
+
+test "Bot gift helpers validate targets, amounts and text limits" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let b = bloodgram.bot.Bot.new(GSP_TOKEN.clone())
+        let zero_user = try { let _ = b.send_gift_to_user(0i64, "g1")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert zero_user
+        let empty_gift = try { let _ = b.send_gift_to_user(7i64, "")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert empty_gift
+        let long_text = try { let _ = b.send_gift_to_user(7i64, "g1", Option.Some(gsp_long_text('a', 129u64)))?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert long_text
+        let mode_no_text = try { let _ = b.send_gift_to_user(7i64, "g1", Option.None, Option.Some("HTML"))?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert mode_no_text
+        let zero_chat = try { let _ = b.send_gift_to_chat(bloodgram.types.ChatIdUnion.Integer(0), "g1")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert zero_chat
+        let wrong_month = try { let _ = b.gift_premium_subscription_to(7i64, 4i64, 1000i64)?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert wrong_month
+        let wrong_stars = try { let _ = b.gift_premium_subscription_to(7i64, 3i64, 999i64)?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert wrong_stars
+        let empty_charge = try { let _ = b.refund_star_payment_of(7i64, "")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert empty_charge
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "Bot star transaction and paid media helpers validate ranges" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let b = bloodgram.bot.Bot.new(GSP_TOKEN.clone())
+        let cid = bloodgram.types.ChatIdUnion.Integer(10)
+        let neg_offset = try { let _ = b.get_star_transactions_of(Option.Some(-1i64), Option.None)?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert neg_offset
+        let zero_limit = try { let _ = b.get_star_transactions_of(Option.None, Option.Some(0i64))?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert zero_limit
+        let big_limit = try { let _ = b.get_star_transactions_of(Option.None, Option.Some(101i64))?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert big_limit
+        let zero_stars = try { let _ = b.send_paid_media_of(cid, 0i64, [gsp_photo("https://x/1.jpg")])?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert zero_stars
+        let huge_stars = try { let _ = b.send_paid_media_of(cid, 25_001i64, [gsp_photo("https://x/1.jpg")])?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert huge_stars
+        let no_media = try { let _ = b.send_paid_media_of(cid, 5i64, [])?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert no_media
+        let long_caption = try { let _ = b.send_paid_media_of(cid, 5i64, [gsp_photo("https://x/1.jpg")], Option.Some(gsp_long_text('c', 1025u64)))?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert long_caption
+        let long_payload = try { let _ = b.send_paid_media_of(cid, 5i64, [gsp_photo("https://x/1.jpg")], Option.None, Option.Some(gsp_long_text('p', 129u64)))?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert long_payload
+        let mode_no_caption = try { let _ = b.send_paid_media_of(cid, 5i64, [gsp_photo("https://x/1.jpg")], Option.None, Option.None, Option.Some("HTML"))?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert mode_no_caption
+        let many_media: Vec<bloodgram.types.InputPaidMediaUnion> = Vec.new()
+        for _i in 0..11u64 { many_media.push(gsp_photo("https://x/1.jpg")) }
+        let too_many = try { let _ = b.send_paid_media_of(cid, 5i64, many_media)?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert too_many
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "Bot create_invoice_link_of validates invoice fields and Stars rules" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let b = bloodgram.bot.Bot.new(GSP_TOKEN.clone())
+        let base = bloodgram.bot.InvoiceLinkSpec { title: "Order", description: "Desc", payload: "pl", currency: "USD", prices: gsp_prices("Item", 500i64) }
+        let empty_title = try { let _ = b.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec { title: "", description: "Desc", payload: "pl", currency: "USD", prices: gsp_prices("Item", 500i64) })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert empty_title
+        let long_title = try { let _ = b.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec { title: gsp_long_text('t', 33u64), description: "Desc", payload: "pl", currency: "USD", prices: gsp_prices("Item", 500i64) })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert long_title
+        let long_desc = try { let _ = b.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec { title: "Order", description: gsp_long_text('d', 256u64), payload: "pl", currency: "USD", prices: gsp_prices("Item", 500i64) })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert long_desc
+        let empty_payload = try { let _ = b.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec { title: "Order", description: "Desc", payload: "", currency: "USD", prices: gsp_prices("Item", 500i64) })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert empty_payload
+        let bad_currency = try { let _ = b.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec { title: "Order", description: "Desc", payload: "pl", currency: "usd", prices: gsp_prices("Item", 500i64) })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert bad_currency
+        let no_prices = try { let _ = b.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec { title: "Order", description: "Desc", payload: "pl", currency: "USD", prices: Vec.new() })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert no_prices
+        let bad_amount = try { let _ = b.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec { title: "Order", description: "Desc", payload: "pl", currency: "USD", prices: gsp_prices("Item", -1i64) })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert bad_amount
+        let xtr_two = try { let _ = b.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec { title: "Order", description: "Desc", payload: "pl", currency: "XTR", prices: [bloodgram.types.LabeledPrice { label: "A", amount: 1i64 }, bloodgram.types.LabeledPrice { label: "B", amount: 2i64 }] })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert xtr_two
+        let xtr_zero = try { let p = bloodgram.types.LabeledPrice { label: "A", amount: 0i64 }; let _ = b.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec { title: "Order", description: "Desc", payload: "pl", currency: "XTR", prices: [p] })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert xtr_zero
+        let bad_period = try { let _ = b.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec { title: "Order", description: "Desc", payload: "pl", currency: "XTR", prices: gsp_prices("Item", 5i64), subscription_period: Option.Some(100i64) })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert bad_period
+        let usd_period = try { let _ = b.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec { title: "Order", description: "Desc", payload: "pl", currency: "USD", prices: gsp_prices("Item", 500i64), subscription_period: Option.Some(2_592_000i64) })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert usd_period
+        let _ = base
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}

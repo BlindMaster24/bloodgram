@@ -183,3 +183,97 @@ let highs = bot.get_game_high_scores_of(user_id, Option.Some(chat_id), Option.So
 ```
 
 For rejected queries pass `ok = false` plus `error_message`; flexible shipping uses `answer_shipping_of(query_id, true, Option.Some(options))`.
+
+## Inline queries, Web Apps and prepared messages
+
+```blood
+let article = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle {
+    type: "article",
+    id: "result-1",
+    title: "Open",
+    input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(
+        bloodgram.types.InputTextMessageContent { message_text: "Hello from inline mode" },
+    ),
+})
+
+// Answer a Web App query opened from a button or Mini App.
+let sent = bot.answer_web_app_query_of("web-app-query-id", article.clone())?
+
+// Answer an inline query with validated results (max 50 unique ids, unique per id 1-64 bytes).
+let ok = bot.answer_inline_query_results(
+    "inline-query-id",
+    [article.clone()],
+    Option.Some(0i64),
+    Option.Some(true),
+    Option.None,
+    Option.None,
+)?
+
+// Save a prepared message that a Mini App user can share; allow at least one chat type.
+let prepared = bot.save_prepared_inline_message_of(
+    42i64,
+    article,
+    Option.Some(true),
+    Option.None,
+    Option.Some(true),
+    Option.None,
+)?
+
+// Save a keyboard button that requests users, a chat or a managed bot.
+let button = bloodgram.types.KeyboardButton {
+    text: "Pick users",
+    request_users: Option.Some(bloodgram.types.KeyboardButtonRequestUsers { request_id: 7i64 }),
+}
+let saved_button = bot.save_prepared_keyboard_button_of(42i64, button)?
+
+// Chat join request flow with a Mini App.
+let _ = bot.send_chat_join_request_web_app_of("join-query-id", "https://mini.example/join")?
+let _ = bot.answer_chat_join_request_query_of("join-query-id", "approve")?
+```
+
+All helpers validate their inputs (empty ids, duplicate/oversized result ids, more than 50 inline results, non-HTTPS Web App URLs, invalid join results, or prepared buttons without a supported request type) and fail with `BotError.InvalidInput` before sending a request.
+
+## Telegram Stars, gifts, paid media and invoice links
+
+```blood
+// Gifts: user or channel target, optional text up to 128 characters.
+let _ = bot.send_gift_to_user(42i64, "gift-1", Option.Some("Enjoy!"), Option.Some("HTML"))?
+let _ = bot.send_gift_to_chat(bloodgram.types.ChatIdUnion.String("@mychannel"), "gift-1")?
+
+// Premium subscription: month/star pair must be 3/1000, 6/1500 or 12/2500.
+let _ = bot.gift_premium_subscription_to(42i64, 6i64, 1500i64, Option.Some("Thanks!"))?
+
+// Refunds and transaction history.
+let _ = bot.refund_star_payment_of(42i64, "telegram-payment-charge-id")?
+let transactions = bot.get_star_transactions_of(Option.Some(0i64), Option.Some(100i64))?
+```
+
+Paid media accepts 1-10 `InputPaidMediaUnion` items and 1-25000 stars:
+
+```blood
+let photo = bloodgram.types.InputPaidMediaUnion.InputPaidMediaPhoto(
+    bloodgram.types.InputPaidMediaPhoto { type: "photo", media: "https://example.com/paid.jpg" },
+)
+let message = bot.send_paid_media_of(
+    bloodgram.types.ChatIdUnion.Integer(10),
+    25i64,
+    [photo],
+    Option.Some("Paid album"),
+    Option.Some("order-42"),
+    Option.Some("HTML"),
+)?
+```
+
+Invoice links validate title/description/payload lengths, currency codes, prices and Telegram Stars rules (`XTR` needs exactly one positive price; `subscription_period = 2592000` requires `XTR`):
+
+```blood
+let prices: Vec<bloodgram.types.LabeledPrice> = [bloodgram.types.LabeledPrice { label: "Premium", amount: 500i64 }]
+let link = bot.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec {
+    title: "Order",
+    description: "Order description",
+    payload: "order:42",
+    currency: "USD",
+    prices,
+    provider_token: Option.Some(provider_token),
+})?
+```

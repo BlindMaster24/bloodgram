@@ -33,6 +33,10 @@ provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed }
 - `http.ClientStubCtrl.requests()` returns captured requests for assertions on JSON bodies and multipart payloads.
 - Mocked Bot API paths always look like `/bot<token>/<method>`; interpolate a constant token to keep tests readable.
 
+## Helper validation tests
+
+Convenience helpers such as `answer_inline_query_results`, `save_prepared_keyboard_button_of`, `send_paid_media_of` and `create_invoice_link_of` validate Bot API constraints before calling the transport. Tests for rejected input use a stub, expect `BotError.InvalidInput`, and assert `http.ClientStubCtrl.request_count() == 0`; positive stub tests assert method names via `on_post` and inspect JSON bodies through `http.ClientStubCtrl.requests()`.
+
 ## Dispatcher tests
 
 `bloodgram.test` builds updates and inspects handler output:

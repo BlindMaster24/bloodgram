@@ -31,6 +31,9 @@ Helpers are thin typed wrappers over generated methods and live in `src/bot/acti
 - URLs and media: `send_photo_url`, `send_document_url`, `send_video_url`, `send_voice_url`, `send_audio_url`, `send_animation_url`, `send_sticker_url`, `send_video_note_url`, `send_media_group_of`, `send_location_to`.
 - Interactive: `send_poll_regular`, `send_quiz`, `send_contact_of`, `send_dice_of`, `answer_callback_text`.
 - Payments and games: `send_invoice_of`, `answer_pre_checkout_of`, `answer_shipping_of`, `send_game_to`, `set_game_score_of`, `get_game_high_scores_of`.
+- Inline queries, Web Apps and prepared messages: `answer_web_app_query_of`, `answer_inline_query_results`, `save_prepared_inline_message_of`, `save_prepared_keyboard_button_of`, `send_chat_join_request_web_app_of`, `answer_chat_join_request_query_of`.
+- Telegram Stars, gifts, paid media and invoice links: `send_gift_to_user`, `send_gift_to_chat`, `gift_premium_subscription_to`, `refund_star_payment_of`, `get_star_transactions_of`, `send_paid_media_of`, `create_invoice_link_of` (takes an `InvoiceLinkSpec`).
+- Helpers validate Bot API limits before sending a request: inline result ids must be unique and 1-64 bytes with at most 50 results, `next_offset` at most 64 bytes, prepared keyboard buttons must use one of `request_users`/`request_chat`/`request_managed_bot`, Web App URLs must be HTTPS without whitespace, gift text/caption/payload lengths are checked, premium gifts must be 3/1000, 6/1500 or 12/2500 months/stars, paid media accepts 1-10 items and 1-25000 stars, and XTR invoices require exactly one positive price with optional `subscription_period = 2592000`. Validation failures raise `BotError.InvalidInput` without an HTTP request.
 - Management: `forward_message_to`, `copy_message_to`, `edit_message_text_of`, `delete_message_of`, `pin_message_of`, `unpin_message_of`, `ban_member_of`, `unban_member_of`, `set_commands_of`, `get_webhook_info_of`, `set_webhook_url`, `remove_webhook`.
 - Chats: `set_chat_title_of`, `set_chat_description_of`, `leave_chat_of`, `get_chat_member_of`.
 
@@ -38,7 +41,7 @@ Helpers are thin typed wrappers over generated methods and live in `src/bot/acti
 
 - `bloodgram.transport.TransportConfig` controls base URL, connect/headers/total/idle timeouts and maximum response size. `bloodgram.transport.execute_raw` and `execute_with_retry` implement JSON/multipart requests and retry policy.
 - Retryable failures are API `429`/`5xx` responses and transport errors marked retryable; `retry_after` is honoured and delays back off exponentially up to `retry_max_ms`.
-- `bloodgram.errors.TelegramError` carries `code`, `description`, `retry_after` and `migrate_to_chat_id`; `BotError` wraps `Api`, `Transport`, `InvalidToken`, `BadResponse`, `Decode` and `Storage` failures.
+- `bloodgram.errors.TelegramError` carries `code`, `description`, `retry_after` and `migrate_to_chat_id`; `BotError` wraps `Api`, `Transport`, `InvalidToken`, `BadResponse`, `Decode`, `Storage` and `InvalidInput` (pre-flight helper validation) failures.
 - `bloodgram.multipart.build(params_json, files, boundary)` encodes multipart bodies; `content_type(boundary)` returns the header value.
 
 ## 3. Dispatcher
