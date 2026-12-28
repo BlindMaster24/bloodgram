@@ -56,10 +56,13 @@ priv fn decode_data(text: str) -> Map<str, std.json.Value> fails { StorageError 
 
 priv fn expiry_for(ttl_secs: i64, now_ns: u64) -> i64 {
     if ttl_secs <= 0i64 { return 0i64 }
-    let now_i = now_ns.to_i64()
-    let add = ttl_secs * 1_000_000_000i64
-    if now_i > 9_000_000_000_000_000_000i64 - add { return 9_000_000_000_000_000_000i64 }
-    now_i + add
+    let max_ns: u64 = 9_000_000_000_000_000_000u64
+    if now_ns >= max_ns { return max_ns.to_i64() }
+    let headroom = max_ns - now_ns
+    let ttl_u = ttl_secs.to_u64()
+    if ttl_u > headroom / 1_000_000_000u64 { return max_ns.to_i64() }
+    let end = now_ns + ttl_u * 1_000_000_000u64
+    if end > max_ns { max_ns.to_i64() } else { end.to_i64() }
 }
 
 priv fn purge_if_expired(mut db: bsqlite.Database, key: StorageKey, now_ns: u64) needs { std.sys.Fs } fails { StorageError } {
