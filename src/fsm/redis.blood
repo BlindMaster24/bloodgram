@@ -344,7 +344,7 @@ pub layer RedisFsmStorage(move prefix: str): FsmStorage needs { RedisLink } {
                 for i in 0..fkeys.len() {
                     let f = fkeys[i].clone()
                     if f.starts_with("d:") || f == "data" {
-                        redis_hdel(prefix.clone(), key, f)?
+                        redis_hdel(prefix, key, f)?
                     }
                 }
                 redis_hset(prefix.clone(), key, "v", "2")?
