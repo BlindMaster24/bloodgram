@@ -277,3 +277,23 @@ let link = bot.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec {
     provider_token: Option.Some(provider_token),
 })?
 ```
+## Hardened multipart encoding
+
+```blood
+// Validate a custom boundary token (1-70 chars of A-Z a-z 0-9 - _ .).
+let ok = bloodgram.multipart.valid_boundary("my-boundary")
+
+// Pick a deterministic boundary that does not collide with parameters or file bytes.
+let boundary = bloodgram.multipart.choose_boundary("my-boundary", params_json, files)
+let body = bloodgram.multipart.build(params_json, files, boundary)?
+
+// Bot.call_raw already does this automatically for every upload.
+```
+
+`build` rejects invalid boundaries and sanitizes filenames, field names and MIME headers; empty MIME types fall back to `application/octet-stream`.
+
+## Parser and formatter invariants
+
+- `parse_html(escape_html(text))` and `parse_markdown_v2(escape_markdown_v2(text))` return the original text with no entities; Unicode and emoji are preserved.
+- `parse_html(unparse_html(text, entities))` and `parse_markdown_v2(unparse_markdown_v2(text, entities))` preserve text and formatting coverage across nested/crossing entities; parsed spans align to UTF-16 code-unit boundaries.
+- Malformed markup fails with typed `HtmlParseError` / `MarkdownParseError` instead of throwing or truncating silently.

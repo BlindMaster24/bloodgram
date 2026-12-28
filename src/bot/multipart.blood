@@ -3,8 +3,26 @@ namespace bloodgram.multipart
 
 /// Escape a parameter name or filename for a quoted Content-Disposition value.
 priv fn quote_param(s: str) -> str {
-    let escaped = s.replace("\\", "\\\\").replace("\"", "\\\"")
-    escaped.replace("\r", " ").replace("\n", " ")
+    let collapsed = s.replace("\r\n", " ")
+    let escaped = collapsed.replace("\\", "\\\\").replace("\"", "\\\"")
+    let out = std.bytes.Bytes.new()
+    for i in 0..escaped.len() {
+        let b = escaped.byte(i)
+        if b < 32u8 || b == 127u8 { out.push_byte(' ') } else { out.push_byte(b) }
+    }
+    out.to_str() ?? ""
+}
+
+/// Sanitize a MIME type for the Content-Type part header; empty values fall back to octet-stream.
+priv fn sanitize_mime(mime: str) -> str {
+    let collapsed = mime.replace("\r\n", " ")
+    let out = std.bytes.Bytes.new()
+    for i in 0..collapsed.len() {
+        let b = collapsed.byte(i)
+        if b < 32u8 || b == 127u8 { out.push_byte(' ') } else { out.push_byte(b) }
+    }
+    let cleaned = out.to_str() ?? ""
+    if cleaned.trim().len() == 0u64 { "application/octet-stream" } else { cleaned }
 }
 
 /// Append a text form field part.
@@ -27,11 +45,11 @@ priv fn push_file_part(mut b: std.bytes.Bytes, boundary: str, name: str, file: b
     b.push_str("\"; filename=\"")
     b.push_str(quote_param(file.filename))
     b.push_str("\"\r\nContent-Type: ")
-    let mime = match file.mime_type {
+    let raw_mime = match file.mime_type {
         .Some(m) => m
         .None => "application/octet-stream"
     }
-    b.push_str(mime.replace("\r\n", " ").replace("\r", " ").replace("\n", " "))
+    b.push_str(sanitize_mime(raw_mime))
     b.push_str("\r\n\r\n")
     b.push_bytes(file.data)
     b.push_str("\r\n")
@@ -45,6 +63,57 @@ priv fn find_file(files: Vec<bloodgram.types.InputFile>, name: str) -> Option<u6
     .None
 }
 
+/// Whether `boundary` is a valid multipart boundary token (1-70 chars of A-Z a-z 0-9 - _ .).
+pub fn valid_boundary(boundary: str) -> bool {
+    if boundary.len() == 0u64 || boundary.len() > 70u64 { return false }
+    for i in 0..boundary.len() {
+        let b = boundary.byte(i)
+        let ok = (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z') || (b >= '0' && b <= '9') || b == '-' || b == '_' || b == '.'
+        if !ok { return false }
+    }
+    true
+}
+
+priv fn bytes_contain(hay: [u8], needle: [u8]) -> bool {
+    if needle.len() == 0u64 { return true }
+    if hay.len() < needle.len() { return false }
+    let last = hay.len() - needle.len()
+    for i in 0..last + 1u64 {
+        let matched = true
+        for j in 0..needle.len() {
+            if hay[i + j] != needle[j] {
+                matched = false
+                break
+            }
+        }
+        if matched { return true }
+    }
+    false
+}
+
+/// Whether `--boundary` appears in the encoded parameters or in any file payload.
+pub fn boundary_conflicts(params_json: str, files: Vec<bloodgram.types.InputFile>, boundary: str) -> bool {
+    let marker = "--${boundary}"
+    if params_json.contains(marker) { return true }
+    let needle = std.bytes.of_str(marker)
+    for i in 0..files.len() {
+        if bytes_contain(files[i].data.view_of(), needle.view_of()) { return true }
+    }
+    false
+}
+
+/// Choose a valid boundary based on `base` that does not collide with parameters or file data.
+pub fn choose_boundary(base: str, params_json: str, files: Vec<bloodgram.types.InputFile>) -> str {
+    let stem = if valid_boundary(base) { base } else { "bloodgram" }
+    let candidate = stem.clone()
+    let suffix = 1u64
+    while boundary_conflicts(params_json, files, candidate) {
+        candidate = "${stem}_${suffix}"
+        suffix += 1u64
+    }
+    candidate
+}
+
 /// Value of the multipart Content-Type header for `boundary`.
 pub fn content_type(boundary: str) -> str {
     "multipart/form-data; boundary=${boundary}"
@@ -54,6 +123,7 @@ pub fn content_type(boundary: str) -> str {
 /// Top-level `attach://<name>` string fields become file parts named after the field;
 /// any remaining files are sent under their attach_name.
 pub fn build(params_json: str, files: Vec<bloodgram.types.InputFile>, boundary: str) -> Vec<u8> fails { std.json.Bad, std.Malformed } {
+    if !valid_boundary(boundary) { fail std.Malformed { at: 0u64 } }
     let root = std.json.Value.parse(params_json)?
     let .Object { keys, values } = root else { fail std.Malformed { at: 0u64 } }
     let count = std.num.min(keys.len(), values.len())

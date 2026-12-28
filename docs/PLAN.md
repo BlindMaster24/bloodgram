@@ -21,19 +21,19 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 - [x] SQLite FSM schema versioning/migration and `SqliteStorageTtl` sliding TTL.
 - [x] Dispatcher error handlers (`ErrorHandler`, `Dispatcher.on_error`) with recovery/propagation tests.
 - [x] Payment/game Bot helpers and deterministic property corpus tests (UTF-16, HTML escape/parse, callback codec); fixed `split_text` surrogate progress.
+- [x] Parser/formatter fuzz hardening: deterministic extended corpora for HTML/MarkdownV2 escape/parse and unparse/parse coverage, malformed input tables, UTF-16 entity spans, multipart boundary/conflict/filename/MIME edge cases and callback/parse_command corpora (20 tests); fixed HTML attribute escaping, MarkdownV2 adjacent-span merging and multipart boundary collisions.
 - [x] Inline/WebApp/prepared-message Bot helpers (`answer_web_app_query_of`, `answer_inline_query_results`, `save_prepared_inline_message_of`, `save_prepared_keyboard_button_of`, `send_chat_join_request_web_app_of`, `answer_chat_join_request_query_of`) and Stars/gift/paid-media/invoice-link helpers (`send_gift_to_user`, `send_gift_to_chat`, `gift_premium_subscription_to`, `refund_star_payment_of`, `get_star_transactions_of`, `send_paid_media_of`, `create_invoice_link_of` with `InvoiceLinkSpec`) with pre-flight validation (`BotError.InvalidInput`) and 8 stub-based tests.
 - [x] Merged PR #3 audit fixes (20 bugs, 37 regression tests) on top of main.
 
 ## In progress
 
-- [~] Parser/formatter fuzz hardening (MarkdownV2/HTML invariants, malformed inputs, multipart and corpus edge cases).
 - [~] Nested router abstraction beyond `Dispatcher.merge`.
 
 ## Pending (post-1.1 backlog)
 
 - [~] Nested routers beyond `Dispatcher.merge` (error handlers done, router design pending).
 - [x] Extra Bot helpers for payments/games, inline/WebApp flows, prepared messages and Stars/gifts/paid media/invoice links with validation done on main.
-- [~] Property corpus tests for UTF-16/HTML/callbacks done on main; parser fuzz harness pending.
+- [x] Property corpus tests for UTF-16/HTML/callbacks and full parser/formatter/multipart fuzz hardening done on main.
 - [x] Bug-hunt audit fixes from PR #3 merged.
 
 ## Gate for every batch

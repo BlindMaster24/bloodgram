@@ -1,0 +1,428 @@
+namespace bloodgram.tests
+
+@derive(std.Show, std.Eq, Copy)
+priv struct FzRng {
+    pub state: u64
+}
+
+priv fn fz_next(mut r: FzRng) -> u64 {
+    r.state = r.state.wrapping_mul(6364136223846793005u64).wrapping_add(1442695040888963407u64)
+    r.state >> 17u64
+}
+
+priv fn fz_pick(mut r: FzRng, alphabet: [str]) -> str {
+    alphabet[(fz_next(mut r) % alphabet.len())].clone()
+}
+
+priv fn fz_text(mut rng: FzRng, alphabet: [str], max_pieces: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    let count = 1u64 + (fz_next(mut rng) % max_pieces)
+    for _i in 0..count {
+        out.push_str(fz_pick(mut rng, alphabet))
+    }
+    out.to_str() ?? ""
+}
+
+priv fn fz_repeat(byte: u8, count: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    for _i in 0..count {
+        out.push_byte(byte)
+    }
+    out.to_str() ?? ""
+}
+
+priv fn fz_entity(kind: str, offset: i64, length: i64) -> bloodgram.types.MessageEntity {
+    bloodgram.types.MessageEntity { type: kind.clone(), offset, length }
+}
+
+priv fn fz_random_span(mut rng: FzRng, text: str, total: u64) -> Option<(i64, i64)> {
+    if total == 0u64 { return Option<(i64, i64)>.None }
+    for _attempt in 0..24u64 {
+        let start = fz_next(mut rng) % total
+        let max_len = total - start
+        let len = 1u64 + (fz_next(mut rng) % max_len)
+        let end = start + len
+        if bloodgram.util.utf16_to_byte(text, start).is_some() && bloodgram.util.utf16_to_byte(text, end).is_some() {
+            return .Some((start.to_i64(), len.to_i64()))
+        }
+    }
+    Option<(i64, i64)>.None
+}
+
+priv fn fz_lang(index: u64, html: bool) -> Option<str> {
+    if index == 0u64 { return Option<str>.None }
+    if html {
+        if index == 1u64 { return Option.Some("rs") }
+        if index == 2u64 { return Option.Some("a\"b") }
+        return Option.Some("x<y")
+    }
+    if index == 1u64 { return Option.Some("rs") }
+    if index == 2u64 { return Option.Some("py") }
+    Option.Some("js")
+}
+
+priv fn fz_rand_entity(mut rng: FzRng, text: str, total: u64, html: bool) -> Option<bloodgram.types.MessageEntity> {
+    match fz_random_span(mut rng, text, total) {
+        .Some(span) => {
+            let offset = span.0
+            let length = span.1
+            let max_kind = if html { 13u64 } else { 9u64 }
+            let k = fz_next(mut rng) % max_kind
+            let kind = if html {
+                if k == 0u64 { "bold" }
+                else if k == 1u64 { "italic" }
+                else if k == 2u64 { "underline" }
+                else if k == 3u64 { "strikethrough" }
+                else if k == 4u64 { "spoiler" }
+                else if k == 5u64 { "code" }
+                else if k == 6u64 { "pre" }
+                else if k == 7u64 { "text_link" }
+                else if k == 8u64 { "text_mention" }
+                else if k == 9u64 { "blockquote" }
+                else if k == 10u64 { "expandable_blockquote" }
+                else { "custom_emoji" }
+            } else {
+                if k == 0u64 { "bold" }
+                else if k == 1u64 { "italic" }
+                else if k == 2u64 { "underline" }
+                else if k == 3u64 { "strikethrough" }
+                else if k == 4u64 { "spoiler" }
+                else if k == 5u64 { "code" }
+                else if k == 6u64 { "pre" }
+                else if k == 7u64 { "text_link" }
+                else { "text_mention" }
+            }
+            if kind == "pre" {
+                let lang = fz_lang(fz_next(mut rng) % 4u64, html)
+                return Option.Some(bloodgram.types.MessageEntity { type: kind.clone(), offset, length, language: lang.clone() })
+            }
+            if kind == "text_link" {
+                let urls: Vec<str> = [
+                    "https://e.test/a?b=1&c=2",
+                    "https://e.test/p(1)\\q",
+                    "https://e.test/q\"x",
+                    "https://e.test/a<b>c",
+                ]
+                let url = urls[(fz_next(mut rng) % urls.len())].clone()
+                return Option.Some(bloodgram.types.MessageEntity { type: kind.clone(), offset, length, url: Option.Some(url) })
+            }
+            if kind == "text_mention" {
+                let uid = 7i64 + (fz_next(mut rng) % 90u64).to_i64()
+                let u = bloodgram.types.User { id: uid, is_bot: false, first_name: "U" }
+                return Option.Some(bloodgram.types.MessageEntity { type: kind.clone(), offset, length, user: Option.Some(u) })
+            }
+            if kind == "custom_emoji" {
+                let ids: Vec<str> = ["42", "5\"6", "a&b"]
+                let id = ids[(fz_next(mut rng) % ids.len())].clone()
+                return Option.Some(bloodgram.types.MessageEntity { type: kind.clone(), offset, length, custom_emoji_id: Option.Some(id) })
+            }
+            Option.Some(fz_entity(kind.clone(), offset, length))
+        }
+        .None => Option<bloodgram.types.MessageEntity>.None,
+    }
+}
+
+priv fn fz_is_link_like(kind: str) -> bool {
+    kind == "text_link" || kind == "text_mention"
+}
+
+priv fn fz_is_exclusive(kind: str) -> bool {
+    kind == "code" || kind == "pre"
+}
+
+priv fn fz_overlaps(a: bloodgram.types.MessageEntity, b: bloodgram.types.MessageEntity) -> bool {
+    let a_s = a.offset.to_u64()
+    let a_e = a_s + a.length.to_u64()
+    let b_s = b.offset.to_u64()
+    let b_e = b_s + b.length.to_u64()
+    a_s < b_e && b_s < a_e
+}
+
+priv fn fz_touches_or_overlaps(a: bloodgram.types.MessageEntity, b: bloodgram.types.MessageEntity) -> bool {
+    let a_s = a.offset.to_u64()
+    let a_e = a_s + a.length.to_u64()
+    let b_s = b.offset.to_u64()
+    let b_e = b_s + b.length.to_u64()
+    a_s <= b_e && b_s <= a_e
+}
+
+priv fn fz_conflicts(existing: Vec<bloodgram.types.MessageEntity>, candidate: bloodgram.types.MessageEntity, html: bool) -> bool {
+    for i in 0..existing.len() {
+        let e = existing[i].clone()
+        if fz_is_link_like(e.type) && fz_is_link_like(candidate.type) && fz_overlaps(e, candidate) {
+            return true
+        }
+        if (fz_is_exclusive(e.type) || fz_is_exclusive(candidate.type)) && fz_overlaps(e, candidate) {
+            return true
+        }
+        if !html {
+            if e.type == candidate.type && fz_overlaps(e, candidate) {
+                return true
+            }
+            let opposed = (e.type == "italic" && candidate.type == "underline") || (e.type == "underline" && candidate.type == "italic")
+            if opposed && fz_touches_or_overlaps(e, candidate) {
+                return true
+            }
+        }
+    }
+    false
+}
+
+priv fn fz_eff_str(o: Option<str>) -> str {
+    match o {
+        .Some(s) => s.clone(),
+        .None => "",
+    }
+}
+
+priv fn fz_same_detail(a: bloodgram.types.MessageEntity, b: bloodgram.types.MessageEntity) -> bool {
+    if a.type != b.type { return false }
+    if a.type == "pre" { return fz_eff_str(a.language.clone()) == fz_eff_str(b.language.clone()) }
+    if a.type == "text_link" { return fz_eff_str(a.url.clone()) == fz_eff_str(b.url.clone()) }
+    if a.type == "custom_emoji" { return fz_eff_str(a.custom_emoji_id.clone()) == fz_eff_str(b.custom_emoji_id.clone()) }
+    if a.type == "text_mention" {
+        let aid = match a.user.clone() { .Some(u) => u.id, .None => 0i64 }
+        let bid = match b.user.clone() { .Some(u) => u.id, .None => 0i64 }
+        return aid == bid
+    }
+    true
+}
+
+priv fn fz_covered_by(entities: Vec<bloodgram.types.MessageEntity>, pos: u64, target: bloodgram.types.MessageEntity) -> bool {
+    for i in 0..entities.len() {
+        let e = entities[i].clone()
+        if e.offset < 0i64 || e.length <= 0i64 { continue }
+        let s = e.offset.to_u64()
+        let en = s + e.length.to_u64()
+        if pos >= s && pos < en && fz_same_detail(e, target) {
+            return true
+        }
+    }
+    false
+}
+
+priv fn fz_spans_valid(parsed: bloodgram.util.ParsedText, total: u64) -> bool {
+    for i in 0..parsed.entities.len() {
+        let e = parsed.entities[i].clone()
+        if e.offset < 0i64 || e.length <= 0i64 { return false }
+        let s = e.offset.to_u64()
+        let len = e.length.to_u64()
+        if s > total || len > total - s { return false }
+        match bloodgram.util.utf16_slice(parsed.text, s, len) {
+            .Some(slice) => if slice.len() == 0u64 { return false }
+            .None => return false,
+        }
+    }
+    true
+}
+
+priv fn fz_coverage_ok(parsed: bloodgram.util.ParsedText, original: Vec<bloodgram.types.MessageEntity>, total: u64) -> bool {
+    if !fz_spans_valid(parsed, total) { return false }
+    for i in 0..original.len() {
+        let e = original[i].clone()
+        let s = e.offset.to_u64()
+        let en = s + e.length.to_u64()
+        for p in s..en {
+            if !fz_covered_by(parsed.entities, p, e) { return false }
+        }
+    }
+    for i in 0..parsed.entities.len() {
+        let pe = parsed.entities[i].clone()
+        let s = pe.offset.to_u64()
+        let en = s + pe.length.to_u64()
+        for p in s..en {
+            if !fz_covered_by(original, p, pe) { return false }
+        }
+    }
+    true
+}
+
+test "HTML escape and parse invariants hold across the extended fuzz corpus" {
+    let rng = FzRng { state: 0x51a7_0f3e_c2b4_9d61u64 }
+    let alphabet: Vec<str> = ["a", "Z", "9", " ", "&", "<", ">", "\"", "'", "\n", "\t", "Привет", "😀", "ё", "&#65;", "&amp;", "&#x1F600;"]
+    for _case in 0..120u64 {
+        let text = fz_text(mut rng, alphabet, 10u64)
+        let parsed = bloodgram.util.parse_html(bloodgram.util.escape_html(text.clone()))?
+        assert parsed.text == text
+        assert parsed.entities.len() == 0u64
+    }
+    let printable = std.bytes.Bytes.new()
+    for b in 32..127u64 {
+        printable.push_byte(b.to_u8())
+    }
+    let all = printable.to_str() ?? ""
+    let parsed_all = bloodgram.util.parse_html(bloodgram.util.escape_html(all.clone()))?
+    assert parsed_all.text == all
+    assert parsed_all.entities.len() == 0u64
+}
+
+test "MarkdownV2 escape and parse invariants hold across the extended fuzz corpus" {
+    let rng = FzRng { state: 0xb29d_4c17_38e5_a0f3u64 }
+    let alphabet: Vec<str> = ["a", "Z", "9", " ", "*", "_", "~", "|", "\\", "`", "[", "]", "(", ")", ">", "#", "+", "-", "=", "{", "}", ".", "!", "\n", "Привет", "😀", "ё", "||", "__"]
+    for _case in 0..120u64 {
+        let text = fz_text(mut rng, alphabet, 10u64)
+        let parsed = bloodgram.util.parse_markdown_v2(bloodgram.util.escape_markdown_v2(text.clone()))?
+        assert parsed.text == text
+        assert parsed.entities.len() == 0u64
+    }
+    let printable = std.bytes.Bytes.new()
+    for b in 32..127u64 {
+        printable.push_byte(b.to_u8())
+    }
+    let all = printable.to_str() ?? ""
+    let parsed_all = bloodgram.util.parse_markdown_v2(bloodgram.util.escape_markdown_v2(all.clone()))?
+    assert parsed_all.text == all
+    assert parsed_all.entities.len() == 0u64
+}
+
+test "HTML unparse and parse preserve text and entity coverage across generated corpora" {
+    let rng = FzRng { state: 0x7e11_9a03_d4c6_2f85u64 }
+    let alphabet: Vec<str> = ["a", "b", "Z", " ", "&", "<", ">", "\"", "*", "_", "~", "`", "Привет", "😀", "\n"]
+    for _case in 0..70u64 {
+        let text = fz_text(mut rng, alphabet, 8u64)
+        let total = bloodgram.util.utf16_len(text)
+        let ents: Vec<bloodgram.types.MessageEntity> = Vec.new()
+        let count = fz_next(mut rng) % 5u64
+        for _e in 0..count {
+            match fz_rand_entity(mut rng, text, total, true) {
+                .Some(candidate) => {
+                    if !fz_conflicts(ents, candidate, true) {
+                        ents.push(candidate)
+                    }
+                }
+                .None => {}
+            }
+        }
+        let rendered = bloodgram.util.unparse_html(text, ents)
+        let parsed = bloodgram.util.parse_html(rendered)?
+        assert parsed.text == text
+        assert fz_coverage_ok(parsed, ents, total)
+    }
+}
+
+test "MarkdownV2 unparse and parse preserve text and entity coverage across generated corpora" {
+    let rng = FzRng { state: 0x3c80_5f27_bb19_e6adu64 }
+    let alphabet: Vec<str> = ["a", "b", "Z", " ", "*", "_", "~", "|", "\\", "`", "[", "]", "(", ")", ".", "!", "Привет", "😀", "\n"]
+    for _case in 0..70u64 {
+        let text = fz_text(mut rng, alphabet, 8u64)
+        let total = bloodgram.util.utf16_len(text)
+        let ents: Vec<bloodgram.types.MessageEntity> = Vec.new()
+        let count = fz_next(mut rng) % 5u64
+        for _e in 0..count {
+            match fz_rand_entity(mut rng, text, total, false) {
+                .Some(candidate) => {
+                    if !fz_conflicts(ents, candidate, false) {
+                        ents.push(candidate)
+                    }
+                }
+                .None => {}
+            }
+        }
+        let rendered = bloodgram.util.unparse_markdown_v2(text, ents)
+        let parsed = bloodgram.util.parse_markdown_v2(rendered)?
+        assert parsed.text == text
+        assert fz_coverage_ok(parsed, ents, total)
+    }
+}
+
+test "malformed HTML markup is rejected across the fuzz corpus" {
+    let inputs: Vec<str> = [
+        "<b>x",
+        "</b>",
+        "<b><i>x</b></i>",
+        "<div>x</div>",
+        "<",
+        "<b",
+        "<b attr=\"oops>x</b>",
+        "<a href=\"tg://user?id=abc\">x</a>",
+        "<b></i>",
+        "<blockquote>x</blockquote></blockquote>",
+        "<pre><code>x</pre></code>",
+        "<tg-emoji>x",
+        "<>",
+        "</>",
+        "<b><i>x</i>",
+    ]
+    let rejected = 0u64
+    for i in 0..inputs.len() {
+        let ok: bool = try { let _ = bloodgram.util.parse_html(inputs[i].clone())?; false } catch { bloodgram.util.HtmlParseError { .. } => true }
+        if ok { rejected += 1u64 }
+    }
+    assert rejected == inputs.len()
+}
+
+test "malformed MarkdownV2 markup is rejected across the fuzz corpus" {
+    let inputs: Vec<str> = [
+        "*bold",
+        "`oops",
+        "[x](url",
+        "```rust\nno close",
+        "a | b",
+        "\\",
+        "__u",
+        "||s",
+        "[x] target",
+        "```lang no newline",
+        "[a\\",
+        "*a _b* c_",
+        "`a\\`",
+        "```\n",
+        "||",
+    ]
+    let rejected = 0u64
+    for i in 0..inputs.len() {
+        let ok: bool = try { let _ = bloodgram.util.parse_markdown_v2(inputs[i].clone())?; false } catch { bloodgram.util.MarkdownParseError { .. } => true }
+        if ok { rejected += 1u64 }
+    }
+    assert rejected == inputs.len()
+}
+
+test "unparse_markdown_v2 merges adjacent identical italic entities" {
+    let ents: Vec<bloodgram.types.MessageEntity> = [fz_entity("italic", 0i64, 1i64), fz_entity("italic", 1i64, 1i64)]
+    let md = bloodgram.util.unparse_markdown_v2("ab", ents)
+    assert md == "_ab_"
+    let parsed = bloodgram.util.parse_markdown_v2(md)?
+    assert parsed.text == "ab"
+    assert parsed.entities.len() == 1u64
+    let it = parsed.entities[0u64].clone()
+    assert it.type == "italic" && it.offset == 0i64 && it.length == 2i64
+}
+
+test "unparse_markdown_v2 merges adjacent underline entities without ambiguity" {
+    let ents: Vec<bloodgram.types.MessageEntity> = [fz_entity("underline", 0i64, 2i64), fz_entity("underline", 2i64, 2i64)]
+    let md = bloodgram.util.unparse_markdown_v2("abcd", ents)
+    assert md == "__abcd__"
+    let parsed = bloodgram.util.parse_markdown_v2(md)?
+    assert parsed.text == "abcd"
+    assert parsed.entities.len() == 1u64
+    assert parsed.entities[0u64].offset == 0i64 && parsed.entities[0u64].length == 4i64
+    assert parsed.entities[0u64].type == "underline"
+}
+
+test "HTML unparse escapes quotes in pre language and custom emoji ids" {
+    let pre = bloodgram.types.MessageEntity { type: "pre", offset: 0i64, length: 2i64, language: Option.Some("a\"b") }
+    let html = bloodgram.util.unparse_html("hi", [pre])
+    assert html == "<pre><code class=\"language-a&quot;b\">hi</code></pre>"
+    let parsed_pre = bloodgram.util.parse_html(html)?
+    assert parsed_pre.text == "hi"
+    let pe = parsed_pre.entities[0u64].clone()
+    assert pe.type == "pre" && pe.language == Option.Some("a\"b")
+    let emoji = bloodgram.types.MessageEntity { type: "custom_emoji", offset: 0i64, length: 2i64, custom_emoji_id: Option.Some("5\"6") }
+    let emoji_html = bloodgram.util.unparse_html("😀", [emoji])
+    assert emoji_html == "<tg-emoji emoji-id=\"5&quot;6\">😀</tg-emoji>"
+    let parsed_emoji = bloodgram.util.parse_html(emoji_html)?
+    assert parsed_emoji.text == "😀"
+    let ee = parsed_emoji.entities[0u64].clone()
+    assert ee.type == "custom_emoji" && ee.custom_emoji_id == Option.Some("5\"6")
+}
+
+test "parsed HTML and MarkdownV2 spans align with UTF-16 surrogate pairs" {
+    let html = bloodgram.util.parse_html("😀<b>😀x</b>")?
+    assert html.text == "😀😀x"
+    assert html.entities[0u64].offset == 2i64 && html.entities[0u64].length == 3i64
+    assert bloodgram.util.utf16_slice(html.text, 2u64, 3u64) == Option.Some("😀x")
+    let md = bloodgram.util.parse_markdown_v2("😀*😀x*")?
+    assert md.text == "😀😀x"
+    assert md.entities[0u64].offset == 2i64 && md.entities[0u64].length == 3i64
+    assert bloodgram.util.utf16_slice(md.text, 2u64, 3u64) == Option.Some("😀x")
+}

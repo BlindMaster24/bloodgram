@@ -43,6 +43,7 @@ Helpers are thin typed wrappers over generated methods and live in `src/bot/acti
 - Retryable failures are API `429`/`5xx` responses and transport errors marked retryable; `retry_after` is honoured and delays back off exponentially up to `retry_max_ms`.
 - `bloodgram.errors.TelegramError` carries `code`, `description`, `retry_after` and `migrate_to_chat_id`; `BotError` wraps `Api`, `Transport`, `InvalidToken`, `BadResponse`, `Decode`, `Storage` and `InvalidInput` (pre-flight helper validation) failures.
 - `bloodgram.multipart.build(params_json, files, boundary)` encodes multipart bodies; `content_type(boundary)` returns the header value.
+- Multipart boundaries are validated with `valid_boundary(boundary)` (1-70 chars of `A-Z a-z 0-9 - _ .`); `build` rejects invalid boundaries. `boundary_conflicts(params_json, files, boundary)` checks for `--boundary` in JSON parameters or file bytes and `choose_boundary(base, params_json, files)` appends `_1`, `_2`, ... until no conflict (falling back to `bloodgram` for an invalid base). `Bot.call_raw` uses `choose_boundary` automatically, so file payloads containing a would-be boundary cannot corrupt multipart requests. Filenames and field names escape quotes/backslashes and collapse control characters to spaces; MIME types sanitize control characters and fall back to `application/octet-stream` when empty.
 
 ## 3. Dispatcher
 
@@ -114,7 +115,7 @@ ctx.set_data("name", std.json.Value.Str { value: "Ann" })?
 - UTF-16: `utf16_len`, `utf16_to_byte`, `utf16_slice`.
 - Entity builders: `entity(kind, offset, length)`, `text_link_entity`, `bold_entity`, `italic_entity`, `code_entity`, `pre_entity(offset, length, language)`, `link_entity`, `underline_entity`, `strikethrough_entity`, `spoiler_entity`.
 - Parsing formatted text into plain text plus entities: `parse_html(input)` and `parse_markdown_v2(input)` return `ParsedText` and fail with typed errors on malformed markup.
-- Rendering plain text plus entities back to markup: `unparse_html(text, entities)` and `unparse_markdown_v2(text, entities)` handle nested/crossing entities, links, mentions, code/pre language and HTML-only blockquote/custom emoji.
+- Rendering plain text plus entities back to markup: `unparse_html(text, entities)` and `unparse_markdown_v2(text, entities)` handle nested/crossing entities, links, mentions, code/pre language and HTML-only blockquote/custom emoji. Adjacent identical entities are merged so consecutive italic/underline markers stay unambiguous, and HTML attribute values (pre language, custom emoji ids, link URLs) escape `&`, `<`, `>` and `"`. MarkdownV2 markers for overlapping same-type spans and touching italic/underline runs are inherently ambiguous in the format itself; keep such entities disjoint when targeting MarkdownV2.
 - Splitting: `truncate_text(text, entities, max_utf16)` and `split_text(text, entities, max_utf16)` return `TextChunk` values with entities clipped/shifted; `Bot.send_long_text` sends all chunks. `split_text` never drops text: if `max_utf16` is smaller than the next code point (for example 1 with an emoji), that chunk includes the whole surrogate pair.
 
 ## 7. Keyboards, media, callbacks and links

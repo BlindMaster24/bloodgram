@@ -45,7 +45,7 @@ Every release updates `CHANGELOG.md`, `package.blood`, `blood-resource.json`, RE
 - [x] SQLite FSM TTL and schema migrations — on main, unreleased.
 - [~] Dispatcher error handlers done on main (unreleased); nested routers beyond `Dispatcher.merge` pending.
 - [x] Payment/game, inline/WebApp/prepared-message and Stars/gift/paid-media/invoice-link Bot helpers with pre-flight validation done on main (unreleased).
-- [~] Deterministic property corpus tests for UTF-16/HTML/callbacks done on main; full parser/formatter and multipart fuzz hardening pending.
+- [x] Deterministic property corpus tests and full parser/formatter/multipart fuzz hardening done on main (unreleased).
 - [ ] Expanded cookbook examples for production webhook deployment.
 
 Items move into `docs/PLAN.md` when actively scheduled.

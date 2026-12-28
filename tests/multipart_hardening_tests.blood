@@ -1,0 +1,87 @@
+namespace bloodgram.tests
+
+const MH_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+
+priv fn mh_repeat(byte: u8, count: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    for _i in 0..count {
+        out.push_byte(byte)
+    }
+    out.to_str() ?? ""
+}
+
+priv fn mh_build_fails(boundary: str) -> bool {
+    let failed = try { let _ = bloodgram.multipart.build("{}", [], boundary)?; false } catch { std.Malformed { .. } => true, std.json.Bad { .. } => false }
+    failed
+}
+
+test "multipart validates boundary tokens" {
+    assert bloodgram.multipart.valid_boundary("B") == true
+    assert bloodgram.multipart.valid_boundary("----bloodgram_123.abc") == true
+    assert bloodgram.multipart.valid_boundary(mh_repeat('a', 70u64)) == true
+    assert bloodgram.multipart.valid_boundary("") == false
+    assert bloodgram.multipart.valid_boundary("has space") == false
+    assert bloodgram.multipart.valid_boundary("bad\r\nX") == false
+    assert bloodgram.multipart.valid_boundary("quote\"") == false
+    assert bloodgram.multipart.valid_boundary("a/b") == false
+    assert bloodgram.multipart.valid_boundary(mh_repeat('a', 71u64)) == false
+}
+
+test "multipart build rejects invalid boundaries" {
+    assert mh_build_fails("")
+    assert mh_build_fails("has space")
+    assert mh_build_fails("bad\r\nboundary")
+    assert mh_build_fails("quote\"")
+    assert mh_build_fails(mh_repeat('a', 71u64))
+}
+
+test "multipart boundary conflict detection and selection are deterministic" {
+    assert bloodgram.multipart.boundary_conflicts(r#"{"text":"prefix--B suffix"}"#, [], "B") == true
+    assert bloodgram.multipart.boundary_conflicts(r#"{"text":"safe"}"#, [], "B") == false
+    let f = bloodgram.types.InputFile { attach_name: "f", filename: "a.bin", data: std.bytes.of_str("xx--B_1yy") }
+    assert bloodgram.multipart.boundary_conflicts(r#"{"text":"safe"}"#, [f], "B_1") == true
+    let params = r#"{"text":"--B and --B_1"}"#
+    let chosen = bloodgram.multipart.choose_boundary("B", params.clone(), [])
+    assert chosen == "B_2"
+    assert bloodgram.multipart.valid_boundary(chosen.clone())
+    assert bloodgram.multipart.boundary_conflicts(params, [], chosen) == false
+    let fallback = bloodgram.multipart.choose_boundary("bad boundary", "{}", [])
+    assert fallback == "bloodgram"
+    assert bloodgram.multipart.valid_boundary(fallback)
+}
+
+test "multipart sanitizes filenames, MIME controls and empty MIME types" {
+    let f1 = bloodgram.types.InputFile { attach_name: "f", filename: "a\r\nb\tc\"d\\e.txt", data: std.bytes.of_str("x"), mime_type: Option.Some("") }
+    let body = bloodgram.multipart.build(r#"{"document":"attach://f"}"#, [f1], "B")?
+    let text = std.text.from_utf8_slice(body)?
+    assert text.contains(r#"filename="a b c\"d\\e.txt""#)
+    assert text.contains("Content-Type: application/octet-stream\r\n\r\n")
+    let f2 = bloodgram.types.InputFile { attach_name: "g", filename: "ok.bin", data: std.bytes.of_str("y"), mime_type: Option.Some("text/plain\tX") }
+    let body2 = bloodgram.multipart.build(r#"{"document":"attach://g"}"#, [f2], "B")?
+    let text2 = std.text.from_utf8_slice(body2)?
+    assert text2.contains("Content-Type: text/plain X\r\n\r\n")
+}
+
+test "Bot multipart requests avoid boundary collisions with file payloads" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${MH_TOKEN}/sendPhoto", 200, r#"{"ok":true,"result":{"message_id":1,"date":1,"chat":{"id":10,"type":"private"}}}"#)
+        let now = std.sys.Clock.now()
+        let base = "----bloodgram123456_${now}"
+        let payload = "before--${base}after"
+        let f = bloodgram.types.InputFile { attach_name: "photo", filename: "collide.jpg", data: std.bytes.of_str(payload.clone()), mime_type: Option.Some("image/jpeg") }
+        let b = bloodgram.bot.Bot.new(MH_TOKEN.clone())
+        let _ = b.send_photo(bloodgram.methods.SendPhoto { photo: bloodgram.types.InputFileUnion.File(f), chat_id: Option.Some(bloodgram.types.ChatIdUnion.Integer(10)) })?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 1u64
+        let ct = reqs[0u64].headers.get("content-type") ?? ""
+        assert ct.starts_with("multipart/form-data; boundary=")
+        assert ct != "multipart/form-data; boundary=${base}"
+        let chosen = ct[30u64..].clone()
+        assert bloodgram.multipart.valid_boundary(chosen.clone())
+        assert chosen != base
+        let body_text = match reqs[0u64].body { .Bytes { data } => std.text.from_utf8_slice(data)?, _ => "" }
+        assert body_text.contains("--${chosen}--\r\n")
+        assert body_text.contains(payload)
+        assert body_text.contains("filename=\"collide.jpg\"")
+    }
+}

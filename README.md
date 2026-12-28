@@ -6,7 +6,7 @@ Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) p
 
 ## Status
 
-`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property corpus tests and PR #3 audit fixes with **254 tests** passing on Blood `0.0.25` with a pinned Bot API `10.5` schema and reproducible generator.
+`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property/fuzz corpus tests, multipart boundary hardening and PR #3 audit fixes with **274 tests** passing on Blood `0.0.25` with a pinned Bot API `10.5` schema and reproducible generator.
 
 The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, whose cryptography is unaudited; review [SECURITY.md](SECURITY.md) before deploying to production.
 
@@ -42,7 +42,8 @@ The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, wh
 
 ### Utilities and formatting
 - UTF-16 offsets, slicing and splitting with entity preservation; `truncate_text`, `split_text`.
-- HTML and MarkdownV2 escaping, entity builders, parsers and unparsers (`parse_html`, `parse_markdown_v2`, `unparse_html`, `unparse_markdown_v2`).
+- HTML and MarkdownV2 escaping, entity builders, parsers and unparsers (`parse_html`, `parse_markdown_v2`, `unparse_html`, `unparse_markdown_v2`) with deterministic fuzz corpora for escape/parse and unparse/parse coverage invariants.
+- Multipart boundary validation, deterministic collision avoidance (`valid_boundary`, `boundary_conflicts`, `choose_boundary`), filename/MIME sanitization and empty-MIME fallback.
 - Inline/reply keyboard builders, media group helpers, callback-data codec, deep links and start payload validation.
 - WebApp `initData` HMAC validation and Telegram Login Widget verification.
 

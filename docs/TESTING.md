@@ -81,10 +81,16 @@ Temporary directories are closed with `defer` even when assertions fail.
 
 ## Deterministic and corpus tests
 
-- Use fixed tokens, update ids and timestamps.
-- Keep corpus tests deterministic (fixed input tables, no random generation).
+Current suite: **274 tests**. Use fixed tokens, update ids and timestamps.
+
+- Deterministic seeded generators (fixed LCG seeds in `tests/property_corpus_tests.blood`, `tests/parser_fuzz_hardening_tests.blood` and `tests/corpus_hardening_tests.blood`) build text, entity and command corpora without randomness or clock dependence.
+- Escape/parse and unparse/parse invariants cover HTML and MarkdownV2 with ASCII reserved characters, Cyrillic, emoji, attributeless/quoted HTML attributes, crossing/nested entities, links, mentions, pre/code blocks and UTF-16 surrogate offsets. Generated entity sets match valid Telegram combinations: code/pre do not overlap other entities, link-like entities do not overlap, and MarkdownV2 corpora avoid overlapping same-type spans and touching italic/underline boundaries where MarkdownV2 markers are ambiguous.
+- Malformed HTML and MarkdownV2 tables assert typed `HtmlParseError` / `MarkdownParseError` failures.
+- Multipart tests cover boundary validation, conflict detection, deterministic selection, Bot uploads whose file bytes contain the default boundary, filename/header sanitization and empty MIME fallback (`tests/multipart_hardening_tests.blood`).
+- Callback codec and `parse_command` corpora verify packing size limits, segment boundaries, numeric boundary values, command/args trimming, mentions and call case-insensitive mention matching.
 - Callback codec and UTF-16 helper suites verify roundtrips and edge cases across ASCII, Cyrillic and emoji.
 - Avoid branching assertions that may skip checks; assert the branch itself (the linter flags `conditional_assert`).
+- Lint warnings make `blood lint` exit non-zero; name expected catch arms and avoid clones inside loops to keep it green.
 
 ## Lint rules worth knowing
 
