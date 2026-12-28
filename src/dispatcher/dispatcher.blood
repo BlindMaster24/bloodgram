@@ -674,12 +674,32 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
         if matches_update(f, cur_ctx, cur_update) {
             let out = h(cur_ctx.clone(), cur_update.clone())
             apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
-            let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
+            let cb_id: Option<str> = match cur_update.callback_query.clone() {
+                .Some(cq) => Option.Some(cq.id.clone()),
+                .None => Option<str>.None,
+            }
+            let callback_id = match cb_id.clone() {
+                .Some(id) => id,
+                .None => "",
+            }
+            let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, callback_id)?
             total_actions += run.0
             match out.result {
                 .Skip => {}
-                .Handled => { return make_report(cur_ctx, true, total_actions) }
-                .Stop => { return make_report(cur_ctx, true, total_actions) }
+                .Handled => {
+                    match cb_id {
+                        .Some(id) => if !run.1 { total_actions += auto_answer_callback(b, d.auto_answer_callbacks, id)? },
+                        .None => {}
+                    }
+                    return make_report(cur_ctx, true, total_actions)
+                }
+                .Stop => {
+                    match cb_id {
+                        .Some(id) => if !run.1 { total_actions += auto_answer_callback(b, d.auto_answer_callbacks, id)? },
+                        .None => {}
+                    }
+                    return make_report(cur_ctx, true, total_actions)
+                }
             }
         }
     }
