@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+#### Business, gift/Stars, checklist, managed-bot and verification helpers
+- Added gift/Stars helpers: `get_available_gifts_of`, `get_my_star_balance_of`, `get_user_gifts_of`, `get_chat_gifts_of` (typed `GiftQueryOptions`/`ChatGiftQueryOptions`), `convert_gift_to_stars_of`, `upgrade_gift_of`, `transfer_gift_of`, `delete_business_account_gift_of`, `get_business_account_star_balance_of`, `transfer_business_account_stars_of`, `get_business_account_gifts_of`.
+- Added business account helpers: `get_business_connection_of`, `read_business_message_of`, `delete_business_messages_of`, `set_business_account_name_of`, `set_business_account_bio_of`, `set_business_account_username_of`, `set_business_account_profile_photo_of`, `remove_business_account_profile_photo_of`, `set_business_account_gift_settings_of`.
+- Added checklist helpers (`send_checklist_of`, `edit_message_checklist_of`) with title/task validation and keyboard support.
+- Added managed bot helpers (`get_managed_bot_token_of`, `replace_managed_bot_token_of`, `get_managed_bot_access_settings_of`, `set_managed_bot_access_settings_of`) and verification/emoji status helpers (`verify_chat_of`, `verify_user_of`, `remove_chat_verification_of`, `remove_user_verification_of`, `set_user_emoji_status_of`).
+- Added 6 stub/validation tests covering payloads, documented boundaries and zero-request `BotError.InvalidInput` failures.
+
 #### Media, file and sticker helpers
 - Hardened existing URL/location helpers with local validation (`http`/`https` URLs without whitespace, captions 0-1024 UTF-16 units, chat ids, latitude -90..90 and longitude -180..180) and added `send_venue_to` and `send_live_photo_of`.
 - Added file helpers `get_file_info_of`, `download_by_id` and `download_by_id_to` resolving `getFile` before downloading/saving bytes.

@@ -358,6 +358,35 @@ let _ = bot.set_sticker_set_title_of("my_pack_by_mybot", "My Pack v2")?;
 
 Sticker set names (1-64 letters/digits/underscores, starting with a letter, no consecutive or trailing underscores; new sets must end in `_by_<bot_username>`), formats, mask points, emoji/keyword limits and file inputs are validated locally with `BotError.InvalidInput`.
 
+## Business accounts, checklists, managed bots and verification
+
+```blood
+// Gift lists use typed query option structs
+let opts = bloodgram.bot.GiftQueryOptions { exclude_unique: true, sort_by_price: true, limit: Option.Some(50i64) }
+let user_gifts = bot.get_user_gifts_of(user_id, opts)?;
+let balance = bot.get_my_star_balance_of()?;
+let _ = bot.transfer_business_account_stars_of("business-id", 100i64)?;
+
+// Business profile and messages
+let _ = bot.set_business_account_name_of("business-id", "Shop", Option.Some("Bot"))?;
+let _ = bot.read_business_message_of("business-id", chat_id, 42i64)?;
+let _ = bot.delete_business_messages_of("business-id", [41i64, 42i64])?;
+
+// Checklists require a business connection
+let checklist = bloodgram.types.InputChecklist {
+    title: "Order",
+    tasks: [bloodgram.types.InputChecklistTask { id: 1i64, text: "Pay" }, bloodgram.types.InputChecklistTask { id: 2i64, text: "Pack" }],
+}
+let _ = bot.send_checklist_of("business-id", chat_id.clone(), checklist)?;
+
+// Managed bots and verification
+let token = bot.get_managed_bot_token_of(owner_id)?;
+let _ = bot.set_managed_bot_access_settings_of(owner_id, true, Option.Some([allowed_user_id]))?;
+let _ = bot.verify_chat_of(channel_chat_id, Option.Some("Official channel"), Option.Some("HTML"))?;
+```
+
+Checklist/verification/limit validation fails with `BotError.InvalidInput` before any request; empty strings are preserved for clearing profile photo/emoji/description fields.
+
 ## Hardened multipart encoding
 
 ```blood
