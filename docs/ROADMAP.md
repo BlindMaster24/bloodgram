@@ -4,7 +4,7 @@
 
 Stable public API for the Bot API 10.5 generated surface and the runtime helpers documented in README:
 
-- Generated types/methods (38 enums, 393 structs, 37 unions, 194 method param structs, 193 Bot wrappers) + pinned schema/generator.
+- Generated types/methods (38 enums, 395 structs, 37 unions, 194 method param structs, 193 Bot wrappers) + pinned schema/generator.
 - Transport: HTTP/2 + TLS 1.3, JSON/multipart, upload/download, retries/backoff, typed errors, token validation/redaction.
 - Runtime: Dispatcher with middleware, typed handlers, Skip/Stop bubbling, filters + combinators, FSM (Memory, SQLite), strategies, scenes/wizard, polling and webhook app with secret validation, workflow data.
 - Utilities: UTF-16 helpers, HTML/MarkdownV2 parse+unparse, entity builders, keyboards, media groups, callback codecs, deep-link/start payloads, Login Widget/WebApp HMAC.

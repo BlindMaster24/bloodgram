@@ -1,11 +1,11 @@
 # bloodgram guide
 
-This guide walks through the public API of bloodgram on Blood 0.0.23.
+This guide walks through the public API of bloodgram on Blood 0.0.25.
 
 ## Install and build
 
 ```sh
-blood pkg add github:BlindMaster24/bloodgram@v0.1.0
+blood pkg add github:BlindMaster24/bloodgram@v1.1.0
 ```
 
 Inside the repository: `blood check`, `blood test`, `blood lint`, and `blood build bloodgram.examples.echo.main -o echo`.
@@ -59,7 +59,7 @@ ctx.set_data("name".clone(), std.json.Value.Str { value: "Ann".clone() })?
 
 - `FsmStorage` is a service with `load`, `save`, `clear`, `set_state`, `set_data`, `clear_data`; layers: `MemoryStorage` and `SqliteStorage(path)` (on `pkg/bsqlite`).
 - Provide a storage layer: `provide { http.Client.Host, bloodgram.fsm.MemoryStorage }`.
-- Dispatcher loads the record selected by `d.set_fsm_strategy(.UserInChat | .Chat | .ChatTopic | .GlobalUser | .Global)` into `ctx.state`/`ctx.fsm_data`, then applies `HandlerOutput.fsm` changes (`SetState`, `ClearState`, `SetData`, `ClearData`, `Keep`).
+- Dispatcher loads the record selected by `d.set_fsm_strategy(.UserInChat)` (the default; alternatives are `.Chat`, `.ChatTopic`, `.GlobalUser` and `.Global`) into `ctx.state`/`ctx.fsm_data`, then applies `HandlerOutput.fsm` changes (`SetState`, `ClearState`, `SetData`, `ClearData`, `Keep`).
 - Scenes are state strings `scene:<scene>:<step>`; helpers: `scene_state`, `parse_scene_state`, `scene_enter`, `scene_leave`, `is_in_scene`.
 
 ## Polling and webhooks

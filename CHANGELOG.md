@@ -2,15 +2,19 @@
 
 All notable changes to bloodgram. Format follows Keep a Changelog; versions use semantic versioning.
 
-## [1.0.0] - 2026-12-28
+## [Unreleased]
 
-Stable API release on Blood 0.0.25 (194 tests, green CI). Includes the complete Bot API 10.5 generated surface, transport, dispatcher/middleware/filters/FSM (Memory + SQLite), scenes, polling/webhook, formatting/entities, keyboards/media/callback helpers, HMAC validation and examples. See docs/ROADMAP.md for the post-1.0 additive backlog.
+### Fixed
+
+- Aligned `package.blood`, `blood-resource.json`, documentation counts and Blood toolchain references with the `v1.1.0` release on `main`. The already-published `v1.1.0` tag still declares package version `0.1.0`.
 
 ## [1.1.0] - 2026-12-28
 
 Additive release (196 tests): Dispatcher.merge for composing router dispatchers, util.parse_command command/args parser, additional bot media/admin/poll helpers, deterministic UTF-16/callback corpus tests.
 
-## [Unreleased]
+## [1.0.0] - 2026-12-28
+
+Stable API release on Blood 0.0.25 (194 tests, green CI). Includes the complete Bot API 10.5 generated surface, transport, dispatcher/middleware/filters/FSM (Memory + SQLite), scenes, polling/webhook, formatting/entities, keyboards/media/callback helpers, HMAC validation and examples. See docs/ROADMAP.md for the post-1.0 additive backlog.
 
 ### Added
 
@@ -23,7 +27,7 @@ First public pre-alpha release, on Blood 0.0.23.
 
 ### Added
 
-- Pinned Telegram Bot API 10.5 schema snapshot (schema/) and deterministic Blood code generator (tools/botapi_gen): 38 enums, 393 structs, 37 unions, 194 method parameter structs, catalog, and 193 typed Bot wrappers.
+- Pinned Telegram Bot API 10.5 schema snapshot (schema/) and deterministic Blood code generator (tools/botapi_gen): 38 enums, 395 structs, 37 unions, 194 method parameter structs, catalog, and 193 typed Bot wrappers.
 - Typed errors and token utilities: TelegramError with retry_after/migrate_to_chat_id, BotError, error parsing, bot token validation and redaction.
 - HTTP transport on pkg/http: JSON and multipart bodies, uploads/downloads, timeouts, retry classification and exponential backoff; multipart encoder with attach:// handling and quoting.
 - Bot client: DefaultBotProperties applied by wrappers, cached getMe/username, typed calls, call_with_files, call_empty, download_file, call_raw.
