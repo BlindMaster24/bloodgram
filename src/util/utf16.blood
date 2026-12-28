@@ -78,6 +78,7 @@ pub fn utf16_to_byte(text: str, offset: u64) -> Option<u64> {
 
 /// Slice text by UTF-16 offset and length; None when boundaries split code points.
 pub fn utf16_slice(text: str, offset: u64, length: u64) -> Option<str> {
+    if length > std.u64.MAX - offset { return Option<str>.None }
     let end = offset + length
     match utf16_to_byte(text, offset) {
         .Some(start_byte) => match utf16_to_byte(text, end) {
