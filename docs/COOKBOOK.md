@@ -137,7 +137,7 @@ let login = bloodgram.util.verify_auth_widget_query(query, bot_token)
 
 Always verify signatures on the server before trusting user fields.
 
-## Composing dispatchers
+## Composing dispatchers and nested routers
 
 ```blood
 let app = bloodgram.dispatcher.Dispatcher.new()
@@ -146,7 +146,34 @@ admin.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "ban" }, on_
 app.merge(admin)
 ```
 
-`merge` appends all handler lists from `admin` into `app`. Register middleware on the target dispatcher.
+`merge` appends all handler lists, error handlers and the callback auto-answer flag from `admin` into `app`; middleware stays on the source dispatcher.
+
+For nested routers with their own middleware and error handlers use `Router`:
+
+```blood
+let moderation = bloodgram.dispatcher.Router.new("moderation")
+moderation.use_middleware(admin_only)
+moderation.on_error(on_moderation_error)
+moderation.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "ban" }, on_ban)
+
+let admin = bloodgram.dispatcher.Router.new("admin")
+admin.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "stats" }, on_stats)
+admin.include(moderation)
+
+let app = bloodgram.dispatcher.Router.new("app")
+app.use_middleware(logging)
+app.on_message(bloodgram.dispatcher.MessageFilter.Any, on_any)
+app.include(admin)
+app.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "help" }, on_help)
+
+let d = app.to_dispatcher()
+// Or include into an existing dispatcher; its fsm_strategy is preserved:
+let existing = bloodgram.dispatcher.Dispatcher.new()
+existing.set_fsm_strategy(.Chat)
+existing.include_router(app)
+```
+
+Inclusion is ordered and snapshot-based: handlers, middleware and error handlers run in the order they were included, and handlers registered on the parent after `include(child)` run after the child's handlers. Later changes to a child router are not tracked.
 
 ## Handling errors and retries
 

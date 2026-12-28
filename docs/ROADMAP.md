@@ -43,7 +43,7 @@ Every release updates `CHANGELOG.md`, `package.blood`, `blood-resource.json`, RE
 
 - [x] Optional Redis FSM storage (RESP2 codec + `FsmStorage` layer) — on main, unreleased.
 - [x] SQLite FSM TTL and schema migrations — on main, unreleased.
-- [~] Dispatcher error handlers done on main (unreleased); nested routers beyond `Dispatcher.merge` pending.
+- [x] Dispatcher error handlers and nested `Router` composition (`include`, `to_dispatcher`, `include_router`) done on main (unreleased).
 - [x] Payment/game, inline/WebApp/prepared-message and Stars/gift/paid-media/invoice-link Bot helpers with pre-flight validation done on main (unreleased).
 - [x] Deterministic property corpus tests and full parser/formatter/multipart fuzz hardening done on main (unreleased).
 - [ ] Expanded cookbook examples for production webhook deployment.

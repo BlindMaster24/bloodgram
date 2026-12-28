@@ -58,6 +58,8 @@ Helpers:
 
 Register handlers on a fresh `Dispatcher` and call `dispatch(bot, update)?`; assert on `DispatchReport` (`handled`, `actions_run`, `kind`) and on captured requests. FSM persistence assertions can read back through `FsmStorage.load(key)?` after dispatch.
 
+Router tests in `tests/router_tests.blood` verify nested `Router.include` handler order, middleware order, error-handler precedence, callback auto-answer propagation and `Dispatcher.include_router` preserving the target `fsm_strategy`.
+
 ## SQLite tests
 
 `SqliteStorage` tests provide the real filesystem and environment layers and use a temporary directory:
@@ -81,7 +83,7 @@ Temporary directories are closed with `defer` even when assertions fail.
 
 ## Deterministic and corpus tests
 
-Current suite: **274 tests**. Use fixed tokens, update ids and timestamps.
+Current suite: **279 tests**. Use fixed tokens, update ids and timestamps.
 
 - Deterministic seeded generators (fixed LCG seeds in `tests/property_corpus_tests.blood`, `tests/parser_fuzz_hardening_tests.blood` and `tests/corpus_hardening_tests.blood`) build text, entity and command corpora without randomness or clock dependence.
 - Escape/parse and unparse/parse invariants cover HTML and MarkdownV2 with ASCII reserved characters, Cyrillic, emoji, attributeless/quoted HTML attributes, crossing/nested entities, links, mentions, pre/code blocks and UTF-16 surrogate offsets. Generated entity sets match valid Telegram combinations: code/pre do not overlap other entities, link-like entities do not overlap, and MarkdownV2 corpora avoid overlapping same-type spans and touching italic/underline boundaries where MarkdownV2 markers are ambiguous.

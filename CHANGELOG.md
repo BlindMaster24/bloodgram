@@ -18,6 +18,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Telegram Stars, gift, paid-media and invoice-link helpers on `Bot`: `send_gift_to_user`, `send_gift_to_chat`, `gift_premium_subscription_to`, `refund_star_payment_of`, `get_star_transactions_of`, `send_paid_media_of` and `create_invoice_link_of` with `InvoiceLinkSpec`; helpers validate targets, character/byte limits, premium price pairs, Star ranges, XTR invoice rules and subscription periods.
 - `BotError.InvalidInput` for pre-flight helper validation failures, formatted by `BotError.describe`.
 - Stub-based tests for inline/WebApp/gift/Stars/payment helper requests and invalid-input rejection (8 tests).
+- Nested router composition: `bloodgram.dispatcher.Router` with the full handler registration surface, `Router.include(child)` for ordered snapshot inclusion of handlers, middleware, error handlers and callback auto-answer flags, `Router.to_dispatcher()`, and `Dispatcher.include_router(router)` preserving the target dispatcher's `fsm_strategy`. Middleware is stored as `MiddlewareEntry` values so router inclusion can copy it safely alongside handler lists.
+- Tests for nested router handler ordering, middleware order, error-handler precedence, callback auto-answer propagation and `include_router` behavior (5 tests).
 - Extended deterministic fuzz-style corpus tests (20 tests): HTML/MarkdownV2 escape and unparse/parse coverage invariants across Unicode/emoji texts, malformed markup tables, UTF-16 surrogate span alignment, multipart boundary/filename/MIME edge cases, callback codec size/segment corpora and `parse_command` corpora.
 
 ### Fixed

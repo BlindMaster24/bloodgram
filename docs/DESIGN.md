@@ -50,7 +50,9 @@ Dependencies point downward: `util` is pure; `fsm` depends only on std/p`bsqlite
 - `dispatch` loads FSM record before middleware, runs matching handlers in registration order, applies FSM changes after each handler, executes returned actions through the bot and stops according to `Handled`/`Stop`/`Skip` semantics.
 - `Skip` executes its actions then continues to later matching handlers; `Stop` cancels the update; `Handled` stops after actions.
 - Callback auto-answering is opt-in via `Dispatcher.auto_answer_callbacks` and only answers when the handler did not already answer.
-- `Dispatcher.merge` appends handler lists from another dispatcher. Function-pointer vectors are copied via the standard library clone safely; middleware stays on the source dispatcher to avoid moving closure state across borrow boundaries.
+- `Dispatcher.merge` appends handler lists and error handlers from another dispatcher and propagates `auto_answer_callbacks`; middleware stays on the source dispatcher.
+- `Router` is a named dispatcher builder whose `include(child)` snapshots the child's handlers, middleware, error handlers and auto-answer flag at the include point, preserving parent/child interleaving order. Nested routers flatten depth-first into the parent at inclusion time (later child edits are not tracked). `Router.to_dispatcher()` returns a standalone dispatcher and `Dispatcher.include_router(router)` merges into an existing dispatcher while preserving the target's `fsm_strategy`.
+- Middlewares are stored as `MiddlewareEntry { run: fn(...) -> MiddlewareOutcome }` values: wrapping function pointers in a struct allows router inclusion to clone middleware entries safely, while `Dispatcher.use_middleware(fn)` keeps the ergonomic registration API.
 - Filters are enums of pure predicates (`matches_message`, etc.) with combinators (`AnyOf`, `AllOf`, `NoneOf`). Chat member filters inspect status transitions with `MemberStatusMatch`.
 
 ## FSM and scenes

@@ -1,0 +1,123 @@
+/// Named composable router that gathers handlers, middleware and error handlers
+/// and flattens into a Dispatcher, including other routers recursively.
+namespace bloodgram.dispatcher
+
+/// A named dispatcher builder that can include child routers.
+pub struct Router {
+    /// Router name kept for diagnostics and inspection.
+    pub name: str
+    /// Handlers, middleware and error handlers registered on this router and included children.
+    pub dispatcher: Dispatcher
+}
+
+/// Create an empty named router.
+pub fn Router.new(name: str) -> Router {
+    Router { name: name.clone(), dispatcher: Dispatcher.new() }
+}
+
+/// Include another router: its handlers, middleware, error handlers and callback auto-answer flag
+/// are appended in order at the point of inclusion. Later changes to the child are not tracked.
+pub fn Router.include(mut r: Router, child: Router) {
+    let mws = child.dispatcher.middlewares.clone()
+    let target = r.dispatcher.clone()
+    target.merge(child.dispatcher)
+    for i in 0..mws.len() {
+        target.middlewares.push(mws[i].clone())
+    }
+    r.dispatcher = target
+}
+
+/// Flatten this router (including already included children) into a standalone Dispatcher.
+pub fn Router.to_dispatcher(r: Router) -> Dispatcher {
+    r.dispatcher.clone()
+}
+
+/// Include a router (handlers, middleware, error handlers and auto-answer flag) into this dispatcher.
+/// The target dispatcher's fsm_strategy is kept.
+pub fn Dispatcher.include_router(mut d: Dispatcher, router: Router) {
+    let mws = router.dispatcher.middlewares.clone()
+    d.merge(router.dispatcher)
+    for i in 0..mws.len() {
+        d.middlewares.push(mws[i].clone())
+    }
+}
+
+/// Register an update middleware on the router.
+pub fn Router.use_middleware(mut r: Router, mw: fn(EventContext, bloodgram.types.Update) -> MiddlewareOutcome) {
+    r.dispatcher.middlewares.push(MiddlewareEntry { run: mw })
+}
+
+/// Register a handler invoked when a handler action fails with a BotError.
+pub fn Router.on_error(mut r: Router, handler: fn(EventContext, bloodgram.errors.BotError) -> HandlerOutput) {
+    r.dispatcher.error_handlers.push(ErrorHandler { handler })
+}
+
+/// Enable or disable automatic answerCallbackQuery after handled callbacks.
+pub fn Router.set_auto_answer_callbacks(mut r: Router, enabled: bool) {
+    r.dispatcher.auto_answer_callbacks = enabled
+}
+
+/// Register a message-like handler.
+pub fn Router.on_message(mut r: Router, filter: MessageFilter, handler: fn(EventContext, bloodgram.types.Message) -> HandlerOutput) {
+    r.dispatcher.message_handlers.push(MessageHandler { filter: filter.clone(), handler })
+}
+
+/// Register a callback handler.
+pub fn Router.on_callback_query(mut r: Router, filter: CallbackFilter, handler: fn(EventContext, bloodgram.types.CallbackQuery) -> HandlerOutput) {
+    r.dispatcher.callback_handlers.push(CallbackHandler { filter: filter.clone(), handler })
+}
+
+/// Register an inline query handler.
+pub fn Router.on_inline_query(mut r: Router, filter: InlineFilter, handler: fn(EventContext, bloodgram.types.InlineQuery) -> HandlerOutput) {
+    r.dispatcher.inline_handlers.push(InlineHandler { filter: filter.clone(), handler })
+}
+
+/// Register a chosen inline result handler.
+pub fn Router.on_chosen_inline_result(mut r: Router, filter: BasicFilter<bloodgram.types.ChosenInlineResult>, handler: fn(EventContext, bloodgram.types.ChosenInlineResult) -> HandlerOutput) {
+    r.dispatcher.chosen_inline_handlers.push(ChosenInlineHandler { filter: filter.clone(), handler })
+}
+
+/// Register a poll handler.
+pub fn Router.on_poll(mut r: Router, filter: BasicFilter<bloodgram.types.Poll>, handler: fn(EventContext, bloodgram.types.Poll) -> HandlerOutput) {
+    r.dispatcher.poll_handlers.push(PollHandler { filter: filter.clone(), handler })
+}
+
+/// Register a poll answer handler.
+pub fn Router.on_poll_answer(mut r: Router, filter: BasicFilter<bloodgram.types.PollAnswer>, handler: fn(EventContext, bloodgram.types.PollAnswer) -> HandlerOutput) {
+    r.dispatcher.poll_answer_handlers.push(PollAnswerHandler { filter: filter.clone(), handler })
+}
+
+/// Register a pre-checkout handler.
+pub fn Router.on_pre_checkout_query(mut r: Router, filter: BasicFilter<bloodgram.types.PreCheckoutQuery>, handler: fn(EventContext, bloodgram.types.PreCheckoutQuery) -> HandlerOutput) {
+    r.dispatcher.pre_checkout_handlers.push(PreCheckoutHandler { filter: filter.clone(), handler })
+}
+
+/// Register a shipping handler.
+pub fn Router.on_shipping_query(mut r: Router, filter: BasicFilter<bloodgram.types.ShippingQuery>, handler: fn(EventContext, bloodgram.types.ShippingQuery) -> HandlerOutput) {
+    r.dispatcher.shipping_handlers.push(ShippingHandler { filter: filter.clone(), handler })
+}
+
+/// Register a chat join request handler.
+pub fn Router.on_chat_join_request(mut r: Router, filter: BasicFilter<bloodgram.types.ChatJoinRequest>, handler: fn(EventContext, bloodgram.types.ChatJoinRequest) -> HandlerOutput) {
+    r.dispatcher.join_request_handlers.push(JoinRequestHandler { filter: filter.clone(), handler })
+}
+
+/// Register a message reaction handler.
+pub fn Router.on_message_reaction(mut r: Router, filter: BasicFilter<bloodgram.types.MessageReactionUpdated>, handler: fn(EventContext, bloodgram.types.MessageReactionUpdated) -> HandlerOutput) {
+    r.dispatcher.reaction_handlers.push(ReactionHandler { filter: filter.clone(), handler })
+}
+
+/// Register a business connection handler.
+pub fn Router.on_business_connection(mut r: Router, filter: BasicFilter<bloodgram.types.BusinessConnection>, handler: fn(EventContext, bloodgram.types.BusinessConnection) -> HandlerOutput) {
+    r.dispatcher.business_connection_handlers.push(BusinessConnectionHandler { filter: filter.clone(), handler })
+}
+
+/// Register a chat member handler for my_chat_member and chat_member.
+pub fn Router.on_chat_member(mut r: Router, filter: ChatMemberFilter, handler: fn(EventContext, bloodgram.types.ChatMemberUpdated) -> HandlerOutput) {
+    r.dispatcher.chat_member_handlers.push(ChatMemberHandler { filter: filter.clone(), handler })
+}
+
+/// Register a generic update handler.
+pub fn Router.on_update(mut r: Router, filter: UpdateFilter, handler: fn(EventContext, bloodgram.types.Update) -> HandlerOutput) {
+    r.dispatcher.update_handlers.push(UpdateHandler { filter: filter.clone(), handler })
+}

@@ -7,7 +7,7 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 - [x] Pinned Bot API 10.5 schema and deterministic generator: 38 enums, 395 structs, 37 unions, 194 method parameter structs, 193 typed `Bot` wrappers.
 - [x] Typed errors/token utilities, HTTP transport on `pkg/http`, multipart uploads, downloads, retries/backoff, `DefaultBotProperties`.
 - [x] Bot convenience helpers (text/media/polls/contacts/dice/chats/members/callbacks/webhooks/long text).
-- [x] Dispatcher: typed handlers, `Handled`/`Skip`/`Stop`, middleware, FSM load/apply, auto-answer callbacks, workflow data, `Dispatcher.merge`.
+- [x] Dispatcher: typed handlers, `Handled`/`Skip`/`Stop`, middleware, FSM load/apply, auto-answer callbacks, workflow data, `Dispatcher.merge` and nested `Router` composition (`Router.include`, `Router.to_dispatcher`, `Dispatcher.include_router`).
 - [x] Filters: commands, text, chat type, update kind, callback/inline, state, scenes, chat member transitions, chat/user ids, custom predicates and combinators.
 - [x] FSM: `FsmStorage` contract, `MemoryStorage`, `SqliteStorage`, strategies, typed `FsmContext` helpers, scenes/wizard history.
 - [x] Polling, webhook handler and `WebhookApp` + `WebhookRouter` with secret validation.
@@ -21,17 +21,18 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 - [x] SQLite FSM schema versioning/migration and `SqliteStorageTtl` sliding TTL.
 - [x] Dispatcher error handlers (`ErrorHandler`, `Dispatcher.on_error`) with recovery/propagation tests.
 - [x] Payment/game Bot helpers and deterministic property corpus tests (UTF-16, HTML escape/parse, callback codec); fixed `split_text` surrogate progress.
+- [x] Nested router composition: named `Router` with full handler registration API, ordered snapshot inclusion of handlers/middleware/error handlers/auto-answer flags, `Router.to_dispatcher`, `Dispatcher.include_router` preserving `fsm_strategy`, and 5 dispatch tests.
 - [x] Parser/formatter fuzz hardening: deterministic extended corpora for HTML/MarkdownV2 escape/parse and unparse/parse coverage, malformed input tables, UTF-16 entity spans, multipart boundary/conflict/filename/MIME edge cases and callback/parse_command corpora (20 tests); fixed HTML attribute escaping, MarkdownV2 adjacent-span merging and multipart boundary collisions.
 - [x] Inline/WebApp/prepared-message Bot helpers (`answer_web_app_query_of`, `answer_inline_query_results`, `save_prepared_inline_message_of`, `save_prepared_keyboard_button_of`, `send_chat_join_request_web_app_of`, `answer_chat_join_request_query_of`) and Stars/gift/paid-media/invoice-link helpers (`send_gift_to_user`, `send_gift_to_chat`, `gift_premium_subscription_to`, `refund_star_payment_of`, `get_star_transactions_of`, `send_paid_media_of`, `create_invoice_link_of` with `InvoiceLinkSpec`) with pre-flight validation (`BotError.InvalidInput`) and 8 stub-based tests.
 - [x] Merged PR #3 audit fixes (20 bugs, 37 regression tests) on top of main.
 
 ## In progress
 
-- [~] Nested router abstraction beyond `Dispatcher.merge`.
+- [~] Prepare next additive batch (expanded cookbook production webhook deployment examples and final docs polish).
 
 ## Pending (post-1.1 backlog)
 
-- [~] Nested routers beyond `Dispatcher.merge` (error handlers done, router design pending).
+- [x] Nested routers beyond `Dispatcher.merge` (`Router` tree with ordered inclusion, middleware/error propagation) done on main.
 - [x] Extra Bot helpers for payments/games, inline/WebApp flows, prepared messages and Stars/gifts/paid media/invoice links with validation done on main.
 - [x] Property corpus tests for UTF-16/HTML/callbacks and full parser/formatter/multipart fuzz hardening done on main.
 - [x] Bug-hunt audit fixes from PR #3 merged.

@@ -66,7 +66,10 @@ let report = d.dispatch(bot, update)?
 - `EventContext` carries `update_id`, `update_kind`, `bot_id`, `bot_username`, `user`, `chat`, `thread_id`, `state`, `fsm_data` and free-form `data`.
 - `d.set_auto_answer_callbacks(true)` answers handled callback queries automatically with `answerCallbackQuery`.
 - `d.on_error(handler)` registers `fn(EventContext, BotError) -> HandlerOutput` error handlers. When executing handler actions raises `BotError`, error handlers run in order: `Skip` continues to the next error handler, `Handled`/`Stop` swallows the error, and their FSM changes and actions are applied; if none handles it, the original error is re-raised.
-- `d.merge(other)` appends every handler list from another dispatcher/router into `d` (source middleware stays on the source dispatcher).
+- `d.merge(other)` appends every handler list and error handlers from another dispatcher/router into `d` and propagates `auto_answer_callbacks` (source middleware stays on the source dispatcher).
+- `bloodgram.dispatcher.Router.new(name)` creates a named router with the same registration methods as `Dispatcher` (`on_message`, `on_callback_query`, `on_inline_query`, `on_chosen_inline_result`, `on_poll`, `on_poll_answer`, `on_pre_checkout_query`, `on_shipping_query`, `on_chat_join_request`, `on_message_reaction`, `on_business_connection`, `on_chat_member`, `on_update`, `use_middleware`, `on_error`, `set_auto_answer_callbacks`).
+- `router.include(child)` appends the child router's handlers, middleware entries, error handlers and auto-answer flag in order at the include point (snapshot semantics: later child changes are not tracked). Nested includes flatten recursively in include order, and handlers registered on the parent after an include run after the included child's handlers.
+- `router.to_dispatcher()` flattens a router into a standalone `Dispatcher`. `d.include_router(router)` includes a router into an existing dispatcher and preserves the target dispatcher's `fsm_strategy`; middleware runs in inclusion order before handlers.
 - `dispatch` needs `http.Client`, `std.sys.Clock` and `bloodgram.fsm.FsmStorage`; `DispatchReport` reports `update_id`, `kind`, `handled` and `actions_run`.
 
 ### Filters

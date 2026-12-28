@@ -84,6 +84,11 @@ pub struct ErrorHandler {
     pub handler: fn(EventContext, bloodgram.errors.BotError) -> HandlerOutput
 }
 
+/// Middleware function entry copied when routers are included.
+pub struct MiddlewareEntry {
+    pub run: fn(EventContext, bloodgram.types.Update) -> MiddlewareOutcome
+}
+
 /// Outcome summary of dispatching one update.
 @derive(std.Show, std.Eq, Copy)
 pub struct DispatchReport {
@@ -95,7 +100,7 @@ pub struct DispatchReport {
 
 /// Typed update dispatcher.
 pub struct Dispatcher {
-    pub middlewares: Vec<fn(EventContext, bloodgram.types.Update) -> MiddlewareOutcome>
+    pub middlewares: Vec<MiddlewareEntry>
     pub message_handlers: Vec<MessageHandler>
     pub callback_handlers: Vec<CallbackHandler>
     pub inline_handlers: Vec<InlineHandler>
@@ -175,7 +180,7 @@ pub fn Dispatcher.on_error(mut d: Dispatcher, handler: fn(EventContext, bloodgra
 
 /// Register an update middleware.
 pub fn Dispatcher.use_middleware(mut d: Dispatcher, mw: fn(EventContext, bloodgram.types.Update) -> MiddlewareOutcome) {
-    d.middlewares.push(mw)
+    d.middlewares.push(MiddlewareEntry { run: mw })
 }
 
 /// Register a message-like handler.
@@ -345,7 +350,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
         .None => {}
     }
     for i in 0..d.middlewares.len() {
-        let mw = d.middlewares[i]
+        let mw = d.middlewares[i].run
         let outcome = mw(cur_ctx.clone(), cur_update.clone())
         match outcome {
             .Continue { ctx, update } => {
