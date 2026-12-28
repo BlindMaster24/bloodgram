@@ -1,18 +1,37 @@
-# bloodgram roadmap
+# bloodgram development plan
 
-Status: v1.1.0 released; active development on Blood 0.0.25. [x] done, [~] partial, [ ] pending.
+Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` done, `[~]` in progress, `[ ]` pending.
 
 ## Done
-- Bot API 10.5 pinned schema, deterministic generator (38 enums, 395 structs, 37 unions, 194 method param structs, 193 Bot wrappers).
-- Typed TelegramError/BotError, token validation/redaction, HTTP/2+TLS transport, multipart uploads, downloads, retries/backoff, DefaultBotProperties.
-- Dispatcher: typed handlers, Skip/Stop bubbling, middleware, FSM load/apply, auto-answer callbacks, workflow data.
-- Filters: Command/CommandStart, Text, ChatType, UpdateKind, Callback equals/prefix, Inline query prefix, State, ChatMember transitions, Scene/SceneStep, ChatId/UserId, Custom, combinators.
-- FSM: FsmStorage contract, MemoryStorage, SqliteStorage, strategies, typed FsmContext helpers, scenes/wizard history.
-- Polling and WebhookApp + webhook set/remove helpers; formatting HTML/MarkdownV2 parse/unparse, entity builders, UTF-16 split/truncate, media/keyboard/callback helpers, Login Widget/WebApp HMAC.
-- Test world, examples, CI pinned to Blood v0.0.25, cache prune.
 
-## Next
-- [ ] Nested routers and error middleware/handlers.
+- [x] Pinned Bot API 10.5 schema and deterministic generator: 38 enums, 395 structs, 37 unions, 194 method parameter structs, 193 typed `Bot` wrappers.
+- [x] Typed errors/token utilities, HTTP transport on `pkg/http`, multipart uploads, downloads, retries/backoff, `DefaultBotProperties`.
+- [x] Bot convenience helpers (text/media/polls/contacts/dice/chats/members/callbacks/webhooks/long text).
+- [x] Dispatcher: typed handlers, `Handled`/`Skip`/`Stop`, middleware, FSM load/apply, auto-answer callbacks, workflow data, `Dispatcher.merge`.
+- [x] Filters: commands, text, chat type, update kind, callback/inline, state, scenes, chat member transitions, chat/user ids, custom predicates and combinators.
+- [x] FSM: `FsmStorage` contract, `MemoryStorage`, `SqliteStorage`, strategies, typed `FsmContext` helpers, scenes/wizard history.
+- [x] Polling, webhook handler and `WebhookApp` + `WebhookRouter` with secret validation.
+- [x] Formatting and utilities: HTML/MarkdownV2 escape/parse/unparse, entity builders, UTF-16 helpers, split/truncate, keyboards, media groups, callbacks, deep links, WebApp/Login Widget HMAC, `parse_command`.
+- [x] Offline test helpers, four examples, CI pinned to Blood 0.0.25 with cache pruning.
+- [x] Documentation suite: README, getting started, API guide, cookbook, testing guide, design notes, roadmap, plan, changelog, security policy, devlog.
+
+## In progress
+
+- [~] Prepare next feature batch (Redis FSM storage, error middleware, SQLite TTL/migrations).
+
+## Pending (post-1.1 backlog)
+
 - [ ] Optional Redis FSM storage.
-- [ ] SQLite FSM TTL/migrations.
-- [ ] Scene actions/wizard builders and more media helpers.
+- [ ] SQLite FSM TTL and migrations.
+- [ ] Nested router abstraction and error middleware/handlers.
+- [ ] Extra Bot helpers for payments/games/inline/WebApp flows.
+- [ ] Property/fuzz harnesses for parsers and codecs.
+
+## Gate for every batch
+
+1. `blood check`
+2. `blood test` (all tests green)
+3. `blood lint --format=compact` (no warnings/errors)
+4. `blood build bloodgram.examples.echo.main -o .tmp_build.exe` and remove binary
+5. Update `CHANGELOG.md` (Unreleased or version section), docs and `docs/DEVLOG.md`
+6. Commit and push; CI green

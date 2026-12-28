@@ -1,19 +1,51 @@
 # bloodgram roadmap
 
-## 1.0.0 — released 2026-12-28
+## Release status
 
-Stable public API for the Bot API 10.5 generated surface and the runtime helpers documented in README:
+### 1.1.0 — 2026-12-28
 
-- Generated types/methods (38 enums, 395 structs, 37 unions, 194 method param structs, 193 Bot wrappers) + pinned schema/generator.
-- Transport: HTTP/2 + TLS 1.3, JSON/multipart, upload/download, retries/backoff, typed errors, token validation/redaction.
-- Runtime: Dispatcher with middleware, typed handlers, Skip/Stop bubbling, filters + combinators, FSM (Memory, SQLite), strategies, scenes/wizard, polling and webhook app with secret validation, workflow data.
-- Utilities: UTF-16 helpers, HTML/MarkdownV2 parse+unparse, entity builders, keyboards, media groups, callback codecs, deep-link/start payloads, Login Widget/WebApp HMAC.
-- Examples, offline test helpers, CI pinned to Blood 0.0.25, 194 meaningful tests.
+Current stable core release, 196 tests on Blood 0.0.25:
 
-Policy: Semantic Versioning. 1.x releases add backward-compatible features or fixes; breaking changes require 2.0.0.
+- Everything shipped in 1.0.0.
+- `Dispatcher.merge` for composing routers.
+- `util.parse_command` command/argument parser.
+- Synchronized documentation, guides, metadata and package version.
 
-## Post-1.0 backlog (additive, 1.x)
+### 1.0.0 — 2026-12-28
 
-- Optional Redis FSM storage, SQLite TTL/migrations.
-- Nested routers and error middleware/handlers.
-- Extra Bot UX convenience helpers (polls/quizzes/payments/games/admin) and fuzz/property harnesses.
+First stable release, 194 tests at the release commit:
+
+- Pinned Bot API 10.5 schema, deterministic generator (38 enums, 395 structs, 37 unions, 194 method parameter structs, 193 typed `Bot` wrappers).
+- Transport: `pkg/http` client with JSON/multipart, uploads/downloads, timeouts, retry classification/backoff, typed errors, token validation/redaction, `DefaultBotProperties`.
+- Runtime: dispatcher with typed handlers, `Handled`/`Skip`/`Stop`, middleware, declarative actions, automatic callback answering, workflow data, `Dispatcher.merge`.
+- Filters for commands, text, chat type, update kind, callbacks, inline queries, state, scenes, chat member transitions, chat/user ids, custom predicates and combinators.
+- FSM: `FsmStorage` service, `MemoryStorage`, `SqliteStorage`, isolation strategies, typed `FsmContext` helpers, scene/wizard helpers with history.
+- Polling (`poll_once`, `run_polling`) and webhooks (`handle_webhook`, `WebhookApp` + `WebhookRouter` with secret validation).
+- Utilities: UTF-16 helpers, HTML/MarkdownV2 escaping, parsers/unparsers, entity builders, keyboards, media groups, callback codecs, deep links/start payloads, WebApp and Login Widget HMAC verification, text splitting.
+- Bot convenience helpers for text, media, polls/quizzes, contacts, locations, dice, chat actions, webhooks, chat/member management, callback answers.
+- Offline test helpers, four examples, CI pinned to Blood 0.0.25, complete documentation.
+
+### 0.1.0 — 2026-12-27
+
+Initial pre-alpha preview on Blood 0.0.23 (schema, generator, client, dispatcher, FSM, polling/webhooks, initial utilities).
+
+## Versioning policy
+
+`bloodgram` follows Semantic Versioning:
+
+- **Patch (1.1.x)** — backward-compatible bug fixes and documentation corrections.
+- **Minor (1.x.0)** — backward-compatible additions (new helpers, optional fields with defaults, new modules).
+- **Major (x.0.0)** — breaking changes (removed/renamed public APIs, changed required fields, changed semantics).
+
+Every release updates `CHANGELOG.md`, `package.blood`, `blood-resource.json`, README status and this roadmap.
+
+## Post-1.1 backlog (additive, 1.x)
+
+- [ ] Optional Redis FSM storage (RESP2 client + `FsmStorage` layer).
+- [ ] SQLite FSM TTL and schema migrations.
+- [ ] Nested routers and error middleware/handlers.
+- [ ] Additional Bot UX helpers for payments, games, inline results and WebApp flows.
+- [ ] Property/fuzz harnesses for codecs, parsers and multipart encoding.
+- [ ] Expanded cookbook examples for production webhook deployment.
+
+Items move into `docs/PLAN.md` when actively scheduled.

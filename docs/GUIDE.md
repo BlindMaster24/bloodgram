@@ -1,29 +1,46 @@
 # bloodgram guide
 
-This guide walks through the public API of bloodgram on Blood 0.0.25.
+Complete walkthrough of the public API of `bloodgram` on Blood 0.0.25 (Bot API 10.5). For installation and a first bot see [GETTING_STARTED.md](GETTING_STARTED.md); for task recipes see [COOKBOOK.md](COOKBOOK.md); for offline testing see [TESTING.md](TESTING.md).
 
-## Install and build
-
-```sh
-blood pkg add github:BlindMaster24/bloodgram@v1.1.0
-```
-
-Inside the repository: `blood check`, `blood test`, `blood lint`, and `blood build bloodgram.examples.echo.main -o echo`.
-
-## Bot client
+## 1. Bot client
 
 ```blood
 let bot = bloodgram.bot.Bot.new(token)
-let msg = bot.send_message(bloodgram.methods.SendMessage { text: "hi", chat_id: .Some(.Integer(10)) })?
+let msg = bot.send_message(bloodgram.methods.SendMessage {
+    text: "hi",
+    chat_id: Option.Some(bloodgram.types.ChatIdUnion.Integer(10)),
+})?
 ```
 
-- `Bot.new(token)` uses default transport and retry settings; `Bot.from_config(BotConfig { .. })` customizes timeouts, retries, base URL and `DefaultBotProperties`.
-- Generated wrappers cover 193 Bot API 10.5 methods (for example `send_message`, `get_updates`, `answer_callback_query`, `send_photo`). They apply `parse_mode`, `disable_notification` and `protect_content` defaults when the method supports them.
-- `bot.call_raw(method, params_json, files)` accepts raw JSON and file uploads; `bot.call<P, R>(method, params)` encodes and decodes typed parameters.
-- `bot.get_me()` and `bot.username()` cache the bot profile; `bot.download_file(file_path)` fetches a Telegram file.
-- Upload methods with `InputFileUnion.File(InputFile { attach_name, filename, data, mime_type })` switch to multipart automatically.
+- `Bot.new(token)` creates a client with default transport, retry settings and defaults.
+- `Bot.from_config(BotConfig { token, transport, max_retries, retry_base_ms, retry_max_ms, defaults })` customizes the client.
+- `DefaultBotProperties { parse_mode, disable_notification, protect_content }` are applied by generated wrappers when the corresponding method field is unset.
+- Generated wrappers cover 193 Bot API 10.5 methods (for example `send_message`, `get_updates`, `answer_callback_query`, `send_photo`). Zero-argument methods take only `b`.
+- `bot.call<P, R>(method, params)` encodes typed parameters and decodes a typed result; `bot.call_empty<R>(method)` is for methods without parameters.
+- `bot.call_with_files<P, R>(method, params, files)` sends multipart requests. Upload methods with `InputFileUnion.File(InputFile { attach_name, filename, data, mime_type })` switch to multipart automatically.
+- `bot.call_raw(method, params_json, files)` returns `std.json.Value` for unmodelled or experimental methods.
+- `bot.get_me()` caches the bot profile and `bot.username()` returns the cached username; `bot.download_file(file_path)` and `bot.download_to_file(file_path, dest_path)` fetch files.
+- `token_bot_id(token)` extracts the numeric prefix without performing I/O. `valid_token` and `redact_token` live in `bloodgram.token`.
 
-## Dispatcher
+### Convenience helpers on `Bot`
+
+Helpers are thin typed wrappers over generated methods and live in `src/bot/actions.blood` and `src/bot/send_long.blood`:
+
+- Text and formatting: `send_html`, `send_markdown_v2`, `send_long_text` (splits at UTF-16 boundaries preserving entities).
+- Actions: `send_action`, `typing`.
+- URLs and media: `send_photo_url`, `send_document_url`, `send_video_url`, `send_voice_url`, `send_audio_url`, `send_animation_url`, `send_sticker_url`, `send_video_note_url`, `send_media_group_of`, `send_location_to`.
+- Interactive: `send_poll_regular`, `send_quiz`, `send_contact_of`, `send_dice_of`, `answer_callback_text`.
+- Management: `forward_message_to`, `copy_message_to`, `edit_message_text_of`, `delete_message_of`, `pin_message_of`, `unpin_message_of`, `ban_member_of`, `unban_member_of`, `set_commands_of`, `get_webhook_info_of`, `set_webhook_url`, `remove_webhook`.
+- Chats: `set_chat_title_of`, `set_chat_description_of`, `leave_chat_of`, `get_chat_member_of`.
+
+## 2. Transport and errors
+
+- `bloodgram.transport.TransportConfig` controls base URL, connect/headers/total/idle timeouts and maximum response size. `bloodgram.transport.execute_raw` and `execute_with_retry` implement JSON/multipart requests and retry policy.
+- Retryable failures are API `429`/`5xx` responses and transport errors marked retryable; `retry_after` is honoured and delays back off exponentially up to `retry_max_ms`.
+- `bloodgram.errors.TelegramError` carries `code`, `description`, `retry_after` and `migrate_to_chat_id`; `BotError` wraps `Api`, `Transport`, `InvalidToken`, `BadResponse`, `Decode` and `Storage` failures.
+- `bloodgram.multipart.build(params_json, files, boundary)` encodes multipart bodies; `content_type(boundary)` returns the header value.
+
+## 3. Dispatcher
 
 ```blood
 priv fn on_ping(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
@@ -35,49 +52,82 @@ d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "ping" }, on_pin
 let report = d.dispatch(bot, update)?
 ```
 
-- Handlers are plain functions stored as `fn(EventContext, Event) -> HandlerOutput`; they cannot capture or have `needs`/`fails`, so side effects are returned as `Action` values executed by the dispatcher with the bot.
+- Handlers are plain functions `fn(EventContext, Event) -> HandlerOutput`; they cannot capture or have `needs`/`fails`, so side effects are returned as `Action` values executed by the dispatcher with the bot.
 - `HandlerResult`: `Handled` stops after this handler, `Skip` runs its actions and continues to the next matching handler, `Stop` cancels the update.
-- `on_message`, `on_callback_query`, `on_inline_query`, `on_chosen_inline_result`, `on_chat_member`, `on_poll`, `on_poll_answer`, `on_pre_checkout_query`, `on_shipping_query`, `on_chat_join_request`, `on_message_reaction`, `on_business_connection` and `on_update` register handlers.
+- `HandlerOutput` builders: `handled()`, `skip()`, `stop()`, `text(chat_id, text)`, `answer_callback(id, text)`, `with_fsm_changes(changes)`.
+- Actions: `Action.call<P>(method, params)`, `Action.call_with_files`, `Action.answer_callback`, `Action.answer_callback_url`, `Action.chat_action`, `Action.edit_text`, `Action.delete_message`.
+- Registration methods: `on_message`, `on_callback_query`, `on_inline_query`, `on_chosen_inline_result`, `on_chat_member`, `on_poll`, `on_poll_answer`, `on_pre_checkout_query`, `on_shipping_query`, `on_chat_join_request`, `on_message_reaction`, `on_business_connection` and `on_update`.
 - Middleware is `fn(EventContext, Update) -> MiddlewareOutcome`; return `Continue { ctx, update }` to enrich context or replace the update, or `Stop { ctx }`.
 - `EventContext` carries `update_id`, `update_kind`, `bot_id`, `bot_username`, `user`, `chat`, `thread_id`, `state`, `fsm_data` and free-form `data`.
-- `dispatch` needs `http.Client`, `std.sys.Clock` and `bloodgram.fsm.FsmStorage`.
+- `d.set_auto_answer_callbacks(true)` answers handled callback queries automatically with `answerCallbackQuery`.
+- `d.merge(other)` appends every handler list from another dispatcher/router into `d` (source middleware stays on the source dispatcher).
+- `dispatch` needs `http.Client`, `std.sys.Clock` and `bloodgram.fsm.FsmStorage`; `DispatchReport` reports `update_id`, `kind`, `handled` and `actions_run`.
 
 ### Filters
 
-- Message: `Any`, `Command { name, require_mention }`, `CommandStart`, `Text { exact }`, `TextContains { needle }`, `ChatType { kind }`, `UpdateKind { kind }`, `Custom { func }`.
-- Callback: `Any`, `Equals { data }`, `Prefix { prefix }`, `Custom { func }`.
+- Message: `Any`, `Command { name, require_mention }`, `CommandStart`, `Text { exact }`, `TextContains { needle }`, `ChatType { kind }`, `UpdateKind { kind }`, `ChatId`, `UserId`, `Scene`, `SceneStep`, `Custom { func }`, and `AnyOf`/`AllOf`/`NoneOf` combinators.
+- Callback: `Any`, `Equals { data }`, `Prefix { prefix }`, `Scene`, `SceneStep`, `Custom { func }` and combinators.
 - Inline: `Any`, `QueryPrefix { prefix }`, `Custom { func }`.
 - Generic: `UpdateFilter` with `Any`, `Kind { kind }`, `Custom { func }`; typed event kinds use `BasicFilter<T>`.
+- Chat member: `ChatMemberFilter` with `Any`, `State`, `Transition` (status matchers `Any`/`One`/`Many`) and `Custom`; helpers `chat_member_transition` and `chat_member_status`.
 
-## FSM and storage
+## 4. FSM and storage
 
 ```blood
 let ctx = bloodgram.fsm.open_context(key)?
-ctx.set_state(.Some("scene:form:name".clone()))?
-ctx.set_data("name".clone(), std.json.Value.Str { value: "Ann".clone() })?
+ctx.set_state(Option.Some("scene:form:name"))?
+ctx.set_data("name", std.json.Value.Str { value: "Ann" })?
 ```
 
-- `FsmStorage` is a service with `load`, `save`, `clear`, `set_state`, `set_data`, `clear_data`; layers: `MemoryStorage` and `SqliteStorage(path)` (on `pkg/bsqlite`).
+- `FsmStorage` is a service with `load`, `save`, `clear`, `set_state`, `set_data`, `clear_data`; shipped layers are `MemoryStorage` and `SqliteStorage(path)` (on `pkg/bsqlite`).
 - Provide a storage layer: `provide { http.Client.Host, bloodgram.fsm.MemoryStorage }`.
-- Dispatcher loads the record selected by `d.set_fsm_strategy(.UserInChat)` (the default; alternatives are `.Chat`, `.ChatTopic`, `.GlobalUser` and `.Global`) into `ctx.state`/`ctx.fsm_data`, then applies `HandlerOutput.fsm` changes (`SetState`, `ClearState`, `SetData`, `ClearData`, `Keep`).
-- Scenes are state strings `scene:<scene>:<step>`; helpers: `scene_state`, `parse_scene_state`, `scene_enter`, `scene_leave`, `is_in_scene`.
+- Storage keys isolate records by bot, chat, user and thread; `d.set_fsm_strategy(.UserInChat)` selects the default strategy (`UserInChat`), alternatives are `.Chat`, `.ChatTopic`, `.GlobalUser` and `.Global`.
+- Dispatcher loads the record into `ctx.state`/`ctx.fsm_data`, then applies `HandlerOutput.fsm` changes (`SetState`, `ClearState`, `SetData`, `ClearData`, `Keep`).
+- `FsmContext` typed helpers: `set_str`/`get_str`, `set_i64`/`get_i64`, `set_bool`/`get_bool`.
+- SQLite schema is created automatically on first open and data is stored as JSON.
 
-## Polling and webhooks
+### Scenes and wizard history
 
-- `bloodgram.polling.poll_once(d, bot, cfg, offset)` returns `PollOutcome { reports, errors, next_offset }`; `run_polling(d, bot, cfg, max_batches)` loops (0 = unlimited).
-- `bloodgram.webhook.handle_webhook(d, bot, secret, header_secret, body)` returns a status/body reply (403 bad secret, 400 malformed, 500 dispatch failure, 200 ok).
-- `bloodgram.webhook.WebhookApp(bot, secret)` is an `http.App` layer serving `POST /webhook` and checking `X-Telegram-Bot-Api-Secret-Token`. Because handler function pointers are not Portable across worker threads, the layer needs a user-provided `bloodgram.webhook.WebhookRouter` service whose stateless layer returns a fresh Dispatcher in `build()`; see `examples/webhook_bot.blood`.
+- Scenes are state strings `scene:<name>` or `scene:<name>:<step>`.
+- Pure helpers: `scene_state`, `scene_step_state`, `parse_scene`, `parse_scene_state`, `is_in_scene`, `current_scene`, `current_step`.
+- `enter`, `enter_step`, `step_change`, `leave` return `Vec<FsmChange>` for navigation; `enter_changes`/`leave_changes` are pure variants.
+- `history`, `history_from_data` expose the navigation stack stored under the reserved FSM data key.
 
-## Utilities
+## 5. Polling and webhooks
 
+- `bloodgram.polling.poll_once(d, bot, cfg, offset)` returns `PollOutcome { reports, errors, next_offset }`; `run_polling(d, bot, cfg, max_batches)` loops (`0` = run until failure).
+- `PollingConfig { timeout_secs, limit, allowed_updates }` defaults to 30 seconds, 100 updates and no filter.
+- `bloodgram.webhook.handle_webhook(d, bot, secret, header_secret, body)` returns a status/body reply: `403` bad secret, `400` malformed JSON, `500` dispatch failure, `200` ok.
+- `WebhookApp(bot, secret)` is an `http.App` layer serving `POST /webhook` and checking `X-Telegram-Bot-Api-Secret-Token`.
+- Because handler function pointers are not Portable across worker threads, the layer needs a user-provided `bloodgram.webhook.WebhookRouter` service whose stateless layer returns a fresh `Dispatcher` in `build()`; see `examples/webhook_bot.blood`.
+
+## 6. Formatting, entities and splitting
+
+- Escaping: `escape_html`, `escape_markdown_v2`.
 - UTF-16: `utf16_len`, `utf16_to_byte`, `utf16_slice`.
-- Escaping/entities: `escape_html`, `escape_markdown_v2`, `entity`, `text_link_entity`.
-- Keyboards: `inline_button`, `inline_url_button`, `inline_keyboard`, `reply_button`, `reply_keyboard`, `remove_keyboard`.
-- Callback data: `callback_pack(prefix, parts)`, `callback_unpack(prefix, data)` (':' separator, 64-byte limit).
+- Entity builders: `entity(kind, offset, length)`, `text_link_entity`, `bold_entity`, `italic_entity`, `code_entity`, `pre_entity(offset, length, language)`, `link_entity`, `underline_entity`, `strikethrough_entity`, `spoiler_entity`.
+- Parsing formatted text into plain text plus entities: `parse_html(input)` and `parse_markdown_v2(input)` return `ParsedText` and fail with typed errors on malformed markup.
+- Rendering plain text plus entities back to markup: `unparse_html(text, entities)` and `unparse_markdown_v2(text, entities)` handle nested/crossing entities, links, mentions, code/pre language and HTML-only blockquote/custom emoji.
+- Splitting: `truncate_text(text, entities, max_utf16)` and `split_text(text, entities, max_utf16)` return `TextChunk` values with entities clipped/shifted; `Bot.send_long_text` sends all chunks.
+
+## 7. Keyboards, media, callbacks and links
+
+- Keyboards: `inline_button`, `inline_url_button`, `inline_web_app_button`, `inline_switch_inline_button`, `inline_keyboard`, `reply_button`, `reply_contact_button`, `reply_location_button`, `reply_keyboard`, `remove_keyboard`.
+- Media: `media_photo`, `media_video`, `media_document`, `media_audio`, `as_input_media`.
+- Callback data: `callback_pack(prefix, parts)`, `callback_unpack(prefix, data)` (':' separator, 64-byte limit), `callback_pack_i64`, `callback_unpack_i64`, `callback_parts`, `callback_prefix`, `callback_matches_prefix`.
 - Deep links: `deep_link(username, payload)`, `valid_start_payload(payload)`.
-- WebApp auth: `verify_webapp_init_data(init_data, bot_token)` verifies the HMAC-SHA256 signature and returns typed fields.
+- Commands: `parse_command("/ban@mybot user 1")` returns `("ban", "user 1")`.
 
-## Testing
+## 8. WebApp and Login Widget verification
 
-- `bloodgram.test` provides `message_update`, `chat_message_update`, `callback_update`, `test_context`, and action helpers `action_method`, `action_params_json`, `action_param_str`, `action_param_i64`, `action_files`.
-- Offline bot tests use `http.Client.Stub(http.ClientStubConfig.empty())` with `http.ClientStubCtrl.on_post(...)`, `std.sys.Clock.Fixed` and `bloodgram.fsm.MemoryStorage`; SQLite storage tests use `std.sys.SystemFs`, `std.sys.SystemEnv` and `std.r#test.TempDir`.
+- `verify_webapp_init_data(init_data, bot_token)` checks the HMAC-SHA256 signature and returns `WebAppInitData`.
+- `auth_widget_check_string(data)` builds the canonical check string from `AuthWidgetData`.
+- `verify_auth_widget(data, bot_token)` and `verify_auth_widget_query(query, bot_token)` validate Telegram Login Widget callbacks, including percent-decoding and HMAC-SHA256 verification.
+
+## 9. Offline testing
+
+See [TESTING.md](TESTING.md) for the full workflow. At a glance:
+
+- `bloodgram.test` provides `user`, `private_chat`, `message_update`, `chat_message_update`, `callback_update`, `test_context`, and action accessors `action_method`, `action_params_json`, `action_param_str`, `action_param_i64`, `action_files`.
+- Provide `http.Client.Stub(http.ClientStubConfig.empty())`, `std.sys.Clock.Fixed` and `bloodgram.fsm.MemoryStorage` for offline bot/dispatcher tests.
+- SQLite tests use `std.sys.SystemFs`, `std.sys.SystemEnv` and `std.r#test.TempDir`.

@@ -1,46 +1,95 @@
 # Changelog
 
-All notable changes to bloodgram. Format follows Keep a Changelog; versions use semantic versioning.
+All notable changes to `bloodgram` are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Patch releases contain backward-compatible fixes, minor releases add backward-compatible features, and major releases are reserved for breaking changes.
 
 ## [Unreleased]
 
-### Fixed
-
-- Aligned `package.blood`, `blood-resource.json`, documentation counts and Blood toolchain references with the `v1.1.0` release on `main`. The already-published `v1.1.0` tag still declares package version `0.1.0`.
+_Nothing yet._
 
 ## [1.1.0] - 2026-12-28
 
-Additive release (196 tests): Dispatcher.merge for composing router dispatchers, util.parse_command command/args parser, additional bot media/admin/poll helpers, deterministic UTF-16/callback corpus tests.
+Additive release on Blood 0.0.25. Suite: **196 tests**.
+
+### Added
+- `Dispatcher.merge` combines handlers from another dispatcher/router into an existing dispatcher (middleware remains on the source dispatcher).
+- `util.parse_command` parses `/command@username args` into the command name and argument tail.
+- Tests for dispatcher merging and command parsing.
+
+### Changed
+- Documentation, toolchain references and package metadata synchronized across `README.md`, `docs/GUIDE.md`, `AGENTS.md`, `package.blood`, `blood-resource.json`, `docs/PLAN.md`, `docs/ROADMAP.md` and `CHANGELOG.md`.
+- Package version on `main` is `1.1.0`; install commands reference `@v1.1.0`.
+- Expanded the documentation set with getting-started, cookbook and testing guides plus consolidated release notes.
+
+### Fixed
+- Corrected generated type count from 393 to 395 structs (plus 37 unions, 38 enums, 194 method parameter structs and 193 typed `Bot` wrappers).
+- Fixed the non-compiling FSM strategy example in `docs/GUIDE.md`.
+- Reordered changelog entries newest-first and moved stale `Unreleased` items into the `1.0.0` release where they shipped.
+- Removed stale Blood `0.0.23` references in favor of the pinned `0.0.25` toolchain.
+
+### Documentation
+- Restored consistent status, version, install tag, test count and feature descriptions across all documents.
 
 ## [1.0.0] - 2026-12-28
 
-Stable API release on Blood 0.0.25 (194 tests, green CI). Includes the complete Bot API 10.5 generated surface, transport, dispatcher/middleware/filters/FSM (Memory + SQLite), scenes, polling/webhook, formatting/entities, keyboards/media/callback helpers, HMAC validation and examples. See docs/ROADMAP.md for the post-1.0 additive backlog.
+First stable release on Blood 0.0.25, pinned to Telegram Bot API 10.5. Suite: **194 tests** at the release commit.
 
 ### Added
 
-- `unparse_html` and `unparse_markdown_v2` utilities rendering MessageEntity lists with UTF-16 spans, nested/crossing tags, links, pre language and HTML-only blockquote/custom_emoji.
-- Telegram Login Widget verification: `AuthWidgetData`, `auth_widget_check_string`, `verify_auth_widget`, `verify_auth_widget_query`.
+#### Generated Bot API 10.5 surface
+- Pinned Bot API 10.5 schema snapshot under `schema/` and deterministic Blood generator under `tools/botapi_gen`.
+- 38 enums, 395 structs, 37 unions, 194 method parameter structs, method catalog and 193 typed `Bot` wrappers generated under `src/generated/`.
+
+#### Bot client and transport
+- `bloodgram.bot.Bot` with typed calls, raw calls, file uploads/downloads, cached `get_me`/`username` and `DefaultBotProperties` application.
+- HTTP transport on `pkg/http` with JSON and multipart bodies, timeouts, retry classification, exponential backoff, response-size limits and typed `TelegramError`/`BotError`.
+- Token validation and redaction helpers, multipart encoder with `attach://` handling and file quoting.
+- Convenience helpers for text/HTML/MarkdownV2 messages, URL media of all kinds, media groups, locations, contacts, polls/quizzes, dice, video notes, long messages, chat actions, webhook setup/removal, message forwarding/copy/edit/delete/pin, chat management, member moderation and callback answers.
+
+#### Dispatcher, filters and actions
+- Dispatcher with typed handlers for messages, callbacks, inline queries, chosen inline results, polls, poll answers, pre-checkout, shipping, join requests, reactions, business connections, chat member updates and generic updates.
+- Handler results (`Handled`, `Skip`, `Stop`), declarative actions, middleware chain with `Continue`/`Stop`, workflow data, FSM loading/applying, automatic callback answering and `Dispatcher.merge`.
+- Filters for commands, command start, text, chat type, update kind, callback data, inline query prefixes, state, scenes, chat member transitions, chat/user ids, custom predicates and `AnyOf`/`AllOf`/`NoneOf` combinators.
+
+#### FSM and scenes
+- `FsmStorage` service contract, `MemoryStorage` and SQLite-backed `SqliteStorage` on `pkg/bsqlite`.
+- `FsmStrategy` isolation modes, typed `FsmContext` helpers and scene/wizard state helpers with history.
+
+#### Polling and webhooks
+- Long polling with `poll_once` and `run_polling`.
+- Webhook handler with secret-token validation and `WebhookApp` layer using `WebhookRouter` to build a stateless dispatcher per request.
+
+#### Utilities and formatting
+- UTF-16 length/to-byte/slice helpers, `truncate_text`, `split_text`, HTML and MarkdownV2 escaping.
+- Entity builders, `parse_html`, `parse_markdown_v2`, `unparse_html` and `unparse_markdown_v2` with nested/crossing entity support.
+- Inline/reply keyboard builders including WebApp, switch-inline, contact and location buttons; media group builders.
+- Callback-data pack/unpack helpers, deep-link and start-payload helpers.
+- WebApp `initData` HMAC validation and Telegram Login Widget verification.
+
+#### Testing, examples and tooling
+- Offline update builders and action inspection helpers in `bloodgram.test`.
+- Runnable examples: `echo`, `echo_bot`, `fsm_form`, `webhook_bot`.
+- CI workflow pinned to Blood 0.0.25 with lock check, check/test/lint, smoke example build/run and daily cache pruning.
+- Documentation set (`README`, guides, design notes, roadmap, plan, security policy, development log) and Awesome Blood manifest.
+
+### Fixed
+- Restored passing lint/check/test gates after Blood 0.0.25 upgrade and documentation corrections.
 
 ## [0.1.0] - 2026-12-27
 
-First public pre-alpha release, on Blood 0.0.23.
+First public pre-alpha preview on Blood 0.0.23.
 
 ### Added
+- Initial Bot API 10.5 schema snapshot and code generator.
+- Typed errors, token utilities, HTTP transport, multipart uploads and typed `Bot` client.
+- Dispatcher core with typed handlers, filters, actions, middleware and `EventContext`.
+- FSM storage contract with in-memory and SQLite backends, scene helpers.
+- Long polling, webhook handling and `WebhookApp`.
+- Initial formatting, keyboard, callback, deep-link and WebApp utilities.
+- Offline test helpers, examples, CI workflow and initial documentation.
 
-- Pinned Telegram Bot API 10.5 schema snapshot (schema/) and deterministic Blood code generator (tools/botapi_gen): 38 enums, 395 structs, 37 unions, 194 method parameter structs, catalog, and 193 typed Bot wrappers.
-- Typed errors and token utilities: TelegramError with retry_after/migrate_to_chat_id, BotError, error parsing, bot token validation and redaction.
-- HTTP transport on pkg/http: JSON and multipart bodies, uploads/downloads, timeouts, retry classification and exponential backoff; multipart encoder with attach:// handling and quoting.
-- Bot client: DefaultBotProperties applied by wrappers, cached getMe/username, typed calls, call_with_files, call_empty, download_file, call_raw.
-- Dispatcher: typed handlers for messages, callback/inline queries, chat member, polls, checkout, shipping, join requests, reactions, business connections and generic updates; Skip/Handled/Stop results, actions executed by the bot, middleware chain, EventContext with user/chat/state/fsm_data/data.
-- Filters: Command/CommandStart, Text/TextContains, ChatType, UpdateKind, State, Callback Equals/Prefix, Inline QueryPrefix, Custom, and AnyOf/AllOf/NoneOf combinators.
-- FSM: FsmStorage service, MemoryStorage and SqliteStorage (pkg/bsqlite), FsmContext helpers, strategies (UserInChat, Chat, ChatTopic, GlobalUser, Global), scene state helpers.
-- Long polling (poll_once, run_polling) and webhook handling (handle_webhook, WebhookApp layer with WebhookRouter service for thread-safe dispatcher construction).
-- Utilities: UTF-16 length/offset/slice, HTML and MarkdownV2 escaping, entity builders, inline/reply keyboard builders, callback-data pack/unpack, deep links/start payloads, WebApp initData HMAC validation.
-- Offline test helpers: update builders, action inspection helpers.
-- Examples: echo (smoke), echo_bot (polling), fsm_form (scenes), webhook_bot (WebhookApp + WebhookRouter).
-- Documentation: README, docs/GUIDE.md, docs/DESIGN.md, docs/PLAN.md, docs/DEVLOG.md, AGENTS.md, SECURITY.md, blood-resource.json.
-- CI: pinned actions, package fetch before lock check, Blood store cache, daily cache pruning keeping newest three entries.
-
-### Known limitations (post-0.1.0 roadmap)
-
-Nested routers and error middleware, ChatMemberUpdatedFilter, media groups, auth widget validation, Redis storage, full HTML/MarkdownV2 parse/unparse, and blueprint/actors test-world APIs remain open items tracked in docs/PLAN.md.
+[Unreleased]: https://github.com/BlindMaster24/bloodgram/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/BlindMaster24/bloodgram/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/BlindMaster24/bloodgram/compare/v0.1.0...v1.0.0
+[0.1.0]: https://github.com/BlindMaster24/bloodgram/releases/tag/v0.1.0

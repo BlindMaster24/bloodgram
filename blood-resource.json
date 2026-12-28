@@ -4,7 +4,7 @@
   "name": "bloodgram",
   "version": "1.1.0",
   "kind": "package",
-  "summary": "Telegram Bot API framework for Blood with a typed Bot client, generated Bot API 10.5 wrappers, dispatcher, FSM and webhook server.",
+  "summary": "Telegram Bot API 10.5 framework for Blood with typed generated Bot client, dispatcher, FSM, polling and webhook support.",
   "url": "https://github.com/BlindMaster24/bloodgram",
   "repository": {
     "type": "git",
@@ -15,9 +15,9 @@
     "testedVersions": [
       "0.0.25"
     ],
-    "notes": "Tested against the pinned Blood 0.0.25 pre-alpha compiler."
+    "notes": "Tested on the pinned Blood 0.0.25 toolchain (workspace.blood)."
   },
-  "maturity": "experimental",
+  "maturity": "beta",
   "topics": [
     "telegram",
     "bot",
@@ -32,7 +32,7 @@
     }
   ],
   "usage": {
-    "summary": "Add the library from Git, then use bloodgram.bot.Bot, bloodgram.dispatcher.Dispatcher and bloodgram.polling.run_polling as shown in the README and examples.",
+    "summary": "Add the library from Git, then use bloodgram.bot.Bot, bloodgram.dispatcher.Dispatcher and bloodgram.polling.run_polling as shown in the README and docs/GUIDE.md.",
     "commands": [
       {
         "label": "Add dependency",
@@ -42,7 +42,7 @@
   },
   "safety": {
     "notes": [
-      "Pre-alpha software; depends on Blood's unaudited pre-alpha HTTP/TLS and cryptography packages."
+      "Stable core API; HTTP/TLS and cryptography rely on Blood's pre-alpha, unaudited packages. See SECURITY.md."
     ]
   }
 }

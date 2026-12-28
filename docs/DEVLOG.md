@@ -51,7 +51,7 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added callback_parts raw splitter; 1 test (175 total).
 - Added HTML/MarkdownV2 entity roundtrip tests with emoji; 2 tests (177 total).
 - Refreshed docs/PLAN.md roadmap and CHANGELOG Unreleased; tests refreshed.
-- - Entity helpers underline/strikethrough/spoiler; roadmap/changelog refreshed.
+- Added entity helpers underline/strikethrough/spoiler; roadmap/changelog refreshed.
 - Added callback_prefix helper; 1 test (179 total).
 - Added Bot.send_photo_url helper; 1 test (180 total).
 - Added Action.answer_callback_url helper; 1 test (181 total).
@@ -66,7 +66,10 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added send_poll_regular/send_quiz/send_contact_of helpers and test (191 total).
 - Added dice/video_note/chat/member helpers + deterministic callback/UTF-16 corpus tests; 2 tests (193 total).
 - Prepared stable v1.0.0 documentation: updated CHANGELOG, README status and ROADMAP with post-1.0 additive backlog.
-- Added Dispatcher.merge to combine router dispatchers handler lists; 1 test (195 total).
 - Added Dispatcher.merge handler aggregation and test (195 total).
 - Added util.parse_command(text) helper and test (196 total).
 - Prepared additive v1.1.0 release notes and README status update.
+- Merged community PR #2 (docs sync: Blood 0.0.25 references, install tag, counts, GUIDE FSM snippet).
+- Consolidated documentation for the single v1.0.0 release: rewrote README, GUIDE, DESIGN, ROADMAP, PLAN, SECURITY, AGENTS, CHANGELOG (Keep a Changelog categories) and blood-resource.json; aligned package version to 1.0.0.
+- Merged PR #2 (documentation sync: Blood 0.0.25, install tag, struct count, GUIDE FSM example, release metadata); thanked contributor in English.
+- Consolidated documentation suite before further feature work: rewrote README, CHANGELOG (Keep a Changelog categories, Unreleased + 1.1.0/1.0.0/0.1.0), GUIDE, DESIGN, ROADMAP, PLAN, SECURITY, blood-resource.json (version 1.1.0, maturity beta), added GETTING_STARTED/COOKBOOK/TESTING guides and examples/README.md; verified build/test/lint gates.
