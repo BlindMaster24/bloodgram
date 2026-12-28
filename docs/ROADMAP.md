@@ -54,5 +54,7 @@ Every release updates `CHANGELOG.md`, `package.blood`, `blood-resource.json`, RE
 - [x] Administration/forum helper batch: moderation, bulk messages, caption/media edits, invite/subscription links, join requests, forum topics, permission/admin-rights presets and topic icon colors — on agent/gram, unreleased.
 - [x] Media/file/sticker helper batch: media URL/coordinate/venue/live-photo validation, download-by-id helpers, full sticker/sticker-set helper family and sticker validation constants — on agent/gram, unreleased.
 - [x] New 10.5 surface helper batch: business accounts, gift/Stars queries and transfers, checklists, managed bots, verification and emoji status — on agent/gram, unreleased.
+- [x] Rich message/widget/profile helper batch: rich messages/drafts, interactive widgets, bot profile/commands, chat/default menu buttons — on agent/gram, unreleased.
+- [ ] Story upload helpers after generator support for `InputStoryContent` files; ephemeral/guest/suggested-post/scoped-command/default-admin-rights helpers as follow-ups.
 
 Items move into `docs/PLAN.md` when actively scheduled.

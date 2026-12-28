@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+#### Rich messages, widgets, bot profile and menu buttons
+- Added rich/draft helpers: `send_rich_message_of`, `send_rich_message_draft_of`, `send_message_draft_of` with content-form, draft-id, thread-id and 4096-char text validation.
+- Added widget helpers: `send_widget_of` (`WidgetOptions`), `send_shared_widget_of` (`SharedWidgetOptions`), `answer_widget_query_of`, `edit_message_widget_data_of`, `edit_shared_widget_data_of` with HTML/data/caption/dimension/cache-time validation.
+- Added bot profile/command helpers: `get_my_name_of`, `set_my_name_of`, `get_my_description_of`, `set_my_description_of`, `get_my_short_description_of`, `set_my_short_description_of`, `get_my_commands_of`, `delete_my_commands_of` and menu button helpers `set_chat_menu_button_of`, `get_chat_menu_button_of` with language-code, length, type and Web App URL validation.
+- Added 7 stub/validation tests covering payloads, documented boundaries and zero-request `BotError.InvalidInput` failures.
+
 #### Business, gift/Stars, checklist, managed-bot and verification helpers
 - Added gift/Stars helpers: `get_available_gifts_of`, `get_my_star_balance_of`, `get_user_gifts_of`, `get_chat_gifts_of` (typed `GiftQueryOptions`/`ChatGiftQueryOptions`), `convert_gift_to_stars_of`, `upgrade_gift_of`, `transfer_gift_of`, `delete_business_account_gift_of`, `get_business_account_star_balance_of`, `transfer_business_account_stars_of`, `get_business_account_gifts_of`.
 - Added business account helpers: `get_business_connection_of`, `read_business_message_of`, `delete_business_messages_of`, `set_business_account_name_of`, `set_business_account_bio_of`, `set_business_account_username_of`, `set_business_account_profile_photo_of`, `remove_business_account_profile_photo_of`, `set_business_account_gift_settings_of`.

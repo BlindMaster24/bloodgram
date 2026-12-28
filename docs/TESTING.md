@@ -81,6 +81,15 @@ Temporary directories are closed with `defer` even when assertions fail.
 
 `WebhookRouter` can be implemented by a test layer returning a dispatcher with test handlers. Tests cover wrong secret (`403`), malformed JSON (`400`), successful dispatch (`200`) and internal dispatch failure (`500`) through `handle_webhook` directly, avoiding a real socket.
 
+## Rich message, widget, profile and menu helper tests
+
+`tests/rich_widget_profile_helpers_tests.blood` (7 tests) verifies:
+
+- Rich message and rich/message draft payloads and validation: exactly one non-empty content form, non-zero chat/draft ids, positive thread ids, 0-4096-char draft text and parse_mode coupling.
+- Widget helpers (`send_widget_of` with `WidgetOptions`, `send_shared_widget_of` with `SharedWidgetOptions`, `answer_widget_query_of`, `edit_message_widget_data_of`, `edit_shared_widget_data_of`) payloads, 32768-byte/1024-byte/caption boundaries, cache time 5-3600 and zero-request invalid inputs.
+- Bot profile/command helpers (`get/setMyName`, `get/setMyDescription`, `get/setMyShortDescription`, `getMyCommands`, `deleteMyCommands`) language-code validation, documented character boundaries and serialized payloads.
+- Menu button helpers (`set_chat_menu_button_of`, `get_chat_menu_button_of`) default/chat targets, commands/web_app/default button serialization, ResultMenuButtonUnion decoding and invalid type/text/URL checks.
+
 ## New Bot API 10.5 surface helper tests
 
 `tests/new_surfaces_helpers_tests.blood` (6 tests) verifies:
@@ -143,7 +152,7 @@ See the production deployment section of [COOKBOOK.md](COOKBOOK.md) for reverse 
 
 ## Deterministic and corpus tests
 
-Current suite: **331 tests**. Use fixed tokens, update ids and timestamps.
+Current suite: **338 tests**. Use fixed tokens, update ids and timestamps.
 
 - Deterministic seeded generators (fixed LCG seeds in `tests/property_corpus_tests.blood`, `tests/parser_fuzz_hardening_tests.blood` and `tests/corpus_hardening_tests.blood`) build text, entity and command corpora without randomness or clock dependence.
 - Escape/parse and unparse/parse invariants cover HTML and MarkdownV2 with ASCII reserved characters, Cyrillic, emoji, attributeless/quoted HTML attributes, crossing/nested entities, links, mentions, pre/code blocks and UTF-16 surrogate offsets. Generated entity sets match valid Telegram combinations: code/pre do not overlap other entities, link-like entities do not overlap, and MarkdownV2 corpora avoid overlapping same-type spans and touching italic/underline boundaries where MarkdownV2 markers are ambiguous.

@@ -1967,3 +1967,363 @@ pub fn Bot.set_user_emoji_status_of(b: Bot, user_id: i64, emoji_status_custom_em
     }
     b.set_user_emoji_status(params)?
 }
+
+// ---------------------------------------------------------------------------
+// Rich message, widget, bot profile, command and menu button helpers
+// ---------------------------------------------------------------------------
+
+/// Options for sendWidget.
+pub struct WidgetOptions {
+    pub message_thread_id: Option<i64> = .None
+    pub width: Option<i64> = .None
+    pub height: Option<i64> = .None
+    pub public_data: Option<str> = .None
+    pub chat_data: Option<str> = .None
+    pub caption: Option<str> = .None
+    pub parse_mode: Option<str> = .None
+    pub show_caption_above_media: Option<bool> = .None
+    pub allow_queries: bool = false
+    pub is_shared: bool = false
+    pub disable_notification: bool = false
+    pub protect_content: bool = false
+}
+
+/// Options for sendSharedWidget.
+pub struct SharedWidgetOptions {
+    pub message_thread_id: Option<i64> = .None
+    pub chat_data: Option<str> = .None
+    pub caption: Option<str> = .None
+    pub parse_mode: Option<str> = .None
+    pub show_caption_above_media: Option<bool> = .None
+    pub disable_notification: bool = false
+    pub protect_content: bool = false
+}
+
+priv fn validate_language_code(language_code: Option<str>) fails { bloodgram.errors.BotError } {
+    match language_code {
+        .Some(code) => {
+            if code.len() != 0u64 && code.len() != 2u64 {
+                fail bloodgram.errors.BotError.InvalidInput("language_code must be a two-letter ISO 639-1 code or empty")
+            }
+            for i in 0..code.len() {
+                let b = code.byte(i)
+                let is_letter = (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z')
+                if !is_letter {
+                    fail bloodgram.errors.BotError.InvalidInput("language_code must contain letters only")
+                }
+            }
+        }
+        .None => {}
+    }
+}
+
+priv fn validate_input_rich_message(rich: bloodgram.types.InputRichMessage) fails { bloodgram.errors.BotError } {
+    let has_blocks = rich.blocks is .Some(_)
+    let has_html = rich.html is .Some(_)
+    let has_markdown = rich.markdown is .Some(_)
+    let forms = (if has_blocks { 1u64 } else { 0u64 }) + (if has_html { 1u64 } else { 0u64 }) + (if has_markdown { 1u64 } else { 0u64 })
+    if forms != 1u64 {
+        fail bloodgram.errors.BotError.InvalidInput("rich_message must set exactly one of blocks, html or markdown")
+    }
+    match rich.blocks {
+        .Some(blocks) => if blocks.len() == 0u64 {
+            fail bloodgram.errors.BotError.InvalidInput("rich_message blocks must not be empty")
+        }
+        .None => {}
+    }
+    match rich.html {
+        .Some(html) => if html.len() == 0u64 {
+            fail bloodgram.errors.BotError.InvalidInput("rich_message html must not be empty")
+        }
+        .None => {}
+    }
+    match rich.markdown {
+        .Some(markdown) => if markdown.len() == 0u64 {
+            fail bloodgram.errors.BotError.InvalidInput("rich_message markdown must not be empty")
+        }
+        .None => {}
+    }
+}
+
+/// Send a rich message (blocks, HTML or Markdown) with validated chat/content.
+pub fn Bot.send_rich_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, rich_message: bloodgram.types.InputRichMessage, disable_notification: bool = false, protect_content: bool = false) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_input_rich_message(rich_message.clone())?
+    let params = bloodgram.methods.SendRichMessage {
+        chat_id: Option.Some(chat_id.clone()),
+        rich_message: rich_message.clone(),
+        disable_notification: Option.Some(disable_notification),
+        protect_content: Option.Some(protect_content),
+    }
+    b.send_rich_message(params)?
+}
+
+/// Send or animate a rich message draft in a private chat.
+pub fn Bot.send_rich_message_draft_of(b: Bot, chat_id: i64, draft_id: i64, rich_message: bloodgram.types.InputRichMessage, message_thread_id: Option<i64> = .None, can_stop: Option<bool> = .None, keep_on_stop: Option<bool> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if chat_id == 0i64 { fail bloodgram.errors.BotError.InvalidInput("chat_id must not be zero") }
+    if draft_id == 0i64 { fail bloodgram.errors.BotError.InvalidInput("draft_id must not be zero") }
+    validate_positive_option(message_thread_id, "message_thread_id")?
+    validate_input_rich_message(rich_message.clone())?
+    let params = bloodgram.methods.SendRichMessageDraft {
+        chat_id,
+        message_thread_id: message_thread_id,
+        draft_id,
+        rich_message: rich_message.clone(),
+        can_stop: can_stop,
+        keep_on_stop: keep_on_stop,
+    }
+    b.send_rich_message_draft(params)?
+}
+
+/// Send or animate a plain-text message draft (0-4096 characters) in a private chat.
+pub fn Bot.send_message_draft_of(b: Bot, chat_id: i64, draft_id: i64, text: Option<str> = .None, parse_mode: Option<str> = .None, message_thread_id: Option<i64> = .None, can_stop: Option<bool> = .None, keep_on_stop: Option<bool> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if chat_id == 0i64 { fail bloodgram.errors.BotError.InvalidInput("chat_id must not be zero") }
+    if draft_id == 0i64 { fail bloodgram.errors.BotError.InvalidInput("draft_id must not be zero") }
+    validate_positive_option(message_thread_id, "message_thread_id")?
+    validate_optional_text(text, 4096u64, "text")?
+    validate_text_parse_mode(text, parse_mode)?
+    let params = bloodgram.methods.SendMessageDraft {
+        chat_id,
+        message_thread_id: message_thread_id,
+        draft_id,
+        text: text.clone(),
+        parse_mode: parse_mode.clone(),
+        can_stop: can_stop,
+        keep_on_stop: keep_on_stop,
+    }
+    b.send_message_draft(params)?
+}
+
+priv fn validate_widget_html(html: str) fails { bloodgram.errors.BotError } {
+    if html.len() == 0u64 || html.len() > 32_768u64 {
+        fail bloodgram.errors.BotError.InvalidInput("widget html must be between 1 and 32768 bytes")
+    }
+}
+
+priv fn validate_widget_data(value: Option<str>, field: str) fails { bloodgram.errors.BotError } {
+    match value {
+        .Some(data) => if data.len() > 1024u64 {
+            fail bloodgram.errors.BotError.InvalidInput("${field} must be at most 1024 bytes")
+        }
+        .None => {}
+    }
+}
+
+priv fn validate_required_widget_data(value: str, field: str) fails { bloodgram.errors.BotError } {
+    if value.len() > 1024u64 {
+        fail bloodgram.errors.BotError.InvalidInput("${field} must be at most 1024 bytes")
+    }
+}
+
+priv fn validate_widget_dimensions(width: Option<i64>, height: Option<i64>) fails { bloodgram.errors.BotError } {
+    validate_positive_option(width, "width")?
+    validate_positive_option(height, "height")?
+}
+
+/// Send an interactive HTML widget with validated size, data, caption and options.
+pub fn Bot.send_widget_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, html: str, options: WidgetOptions = WidgetOptions {}) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_widget_html(html)?
+    validate_positive_option(options.message_thread_id, "message_thread_id")?
+    validate_widget_dimensions(options.width, options.height)?
+    validate_widget_data(options.public_data, "public_data")?
+    validate_widget_data(options.chat_data, "chat_data")?
+    validate_optional_text(options.caption, 1024u64, "caption")?
+    validate_text_parse_mode(options.caption, options.parse_mode)?
+    let params = bloodgram.methods.SendWidget {
+        chat_id: chat_id.clone(),
+        message_thread_id: options.message_thread_id,
+        html: html.clone(),
+        width: options.width,
+        height: options.height,
+        public_data: options.public_data.clone(),
+        chat_data: options.chat_data.clone(),
+        caption: options.caption.clone(),
+        parse_mode: options.parse_mode.clone(),
+        show_caption_above_media: options.show_caption_above_media,
+        allow_queries: Option.Some(options.allow_queries),
+        is_shared: Option.Some(options.is_shared),
+        disable_notification: Option.Some(options.disable_notification),
+        protect_content: Option.Some(options.protect_content),
+    }
+    b.send_widget(params)?
+}
+
+/// Send a shared widget by id with validated options and caption.
+pub fn Bot.send_shared_widget_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, widget_id: str, options: SharedWidgetOptions = SharedWidgetOptions {}) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_not_empty(widget_id, "widget_id")?
+    validate_positive_option(options.message_thread_id, "message_thread_id")?
+    validate_widget_data(options.chat_data, "chat_data")?
+    validate_optional_text(options.caption, 1024u64, "caption")?
+    validate_text_parse_mode(options.caption, options.parse_mode)?
+    let params = bloodgram.methods.SendSharedWidget {
+        chat_id: chat_id.clone(),
+        message_thread_id: options.message_thread_id,
+        widget_id: widget_id.clone(),
+        chat_data: options.chat_data.clone(),
+        caption: options.caption.clone(),
+        parse_mode: options.parse_mode.clone(),
+        show_caption_above_media: options.show_caption_above_media,
+        disable_notification: Option.Some(options.disable_notification),
+        protect_content: Option.Some(options.protect_content),
+    }
+    b.send_shared_widget(params)?
+}
+
+/// Answer a widget query with optional data (0-1024 bytes).
+pub fn Bot.answer_widget_query_of(b: Bot, widget_query_id: str, data: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_not_empty(widget_query_id, "widget_query_id")?
+    validate_widget_data(data, "data")?
+    let params = bloodgram.methods.AnswerWidgetQuery {
+        widget_query_id: widget_query_id.clone(),
+        data: data.clone(),
+    }
+    b.answer_widget_query(params)?
+}
+
+/// Edit a message widget's public and/or chat data (empty strings clear data).
+pub fn Bot.edit_message_widget_data_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: i64, public_data: Option<str> = .None, chat_data: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_message_id(message_id)?
+    if public_data is .None && chat_data is .None {
+        fail bloodgram.errors.BotError.InvalidInput("editMessageWidgetData requires public_data or chat_data")
+    }
+    validate_widget_data(public_data, "public_data")?
+    validate_widget_data(chat_data, "chat_data")?
+    let params = bloodgram.methods.EditMessageWidgetData {
+        chat_id: Option.Some(chat_id.clone()),
+        message_id: Option.Some(message_id),
+        public_data: public_data.clone(),
+        chat_data: chat_data.clone(),
+    }
+    b.edit_message_widget_data(params)?
+}
+
+/// Edit a shared widget's public data (0-1024 bytes) and optional cache time 5-3600 seconds.
+pub fn Bot.edit_shared_widget_data_of(b: Bot, widget_id: str, public_data: str, cache_time: Option<i64> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_not_empty(widget_id, "widget_id")?
+    validate_required_widget_data(public_data, "public_data")?
+    match cache_time {
+        .Some(value) => if value < 5i64 || value > 3600i64 {
+            fail bloodgram.errors.BotError.InvalidInput("cache_time must be between 5 and 3600 seconds")
+        }
+        .None => {}
+    }
+    let params = bloodgram.methods.EditSharedWidgetData {
+        widget_id: widget_id.clone(),
+        public_data: public_data.clone(),
+        cache_time: cache_time,
+    }
+    b.edit_shared_widget_data(params)?
+}
+
+/// Fetch the bot name for a language code (optional language_code).
+pub fn Bot.get_my_name_of(b: Bot, language_code: Option<str> = .None) -> bloodgram.types.BotName needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_language_code(language_code)?
+    let params = bloodgram.methods.GetMyName { language_code: language_code.clone() }
+    b.get_my_name(params)?
+}
+
+/// Set or clear (empty/None) the bot name for a language code (0-64 characters).
+pub fn Bot.set_my_name_of(b: Bot, name: Option<str> = .None, language_code: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_optional_text(name, 64u64, "name")?
+    validate_language_code(language_code)?
+    let params = bloodgram.methods.SetMyName {
+        name: name.clone(),
+        language_code: language_code.clone(),
+    }
+    b.set_my_name(params)?
+}
+
+/// Fetch the bot description for a language code.
+pub fn Bot.get_my_description_of(b: Bot, language_code: Option<str> = .None) -> bloodgram.types.BotDescription needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_language_code(language_code)?
+    let params = bloodgram.methods.GetMyDescription { language_code: language_code.clone() }
+    b.get_my_description(params)?
+}
+
+/// Set or clear the bot description for a language code (0-512 characters).
+pub fn Bot.set_my_description_of(b: Bot, description: Option<str> = .None, language_code: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_optional_text(description, 512u64, "description")?
+    validate_language_code(language_code)?
+    let params = bloodgram.methods.SetMyDescription {
+        description: description.clone(),
+        language_code: language_code.clone(),
+    }
+    b.set_my_description(params)?
+}
+
+/// Fetch the bot short description for a language code.
+pub fn Bot.get_my_short_description_of(b: Bot, language_code: Option<str> = .None) -> bloodgram.types.BotShortDescription needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_language_code(language_code)?
+    let params = bloodgram.methods.GetMyShortDescription { language_code: language_code.clone() }
+    b.get_my_short_description(params)?
+}
+
+/// Set or clear the bot short description for a language code (0-120 characters).
+pub fn Bot.set_my_short_description_of(b: Bot, short_description: Option<str> = .None, language_code: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_optional_text(short_description, 120u64, "short_description")?
+    validate_language_code(language_code)?
+    let params = bloodgram.methods.SetMyShortDescription {
+        short_description: short_description.clone(),
+        language_code: language_code.clone(),
+    }
+    b.set_my_short_description(params)?
+}
+
+/// List bot commands for an optional scope and language code.
+pub fn Bot.get_my_commands_of(b: Bot, scope: Option<bloodgram.types.BotCommandScopeUnion> = .None, language_code: Option<str> = .None) -> Vec<bloodgram.types.BotCommand> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_language_code(language_code)?
+    let params = bloodgram.methods.GetMyCommands {
+        scope: scope.clone(),
+        language_code: language_code.clone(),
+    }
+    b.get_my_commands(params)?
+}
+
+/// Delete bot commands for an optional scope and language code.
+pub fn Bot.delete_my_commands_of(b: Bot, scope: Option<bloodgram.types.BotCommandScopeUnion> = .None, language_code: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_language_code(language_code)?
+    let params = bloodgram.methods.DeleteMyCommands {
+        scope: scope.clone(),
+        language_code: language_code.clone(),
+    }
+    b.delete_my_commands(params)?
+}
+
+priv fn validate_menu_button(button: bloodgram.types.MenuButtonUnion) fails { bloodgram.errors.BotError } {
+    match button {
+        .MenuButtonCommands(v) => if v.type != "commands" {
+            fail bloodgram.errors.BotError.InvalidInput("MenuButtonCommands type must be commands")
+        }
+        .MenuButtonWebApp(v) => {
+            if v.type != "web_app" { fail bloodgram.errors.BotError.InvalidInput("MenuButtonWebApp type must be web_app") }
+            validate_not_empty(v.text, "menu button text")?
+            if !valid_web_app_url(v.web_app.url) {
+                fail bloodgram.errors.BotError.InvalidInput("menu button Web App URL must be an HTTPS URL without whitespace")
+            }
+        }
+        .MenuButtonDefault(v) => if v.type != "default" {
+            fail bloodgram.errors.BotError.InvalidInput("MenuButtonDefault type must be default")
+        }
+    }
+}
+
+/// Set a chat or default menu button (chat_id None targets the default menu button).
+pub fn Bot.set_chat_menu_button_of(b: Bot, menu_button: bloodgram.types.MenuButtonUnion, chat_id: Option<i64> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_positive_option(chat_id, "chat_id")?
+    validate_menu_button(menu_button.clone())?
+    let params = bloodgram.methods.SetChatMenuButton {
+        chat_id: chat_id,
+        menu_button: Option.Some(menu_button.clone()),
+    }
+    b.set_chat_menu_button(params)?
+}
+
+/// Fetch the chat or default menu button.
+pub fn Bot.get_chat_menu_button_of(b: Bot, chat_id: Option<i64> = .None) -> bloodgram.types.ResultMenuButtonUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_positive_option(chat_id, "chat_id")?
+    let params = bloodgram.methods.GetChatMenuButton { chat_id: chat_id }
+    b.get_chat_menu_button(params)?
+}

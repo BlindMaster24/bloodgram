@@ -387,6 +387,36 @@ let _ = bot.verify_chat_of(channel_chat_id, Option.Some("Official channel"), Opt
 
 Checklist/verification/limit validation fails with `BotError.InvalidInput` before any request; empty strings are preserved for clearing profile photo/emoji/description fields.
 
+## Rich messages, widgets, drafts and bot profile
+
+```blood
+// Rich messages: exactly one of blocks, html or markdown
+let rich = bloodgram.types.InputRichMessage { markdown: Option.Some("**Hello** from the bot") }
+let _ = bot.send_rich_message_of(chat_id.clone(), rich.clone(), true, false)?;
+let _ = bot.send_rich_message_draft_of(chat_id_int, 1i64, rich, Option.None, Option.Some(true), Option.None)?;
+let _ = bot.send_message_draft_of(chat_id_int, 2i64, Option.Some("Thinking..."), Option.None, Option.None, Option.Some(true), Option.None)?;
+
+// Interactive widgets
+let opts = bloodgram.bot.WidgetOptions {
+    width: Option.Some(400i64),
+    height: Option.Some(200i64),
+    public_data: Option.Some("state"),
+    allow_queries: true,
+}
+let _ = bot.send_widget_of(chat_id.clone(), "<button id='go'>Go</button>", opts)?;
+let _ = bot.answer_widget_query_of(query_id, Option.Some("result"))?;
+let _ = bot.edit_shared_widget_data_of(widget_id, "new-state", Option.Some(30i64))?;
+
+// Bot profile, commands and menu button
+let _ = bot.set_my_name_of(Option.Some("MyBot"), Option.Some("en"))?;
+let _ = bot.set_my_description_of(Option.Some("What the bot does"), Option.Some("en"))?;
+let commands = bot.get_my_commands_of(Option.None, Option.Some("en"))?;
+let menu = bloodgram.types.MenuButtonUnion.MenuButtonCommands(bloodgram.types.MenuButtonCommands { type: "commands" })
+let _ = bot.set_chat_menu_button_of(menu, Option.None)?;
+```
+
+Rich content forms, widget byte/dimension limits, language codes, caption/parse_mode coupling and menu-button Web App URLs are validated locally with `BotError.InvalidInput`.
+
 ## Hardened multipart encoding
 
 ```blood
