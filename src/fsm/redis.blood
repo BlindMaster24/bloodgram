@@ -129,6 +129,7 @@ priv fn parse_resp(data: [u8], pos: u64) -> Option<(RedisReply, u64)> {
         if len < 0i64 { return Option.Some((RedisReply.Bulk(Option<str>.None), next)) }
         let n = len.to_u64()
         if next + n + 2u64 > data.len() { return Option<(RedisReply, u64)>.None }
+        if data[next + n] != 13u8 || data[next + n + 1u64] != 10u8 { return Option<(RedisReply, u64)>.None }
         let s = bytes_to_str(data[next..next + n]) ?? return Option<(RedisReply, u64)>.None
         return Option.Some((RedisReply.Bulk(Option.Some(s)), next + n + 2u64))
     }
