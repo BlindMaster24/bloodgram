@@ -144,3 +144,4 @@ See [TESTING.md](TESTING.md) for the full workflow. At a glance:
 - `bloodgram.test` provides `user`, `private_chat`, `message_update`, `chat_message_update`, `callback_update`, `test_context`, and action accessors `action_method`, `action_params_json`, `action_param_str`, `action_param_i64`, `action_files`.
 - Provide `http.Client.Stub(http.ClientStubConfig.empty())`, `std.sys.Clock.Fixed` and `bloodgram.fsm.MemoryStorage` for offline bot/dispatcher tests.
 - SQLite tests use `std.sys.SystemFs`, `std.sys.SystemEnv` and `std.r#test.TempDir`.
+- End-to-end tests combine nested `Router` trees, FSM (`MemoryStorage`, `SqliteStorage`, `RedisFsmStorage`), error handlers and auto-answered callbacks; see `tests/integration_e2e_tests.blood` for a complete `/start` -> scene input -> confirmation callback -> failure-recovery flow through direct dispatch and `WebhookApp`.

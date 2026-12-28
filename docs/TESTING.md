@@ -96,6 +96,14 @@ Temporary directories are closed with `defer` even when assertions fail.
 - `tests/generated_surface_tests.blood` exercises new Bot API 10.5 method families (`sendWidget`, `sendSharedWidget`, `sendPaidMedia`, `sendRichMessage`, `sendRichMessageDraft`, `answerWidgetQuery`, `answerGuestQuery`, managed bot, settings, verification, forum topics, gifts, Star balance, files, stories, checklists, message media edits) with `http.Client.Stub`, plus multi-file multipart uploads for `sendLivePhoto`/`sendDocument` and default-versus-explicit `DefaultBotProperties` on `sendVideo`.
 - Regeneration check: build `bloodgram.tools.botapi_gen.main`, run it from the repository root and confirm `git diff -- src/generated` is empty.
 
+## End-to-end integration tests
+
+`tests/integration_e2e_tests.blood` exercises complete flows rather than isolated units:
+
+- Memory flow: nested `Router` hierarchy (root -> flow -> signup) with middleware, FSM scene state/data (`SetState`, `SetData`, `ClearState`, `ClearData`), multiple actions (`sendMessage` + `sendChatAction`), auto-answered callback (`editMessageText` + `answerCallbackQuery`), and error-handler recovery (`setMyCommands` 400 -> fallback `sendChatAction` + persisted `last_error` FSM data).
+- Webhook/SQLite flow: `WebhookApp` + stateless `WebhookRouter` rebuilds the nested router per request while `SqliteStorage` persists the signup scene across separate webhook requests; covers valid 200, error recovery 200, wrong secret 403 and malformed body 400 without leaking HTTP requests.
+- Redis flow: `RedisFsmStorage` (via a mutex-backed `RedisLink` test layer) keeps scene state across independently built dispatcher/router instances and completes the callback confirmation with automatic answer.
+
 ## Webhook deployment checks
 
 Before exposing a webhook publicly, verify the same four outcomes in tests and in staging:
@@ -109,7 +117,7 @@ See the production deployment section of [COOKBOOK.md](COOKBOOK.md) for reverse 
 
 ## Deterministic and corpus tests
 
-Current suite: **303 tests**. Use fixed tokens, update ids and timestamps.
+Current suite: **306 tests**. Use fixed tokens, update ids and timestamps.
 
 - Deterministic seeded generators (fixed LCG seeds in `tests/property_corpus_tests.blood`, `tests/parser_fuzz_hardening_tests.blood` and `tests/corpus_hardening_tests.blood`) build text, entity and command corpora without randomness or clock dependence.
 - Escape/parse and unparse/parse invariants cover HTML and MarkdownV2 with ASCII reserved characters, Cyrillic, emoji, attributeless/quoted HTML attributes, crossing/nested entities, links, mentions, pre/code blocks and UTF-16 surrogate offsets. Generated entity sets match valid Telegram combinations: code/pre do not overlap other entities, link-like entities do not overlap, and MarkdownV2 corpora avoid overlapping same-type spans and touching italic/underline boundaries where MarkdownV2 markers are ambiguous.

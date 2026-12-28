@@ -1,0 +1,292 @@
+namespace bloodgram.tests
+
+const IT_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const IT_MSG_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"}}}"#
+const IT_TRUE_JSON: str = r#"{"ok":true,"result":true}"#
+const IT_FAIL_BODY: str = r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#
+const IT_START_BODY: str = r#"{"update_id":101,"message":{"message_id":5,"date":1,"chat":{"id":10,"type":"private"},"from":{"id":42,"is_bot":false,"first_name":"Ann"},"text":"/start"}}"#
+const IT_NAME_BODY: str = r#"{"update_id":102,"message":{"message_id":6,"date":1,"chat":{"id":10,"type":"private"},"from":{"id":42,"is_bot":false,"first_name":"Ann"},"text":"Ann"}}"#
+const IT_CALLBACK_BODY: str = r#"{"update_id":103,"callback_query":{"id":"cb-103","from":{"id":42,"is_bot":false,"first_name":"Ann"},"message":{"message_id":5,"date":1,"chat":{"id":10,"type":"private"}},"chat_instance":"ci","data":"confirm:yes"}}"#
+const IT_FAIL_UPDATE_BODY: str = r#"{"update_id":104,"message":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"},"from":{"id":42,"is_bot":false,"first_name":"Ann"},"text":"/fail"}}"#
+
+priv fn it_mw(ctx: bloodgram.dispatcher.EventContext, update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareOutcome {
+    let next = ctx.clone()
+    next.data.insert("route", "nested")
+    bloodgram.dispatcher.MiddlewareOutcome.Continue { ctx: next, update: update.clone() }
+}
+
+priv fn it_on_start(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let out = bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "welcome")
+    out.actions.push(bloodgram.dispatcher.Action.chat_action(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "typing"))
+    out.fsm.push(bloodgram.fsm.FsmChange.SetState { state: "scene:signup:name" })
+    out.fsm.push(bloodgram.fsm.FsmChange.SetData { field: "stage", value: std.json.Value.Str { value: "awaiting_name" } })
+    out
+}
+
+priv fn it_on_name(ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let route = ctx.data.lookup("route") ?? "none"
+    let name = msg.text ?? ""
+    let out = bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "hello ${name}:${route}")
+    out.fsm.push(bloodgram.fsm.FsmChange.SetState { state: "scene:signup:done" })
+    out.fsm.push(bloodgram.fsm.FsmChange.SetData { field: "name", value: std.json.Value.Str { value: name.clone() } })
+    out
+}
+
+priv fn it_on_confirm(ctx: bloodgram.dispatcher.EventContext, _cq: bloodgram.types.CallbackQuery) -> bloodgram.dispatcher.HandlerOutput {
+    let name = match ctx.fsm_data.lookup("name") {
+        .Some(v) => v.as_str() ?? "missing",
+        .None => "missing",
+    }
+    let done = match ctx.state {
+        .Some(s) => s == "scene:signup:done",
+        .None => false,
+    }
+    let label = if done { "confirmed ${name}" } else { "lost ${name}" }
+    let out = bloodgram.dispatcher.HandlerOutput {
+        result: .Handled,
+        actions: [bloodgram.dispatcher.Action.edit_text(bloodgram.types.ChatIdUnion.Integer(10), 5i64, label)],
+    }
+    out.fsm.push(bloodgram.fsm.FsmChange.ClearState)
+    out.fsm.push(bloodgram.fsm.FsmChange.ClearData)
+    out
+}
+
+priv fn it_on_fail(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let cmds: Vec<bloodgram.types.BotCommand> = []
+    let params = bloodgram.methods.SetMyCommands { commands: cmds }
+    bloodgram.dispatcher.HandlerOutput {
+        result: .Handled,
+        actions: [bloodgram.dispatcher.Action.call("setMyCommands", params)],
+    }
+}
+
+priv fn it_on_error(_ctx: bloodgram.dispatcher.EventContext, err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
+    match err {
+        .Api(t) => {
+            if t.code == 400i64 {
+                let out = bloodgram.dispatcher.HandlerOutput.handled()
+                out.actions.push(bloodgram.dispatcher.Action.chat_action(bloodgram.types.ChatIdUnion.Integer(10), "typing"))
+                out.fsm.push(bloodgram.fsm.FsmChange.SetData { field: "last_error", value: std.json.Value.from_i64(t.code) })
+                out
+            } else {
+                bloodgram.dispatcher.HandlerOutput.skip()
+            }
+        }
+        _ => bloodgram.dispatcher.HandlerOutput.skip(),
+    }
+}
+
+priv fn it_build_router() -> bloodgram.dispatcher.Dispatcher {
+    let signup = bloodgram.dispatcher.Router.new("signup")
+    signup.set_auto_answer_callbacks(true)
+    signup.on_message(bloodgram.dispatcher.MessageFilter.SceneStep { name: "signup", step: "name" }, it_on_name)
+    signup.on_callback_query(bloodgram.dispatcher.CallbackFilter.Prefix { prefix: "confirm:" }, it_on_confirm)
+
+    let flow = bloodgram.dispatcher.Router.new("flow")
+    flow.use_middleware(it_mw)
+    flow.on_error(it_on_error)
+    flow.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "start" }, it_on_start)
+    flow.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "/fail" }, it_on_fail)
+    flow.include(signup)
+
+    let root = bloodgram.dispatcher.Router.new("root")
+    root.include(flow)
+    root.to_dispatcher()
+}
+
+priv layer ItWebhookRouter: bloodgram.webhook.WebhookRouter {
+    fn build() -> bloodgram.dispatcher.Dispatcher {
+        it_build_router()
+    }
+}
+
+priv layer ItRedis: bloodgram.fsm.RedisLink {
+    let store: std.sync.Shared<std.sync.Mutex<Map<str, Map<str, str>>>> = std.sync.Shared.new_mutex<Map<str, Map<str, str>>>(Map.new<str, Map<str, str>>())
+
+    fn exchange(command: Vec<str>) -> bloodgram.fsm.RedisReply fails { bloodgram.fsm.StorageError } {
+        let op = command[0u64].clone()
+        if op == "DEL" {
+            let key = command[1u64].clone()
+            return std.sync.Shared.with_mutex<Map<str, Map<str, str>>, bloodgram.fsm.RedisReply>(store, { mut m => {
+                if m.lookup(key.clone()) is .Some(_) {
+                    let _ = m.remove(key)
+                    .Int(1i64)
+                } else { .Int(0i64) }
+            } })
+        }
+        if op == "HSET" {
+            let key = command[1u64].clone()
+            let field = command[2u64].clone()
+            let value = command[3u64].clone()
+            return std.sync.Shared.with_mutex<Map<str, Map<str, str>>, bloodgram.fsm.RedisReply>(store, { mut m => {
+                let h = m.lookup(key.clone()) ?? Map.new<str, str>()
+                h.insert(field, value)
+                m.insert(key, move h)
+                .Int(1i64)
+            } })
+        }
+        if op == "HDEL" {
+            let key = command[1u64].clone()
+            let field = command[2u64].clone()
+            return std.sync.Shared.with_mutex<Map<str, Map<str, str>>, bloodgram.fsm.RedisReply>(store, { mut m => {
+                match m.lookup(key.clone()) {
+                    .Some(h) => {
+                        let removed = if h.lookup(field.clone()) is .Some(_) { 1i64 } else { 0i64 }
+                        let _ = h.remove(field)
+                        if h.len() == 0u64 {
+                            let _ = m.remove(key)
+                        } else {
+                            m.insert(key, move h)
+                        }
+                        .Int(removed)
+                    }
+                    .None => .Int(0i64),
+                }
+            } })
+        }
+        if op == "HGETALL" {
+            let key = command[1u64].clone()
+            return std.sync.Shared.with_mutex<Map<str, Map<str, str>>, bloodgram.fsm.RedisReply>(store, { m => {
+                match m.lookup(key) {
+                    .Some(h) => {
+                        let items: Vec<bloodgram.fsm.RedisReply> = Vec.new()
+                        let ks = h.keys_view()
+                        let vs = h.values_view()
+                        let i = 0u64
+                        while i < ks.len() {
+                            items.push(bloodgram.fsm.RedisReply.Bulk(.Some(ks[i].clone())))
+                            items.push(bloodgram.fsm.RedisReply.Bulk(.Some(vs[i].clone())))
+                            i += 1u64
+                        }
+                        .Array(items)
+                    }
+                    .None => .Array(Vec.new<bloodgram.fsm.RedisReply>()),
+                }
+            } })
+        }
+        .Error("unknown command")
+    }
+}
+
+priv fn it_stub_routes() needs { http.ClientStubCtrl } {
+    http.ClientStubCtrl.on_post("/bot${IT_TOKEN}/sendMessage", 200, IT_MSG_JSON)
+    http.ClientStubCtrl.on_post("/bot${IT_TOKEN}/sendChatAction", 200, IT_TRUE_JSON)
+    http.ClientStubCtrl.on_post("/bot${IT_TOKEN}/editMessageText", 200, IT_MSG_JSON)
+    http.ClientStubCtrl.on_post("/bot${IT_TOKEN}/answerCallbackQuery", 200, IT_TRUE_JSON)
+    http.ClientStubCtrl.on_post("/bot${IT_TOKEN}/setMyCommands", 400, IT_FAIL_BODY)
+}
+
+test "end-to-end memory flow combines nested routers, FSM, actions, callbacks and error recovery" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        it_stub_routes()
+        let bot = bloodgram.bot.Bot.new(IT_TOKEN)
+        let key = bloodgram.fsm.key_for(.UserInChat, bot.bot_id, 10i64, 42i64, 0i64)
+        let d = it_build_router()
+        assert d.middlewares.len() == 1u64
+        assert d.error_handlers.len() == 1u64
+        assert d.auto_answer_callbacks == true
+        let r1 = d.dispatch(bot, bloodgram.test.message_update(1i64, 10i64, 42i64, "/start"))?
+        assert r1.handled && r1.actions_run == 2u64
+        let rec1 = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+        assert rec1.state == Option.Some("scene:signup:name")
+        let stage = rec1.data.lookup("stage") ?? std.json.Value.Null
+        assert stage.as_str() == Option.Some("awaiting_name")
+        let r2 = d.dispatch(bot, bloodgram.test.message_update(2i64, 10i64, 42i64, "Ann"))?
+        assert r2.handled && r2.actions_run == 1u64
+        let rec2 = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+        assert rec2.state == Option.Some("scene:signup:done")
+        let name_val = rec2.data.lookup("name") ?? std.json.Value.Null
+        assert name_val.as_str() == Option.Some("Ann")
+        let r3 = d.dispatch(bot, bloodgram.test.callback_update(3i64, 10i64, 42i64, "confirm:yes"))?
+        assert r3.handled && r3.actions_run == 2u64
+        let rec3 = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+        assert rec3.state is .None && rec3.data.len() == 0u64
+        let r4 = d.dispatch(bot, bloodgram.test.message_update(4i64, 10i64, 42i64, "/fail"))?
+        assert r4.handled && r4.actions_run == 1u64
+        let rec4 = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+        let last_err = rec4.data.lookup("last_error") ?? std.json.Value.Null
+        assert last_err.as_i64() == Option.Some(400i64)
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 7u64
+        let ok0 = match reqs[0u64].body { .Json { data } => data.contains("\"text\":\"welcome\""), _ => false }
+        let ok1 = match reqs[1u64].body { .Json { data } => data.contains("\"action\":\"typing\""), _ => false }
+        let ok2 = match reqs[2u64].body { .Json { data } => data.contains("\"text\":\"hello Ann:nested\""), _ => false }
+        let ok3 = match reqs[3u64].body { .Json { data } => data.contains("\"text\":\"confirmed Ann\""), _ => false }
+        let ok4 = match reqs[4u64].body { .Json { data } => data.contains("callback-3"), _ => false }
+        let ok5 = match reqs[5u64].body { .Json { data } => data.contains("\"commands\":[]"), _ => false }
+        let ok6 = match reqs[6u64].body { .Json { data } => data.contains("\"action\":\"typing\""), _ => false }
+        assert ok0 && ok1 && ok2 && ok3 && ok4 && ok5 && ok6
+    }
+}
+
+test "end-to-end WebhookApp with SQLite FSM persists scenes across stateless requests" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let dir = std.r#test.TempDir.with_prefix("bloodgram_e2e")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let path = std.path.join(std.r#test.TempDir.path(dir), "e2e.db")
+        provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.SqliteStorage(path.clone()), ItWebhookRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(IT_TOKEN), "hook-secret") } {
+            it_stub_routes()
+            let key = bloodgram.fsm.key_for(.UserInChat, 123456i64, 10i64, 42i64, 0i64)
+            let r1 = http.call(http.Method.Post, "/webhook", "X-Telegram-Bot-Api-Secret-Token: hook-secret", IT_START_BODY)
+            assert r1.status == 200u16
+            let rec1 = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+            assert rec1.state == Option.Some("scene:signup:name")
+            let r2 = http.call(http.Method.Post, "/webhook", "X-Telegram-Bot-Api-Secret-Token: hook-secret", IT_NAME_BODY)
+            assert r2.status == 200u16
+            let rec2 = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+            assert rec2.state == Option.Some("scene:signup:done")
+            let name_val = rec2.data.lookup("name") ?? std.json.Value.Null
+            assert name_val.as_str() == Option.Some("Ann")
+            let r3 = http.call(http.Method.Post, "/webhook", "X-Telegram-Bot-Api-Secret-Token: hook-secret", IT_CALLBACK_BODY)
+            assert r3.status == 200u16
+            let rec3 = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+            assert rec3.state is .None && rec3.data.len() == 0u64
+            let r4 = http.call(http.Method.Post, "/webhook", "X-Telegram-Bot-Api-Secret-Token: hook-secret", IT_FAIL_UPDATE_BODY)
+            assert r4.status == 200u16
+            let rec4 = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+            let last_err = rec4.data.lookup("last_error") ?? std.json.Value.Null
+            assert last_err.as_i64() == Option.Some(400i64)
+            assert http.ClientStubCtrl.request_count() == 7u64
+            let reqs = http.ClientStubCtrl.requests()
+            let ok2 = match reqs[2u64].body { .Json { data } => data.contains("\"text\":\"hello Ann:nested\""), _ => false }
+            let ok4 = match reqs[4u64].body { .Json { data } => data.contains("cb-103"), _ => false }
+            assert ok2 && ok4
+            let wrong = http.call(http.Method.Post, "/webhook", "X-Telegram-Bot-Api-Secret-Token: wrong", IT_START_BODY)
+            assert wrong.status == 403u16
+            let bad = http.call(http.Method.Post, "/webhook", "X-Telegram-Bot-Api-Secret-Token: hook-secret", "not json")
+            assert bad.status == 400u16
+            assert http.ClientStubCtrl.request_count() == 7u64
+        }
+    }
+}
+
+test "end-to-end nested router with Redis FSM persists state across dispatcher instances" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, ItRedis } {
+        provide { bloodgram.fsm.RedisFsmStorage("e2e:") } {
+            it_stub_routes()
+            let bot = bloodgram.bot.Bot.new(IT_TOKEN)
+            let key = bloodgram.fsm.key_for(.UserInChat, bot.bot_id, 10i64, 42i64, 0i64)
+            let d1 = it_build_router()
+            let r1 = d1.dispatch(bot, bloodgram.test.message_update(1i64, 10i64, 42i64, "/start"))?
+            assert r1.handled && r1.actions_run == 2u64
+            let rec1 = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+            assert rec1.state == Option.Some("scene:signup:name")
+            let d2 = it_build_router()
+            let r2 = d2.dispatch(bot, bloodgram.test.message_update(2i64, 10i64, 42i64, "Ann"))?
+            assert r2.handled && r2.actions_run == 1u64
+            let rec2 = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+            assert rec2.state == Option.Some("scene:signup:done")
+            let d3 = it_build_router()
+            let r3 = d3.dispatch(bot, bloodgram.test.callback_update(3i64, 10i64, 42i64, "confirm:yes"))?
+            assert r3.handled && r3.actions_run == 2u64
+            let rec3 = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+            assert rec3.state is .None && rec3.data.len() == 0u64
+            let reqs = http.ClientStubCtrl.requests()
+            assert http.ClientStubCtrl.request_count() == 5u64
+            let ok2 = match reqs[2u64].body { .Json { data } => data.contains("\"text\":\"hello Ann:nested\""), _ => false }
+            let ok3 = match reqs[3u64].body { .Json { data } => data.contains("\"text\":\"confirmed Ann\""), _ => false }
+            let ok4 = match reqs[4u64].body { .Json { data } => data.contains("callback-3"), _ => false }
+            assert ok2 && ok3 && ok4
+        }
+    }
+}

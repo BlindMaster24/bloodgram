@@ -89,3 +89,4 @@ Dependencies point downward: `util` is pure; `fsm` depends only on std/p`bsqlite
 - Generated codecs are covered by JSON roundtrip tests.
 - Entity parsers/unparsers use reference and roundtrip corpora.
 - Every feature batch adds meaningful assertions; lint flags tests that cannot fail.
+- End-to-end suites rebuild routers per webhook request and assert state, action ordering, callback auto-answers and error recovery across Memory, SQLite and Redis FSM backends.

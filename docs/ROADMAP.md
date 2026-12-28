@@ -50,5 +50,6 @@ Every release updates `CHANGELOG.md`, `package.blood`, `blood-resource.json`, RE
 - [x] EventContext coverage audit over every UpdateKind and variant (direct-messages topic thread fallback, business-connection chat synthesis) — on agent/gram, unreleased.
 - [x] Generated Bot API 10.5 surface audit over all 194 schema methods (generator field/wrapper/return/default/attachment tests and runtime stub tests for new method families) — on agent/gram, unreleased.
 - [x] Transport/multipart/retry/webhook hardening (boundary selection/conflict fixes, zero-base backoff guard, strict response status handling, constant-time webhook secret compare, deterministic property corpora) — on agent/gram, unreleased.
+- [x] End-to-end integration tests for nested routers + Memory/SQLite/Redis FSM + error handlers + auto-answer callbacks + WebhookApp — on agent/gram, unreleased.
 
 Items move into `docs/PLAN.md` when actively scheduled.
