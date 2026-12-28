@@ -317,7 +317,7 @@ priv fn auto_answer_callback(b: bloodgram.bot.Bot, enabled: bool, callback_id: s
     1u64
 }
 
-priv fn run_error_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgram.fsm.StorageKey, ctx: EventContext, err: bloodgram.errors.BotError, idx: u64, callback_id: str) -> (u64, bool) needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } fails { bloodgram.errors.BotError } {
+priv fn run_error_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgram.fsm.StorageKey, ctx: EventContext, err: bloodgram.errors.BotError, idx: u64, callback_id: str) -> (u64, bool, EventContext) needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } fails { bloodgram.errors.BotError } {
     if idx >= d.error_handlers.len() { fail err.clone() }
     let h = d.error_handlers[idx].handler
     let out = h(ctx.clone(), err.clone())
@@ -332,15 +332,15 @@ priv fn run_error_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgr
     }
     match out.result {
         .Skip => {
-            let more = run_error_handlers(d, b, fsm_key, ctx.clone(), err.clone(), idx + 1u64, callback_id.clone())?
-            (done + more.0, answered || more.1)
+            let more = run_error_handlers(d, b, fsm_key, err_ctx.clone(), err.clone(), idx + 1u64, callback_id.clone())?
+            (done + more.0, answered || more.1, more.2)
         }
-        .Handled => (done, answered),
-        .Stop => (done, answered),
+        .Handled => (done, answered, err_ctx),
+        .Stop => (done, answered, err_ctx),
     }
 }
 
-priv fn run_handler_actions(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgram.fsm.StorageKey, ctx: EventContext, actions: Vec<Action>, callback_id: str) -> (u64, bool) needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } fails { bloodgram.errors.BotError } {
+priv fn run_handler_actions(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgram.fsm.StorageKey, ctx: EventContext, actions: Vec<Action>, callback_id: str) -> (u64, bool, EventContext) needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } fails { bloodgram.errors.BotError } {
     let outcome = run_actions(b, actions, callback_id.clone())
     let done = outcome.0
     let answered = outcome.1
@@ -348,9 +348,9 @@ priv fn run_handler_actions(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodg
         .Some(err) => {
             if d.error_handlers.len() == 0u64 { fail err }
             let more = run_error_handlers(d, b, fsm_key, ctx, err, 0u64, callback_id.clone())?
-            (done + more.0, answered || more.1)
+            (done + more.0, answered || more.1, more.2)
         }
-        .None => (done, answered),
+        .None => (done, answered, ctx.clone()),
     }
 }
 
@@ -402,6 +402,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
+                        cur_ctx = run.2
                         match out.result {
                             .Skip => {}
                             .Handled => { return make_report(cur_ctx, true, total_actions) }
@@ -425,6 +426,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, ev.id)?
                         total_actions += run.0
+                        cur_ctx = run.2
                         if run.1 { answered = true }
                         match out.result {
                             .Skip => {}
@@ -458,6 +460,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
+                        cur_ctx = run.2
                         match out.result {
                             .Skip => {}
                             .Handled => { return make_report(cur_ctx, true, total_actions) }
@@ -480,6 +483,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
+                        cur_ctx = run.2
                         match out.result {
                             .Skip => {}
                             .Handled => { return make_report(cur_ctx, true, total_actions) }
@@ -502,6 +506,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
+                        cur_ctx = run.2
                         match out.result {
                             .Skip => {}
                             .Handled => { return make_report(cur_ctx, true, total_actions) }
@@ -524,6 +529,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
+                        cur_ctx = run.2
                         match out.result {
                             .Skip => {}
                             .Handled => { return make_report(cur_ctx, true, total_actions) }
@@ -546,6 +552,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
+                        cur_ctx = run.2
                         match out.result {
                             .Skip => {}
                             .Handled => { return make_report(cur_ctx, true, total_actions) }
@@ -568,6 +575,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
+                        cur_ctx = run.2
                         match out.result {
                             .Skip => {}
                             .Handled => { return make_report(cur_ctx, true, total_actions) }
@@ -590,6 +598,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
+                        cur_ctx = run.2
                         match out.result {
                             .Skip => {}
                             .Handled => { return make_report(cur_ctx, true, total_actions) }
@@ -612,6 +621,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
+                        cur_ctx = run.2
                         match out.result {
                             .Skip => {}
                             .Handled => { return make_report(cur_ctx, true, total_actions) }
@@ -634,6 +644,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
+                        cur_ctx = run.2
                         match out.result {
                             .Skip => {}
                             .Handled => { return make_report(cur_ctx, true, total_actions) }
@@ -657,6 +668,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
+                        cur_ctx = run.2
                         match out.result {
                             .Skip => {}
                             .Handled => { return make_report(cur_ctx, true, total_actions) }
@@ -684,6 +696,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
             }
             let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, callback_id)?
             total_actions += run.0
+            cur_ctx = run.2
             match out.result {
                 .Skip => {}
                 .Handled => {

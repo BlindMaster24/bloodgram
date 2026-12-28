@@ -33,6 +33,69 @@ priv fn eh_persist(_ctx: bloodgram.dispatcher.EventContext, err: bloodgram.error
     out
 }
 
+priv fn eh_skip_state(_ctx: bloodgram.dispatcher.EventContext, _err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
+    let out = bloodgram.dispatcher.HandlerOutput.skip()
+    out.fsm.push(bloodgram.fsm.FsmChange.SetState { state: "recovered" })
+    out
+}
+
+priv fn eh_handled(_ctx: bloodgram.dispatcher.EventContext, _err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn eh_fail_skip(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let out = bloodgram.dispatcher.HandlerOutput.skip()
+    out.actions.push(bloodgram.dispatcher.Action.call("sendMessage", bloodgram.methods.SendMessage {
+        chat_id: Option.Some(bloodgram.types.ChatIdUnion.Integer(10)),
+        text: "fail",
+    }))
+    out
+}
+
+priv fn eh_state_match(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn eh_capture_state(ctx: bloodgram.dispatcher.EventContext, _err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
+    let state = ctx.state ?? "none"
+    let out = bloodgram.dispatcher.HandlerOutput.handled()
+    out.fsm.push(bloodgram.fsm.FsmChange.SetData { field: "seen", value: std.json.Value.Str { value: state.clone() } })
+    out
+}
+
+test "error-handler FSM changes reach later error handlers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${EH_TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, eh_on_ping)
+        d.on_error(eh_skip_state)
+        d.on_error(eh_capture_state)
+        let bot = bloodgram.bot.Bot.new(EH_TOKEN)
+        bot.max_retries = 0u64
+        let report = d.dispatch(bot, bloodgram.test.message_update(1i64, 10i64, 42i64, "hi"))?
+        assert report.handled
+        let key = bloodgram.fsm.key_for(.UserInChat, bot.bot_id, 10i64, 42i64, 0i64)
+        let rec = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+        let val = rec.data.lookup("seen") ?? std.json.Value.Null
+        assert val.as_str() == Option.Some("recovered")
+    }
+}
+
+test "error-handler FSM changes reach later message handlers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${EH_TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "go" }, eh_fail_skip)
+        d.on_message(bloodgram.dispatcher.MessageFilter.State { state: "recovered" }, eh_state_match)
+        d.on_error(eh_skip_state)
+        d.on_error(eh_handled)
+        let bot = bloodgram.bot.Bot.new(EH_TOKEN)
+        bot.max_retries = 0u64
+        let report = d.dispatch(bot, bloodgram.test.message_update(1i64, 10i64, 42i64, "go"))?
+        assert report.handled
+    }
+}
+
 test "Dispatcher error handlers recover from failed action calls" {
     provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
         http.ClientStubCtrl.on_post("/bot${EH_TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}"#)
