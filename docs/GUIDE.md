@@ -60,6 +60,7 @@ let report = d.dispatch(bot, update)?
 - Middleware is `fn(EventContext, Update) -> MiddlewareOutcome`; return `Continue { ctx, update }` to enrich context or replace the update, or `Stop { ctx }`.
 - `EventContext` carries `update_id`, `update_kind`, `bot_id`, `bot_username`, `user`, `chat`, `thread_id`, `state`, `fsm_data` and free-form `data`.
 - `d.set_auto_answer_callbacks(true)` answers handled callback queries automatically with `answerCallbackQuery`.
+- `d.on_error(handler)` registers `fn(EventContext, BotError) -> HandlerOutput` error handlers. When executing handler actions raises `BotError`, error handlers run in order: `Skip` continues to the next error handler, `Handled`/`Stop` swallows the error, and their FSM changes and actions are applied; if none handles it, the original error is re-raised.
 - `d.merge(other)` appends every handler list from another dispatcher/router into `d` (source middleware stays on the source dispatcher).
 - `dispatch` needs `http.Client`, `std.sys.Clock` and `bloodgram.fsm.FsmStorage`; `DispatchReport` reports `update_id`, `kind`, `handled` and `actions_run`.
 

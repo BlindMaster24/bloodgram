@@ -74,3 +74,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Merged PR #2 (documentation sync: Blood 0.0.25, install tag, struct count, GUIDE FSM example, release metadata); thanked contributor in English.
 - Consolidated documentation suite before further feature work: rewrote README, CHANGELOG (Keep a Changelog categories, Unreleased + 1.1.0/1.0.0/0.1.0), GUIDE, DESIGN, ROADMAP, PLAN, SECURITY, blood-resource.json (version 1.1.0, maturity beta), added GETTING_STARTED/COOKBOOK/TESTING guides and examples/README.md; verified build/test/lint gates.
 - Added Redis FSM storage (RESP2 codec, RedisLink/RedisTcp, RedisFsmStorage) and SQLite migrations/TTL layer (SqliteStorageTtl, schema_version, expires_at migration); 5 new tests.
+- Added Dispatcher error handlers (on_error, ErrorHandler, merge support, FSM changes) and 3 tests.

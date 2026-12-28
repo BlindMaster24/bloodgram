@@ -153,3 +153,19 @@ app.merge(admin)
 - Catch `bloodgram.errors.BotError`; inspect `TelegramError.retry_after` and `migrate_to_chat_id` for API failures.
 - The transport already retries `429` and `5xx` responses when retry budget remains; tune via `BotConfig.max_retries`, `retry_base_ms` and `retry_max_ms`.
 - In polling, `run_polling` propagates fatal `BotError`s; use `poll_once` directly if you want to inspect per-batch `errors`.
+## Error handlers
+
+```blood
+priv fn on_action_error(_ctx: bloodgram.dispatcher.EventContext, err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
+    match err {
+        .Api(t) => if t.code == 400i64 {
+            bloodgram.dispatcher.HandlerOutput { result: .Handled, actions: [bloodgram.dispatcher.Action.call("sendChatAction", bloodgram.methods.SendChatAction { chat_id: bloodgram.types.ChatIdUnion.Integer(10), action: "typing" })] }
+        } else { bloodgram.dispatcher.HandlerOutput.skip() },
+        _ => bloodgram.dispatcher.HandlerOutput.skip(),
+    }
+}
+
+d.on_error(on_action_error)
+```
+
+Errors raised while executing handler actions are passed to registered error handlers. Error handlers may persist FSM changes and run fallback actions; unhandled errors keep propagating.

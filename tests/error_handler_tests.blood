@@ -1,0 +1,84 @@
+namespace bloodgram.tests
+
+const EH_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+
+priv fn eh_on_ping(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "ping")
+}
+
+priv fn eh_skip(_ctx: bloodgram.dispatcher.EventContext, _err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.skip()
+}
+
+priv fn eh_fallback(_ctx: bloodgram.dispatcher.EventContext, err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
+    match err {
+        .Api(t) => {
+            if t.code == 400i64 {
+                let params = bloodgram.methods.SendChatAction { chat_id: bloodgram.types.ChatIdUnion.Integer(10), action: "typing" }
+                bloodgram.dispatcher.HandlerOutput { result: .Handled, actions: [bloodgram.dispatcher.Action.call("sendChatAction", params)] }
+            } else {
+                bloodgram.dispatcher.HandlerOutput.skip()
+            }
+        }
+        _ => bloodgram.dispatcher.HandlerOutput.skip(),
+    }
+}
+
+priv fn eh_persist(_ctx: bloodgram.dispatcher.EventContext, err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
+    let out = bloodgram.dispatcher.HandlerOutput.handled()
+    match err {
+        .Api(t) => out.fsm.push(bloodgram.fsm.FsmChange.SetData { field: "last_error_code", value: std.json.Value.from_i64(t.code) }),
+        _ => {}
+    }
+    out
+}
+
+test "Dispatcher error handlers recover from failed action calls" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${EH_TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}"#)
+        http.ClientStubCtrl.on_post("/bot${EH_TOKEN}/sendChatAction", 200, r#"{"ok":true,"result":true}"#)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, eh_on_ping)
+        d.on_error(eh_skip)
+        d.on_error(eh_fallback)
+        let bot = bloodgram.bot.Bot.new(EH_TOKEN)
+        let update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+        let report = d.dispatch(bot, update)?
+        assert report.handled
+        assert report.actions_run == 1u64
+        assert http.ClientStubCtrl.request_count() == 2u64
+    }
+}
+
+test "Dispatcher propagates action failures without error handlers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${EH_TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}"#)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, eh_on_ping)
+        let bot = bloodgram.bot.Bot.new(EH_TOKEN)
+        let update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+        let outcome: Result<bloodgram.dispatcher.DispatchReport, bloodgram.errors.BotError> = try { Result.Ok(d.dispatch(bot, update)?) } catch { e => Result.Err(e) }
+        let ok = match outcome {
+            Result.Ok(_) => false,
+            Result.Err(err) => match err { bloodgram.errors.BotError.Api(t) => t.code == 400i64, _ => false },
+        }
+        assert ok
+    }
+}
+
+test "Dispatcher error handler FSM changes are persisted" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${EH_TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}"#)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, eh_on_ping)
+        d.on_error(eh_persist)
+        let bot = bloodgram.bot.Bot.new(EH_TOKEN)
+        let update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+        let report = d.dispatch(bot, update)?
+        assert report.handled
+        let key = bloodgram.fsm.key_for(.UserInChat, bot.bot_id, 10i64, 42i64, 0i64)
+        let rec = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+        let val = rec.data.lookup("last_error_code") ?? std.json.Value.Null
+        assert val.as_i64() == Option.Some(400i64)
+    }
+}

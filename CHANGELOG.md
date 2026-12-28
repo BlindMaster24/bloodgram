@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Optional Redis-backed FSM storage: `RedisLink` service, `RedisTcp` transport layer, RESP2 command encoder/reply decoder and `RedisFsmStorage(prefix)` FSM layer.
 - SQLite FSM schema versioning and automatic migration of legacy `fsm` tables to add `expires_at`, plus `SqliteStorageTtl(path, ttl_secs)` sliding-TTL layer with expiry checks and refresh on writes.
 - Tests for RESP encoding/decoding, Redis FSM semantics, legacy SQLite migration and TTL expiry/refresh using `std.sys.Clock.Test`.
+- Dispatcher error handlers: `ErrorHandler`, `Dispatcher.on_error` invoked when handler actions fail with a `BotError`; `Skip` tries the next error handler, `Handled`/`Stop` swallows the failure, error-handler FSM changes are persisted, and unresolved failures re-raise the original error.
+- Tests for error-handler recovery, propagation without handlers and persisted error-handler FSM changes.
 
 ## [1.1.0] - 2026-12-28
 
