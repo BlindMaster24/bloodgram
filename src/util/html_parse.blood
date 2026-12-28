@@ -207,6 +207,7 @@ priv fn is_html_space(b: u8) -> bool {
 priv fn attr_bounds(content: str, name: str) -> Option<(u64, u64)> {
     let i: u64 = 0u64
     let n = content.len()
+    let wanted = ascii_lower(name)
     while i < n && !is_html_space(content.byte(i)) { i += 1u64 }
     while i < n {
         while i < n && is_html_space(content.byte(i)) { i += 1u64 }
@@ -217,7 +218,7 @@ priv fn attr_bounds(content: str, name: str) -> Option<(u64, u64)> {
             if c == '=' || is_html_space(c) { break }
             i += 1u64
         }
-        let aname = content[astart..i].clone()
+        let aname = ascii_lower(content[astart..i].clone())
         while i < n && is_html_space(content.byte(i)) { i += 1u64 }
         if i < n && content.byte(i) == '=' {
             i += 1u64
@@ -231,14 +232,14 @@ priv fn attr_bounds(content: str, name: str) -> Option<(u64, u64)> {
                 if i >= n { return Option<(u64, u64)>.None }
                 let vend = i
                 i += 1u64
-                if aname == name { return .Some((vstart, vend)) }
+                if aname == wanted { return .Some((vstart, vend)) }
             } else {
                 let vstart = i
                 while i < n && !is_html_space(content.byte(i)) { i += 1u64 }
-                if aname == name { return .Some((vstart, i)) }
+                if aname == wanted { return .Some((vstart, i)) }
             }
         } else {
-            if aname == name { return .Some((i, i)) }
+            if aname == wanted { return .Some((i, i)) }
         }
     }
     Option<(u64, u64)>.None
