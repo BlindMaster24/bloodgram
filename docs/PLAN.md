@@ -14,6 +14,7 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 - [x] Formatting and utilities: HTML/MarkdownV2 escape/parse/unparse, entity builders, UTF-16 helpers, split/truncate, keyboards, media groups, callbacks, deep links, WebApp/Login Widget HMAC, `parse_command`.
 - [x] Offline test helpers, four examples, CI pinned to Blood 0.0.25 with cache pruning.
 - [x] Documentation suite: README, getting started, API guide, cookbook, testing guide, design notes, roadmap, plan, changelog, security policy, devlog.
+- [x] Expanded cookbook production webhook deployment guide (stateless WebhookRouter with nested Router, persistent SQLite/Redis FSM, reverse proxy TLS configs, systemd unit, secret rotation, status codes and staging checks).
 
 ## Done on main (unreleased after 1.1.0)
 
@@ -28,7 +29,8 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 
 ## In progress
 
-- [~] Prepare next additive batch (expanded cookbook production webhook deployment examples and final docs polish).
+- [x] Expanded cookbook production webhook deployment guide and final documentation sync.
+- [~] Awaiting release review for the post-1.1 additive batch (all roadmap backlog items are implemented on `agent/gram`).
 
 ## Pending (post-1.1 backlog)
 
@@ -36,6 +38,7 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 - [x] Extra Bot helpers for payments/games, inline/WebApp flows, prepared messages and Stars/gifts/paid media/invoice links with validation done on main.
 - [x] Property corpus tests for UTF-16/HTML/callbacks and full parser/formatter/multipart fuzz hardening done on main.
 - [x] Bug-hunt audit fixes from PR #3 merged.
+- [x] Expanded cookbook examples for production webhook deployment.
 
 ## Gate for every batch
 

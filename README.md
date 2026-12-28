@@ -38,7 +38,7 @@ The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, wh
 ### Polling, webhooks and deployment
 - Long polling (`poll_once`, `run_polling`) with configurable timeout, limit and allowed updates.
 - Webhook handling with secret-token validation (`handle_webhook`) and `WebhookApp` / `WebhookRouter` for `pkg/http`.
-- Webhook setup/removal helpers on `Bot`.
+- Webhook setup/removal helpers on `Bot`, including a production deployment recipe (TLS reverse proxy, systemd, persistent FSM storage, secret rotation and status-code checks) in the cookbook.
 
 ### Utilities and formatting
 - UTF-16 offsets, slicing and splitting with entity preservation; `truncate_text`, `split_text`.
@@ -138,7 +138,7 @@ blood build bloodgram.examples.echo_bot.main -o echo_bot
 |---|---|
 | [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) | Installation, environment, first bot, polling vs webhook, troubleshooting |
 | [docs/GUIDE.md](docs/GUIDE.md) | Complete public API walkthrough |
-| [docs/COOKBOOK.md](docs/COOKBOOK.md) | Task-oriented recipes for common bot features |
+| [docs/COOKBOOK.md](docs/COOKBOOK.md) | Task-oriented recipes for common bot features and production webhook deployment |
 | [docs/TESTING.md](docs/TESTING.md) | Offline testing with stubs, fake updates, temp SQLite and CI gates |
 | [docs/DESIGN.md](docs/DESIGN.md) | Architecture, data model and design decisions |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Release scope, semantic versioning policy and post-1.0 backlog |

@@ -29,6 +29,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Imported the audit fixes from PR #3 (merged): safe `retry_after` cap without integer overflow; MIME header CRLF sanitization; `InputFile` attachment collection for `setChatPhoto`, `setWebhook` and `uploadStickerFile`; `RichTextMention` uses the `mention` tag while `text_mention` stays for user mentions; venue variants decode before location subsets; `EventContext` fills user/chat/thread for all update payloads; case-insensitive command mentions; root scene detection in `is_in_scene`; accurate `scene_leave` docs; UTF-16 slice overflow guard; strict deep-link username validation; whitespace-aware `parse_command` trimming; HTML quoted-attribute tag ends and numeric character references; MarkdownV2 pre escapes, link labels with formatting/code spans/escapes, identical-span closing order and missing-user mentions; LivePhoto media conversion.
 - Fixed `split_text` to include the next whole code point when `max_utf16` cannot fit it instead of stopping early and dropping remaining text.
 
+### Documentation
+- Added a production webhook deployment guide to `docs/COOKBOOK.md`: stateless `WebhookRouter` with nested `Router`, persistent SQLite/Redis FSM storage, Caddy/Nginx TLS reverse proxy configs, systemd unit, secret rotation, status-code behavior and staging verification commands.
+- Synchronized README, GUIDE, COOKBOOK, TESTING, GETTING_STARTED, PLAN, ROADMAP, DESIGN and DEVLOG with the post-1.1 batches and the 279-test suite.
+
 ## [1.1.0] - 2026-12-28
 
 Additive release on Blood 0.0.25. Suite: **196 tests**.

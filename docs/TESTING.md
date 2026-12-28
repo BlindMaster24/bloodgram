@@ -81,6 +81,17 @@ Temporary directories are closed with `defer` even when assertions fail.
 
 `WebhookRouter` can be implemented by a test layer returning a dispatcher with test handlers. Tests cover wrong secret (`403`), malformed JSON (`400`), successful dispatch (`200`) and internal dispatch failure (`500`) through `handle_webhook` directly, avoiding a real socket.
 
+## Webhook deployment checks
+
+Before exposing a webhook publicly, verify the same four outcomes in tests and in staging:
+
+- Missing/wrong `X-Telegram-Bot-Api-Secret-Token` returns `403 forbidden` and sends no Bot API request.
+- Malformed JSON or invalid UTF-8 body returns `400` without dispatching.
+- A failing handler action without an error handler returns `500 error`; with a recovering `on_error` handler it returns `200 ok`.
+- Valid updates return `200 ok`; inspect `WebhookInfo` (`pending_update_count`, `last_error_message`) after deployment.
+
+See the production deployment section of [COOKBOOK.md](COOKBOOK.md) for reverse proxy, systemd, storage and secret-rotation examples.
+
 ## Deterministic and corpus tests
 
 Current suite: **279 tests**. Use fixed tokens, update ids and timestamps.

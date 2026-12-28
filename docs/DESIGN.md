@@ -64,7 +64,7 @@ Dependencies point downward: `util` is pure; `fsm` depends only on std/p`bsqlite
 ## Webhooks and threading
 
 - `http.App` layers may serve requests on worker threads. Handler function pointers are not Portable across threads, so `WebhookApp` does not store a dispatcher. Instead it requires a user-provided `WebhookRouter` service layer whose `build()` returns a fresh dispatcher per request inside the worker. Shared bot/secret state is held in a mutex-protected snapshot cloned per request.
-- Secret comparison uses the configured secret token and returns `403` on mismatch; malformed JSON returns `400`; dispatch failure returns `500`.
+- Secret comparison uses the configured secret token and returns `403` on mismatch; malformed JSON returns `400`; dispatch failure returns `500`. The cookbook documents the production topology: TLS reverse proxy in front of the private `WebhookApp` port, systemd service, persistent FSM storage and secret rotation.
 
 ## Utilities
 

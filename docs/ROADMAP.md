@@ -46,6 +46,6 @@ Every release updates `CHANGELOG.md`, `package.blood`, `blood-resource.json`, RE
 - [x] Dispatcher error handlers and nested `Router` composition (`include`, `to_dispatcher`, `include_router`) done on main (unreleased).
 - [x] Payment/game, inline/WebApp/prepared-message and Stars/gift/paid-media/invoice-link Bot helpers with pre-flight validation done on main (unreleased).
 - [x] Deterministic property corpus tests and full parser/formatter/multipart fuzz hardening done on main (unreleased).
-- [ ] Expanded cookbook examples for production webhook deployment.
+- [x] Expanded cookbook examples for production webhook deployment (reverse proxy TLS, systemd, persistent storage, secret rotation, status checks) — done on main, unreleased.
 
 Items move into `docs/PLAN.md` when actively scheduled.
