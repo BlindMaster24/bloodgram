@@ -227,28 +227,92 @@ priv fn redis_hset(prefix: str, key: StorageKey, field: str, value: str) needs {
     redis_send_ok(args)?
 }
 
+priv fn redis_hdel(prefix: str, key: StorageKey, field: str) needs { RedisLink } fails { StorageError } {
+    let args: Vec<str> = Vec.new()
+    args.push("HDEL")
+    args.push(redis_key(prefix, key))
+    args.push(field.clone())
+    redis_send_ok(args)?
+}
+
+priv const REDIS_SAVE_SCRIPT: str = r#"local marker = 'bloodgram_save'; local key = KEYS[1]; redis.call('DEL', key); redis.call('HSET', key, 'v', '2'); for i = 1, #ARGV, 2 do redis.call('HSET', key, ARGV[i], ARGV[i+1]) end; return 1"#
+priv const REDIS_CLEAR_DATA_SCRIPT: str = r#"local marker = 'bloodgram_clear_data'; local key = KEYS[1]; local state = redis.call('HGET', key, 'state'); redis.call('DEL', key); redis.call('HSET', key, 'v', '2'); if state then redis.call('HSET', key, 'state', state) end; return 1"#
+
+priv fn redis_eval(script: str, key: str, args: Vec<str>) -> RedisReply needs { RedisLink } fails { StorageError } {
+    let cmd: Vec<str> = Vec.new()
+    cmd.push("EVAL")
+    cmd.push(script.clone())
+    cmd.push("1")
+    cmd.push(key.clone())
+    for i in 0..args.len() {
+        cmd.push(args[i].clone())
+    }
+    redis_send(cmd)?
+}
+
 /// FSM storage persisted in Redis hashes named `<prefix><storage key>`.
 pub layer RedisFsmStorage(move prefix: str): FsmStorage needs { RedisLink } {
     fn load(key: StorageKey) -> Option<FsmRecord> fails { StorageError } {
         let fields = redis_hgetall(prefix.clone(), key)?
         if fields.len() == 0u64 { return Option<FsmRecord>.None }
         let state: Option<str> = fields.lookup("state")
-        let text = fields.lookup("data") ?? "{}"
-        let data = decode_redis_data(text)?
+        let data = Map.new<str, std.json.Value>()
+        match fields.lookup("data") {
+            .Some(text) => {
+                let legacy = decode_redis_data(text)?
+                let lkeys = legacy.keys_view()
+                let lvals = legacy.values_view()
+                for i in 0..lkeys.len() {
+                    data.insert(lkeys[i].clone(), lvals[i].clone())
+                }
+            }
+            .None => {}
+        }
+        let keys = fields.keys_view()
+        for i in 0..keys.len() {
+            let hash_key = keys[i].clone()
+            if hash_key.starts_with("d:") {
+                let field = hash_key[2u64..].clone()
+                let raw = fields.lookup(hash_key) ?? "{}"
+                let parsed: std.json.Value = try { std.json.Value.parse(raw)? } catch { std.json.Bad { .. } => fail StorageError { detail: "corrupt redis fsm data JSON" } }
+                data.insert(field, parsed)
+            }
+        }
         Option.Some(FsmRecord { state, data })
     }
 
     fn save(key: StorageKey, record: FsmRecord) fails { StorageError } {
-        let full = redis_key(prefix.clone(), key)
-        let del: Vec<str> = Vec.new()
-        del.push("DEL")
-        del.push(full)
-        redis_send_ok(del)?
-        let json = std.json.encode<Map<str, std.json.Value>>(record.data)
-        redis_hset(prefix.clone(), key, "data", json)?
+        let args: Vec<str> = Vec.new()
+        let rkeys = record.data.keys_view()
+        for i in 0..rkeys.len() {
+            let k = rkeys[i].clone()
+            let v = record.data.lookup(k.clone()) ?? std.json.Value.Null
+            args.push("d:${k}")
+            args.push(std.json.encode<std.json.Value>(v))
+        }
         match record.state.clone() {
-            .Some(s) => redis_hset(prefix.clone(), key, "state", s)?,
+            .Some(s) => {
+                args.push("state")
+                args.push(s)
+            }
             .None => {}
+        }
+        let reply = redis_eval(REDIS_SAVE_SCRIPT, redis_key(prefix.clone(), key), args)?
+        match reply {
+            .Error(_) => {
+                let full = redis_key(prefix.clone(), key)
+                let del: Vec<str> = Vec.new()
+                del.push("DEL")
+                del.push(full)
+                redis_send_ok(del)?
+                let json = std.json.encode<Map<str, std.json.Value>>(record.data)
+                redis_hset(prefix.clone(), key, "data", json)?
+                match record.state.clone() {
+                    .Some(s) => redis_hset(prefix.clone(), key, "state", s)?,
+                    .None => {}
+                }
+            }
+            _ => {}
         }
     }
 
@@ -262,26 +326,30 @@ pub layer RedisFsmStorage(move prefix: str): FsmStorage needs { RedisLink } {
     fn set_state(key: StorageKey, state: Option<str>) fails { StorageError } {
         match state.clone() {
             .Some(s) => redis_hset(prefix.clone(), key, "state", s)?,
-            .None => {
-                let args: Vec<str> = Vec.new()
-                args.push("HDEL")
-                args.push(redis_key(prefix.clone(), key))
-                args.push("state")
-                redis_send_ok(args)?
-            }
+            .None => redis_hdel(prefix.clone(), key, "state")?,
         }
     }
 
     fn set_data(key: StorageKey, field: str, value: std.json.Value) fails { StorageError } {
-        let fields = redis_hgetall(prefix.clone(), key)?
-        let text = fields.lookup("data") ?? "{}"
-        let data = decode_redis_data(text)?
-        data.insert(field.clone(), value.clone())
-        let json = std.json.encode<Map<str, std.json.Value>>(data)
-        redis_hset(prefix.clone(), key, "data", json)?
+        let encoded = std.json.encode<std.json.Value>(value.clone())
+        redis_hset(prefix.clone(), key, "d:${field}", encoded)?
     }
 
     fn clear_data(key: StorageKey) fails { StorageError } {
-        redis_hset(prefix.clone(), key, "data", "{}")?
+        let reply = redis_eval(REDIS_CLEAR_DATA_SCRIPT, redis_key(prefix.clone(), key), [])?
+        match reply {
+            .Error(_) => {
+                let fields = redis_hgetall(prefix.clone(), key)?
+                let fkeys = fields.keys_view()
+                for i in 0..fkeys.len() {
+                    let f = fkeys[i].clone()
+                    if f.starts_with("d:") || f == "data" {
+                        redis_hdel(prefix.clone(), key, f)?
+                    }
+                }
+                redis_hset(prefix.clone(), key, "v", "2")?
+            }
+            _ => {}
+        }
     }
 }

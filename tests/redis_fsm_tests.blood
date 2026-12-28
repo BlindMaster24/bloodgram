@@ -92,6 +92,40 @@ priv layer FakeRedis: bloodgram.fsm.RedisLink {
 
     fn exchange(command: Vec<str>) -> bloodgram.fsm.RedisReply fails { bloodgram.fsm.StorageError } {
         let op = command[0u64].clone()
+        if op == "EVAL" {
+            let script = command[1u64].clone()
+            let key = command[3u64].clone()
+            if script.contains("bloodgram_save") {
+                return std.sync.Shared.with_mutex<Map<str, Map<str, str>>, bloodgram.fsm.RedisReply>(store, { mut m => {
+                    let h = Map.new<str, str>()
+                    h.insert("v", "2")
+                    let j = 4u64
+                    while j + 1u64 < command.len() {
+                        h.insert(command[j].clone(), command[j + 1u64].clone())
+                        j += 2u64
+                    }
+                    m.insert(key.clone(), move h)
+                    .Int(1i64)
+                } })
+            }
+            if script.contains("bloodgram_clear_data") {
+                return std.sync.Shared.with_mutex<Map<str, Map<str, str>>, bloodgram.fsm.RedisReply>(store, { mut m => {
+                    let old_state: Option<str> = match m.lookup(key.clone()) {
+                        .Some(h) => h.lookup("state"),
+                        .None => Option<str>.None,
+                    }
+                    let h = Map.new<str, str>()
+                    h.insert("v", "2")
+                    match old_state {
+                        .Some(s) => h.insert("state", s),
+                        .None => {}
+                    }
+                    m.insert(key.clone(), move h)
+                    .Int(1i64)
+                } })
+            }
+            return .Error("unknown script")
+        }
         if op == "DEL" {
             let key = command[1u64].clone()
             return std.sync.Shared.with_mutex<Map<str, Map<str, str>>, bloodgram.fsm.RedisReply>(store, { mut m => {
@@ -152,6 +186,38 @@ priv layer FakeRedis: bloodgram.fsm.RedisLink {
             } })
         }
         .Error("unknown command")
+    }
+}
+
+priv fn redis_concurrent_writer(prefix: str, id: u64) -> bool needs { bloodgram.fsm.FsmStorage } {
+    try {
+        let key = bloodgram.fsm.StorageKey { bot_id: 1, chat_id: 2, user_id: 3, thread_id: 0 }
+        for i in 0..20u64 {
+            let field = "f${id}_${i}"
+            bloodgram.fsm.FsmStorage.set_data(key, field, std.json.Value.from_i64(i.to_i64()))?
+        }
+        true
+    } catch { bloodgram.fsm.StorageError { .. } => false }
+}
+
+test "RedisFsmStorage serializes concurrent set_data updates" {
+    provide { std.tasks.PoolTasks, FakeRedis } {
+        let key = bloodgram.fsm.StorageKey { bot_id: 1, chat_id: 2, user_id: 3, thread_id: 0 }
+        provide { bloodgram.fsm.RedisFsmStorage("race:") } {
+            scope {
+                let t1 = fork { redis_concurrent_writer("race:", 1) }
+                let t2 = fork { redis_concurrent_writer("race:", 2) }
+                let t3 = fork { redis_concurrent_writer("race:", 3) }
+                let r1 = std.tasks.Task.join_ok(move t1)
+                let r2 = std.tasks.Task.join_ok(move t2)
+                let r3 = std.tasks.Task.join_ok(move t3)
+                assert r1
+                assert r2
+                assert r3
+            }
+            let rec = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+            assert rec.data.len() == 60u64
+        }
     }
 }
 
