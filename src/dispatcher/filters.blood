@@ -40,11 +40,24 @@ pub fn parse_command(text: str) -> Option<CommandMatch> {
     }
 }
 
+priv fn ascii_lower(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b >= 'A' && b <= 'Z' {
+            out.push_byte(b + 32u8)
+        } else {
+            out.push_byte(b)
+        }
+    }
+    out.to_str() ?? ""
+}
+
 priv fn mention_ok(c: CommandMatch, ctx: EventContext, require_mention: bool) -> bool {
     match c.mention {
         .Some(m) => {
             if ctx.bot_username.is_empty() { return false }
-            m == ctx.bot_username
+            ascii_lower(m.clone()) == ascii_lower(ctx.bot_username.clone())
         }
         .None => !require_mention,
     }
