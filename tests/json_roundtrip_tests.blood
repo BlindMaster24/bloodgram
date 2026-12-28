@@ -130,3 +130,21 @@ test "RichTextUnion decodes a text_mention user tag" {
     let ok = match v { .RichTextTextMention(m) => m.user.id == 42, _ => false }
     assert ok
 }
+
+test "InlineQueryResultUnion decodes a venue result" {
+    let v = std.json.decode<bloodgram.types.InlineQueryResultUnion>(r#"{"type":"venue","id":"v1","latitude":1.5,"longitude":2.5,"title":"Place","address":"Street"}"#)?
+    let ok = match v { .InlineQueryResultVenue(venue) => venue.title == "Place" && venue.address == "Street", _ => false }
+    assert ok
+}
+
+test "InlineQueryResultUnion decodes a location result" {
+    let v = std.json.decode<bloodgram.types.InlineQueryResultUnion>(r#"{"type":"location","id":"l1","latitude":1.5,"longitude":2.5,"title":"Place"}"#)?
+    let ok = match v { .InlineQueryResultLocation(loc) => loc.title == "Place", _ => false }
+    assert ok
+}
+
+test "InputMessageContentUnion dispatches to the venue variant" {
+    let v = std.json.decode<bloodgram.types.InputMessageContentUnion>(r#"{"latitude":1.5,"longitude":2.5,"title":"Place","address":"Street"}"#)?
+    let ok = match v { .InputVenueMessageContent(venue) => venue.title == "Place" && venue.address == "Street", _ => false }
+    assert ok
+}

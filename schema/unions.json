@@ -305,6 +305,10 @@
      "type": "InlineQueryResultGif"
     },
     {
+     "name": "InlineQueryResultVenue",
+     "type": "InlineQueryResultVenue"
+    },
+    {
      "name": "InlineQueryResultLocation",
      "type": "InlineQueryResultLocation"
     },
@@ -315,10 +319,6 @@
     {
      "name": "InlineQueryResultPhoto",
      "type": "InlineQueryResultPhoto"
-    },
-    {
-     "name": "InlineQueryResultVenue",
-     "type": "InlineQueryResultVenue"
     },
     {
      "name": "InlineQueryResultVideo",
@@ -399,12 +399,12 @@
      "type": "InputRichMessageContent"
     },
     {
-     "name": "InputLocationMessageContent",
-     "type": "InputLocationMessageContent"
-    },
-    {
      "name": "InputVenueMessageContent",
      "type": "InputVenueMessageContent"
+    },
+    {
+     "name": "InputLocationMessageContent",
+     "type": "InputLocationMessageContent"
     },
     {
      "name": "InputContactMessageContent",

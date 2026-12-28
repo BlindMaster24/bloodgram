@@ -4,8 +4,8 @@ namespace bloodgram.types
 pub enum InputMessageContentUnion {
     InputTextMessageContent(InputTextMessageContent)
     InputRichMessageContent(InputRichMessageContent)
-    InputLocationMessageContent(InputLocationMessageContent)
     InputVenueMessageContent(InputVenueMessageContent)
+    InputLocationMessageContent(InputLocationMessageContent)
     InputContactMessageContent(InputContactMessageContent)
     InputInvoiceMessageContent(InputInvoiceMessageContent)
     InputWidgetMessageContent(InputWidgetMessageContent)
@@ -17,8 +17,8 @@ impl std.Json for InputMessageContentUnion {
         match x {
             .InputTextMessageContent(v) => std.Json.to_json(v, mut out, mut at)
             .InputRichMessageContent(v) => std.Json.to_json(v, mut out, mut at)
-            .InputLocationMessageContent(v) => std.Json.to_json(v, mut out, mut at)
             .InputVenueMessageContent(v) => std.Json.to_json(v, mut out, mut at)
+            .InputLocationMessageContent(v) => std.Json.to_json(v, mut out, mut at)
             .InputContactMessageContent(v) => std.Json.to_json(v, mut out, mut at)
             .InputInvoiceMessageContent(v) => std.Json.to_json(v, mut out, mut at)
             .InputWidgetMessageContent(v) => std.Json.to_json(v, mut out, mut at)
@@ -37,10 +37,10 @@ impl std.Json for InputMessageContentUnion {
             return .InputRichMessageContent(std.Json.from_json_at<InputRichMessageContent>(bytes, mut at, depth)?)
         } catch { std.json.Bad { .. } => { at = start } }
         try {
-            return .InputLocationMessageContent(std.Json.from_json_at<InputLocationMessageContent>(bytes, mut at, depth)?)
+            return .InputVenueMessageContent(std.Json.from_json_at<InputVenueMessageContent>(bytes, mut at, depth)?)
         } catch { std.json.Bad { .. } => { at = start } }
         try {
-            return .InputVenueMessageContent(std.Json.from_json_at<InputVenueMessageContent>(bytes, mut at, depth)?)
+            return .InputLocationMessageContent(std.Json.from_json_at<InputLocationMessageContent>(bytes, mut at, depth)?)
         } catch { std.json.Bad { .. } => { at = start } }
         try {
             return .InputContactMessageContent(std.Json.from_json_at<InputContactMessageContent>(bytes, mut at, depth)?)
