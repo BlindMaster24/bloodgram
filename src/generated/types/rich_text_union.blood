@@ -135,7 +135,7 @@ impl std.Json for RichTextUnion {
         if tag == "ton_address" {
             return .RichTextTonAddress(std.Json.from_json_at<RichTextTonAddress>(bytes, mut at, depth)?)
         }
-        if tag == "text_mention" {
+        if tag == "mention" {
             return .RichTextMention(std.Json.from_json_at<RichTextMention>(bytes, mut at, depth)?)
         }
         if tag == "hashtag" {

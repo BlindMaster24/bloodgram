@@ -1326,7 +1326,7 @@
     {
      "name": "RichTextMention",
      "type": "RichTextMention",
-     "tag": "text_mention"
+     "tag": "mention"
     },
     {
      "name": "RichTextHashtag",

@@ -118,3 +118,15 @@ test "Message decoding rejects a wrong field type" {
     let bad = try { let _ = std.json.decode<bloodgram.types.Message>("{\"message_id\":\"x\",\"date\":1,\"chat\":{\"id\":1,\"type\":\"private\"}}")?; false } catch { std.json.Bad { .. } => true }
     assert bad
 }
+
+test "RichTextUnion decodes a mention with the mention tag" {
+    let v = std.json.decode<bloodgram.types.RichTextUnion>(r#"{"type":"mention","text":"@bob","username":"bob"}"#)?
+    let ok = match v { .RichTextMention(m) => m.username == "bob", _ => false }
+    assert ok
+}
+
+test "RichTextUnion decodes a text_mention user tag" {
+    let v = std.json.decode<bloodgram.types.RichTextUnion>(r#"{"type":"text_mention","text":"Bob","user":{"id":42,"is_bot":false,"first_name":"Bob"}}"#)?
+    let ok = match v { .RichTextTextMention(m) => m.user.id == 42, _ => false }
+    assert ok
+}
