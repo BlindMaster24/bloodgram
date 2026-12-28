@@ -99,7 +99,7 @@ pub fn scene_enter(scene: str, step: str) -> FsmChange {
     FsmChange.SetState { state: scene_state(scene, step) }
 }
 
-/// FsmChange that leaves the current scene and clears its data.
+/// FsmChange that leaves the current scene by clearing the saved state.
 pub fn scene_leave() -> FsmChange {
     FsmChange.ClearState
 }
