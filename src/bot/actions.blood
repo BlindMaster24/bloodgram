@@ -1,4 +1,4 @@
-/// Convenience chat action helpers on Bot.
+/// Convenience method helpers on Bot.
 namespace bloodgram.bot
 
 /// Send a sendChatAction request (for example "typing").

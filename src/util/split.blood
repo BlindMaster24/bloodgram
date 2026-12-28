@@ -53,8 +53,8 @@ pub fn truncate_text(text: str, entities: Vec<bloodgram.types.MessageEntity>, ma
 }
 
 /// Split text into chunks of at most max_utf16 UTF-16 units, shifting/clipping entities per chunk.
-/// If max_utf16 is smaller than the next code point (for example 1 with an emoji), that chunk
-/// includes the whole code point so no text is ever dropped.
+/// If a positive max_utf16 is smaller than the next code point (for example 1 with an emoji), that
+/// chunk includes the whole code point so no text is dropped.
 pub fn split_text(text: str, entities: Vec<bloodgram.types.MessageEntity>, max_utf16: u64) -> Vec<TextChunk> {
     let chunks: Vec<TextChunk> = Vec.new()
     if max_utf16 == 0u64 { return chunks }
