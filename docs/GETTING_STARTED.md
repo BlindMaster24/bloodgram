@@ -111,7 +111,7 @@ Use **webhooks** for production deployments behind HTTPS and a reverse proxy:
 2. Provide `WebhookApp(bot, secret)` together with `http.Client.Host`, `bloodgram.fsm.MemoryStorage` and `WebhookRouter`.
 3. Serve with `http.serve(port)` and register the public URL with `bot.set_webhook_url("https://example.com/webhook", Option.Some(secret))`.
 
-`examples/webhook_bot.blood` is the reference implementation. Always set a non-empty `secret_token` so the layer can validate `X-Telegram-Bot-Api-Secret-Token`.
+`examples/webhook_bot.blood` is the reference implementation. Always set a non-empty `secret_token` so the layer can validate `X-Telegram-Bot-Api-Secret-Token`. For a production setup see [COOKBOOK.md](COOKBOOK.md) — Production webhook deployment (reverse proxy with TLS, systemd, SQLite/Redis storage, secret rotation and status-code checks).
 
 ## 6. Adding state and scenes
 

@@ -1,0 +1,107 @@
+namespace bloodgram.tests
+
+const IW_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+
+priv fn iw_article(id: str, text: str) -> bloodgram.types.InlineQueryResultUnion {
+    let content = bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent {
+        message_text: text.clone(),
+    })
+    bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle {
+        type: "article",
+        id: id.clone(),
+        title: "Result",
+        input_message_content: content,
+    })
+}
+
+priv fn iw_user_button() -> bloodgram.types.KeyboardButton {
+    bloodgram.types.KeyboardButton {
+        text: "Pick users",
+        request_users: Option.Some(bloodgram.types.KeyboardButtonRequestUsers { request_id: 5i64 }),
+    }
+}
+
+test "Bot inline and WebApp helpers post expected methods" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${IW_TOKEN}/answerWebAppQuery", 200, r#"{"ok":true,"result":{"inline_message_id":"im-1"}}"#)
+        http.ClientStubCtrl.on_post("/bot${IW_TOKEN}/answerInlineQuery", 200, r#"{"ok":true,"result":true}"#)
+        http.ClientStubCtrl.on_post("/bot${IW_TOKEN}/savePreparedInlineMessage", 200, r#"{"ok":true,"result":{"id":"prep-1","expiration_date":1700000000}}"#)
+        http.ClientStubCtrl.on_post("/bot${IW_TOKEN}/savePreparedKeyboardButton", 200, r#"{"ok":true,"result":{"id":"kbd-1"}}"#)
+        http.ClientStubCtrl.on_post("/bot${IW_TOKEN}/sendChatJoinRequestWebApp", 200, r#"{"ok":true,"result":true}"#)
+        http.ClientStubCtrl.on_post("/bot${IW_TOKEN}/answerChatJoinRequestQuery", 200, r#"{"ok":true,"result":true}"#)
+        let b = bloodgram.bot.Bot.new(IW_TOKEN.clone())
+        let sent = b.answer_web_app_query_of("q1", iw_article("a1", "hello"))?
+        assert sent.inline_message_id == .Some("im-1")
+        assert b.answer_inline_query_results("iq1", [iw_article("r1", "one"), iw_article("r2", "two")], Option.Some(0i64), Option.Some(true), Option.Some("next"), Option.None)? == true
+        let prep = b.save_prepared_inline_message_of(7i64, iw_article("p1", "share"), Option.Some(true), Option.None, Option.None, Option.None)?
+        assert prep.id == "prep-1" && prep.expiration_date == 1700000000i64
+        let kbd = b.save_prepared_keyboard_button_of(7i64, iw_user_button())?
+        assert kbd.id == "kbd-1"
+        assert b.send_chat_join_request_web_app_of("jq1", "https://mini.example/join")? == true
+        assert b.answer_chat_join_request_query_of("jq1", "approve")? == true
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 6u64
+        let ok0 = match reqs[0u64].body { .Json { data } => data.contains("\"web_app_query_id\":\"q1\"") && data.contains("\"type\":\"article\"") && data.contains("hello"), _ => false }
+        let ok1 = match reqs[1u64].body { .Json { data } => data.contains("\"inline_query_id\":\"iq1\"") && data.contains("\"cache_time\":0") && data.contains("\"is_personal\":true") && data.contains("\"next_offset\":\"next\""), _ => false }
+        let ok2 = match reqs[2u64].body { .Json { data } => data.contains("\"allow_user_chats\":true") && data.contains("\"user_id\":7"), _ => false }
+        let ok3 = match reqs[3u64].body { .Json { data } => data.contains("request_users") && data.contains("Pick users"), _ => false }
+        let ok4 = match reqs[4u64].body { .Json { data } => data.contains("https://mini.example/join"), _ => false }
+        let ok5 = match reqs[5u64].body { .Json { data } => data.contains("\"result\":\"approve\""), _ => false }
+        assert ok0 && ok1 && ok2 && ok3 && ok4 && ok5
+    }
+}
+
+test "Bot inline and WebApp helpers reject malformed queries before sending requests" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let b = bloodgram.bot.Bot.new(IW_TOKEN.clone())
+        let empty_query = try { let _ = b.answer_web_app_query_of("", iw_article("a1", "x"))?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert empty_query
+        let empty_result = try { let _ = b.answer_web_app_query_of("q1", iw_article("", "x"))?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert empty_result
+        let long_id = try { let _ = b.answer_web_app_query_of("q1", iw_article("01234567890123456789012345678901234567890123456789012345678901234", "x"))?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert long_id
+        let duplicate = try { let _ = b.answer_inline_query_results("iq1", [iw_article("r1", "one"), iw_article("r1", "two")])?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert duplicate
+        let negative_cache = try { let _ = b.answer_inline_query_results("iq1", [iw_article("r1", "one")], Option.Some(-1i64))?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert negative_cache
+        let long_offset = try { let _ = b.answer_inline_query_results("iq1", [iw_article("r1", "one")], Option.None, Option.None, Option.Some("01234567890123456789012345678901234567890123456789012345678901234"))?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert long_offset
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "Bot answer_inline_query_results rejects more than 50 results" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let b = bloodgram.bot.Bot.new(IW_TOKEN.clone())
+        let many: Vec<bloodgram.types.InlineQueryResultUnion> = Vec.new()
+        for i in 0..51u64 {
+            many.push(iw_article("r${i}", "x"))
+        }
+        let failed = try { let _ = b.answer_inline_query_results("iq1", many)?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert failed
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "Bot prepared message and join request helpers reject invalid input" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let b = bloodgram.bot.Bot.new(IW_TOKEN.clone())
+        let no_chat_type = try { let _ = b.save_prepared_inline_message_of(7i64, iw_article("p1", "share"))?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert no_chat_type
+        let zero_user = try { let _ = b.save_prepared_inline_message_of(0i64, iw_article("p1", "share"), Option.Some(true))?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert zero_user
+        let no_request = try { let _ = b.save_prepared_keyboard_button_of(7i64, bloodgram.types.KeyboardButton { text: "Plain" })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert no_request
+        let empty_text = try { let _ = b.save_prepared_keyboard_button_of(7i64, bloodgram.types.KeyboardButton { text: "", request_users: Option.Some(bloodgram.types.KeyboardButtonRequestUsers { request_id: 1i64 }) })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert empty_text
+        let two_kinds = try { let _ = b.save_prepared_keyboard_button_of(7i64, bloodgram.types.KeyboardButton { text: "Both", request_users: Option.Some(bloodgram.types.KeyboardButtonRequestUsers { request_id: 1i64 }), request_chat: Option.Some(bloodgram.types.KeyboardButtonRequestChat { request_id: 2i64, chat_is_channel: false }) })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert two_kinds
+        let insecure_url = try { let _ = b.send_chat_join_request_web_app_of("jq1", "http://mini.example/join")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert insecure_url
+        let bad_url = try { let _ = b.send_chat_join_request_web_app_of("jq1", "https://bad url")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert bad_url
+        let bad_result = try { let _ = b.answer_chat_join_request_query_of("jq1", "maybe")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert bad_result
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}

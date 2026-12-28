@@ -1,0 +1,210 @@
+namespace bloodgram.tests
+
+@derive(std.Show, std.Eq, Copy)
+priv struct ChRng {
+    pub state: u64
+}
+
+priv fn ch_next(mut r: ChRng) -> u64 {
+    r.state = r.state.wrapping_mul(2862933555777941757u64).wrapping_add(3037000493u64)
+    r.state >> 17u64
+}
+
+priv fn ch_pick(mut r: ChRng, alphabet: [str]) -> str {
+    alphabet[(ch_next(mut r) % alphabet.len())].clone()
+}
+
+priv fn ch_text(mut rng: ChRng, alphabet: [str], max_pieces: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    let count = 1u64 + (ch_next(mut rng) % max_pieces)
+    for _i in 0..count {
+        out.push_str(ch_pick(mut rng, alphabet))
+    }
+    out.to_str() ?? ""
+}
+
+priv fn ch_repeat(byte: u8, count: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    for _i in 0..count {
+        out.push_byte(byte)
+    }
+    out.to_str() ?? ""
+}
+
+priv fn ch_join_callback(prefix: str, parts: Vec<str>) -> str {
+    let out = std.bytes.Bytes.new()
+    out.push_str(prefix.clone())
+    for i in 0..parts.len() {
+        out.push_byte(':')
+        out.push_str(parts[i].clone())
+    }
+    out.to_str() ?? ""
+}
+
+priv fn ch_expected_len(prefix: str, parts: Vec<str>) -> u64 {
+    let n = prefix.len()
+    for i in 0..parts.len() {
+        n += 1u64 + parts[i].len()
+    }
+    n
+}
+
+test "callback codec invariants hold across generated corpora" {
+    let rng = ChRng { state: 0x9a4c_71e0_2fd8_b635u64 }
+    let safe: Vec<str> = ["a", "Z", "0", "_", "-", "Ж", "😀"]
+    let parts_alpha: Vec<str> = ["x", "7", "_", "-", "Ж", "😀", ""]
+    for _case in 0..140u64 {
+        let pfx = ch_text(mut rng, safe, 8u64)
+        let prefix = if ch_next(mut rng) % 17u64 == 0u64 { "${pfx}:bad" } else { pfx }
+        let parts: Vec<str> = Vec.new()
+        let pcount = ch_next(mut rng) % 4u64
+        for _p in 0..pcount {
+            let raw = ch_text(mut rng, parts_alpha, 6u64)
+            if ch_next(mut rng) % 19u64 == 0u64 {
+                parts.push("${raw}:part")
+            } else {
+                parts.push(raw)
+            }
+        }
+        let has_colon = prefix.contains(":")
+        for i in 0..parts.len() {
+            if parts[i].contains(":") { has_colon = true }
+        }
+        let total_len = ch_expected_len(prefix.clone(), parts.clone())
+        let expected_ok = !has_colon && prefix.len() > 0u64 && total_len <= bloodgram.util.CALLBACK_DATA_MAX_BYTES
+        let packed = bloodgram.util.callback_pack(prefix.clone(), parts.clone())
+        match packed {
+            .Some(p) => {
+                assert expected_ok
+                assert p.len() == total_len && p.len() <= 64u64
+                assert p == ch_join_callback(prefix.clone(), parts.clone())
+                let unpacked = bloodgram.util.callback_unpack(prefix.clone(), p.clone()) ?? Vec.new()
+                assert unpacked.len() == parts.len()
+                for pi in 0..parts.len() {
+                    assert unpacked[pi] == parts[pi]
+                }
+                let raw = bloodgram.util.callback_parts(p.clone())
+                assert raw.len() == parts.len() + 1u64
+                assert raw[0u64] == prefix
+                for pi in 0..parts.len() {
+                    assert raw[pi + 1u64] == parts[pi]
+                }
+                assert bloodgram.util.callback_prefix(p.clone()) == Option.Some(prefix.clone())
+                assert bloodgram.util.callback_matches_prefix(p.clone(), prefix.clone())
+                let wrong = "${prefix}x"
+                assert bloodgram.util.callback_unpack(wrong, p.clone()) is .None
+            }
+            .None => {
+                assert !expected_ok
+            }
+        }
+    }
+}
+
+test "callback codec edge cases enforce size and segment rules" {
+    assert bloodgram.util.callback_pack("", []) is .None
+    assert bloodgram.util.callback_pack("a:b", []) is .None
+    let colon_parts: Vec<str> = ["ok", "bad:part"]
+    assert bloodgram.util.callback_pack("p", colon_parts) is .None
+    let exact_parts: Vec<str> = [ch_repeat('a', 62u64)]
+    let exact = bloodgram.util.callback_pack("p", exact_parts.clone())
+    assert exact == Option.Some("p:${ch_repeat('a', 62u64)}")
+    let over_parts: Vec<str> = [ch_repeat('a', 63u64)]
+    assert bloodgram.util.callback_pack("p", over_parts) is .None
+    let emoji16: Vec<str> = ["😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"]
+    assert bloodgram.util.callback_pack("p", emoji16) is .None
+    let emoji15: Vec<str> = ["😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"]
+    let packed15 = bloodgram.util.callback_pack("p", emoji15.clone()) ?? ""
+    assert packed15.len() <= 64u64
+    let unpacked15 = bloodgram.util.callback_unpack("p", packed15) ?? Vec.new()
+    assert unpacked15.len() == 1u64 && unpacked15[0u64] == emoji15[0u64]
+    assert bloodgram.util.callback_unpack("p", "p") == Option.Some([])
+    assert bloodgram.util.callback_unpack("p", "q:1") is .None
+    let single: Vec<str> = [""]
+    assert bloodgram.util.callback_unpack("p", "p:") == Option.Some(single)
+    let raw_empty = bloodgram.util.callback_parts("")
+    assert raw_empty.len() == 0u64
+    let raw_colons = bloodgram.util.callback_parts("::")
+    assert raw_colons.len() == 3u64 && raw_colons[0u64] == "" && raw_colons[2u64] == ""
+    let raw_tail = bloodgram.util.callback_parts("a:")
+    assert raw_tail.len() == 2u64 && raw_tail[0u64] == "a" && raw_tail[1u64] == ""
+    let raw_head = bloodgram.util.callback_parts(":a")
+    assert raw_head.len() == 2u64 && raw_head[0u64] == "" && raw_head[1u64] == "a"
+    assert bloodgram.util.callback_prefix("") is .None
+    assert bloodgram.util.callback_prefix(":a") == Option.Some("")
+    assert bloodgram.util.callback_matches_prefix("ab", "a") == false
+    assert bloodgram.util.callback_matches_prefix("a:b", "a") == true
+    assert bloodgram.util.callback_matches_prefix("a", "a") == true
+    assert bloodgram.util.callback_matches_prefix("a", "a:b") == false
+}
+
+test "callback numeric codec roundtrips boundary values" {
+    let values: Vec<i64> = [0i64, 1i64, -1i64, 42i64, 9_007_199_254_740_993i64, 9_223_372_036_854_775_807i64]
+    for i in 0..values.len() {
+        let v = values[i]
+        let packed = bloodgram.util.callback_pack_i64("user", v) ?? return
+        assert packed == "user:${v}"
+        assert bloodgram.util.callback_unpack_i64("user", packed.clone()) == Option.Some(v)
+        assert bloodgram.util.callback_unpack_i64("other", packed.clone()) is .None
+    }
+    assert bloodgram.util.callback_unpack_i64("user", "user:abc") is .None
+    assert bloodgram.util.callback_unpack_i64("user", "user:") is .None
+    assert bloodgram.util.callback_unpack_i64("user", "user:1:2") is .None
+    assert bloodgram.util.callback_unpack_i64("user", "user") is .None
+}
+
+test "parse_command matches generated command corpus and trims arguments" {
+    let rng = ChRng { state: 0x44b1_8ce2_5a90_7f13u64 }
+    let name_alpha: Vec<str> = ["a", "b", "z", "0", "9", "_"]
+    let mentions: Vec<str> = ["", "@bot", "@My_Bot", "@x"]
+    let seps: Vec<str> = ["", " ", "\t", "  ", "\n", "\r\n"]
+    let args_alpha: Vec<str> = ["x", "y", " ", "  ", "\t", "1", "Ж", "😀"]
+    for _case in 0..90u64 {
+        let name = ch_text(mut rng, name_alpha, 6u64)
+        let mention = mentions[(ch_next(mut rng) % mentions.len())].clone()
+        let sep = seps[(ch_next(mut rng) % seps.len())].clone()
+        let tail = if sep.len() > 0u64 { ch_text(mut rng, args_alpha, 4u64) } else { "" }
+        let input = "/${name}${mention}${sep}${tail}"
+        let expected_args = if sep.len() > 0u64 { tail.trim().clone() } else { "" }
+        let parsed = bloodgram.util.parse_command(input) ?? ("", "WRONG")
+        assert parsed.0 == name
+        assert parsed.1 == expected_args
+        if parsed.1.len() > 0u64 {
+            assert parsed.1.trim() == parsed.1
+        }
+    }
+}
+
+test "parse_command handles edge cases and mention extraction" {
+    let start = bloodgram.util.parse_command("/start") ?? ("", "")
+    assert start.0 == "start" && start.1 == ""
+    let mention_only = bloodgram.util.parse_command("/cmd@bot") ?? ("", "")
+    assert mention_only.0 == "cmd" && mention_only.1 == ""
+    let tab_args = bloodgram.util.parse_command("/cmd@bot\targ  ") ?? ("", "")
+    assert tab_args.0 == "cmd" && tab_args.1 == "arg"
+    let newline_args = bloodgram.util.parse_command("/cmd\narg") ?? ("", "")
+    assert newline_args.0 == "cmd" && newline_args.1 == "arg"
+    let crlf_args = bloodgram.util.parse_command("/cmd\r\n\r\n arg") ?? ("", "")
+    assert crlf_args.0 == "cmd" && crlf_args.1 == "arg"
+    let trailing_at = bloodgram.util.parse_command("/cmd@") ?? ("", "")
+    assert trailing_at.0 == "cmd" && trailing_at.1 == ""
+    let unicode = bloodgram.util.parse_command("/привет мир") ?? ("", "")
+    assert unicode.0 == "привет" && unicode.1 == "мир"
+    let upper = bloodgram.util.parse_command("/CMD Arg") ?? ("", "")
+    assert upper.0 == "CMD" && upper.1 == "Arg"
+    assert bloodgram.util.parse_command("/@bot") is .None
+    assert bloodgram.util.parse_command("/") is .None
+    assert bloodgram.util.parse_command("") is .None
+    assert bloodgram.util.parse_command("hello") is .None
+    assert bloodgram.util.parse_command(" /cmd") is .None
+    let bad_match = bloodgram.dispatcher.parse_command("/ban@MyBot User 1") ?? bloodgram.dispatcher.CommandMatch { name: "", mention: Option.None, args: "" }
+    assert bad_match.name == "ban"
+    assert bad_match.mention == Option.Some("MyBot")
+    assert bad_match.args == "User 1"
+    let plain_match = bloodgram.dispatcher.parse_command("/ban User") ?? bloodgram.dispatcher.CommandMatch { name: "", mention: Option.None, args: "" }
+    assert plain_match.name == "ban" && plain_match.mention is .None && plain_match.args == "User"
+    let upd = bloodgram.test.message_update(1i64, 10i64, 42i64, "/ban@MY_BOT spam")
+    let ctx = bloodgram.test.test_context(upd.clone())
+    let msg = bloodgram.events.message_of(upd) ?? bloodgram.types.Message { message_id: 0, date: 0, chat: bloodgram.test.private_chat(0) }
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.Command { name: "ban", require_mention: true }, ctx, msg) == true
+}

@@ -39,8 +39,10 @@ Dependencies point downward: `util` is pure; `fsm` depends only on std/p`bsqlite
 
 - `Bot` owns token, transport configuration, retry policy, defaults and cached profile. Generated wrappers apply `DefaultBotProperties` for fields the method supports and route requests with files through `call_with_files`.
 - `transport.execute_with_retry` classifies failures: retryable API statuses (`429`, `5xx`) and retryable transport failures use exponential backoff bounded by `retry_max_ms`, honouring `retry_after` hints.
-- `multipart.build` turns top-level `attach://` fields into file parts and sends remaining files by `attach_name`.
-- Errors are typed: `TelegramError` preserves code, description, `retry_after`, `migrate_to_chat_id`; `BotError` wraps API, transport, token, response, decode and storage failures.
+- `multipart.build` turns top-level `attach://` fields into file parts and sends remaining files by `attach_name`. Boundaries are validated (`valid_boundary`) and `choose_boundary` appends `_N` until `--boundary` does not appear in parameters or file bytes; `Bot.call_raw` uses it for uploads. Filenames, field names and MIME headers sanitize control characters; empty MIME falls back to `application/octet-stream`.
+- Multipart/filename sanitization collapses CRLF to a single space and other C0/DEL controls to spaces to prevent header injection.
+- Errors are typed: `TelegramError` preserves code, description, `retry_after`, `migrate_to_chat_id`; `BotError` wraps API, transport, token, response, decode, storage and pre-flight input validation (`InvalidInput`) failures.
+- Convenience helpers validate documented Bot API constraints locally before sending a request (result ids/count, prepared button request kinds, HTTPS Web App URLs, gift text limits, premium price pairs, paid-media Star/media ranges, XTR invoice rules); the generated method wrappers remain thin and unvalidated.
 
 ## Dispatcher and actions
 
@@ -48,7 +50,9 @@ Dependencies point downward: `util` is pure; `fsm` depends only on std/p`bsqlite
 - `dispatch` loads FSM record before middleware, runs matching handlers in registration order, applies FSM changes after each handler, executes returned actions through the bot and stops according to `Handled`/`Stop`/`Skip` semantics.
 - `Skip` executes its actions then continues to later matching handlers; `Stop` cancels the update; `Handled` stops after actions.
 - Callback auto-answering is opt-in via `Dispatcher.auto_answer_callbacks` and only answers when the handler did not already answer.
-- `Dispatcher.merge` appends handler lists from another dispatcher. Function-pointer vectors are copied via the standard library clone safely; middleware stays on the source dispatcher to avoid moving closure state across borrow boundaries.
+- `Dispatcher.merge` appends handler lists and error handlers from another dispatcher and propagates `auto_answer_callbacks`; middleware stays on the source dispatcher.
+- `Router` is a named dispatcher builder whose `include(child)` snapshots the child's handlers, middleware, error handlers and auto-answer flag at the include point, preserving parent/child interleaving order. Nested routers flatten depth-first into the parent at inclusion time (later child edits are not tracked). `Router.to_dispatcher()` returns a standalone dispatcher and `Dispatcher.include_router(router)` merges into an existing dispatcher while preserving the target's `fsm_strategy`.
+- Middlewares are stored as `MiddlewareEntry { run: fn(...) -> MiddlewareOutcome }` values: wrapping function pointers in a struct allows router inclusion to clone middleware entries safely, while `Dispatcher.use_middleware(fn)` keeps the ergonomic registration API.
 - Filters are enums of pure predicates (`matches_message`, etc.) with combinators (`AnyOf`, `AllOf`, `NoneOf`). Chat member filters inspect status transitions with `MemberStatusMatch`.
 
 ## FSM and scenes
@@ -60,12 +64,12 @@ Dependencies point downward: `util` is pure; `fsm` depends only on std/p`bsqlite
 ## Webhooks and threading
 
 - `http.App` layers may serve requests on worker threads. Handler function pointers are not Portable across threads, so `WebhookApp` does not store a dispatcher. Instead it requires a user-provided `WebhookRouter` service layer whose `build()` returns a fresh dispatcher per request inside the worker. Shared bot/secret state is held in a mutex-protected snapshot cloned per request.
-- Secret comparison uses the configured secret token and returns `403` on mismatch; malformed JSON returns `400`; dispatch failure returns `500`.
+- Secret comparison uses the configured secret token and returns `403` on mismatch; malformed JSON returns `400`; dispatch failure returns `500`. The cookbook documents the production topology: TLS reverse proxy in front of the private `WebhookApp` port, systemd service, persistent FSM storage and secret rotation.
 
 ## Utilities
 
 - UTF-16 helpers convert between Telegram entity offsets and Blood byte indexes, accounting for UTF-16 surrogate pairs (emoji).
-- HTML/MarkdownV2 parsers produce `ParsedText { text, entities }` with strict error reporting; unparsers rebuild markup with a stack that handles nested and crossing entities and HTML-only blocks.
+- HTML/MarkdownV2 parsers produce `ParsedText { text, entities }` with strict error reporting; unparsers rebuild markup with a stack that handles nested and crossing entities and HTML-only blocks. Unparsers merge adjacent identical spans (avoiding ambiguous `__` runs in MarkdownV2) and escape HTML attributes for pre languages and custom emoji ids. MarkdownV2 itself cannot disambiguate overlapping same-type spans or touching italic/underline runs; tests restrict generated corpora to representable valid entity sets.
 - Callback data uses `:`-separated parts with a 64-byte budget, checked at pack time.
 - WebApp `initData` and Login Widget verification implement Telegram HMAC-SHA256 algorithms with reference vectors in tests.
 

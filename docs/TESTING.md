@@ -33,6 +33,10 @@ provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed }
 - `http.ClientStubCtrl.requests()` returns captured requests for assertions on JSON bodies and multipart payloads.
 - Mocked Bot API paths always look like `/bot<token>/<method>`; interpolate a constant token to keep tests readable.
 
+## Helper validation tests
+
+Convenience helpers such as `answer_inline_query_results`, `save_prepared_keyboard_button_of`, `send_paid_media_of` and `create_invoice_link_of` validate Bot API constraints before calling the transport. Tests for rejected input use a stub, expect `BotError.InvalidInput`, and assert `http.ClientStubCtrl.request_count() == 0`; positive stub tests assert method names via `on_post` and inspect JSON bodies through `http.ClientStubCtrl.requests()`.
+
 ## Dispatcher tests
 
 `bloodgram.test` builds updates and inspects handler output:
@@ -53,6 +57,8 @@ Helpers:
 - Action accessors: `action_method(action)`, `action_params_json(action)`, `action_param_str(action, field)`, `action_param_i64(action, field)`, `action_files(action)`.
 
 Register handlers on a fresh `Dispatcher` and call `dispatch(bot, update)?`; assert on `DispatchReport` (`handled`, `actions_run`, `kind`) and on captured requests. FSM persistence assertions can read back through `FsmStorage.load(key)?` after dispatch.
+
+Router tests in `tests/router_tests.blood` verify nested `Router.include` handler order, middleware order, error-handler precedence, callback auto-answer propagation and `Dispatcher.include_router` preserving the target `fsm_strategy`.
 
 ## SQLite tests
 
@@ -75,12 +81,29 @@ Temporary directories are closed with `defer` even when assertions fail.
 
 `WebhookRouter` can be implemented by a test layer returning a dispatcher with test handlers. Tests cover wrong secret (`403`), malformed JSON (`400`), successful dispatch (`200`) and internal dispatch failure (`500`) through `handle_webhook` directly, avoiding a real socket.
 
+## Webhook deployment checks
+
+Before exposing a webhook publicly, verify the same four outcomes in tests and in staging:
+
+- Missing/wrong `X-Telegram-Bot-Api-Secret-Token` returns `403 forbidden` and sends no Bot API request.
+- Malformed JSON or invalid UTF-8 body returns `400` without dispatching.
+- A failing handler action without an error handler returns `500 error`; with a recovering `on_error` handler it returns `200 ok`.
+- Valid updates return `200 ok`; inspect `WebhookInfo` (`pending_update_count`, `last_error_message`) after deployment.
+
+See the production deployment section of [COOKBOOK.md](COOKBOOK.md) for reverse proxy, systemd, storage and secret-rotation examples.
+
 ## Deterministic and corpus tests
 
-- Use fixed tokens, update ids and timestamps.
-- Keep corpus tests deterministic (fixed input tables, no random generation).
+Current suite: **287 tests**. Use fixed tokens, update ids and timestamps.
+
+- Deterministic seeded generators (fixed LCG seeds in `tests/property_corpus_tests.blood`, `tests/parser_fuzz_hardening_tests.blood` and `tests/corpus_hardening_tests.blood`) build text, entity and command corpora without randomness or clock dependence.
+- Escape/parse and unparse/parse invariants cover HTML and MarkdownV2 with ASCII reserved characters, Cyrillic, emoji, attributeless/quoted HTML attributes, crossing/nested entities, links, mentions, pre/code blocks and UTF-16 surrogate offsets. Generated entity sets match valid Telegram combinations: code/pre do not overlap other entities, link-like entities do not overlap, and MarkdownV2 corpora avoid overlapping same-type spans and touching italic/underline boundaries where MarkdownV2 markers are ambiguous.
+- Malformed HTML and MarkdownV2 tables assert typed `HtmlParseError` / `MarkdownParseError` failures.
+- Multipart tests cover boundary validation, conflict detection, deterministic selection, Bot uploads whose file bytes contain the default boundary, filename/header sanitization and empty MIME fallback (`tests/multipart_hardening_tests.blood`).
+- Callback codec and `parse_command` corpora verify packing size limits, segment boundaries, numeric boundary values, command/args trimming, mentions and call case-insensitive mention matching.
 - Callback codec and UTF-16 helper suites verify roundtrips and edge cases across ASCII, Cyrillic and emoji.
 - Avoid branching assertions that may skip checks; assert the branch itself (the linter flags `conditional_assert`).
+- Lint warnings make `blood lint` exit non-zero; name expected catch arms and avoid clones inside loops to keep it green.
 
 ## Lint rules worth knowing
 

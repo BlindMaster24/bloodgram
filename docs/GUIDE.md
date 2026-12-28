@@ -31,6 +31,9 @@ Helpers are thin typed wrappers over generated methods and live in `src/bot/acti
 - URLs and media: `send_photo_url`, `send_document_url`, `send_video_url`, `send_voice_url`, `send_audio_url`, `send_animation_url`, `send_sticker_url`, `send_video_note_url`, `send_media_group_of`, `send_location_to`.
 - Interactive: `send_poll_regular`, `send_quiz`, `send_contact_of`, `send_dice_of`, `answer_callback_text`.
 - Payments and games: `send_invoice_of`, `answer_pre_checkout_of`, `answer_shipping_of`, `send_game_to`, `set_game_score_of`, `get_game_high_scores_of`.
+- Inline queries, Web Apps and prepared messages: `answer_web_app_query_of`, `answer_inline_query_results`, `save_prepared_inline_message_of`, `save_prepared_keyboard_button_of`, `send_chat_join_request_web_app_of`, `answer_chat_join_request_query_of`.
+- Telegram Stars, gifts, paid media and invoice links: `send_gift_to_user`, `send_gift_to_chat`, `gift_premium_subscription_to`, `refund_star_payment_of`, `get_star_transactions_of`, `send_paid_media_of`, `create_invoice_link_of` (takes an `InvoiceLinkSpec`).
+- Helpers validate Bot API limits before sending a request: inline result ids must be unique and 1-64 bytes with at most 50 results, `next_offset` at most 64 bytes, prepared keyboard buttons must use one of `request_users`/`request_chat`/`request_managed_bot`, Web App URLs must be HTTPS without whitespace, gift text/caption/payload lengths are checked, premium gifts must be 3/1000, 6/1500 or 12/2500 months/stars, paid media accepts 1-10 items and 1-25000 stars, and XTR invoices require exactly one positive price with optional `subscription_period = 2592000`. Validation failures raise `BotError.InvalidInput` without an HTTP request.
 - Management: `forward_message_to`, `copy_message_to`, `edit_message_text_of`, `delete_message_of`, `pin_message_of`, `unpin_message_of`, `ban_member_of`, `unban_member_of`, `set_commands_of`, `get_webhook_info_of`, `set_webhook_url`, `remove_webhook`.
 - Chats: `set_chat_title_of`, `set_chat_description_of`, `leave_chat_of`, `get_chat_member_of`.
 
@@ -38,8 +41,9 @@ Helpers are thin typed wrappers over generated methods and live in `src/bot/acti
 
 - `bloodgram.transport.TransportConfig` controls base URL, connect/headers/total/idle timeouts and maximum response size. `bloodgram.transport.execute_raw` and `execute_with_retry` implement JSON/multipart requests and retry policy.
 - Retryable failures are API `429`/`5xx` responses and transport errors marked retryable; `retry_after` is honoured and delays back off exponentially up to `retry_max_ms`.
-- `bloodgram.errors.TelegramError` carries `code`, `description`, `retry_after` and `migrate_to_chat_id`; `BotError` wraps `Api`, `Transport`, `InvalidToken`, `BadResponse`, `Decode` and `Storage` failures.
+- `bloodgram.errors.TelegramError` carries `code`, `description`, `retry_after` and `migrate_to_chat_id`; `BotError` wraps `Api`, `Transport`, `InvalidToken`, `BadResponse`, `Decode`, `Storage` and `InvalidInput` (pre-flight helper validation) failures.
 - `bloodgram.multipart.build(params_json, files, boundary)` encodes multipart bodies; `content_type(boundary)` returns the header value.
+- Multipart boundaries are validated with `valid_boundary(boundary)` (1-70 chars of `A-Z a-z 0-9 - _ .`); `build` rejects invalid boundaries. `boundary_conflicts(params_json, files, boundary)` checks for `--boundary` in JSON parameters or file bytes and `choose_boundary(base, params_json, files)` appends `_1`, `_2`, ... until no conflict (falling back to `bloodgram` for an invalid base). `Bot.call_raw` uses `choose_boundary` automatically, so file payloads containing a would-be boundary cannot corrupt multipart requests. Filenames and field names escape quotes/backslashes and collapse control characters to spaces; MIME types sanitize control characters and fall back to `application/octet-stream` when empty.
 
 ## 3. Dispatcher
 
@@ -62,7 +66,10 @@ let report = d.dispatch(bot, update)?
 - `EventContext` carries `update_id`, `update_kind`, `bot_id`, `bot_username`, `user`, `chat`, `thread_id`, `state`, `fsm_data` and free-form `data`.
 - `d.set_auto_answer_callbacks(true)` answers handled callback queries automatically with `answerCallbackQuery`.
 - `d.on_error(handler)` registers `fn(EventContext, BotError) -> HandlerOutput` error handlers. When executing handler actions raises `BotError`, error handlers run in order: `Skip` continues to the next error handler, `Handled`/`Stop` swallows the error, and their FSM changes and actions are applied; if none handles it, the original error is re-raised.
-- `d.merge(other)` appends every handler list from another dispatcher/router into `d` (source middleware stays on the source dispatcher).
+- `d.merge(other)` appends every handler list and error handlers from another dispatcher/router into `d` and propagates `auto_answer_callbacks` (source middleware stays on the source dispatcher).
+- `bloodgram.dispatcher.Router.new(name)` creates a named router with the same registration methods as `Dispatcher` (`on_message`, `on_callback_query`, `on_inline_query`, `on_chosen_inline_result`, `on_poll`, `on_poll_answer`, `on_pre_checkout_query`, `on_shipping_query`, `on_chat_join_request`, `on_message_reaction`, `on_business_connection`, `on_chat_member`, `on_update`, `use_middleware`, `on_error`, `set_auto_answer_callbacks`).
+- `router.include(child)` appends the child router's handlers, middleware entries, error handlers and auto-answer flag in order at the include point (snapshot semantics: later child changes are not tracked). Nested includes flatten recursively in include order, and handlers registered on the parent after an include run after the included child's handlers.
+- `router.to_dispatcher()` flattens a router into a standalone `Dispatcher`. `d.include_router(router)` includes a router into an existing dispatcher and preserves the target dispatcher's `fsm_strategy`; middleware runs in inclusion order before handlers.
 - `dispatch` needs `http.Client`, `std.sys.Clock` and `bloodgram.fsm.FsmStorage`; `DispatchReport` reports `update_id`, `kind`, `handled` and `actions_run`.
 
 ### Filters
@@ -112,8 +119,8 @@ ctx.set_data("name", std.json.Value.Str { value: "Ann" })?
 - UTF-16: `utf16_len`, `utf16_to_byte`, `utf16_slice`.
 - Entity builders: `entity(kind, offset, length)`, `text_link_entity`, `bold_entity`, `italic_entity`, `code_entity`, `pre_entity(offset, length, language)`, `link_entity`, `underline_entity`, `strikethrough_entity`, `spoiler_entity`.
 - Parsing formatted text into plain text plus entities: `parse_html(input)` and `parse_markdown_v2(input)` return `ParsedText` and fail with typed errors on malformed markup.
-- Rendering plain text plus entities back to markup: `unparse_html(text, entities)` and `unparse_markdown_v2(text, entities)` handle nested/crossing entities, links, mentions, code/pre language and HTML-only blockquote/custom emoji.
-- Splitting: `truncate_text(text, entities, max_utf16)` and `split_text(text, entities, max_utf16)` return `TextChunk` values with entities clipped/shifted; `Bot.send_long_text` sends all chunks. `split_text` does not drop text for a positive `max_utf16`: if the limit is smaller than the next code point (for example 1 with an emoji), that chunk includes the whole surrogate pair.
+- Rendering plain text plus entities back to markup: `unparse_html(text, entities)` and `unparse_markdown_v2(text, entities)` handle nested/crossing entities, links, mentions, code/pre language and HTML-only blockquote/custom emoji. Adjacent identical entities are merged so consecutive italic/underline markers stay unambiguous, and HTML attribute values (pre language, custom emoji ids, link URLs) escape `&`, `<`, `>` and `"`. MarkdownV2 markers for overlapping same-type spans and touching italic/underline runs are inherently ambiguous in the format itself; keep such entities disjoint when targeting MarkdownV2.
+- Splitting: `truncate_text(text, entities, max_utf16)` and `split_text(text, entities, max_utf16)` return `TextChunk` values with entities clipped/shifted; `Bot.send_long_text` sends all chunks. `split_text` never drops text: for a positive `max_utf16`, if the limit is smaller than the next code point (for example 1 with an emoji), that chunk includes the whole surrogate pair.
 
 ## 7. Keyboards, media, callbacks and links
 

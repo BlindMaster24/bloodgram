@@ -1,0 +1,189 @@
+namespace bloodgram.tests
+
+const RT_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const RT_MSG_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"}}}"#
+
+priv fn rt_text_out(text: str) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(10), text)
+}
+
+priv fn rt_h_start(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    rt_text_out("root-start")
+}
+
+priv fn rt_h_child(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    rt_text_out("child")
+}
+
+priv fn rt_h_grand(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    rt_text_out("grand")
+}
+
+priv fn rt_h_after(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    rt_text_out("after")
+}
+
+priv fn rt_h_update(_ctx: bloodgram.dispatcher.EventContext, _upd: bloodgram.types.Update) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn rt_h_order(ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let order = ctx.data.lookup("order") ?? "none"
+    rt_text_out(order)
+}
+
+priv fn rt_mw_a(ctx: bloodgram.dispatcher.EventContext, update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareOutcome {
+    let next = ctx.clone()
+    let prev = next.data.lookup("order") ?? ""
+    next.data.insert("order", "${prev}A")
+    bloodgram.dispatcher.MiddlewareOutcome.Continue { ctx: next, update: update.clone() }
+}
+
+priv fn rt_mw_b(ctx: bloodgram.dispatcher.EventContext, update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareOutcome {
+    let next = ctx.clone()
+    let prev = next.data.lookup("order") ?? ""
+    next.data.insert("order", "${prev}B")
+    bloodgram.dispatcher.MiddlewareOutcome.Continue { ctx: next, update: update.clone() }
+}
+
+priv fn rt_h_fail(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    rt_text_out("will fail")
+}
+
+priv fn rt_eh_root(_ctx: bloodgram.dispatcher.EventContext, _err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput { result: .Handled, actions: [bloodgram.dispatcher.Action.chat_action(bloodgram.types.ChatIdUnion.Integer(10), "root")] }
+}
+
+priv fn rt_eh_child(_ctx: bloodgram.dispatcher.EventContext, _err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput { result: .Handled, actions: [bloodgram.dispatcher.Action.chat_action(bloodgram.types.ChatIdUnion.Integer(10), "child")] }
+}
+
+priv fn rt_h_callback(_ctx: bloodgram.dispatcher.EventContext, _cq: bloodgram.types.CallbackQuery) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+test "Router include flattens nested handlers in inclusion order" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${RT_TOKEN}/sendMessage", 200, RT_MSG_JSON)
+        let grand = bloodgram.dispatcher.Router.new("grand")
+        grand.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "grand" }, rt_h_grand)
+        grand.on_update(bloodgram.dispatcher.UpdateFilter.Any, rt_h_update)
+        let child = bloodgram.dispatcher.Router.new("child")
+        child.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "child" }, rt_h_child)
+        child.include(grand)
+        let root = bloodgram.dispatcher.Router.new("root")
+        root.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "start" }, rt_h_start)
+        root.include(child)
+        root.on_message(bloodgram.dispatcher.MessageFilter.Any, rt_h_after)
+        assert root.name == "root"
+        let d = root.to_dispatcher()
+        assert d.message_handlers.len() == 4u64
+        assert d.update_handlers.len() == 1u64
+        let bot = bloodgram.bot.Bot.new(RT_TOKEN.clone())
+        let r_start = d.dispatch(bot, bloodgram.test.message_update(1i64, 10i64, 42i64, "/start"))?
+        assert r_start.handled
+        let r_child = d.dispatch(bot, bloodgram.test.message_update(2i64, 10i64, 42i64, "child"))?
+        assert r_child.handled
+        let r_grand = d.dispatch(bot, bloodgram.test.message_update(3i64, 10i64, 42i64, "grand"))?
+        assert r_grand.handled
+        let r_after = d.dispatch(bot, bloodgram.test.message_update(4i64, 10i64, 42i64, "after"))?
+        assert r_after.handled
+        let r_other = d.dispatch(bot, bloodgram.test.message_update(5i64, 10i64, 42i64, "other"))?
+        assert r_other.handled
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 5u64
+        let ok0 = match reqs[0u64].body { .Json { data } => data.contains("root-start"), _ => false }
+        let ok1 = match reqs[1u64].body { .Json { data } => data.contains("\"text\":\"child\""), _ => false }
+        let ok2 = match reqs[2u64].body { .Json { data } => data.contains("\"text\":\"grand\""), _ => false }
+        let ok3 = match reqs[3u64].body { .Json { data } => data.contains("\"text\":\"after\""), _ => false }
+        let ok4 = match reqs[4u64].body { .Json { data } => data.contains("\"text\":\"after\""), _ => false }
+        assert ok0 && ok1 && ok2 && ok3 && ok4
+    }
+}
+
+test "Router middleware runs in inclusion order before root handlers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${RT_TOKEN}/sendMessage", 200, RT_MSG_JSON)
+        let root = bloodgram.dispatcher.Router.new("root")
+        root.use_middleware(rt_mw_a)
+        root.on_message(bloodgram.dispatcher.MessageFilter.Any, rt_h_order)
+        let child = bloodgram.dispatcher.Router.new("child")
+        child.use_middleware(rt_mw_b)
+        child.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "child" }, rt_h_child)
+        root.include(child)
+        let d = root.to_dispatcher()
+        assert d.middlewares.len() == 2u64
+        let bot = bloodgram.bot.Bot.new(RT_TOKEN.clone())
+        let report = d.dispatch(bot, bloodgram.test.message_update(1i64, 10i64, 42i64, "hi"))?
+        assert report.handled
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 1u64
+        let ok = match reqs[0u64].body { .Json { data } => data.contains("\"text\":\"AB\""), _ => false }
+        assert ok
+    }
+}
+
+test "Dispatcher.include_router copies handlers, middleware, error handlers and flags" {
+    let r = bloodgram.dispatcher.Router.new("r")
+    r.set_auto_answer_callbacks(true)
+    r.use_middleware(rt_mw_a)
+    r.on_message(bloodgram.dispatcher.MessageFilter.Any, rt_h_child)
+    r.on_callback_query(bloodgram.dispatcher.CallbackFilter.Any, rt_h_callback)
+    r.on_update(bloodgram.dispatcher.UpdateFilter.Any, rt_h_update)
+    r.on_error(rt_eh_root)
+    let app = bloodgram.dispatcher.Dispatcher.new()
+    app.set_fsm_strategy(.Chat)
+    app.include_router(r)
+    assert app.fsm_strategy == bloodgram.fsm.FsmStrategy.Chat
+    assert app.message_handlers.len() == 1u64
+    assert app.callback_handlers.len() == 1u64
+    assert app.update_handlers.len() == 1u64
+    assert app.middlewares.len() == 1u64
+    assert app.error_handlers.len() == 1u64
+    assert app.auto_answer_callbacks == true
+}
+
+test "Router error handlers run in inclusion order" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${RT_TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#)
+        http.ClientStubCtrl.on_post("/bot${RT_TOKEN}/sendChatAction", 200, r#"{"ok":true,"result":true}"#)
+        let root = bloodgram.dispatcher.Router.new("root")
+        root.on_message(bloodgram.dispatcher.MessageFilter.Any, rt_h_fail)
+        root.on_error(rt_eh_root)
+        let child = bloodgram.dispatcher.Router.new("child")
+        child.on_error(rt_eh_child)
+        root.include(child)
+        let d = root.to_dispatcher()
+        assert d.error_handlers.len() == 2u64
+        let bot = bloodgram.bot.Bot.new(RT_TOKEN.clone())
+        bot.max_retries = 0
+        let report = d.dispatch(bot, bloodgram.test.message_update(1i64, 10i64, 42i64, "hi"))?
+        assert report.handled
+        assert report.actions_run == 1u64
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 2u64
+        let ok = match reqs[1u64].body { .Json { data } => data.contains("\"action\":\"root\"") && !data.contains("child"), _ => false }
+        assert ok
+    }
+}
+
+test "Router auto-answer callback flag propagates from child routers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${RT_TOKEN}/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
+        let child = bloodgram.dispatcher.Router.new("child")
+        child.set_auto_answer_callbacks(true)
+        child.on_callback_query(bloodgram.dispatcher.CallbackFilter.Any, rt_h_callback)
+        let root = bloodgram.dispatcher.Router.new("root")
+        root.include(child)
+        let d = root.to_dispatcher()
+        assert d.auto_answer_callbacks == true
+        let bot = bloodgram.bot.Bot.new(RT_TOKEN.clone())
+        let report = d.dispatch(bot, bloodgram.test.callback_update(3i64, 10i64, 42i64, "go:now"))?
+        assert report.handled
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 1u64
+        assert reqs[0u64].url.contains("/answerCallbackQuery")
+        let ok = match reqs[0u64].body { .Json { data } => data.contains("callback-3"), _ => false }
+        assert ok
+    }
+}

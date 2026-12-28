@@ -6,7 +6,7 @@ Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) p
 
 ## Status
 
-`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, property corpus tests, PR #3 audit fixes and PR #4 follow-ups with **254 tests** passing on Blood `0.0.25` with a pinned Bot API `10.5` schema and reproducible generator.
+`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property/fuzz corpus tests, multipart boundary hardening, nested router composition, PR #3 audit fixes and PR #4 follow-ups with **287 tests** passing on Blood `0.0.25` with a pinned Bot API `10.5` schema and reproducible generator.
 
 The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, whose cryptography is unaudited; review [SECURITY.md](SECURITY.md) before deploying to production.
 
@@ -21,12 +21,13 @@ The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, wh
 - `bloodgram.bot.Bot` with `call`, `call_with_files`, `call_empty`, `call_raw`, cached `get_me`/`username`, `download_file` and `download_to_file`.
 - `BotConfig` and `DefaultBotProperties` (`parse_mode`, `disable_notification`, `protect_content`).
 - `bloodgram.transport` on `pkg/http`: JSON and multipart requests, timeouts, retry classification, exponential backoff and typed errors.
-- Built-in helpers for sending text, HTML, MarkdownV2, photos/documents/video/audio/voice/animation/stickers by URL, media groups, locations, contacts, polls/quizzes, dice, video notes, chat actions, long split text, webhooks, chat/member management, callback answers, payments and games.
+- Built-in helpers for sending text, HTML, MarkdownV2, photos/documents/video/audio/voice/animation/stickers by URL, media groups, locations, contacts, polls/quizzes, dice, video notes, chat actions, long split text, webhooks, chat/member management, callback answers, payments and games, inline queries/WebApp/prepared messages, Telegram Stars/gifts/paid media and invoice links.
+- Convenience helpers validate Bot API constraints before sending a request and fail with `BotError.InvalidInput` (for example inline result limits, HTTPS Web App URLs, premium gift price pairs, Stars ranges and XTR invoice rules).
 
 ### Dispatcher, filters and actions
 - Typed handlers for messages, callback/inline queries, chosen inline results, polls, poll answers, checkout, shipping, join requests, reactions, business connections, chat member updates and generic updates.
 - Error handlers (`Dispatcher.on_error`) catch action failures (`BotError`), with FSM changes applied and `Skip`/`Handled`/`Stop` semantics.
-- Middleware chain, `Handled`/`Skip`/`Stop` results, declarative actions, automatic callback answering and `Dispatcher.merge` for composing routers.
+- Middleware chain, `Handled`/`Skip`/`Stop` results, declarative actions, automatic callback answering, `Dispatcher.merge` and nested `Router` composition (`Router.include`, `Router.to_dispatcher`, `Dispatcher.include_router`) carrying handlers, middleware, error handlers and auto-answer flags.
 - Rich filters: commands, command start, text, chat type, update kind, callback data, inline prefixes, state, scenes, chat member transitions, chat/user ids and combinators.
 
 ### FSM and scenes
@@ -37,11 +38,12 @@ The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, wh
 ### Polling, webhooks and deployment
 - Long polling (`poll_once`, `run_polling`) with configurable timeout, limit and allowed updates.
 - Webhook handling with secret-token validation (`handle_webhook`) and `WebhookApp` / `WebhookRouter` for `pkg/http`.
-- Webhook setup/removal helpers on `Bot`.
+- Webhook setup/removal helpers on `Bot`, including a production deployment recipe (TLS reverse proxy, systemd, persistent FSM storage, secret rotation and status-code checks) in the cookbook.
 
 ### Utilities and formatting
 - UTF-16 offsets, slicing and splitting with entity preservation; `truncate_text`, `split_text`.
-- HTML and MarkdownV2 escaping, entity builders, parsers and unparsers (`parse_html`, `parse_markdown_v2`, `unparse_html`, `unparse_markdown_v2`).
+- HTML and MarkdownV2 escaping, entity builders, parsers and unparsers (`parse_html`, `parse_markdown_v2`, `unparse_html`, `unparse_markdown_v2`) with deterministic fuzz corpora for escape/parse and unparse/parse coverage invariants.
+- Multipart boundary validation, deterministic collision avoidance (`valid_boundary`, `boundary_conflicts`, `choose_boundary`), filename/MIME sanitization and empty-MIME fallback.
 - Inline/reply keyboard builders, media group helpers, callback-data codec, deep links and start payload validation.
 - WebApp `initData` HMAC validation and Telegram Login Widget verification.
 
@@ -162,7 +164,7 @@ blood build bloodgram.examples.echo_bot.main -o echo_bot
 |---|---|
 | [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) | Installation, environment, first bot, polling vs webhook, troubleshooting |
 | [docs/GUIDE.md](docs/GUIDE.md) | Complete public API walkthrough |
-| [docs/COOKBOOK.md](docs/COOKBOOK.md) | Task-oriented recipes for common bot features |
+| [docs/COOKBOOK.md](docs/COOKBOOK.md) | Task-oriented recipes for common bot features and production webhook deployment |
 | [docs/TESTING.md](docs/TESTING.md) | Offline testing with stubs, fake updates, temp SQLite and CI gates |
 | [docs/DESIGN.md](docs/DESIGN.md) | Architecture, data model and design decisions |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Release scope, semantic versioning policy and post-1.0 backlog |

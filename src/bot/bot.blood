@@ -91,7 +91,8 @@ priv fn decode_result<R: std.Json>(value: std.json.Value) -> R fails { bloodgram
 /// Send a raw Bot API method call with JSON parameters and optional file uploads.
 pub fn Bot.call_raw(b: Bot, method: str, params_json: str, files: Vec<bloodgram.types.InputFile>) -> std.json.Value needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let now = std.sys.Clock.now()
-    let boundary = "----bloodgram${b.bot_id}_${now}"
+    let base = "----bloodgram${b.bot_id}_${now}"
+    let boundary = if files.len() > 0u64 { bloodgram.multipart.choose_boundary(base, params_json, files) } else { base }
     bloodgram.transport.execute_with_retry(b.transport, b.token, method, params_json, files, boundary, b.max_retries, b.retry_base_ms, b.retry_max_ms)?
 }
 

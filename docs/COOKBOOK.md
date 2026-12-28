@@ -137,7 +137,7 @@ let login = bloodgram.util.verify_auth_widget_query(query, bot_token)
 
 Always verify signatures on the server before trusting user fields.
 
-## Composing dispatchers
+## Composing dispatchers and nested routers
 
 ```blood
 let app = bloodgram.dispatcher.Dispatcher.new()
@@ -146,7 +146,34 @@ admin.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "ban" }, on_
 app.merge(admin)
 ```
 
-`merge` appends all handler lists from `admin` into `app`. Register middleware on the target dispatcher.
+`merge` appends all handler lists, error handlers and the callback auto-answer flag from `admin` into `app`; middleware stays on the source dispatcher.
+
+For nested routers with their own middleware and error handlers use `Router`:
+
+```blood
+let moderation = bloodgram.dispatcher.Router.new("moderation")
+moderation.use_middleware(admin_only)
+moderation.on_error(on_moderation_error)
+moderation.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "ban" }, on_ban)
+
+let admin = bloodgram.dispatcher.Router.new("admin")
+admin.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "stats" }, on_stats)
+admin.include(moderation)
+
+let app = bloodgram.dispatcher.Router.new("app")
+app.use_middleware(logging)
+app.on_message(bloodgram.dispatcher.MessageFilter.Any, on_any)
+app.include(admin)
+app.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "help" }, on_help)
+
+let d = app.to_dispatcher()
+// Or include into an existing dispatcher; its fsm_strategy is preserved:
+let existing = bloodgram.dispatcher.Dispatcher.new()
+existing.set_fsm_strategy(.Chat)
+existing.include_router(app)
+```
+
+Inclusion is ordered and snapshot-based: handlers, middleware and error handlers run in the order they were included, and handlers registered on the parent after `include(child)` run after the child's handlers. Later changes to a child router are not tracked.
 
 ## Handling errors and retries
 
@@ -183,3 +210,323 @@ let highs = bot.get_game_high_scores_of(user_id, Option.Some(chat_id), Option.So
 ```
 
 For rejected queries pass `ok = false` plus `error_message`; flexible shipping uses `answer_shipping_of(query_id, true, Option.Some(options))`.
+
+## Inline queries, Web Apps and prepared messages
+
+```blood
+let article = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle {
+    type: "article",
+    id: "result-1",
+    title: "Open",
+    input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(
+        bloodgram.types.InputTextMessageContent { message_text: "Hello from inline mode" },
+    ),
+})
+
+// Answer a Web App query opened from a button or Mini App.
+let sent = bot.answer_web_app_query_of("web-app-query-id", article.clone())?
+
+// Answer an inline query with validated results (max 50 unique ids, unique per id 1-64 bytes).
+let ok = bot.answer_inline_query_results(
+    "inline-query-id",
+    [article.clone()],
+    Option.Some(0i64),
+    Option.Some(true),
+    Option.None,
+    Option.None,
+)?
+
+// Save a prepared message that a Mini App user can share; allow at least one chat type.
+let prepared = bot.save_prepared_inline_message_of(
+    42i64,
+    article,
+    Option.Some(true),
+    Option.None,
+    Option.Some(true),
+    Option.None,
+)?
+
+// Save a keyboard button that requests users, a chat or a managed bot.
+let button = bloodgram.types.KeyboardButton {
+    text: "Pick users",
+    request_users: Option.Some(bloodgram.types.KeyboardButtonRequestUsers { request_id: 7i64 }),
+}
+let saved_button = bot.save_prepared_keyboard_button_of(42i64, button)?
+
+// Chat join request flow with a Mini App.
+let _ = bot.send_chat_join_request_web_app_of("join-query-id", "https://mini.example/join")?
+let _ = bot.answer_chat_join_request_query_of("join-query-id", "approve")?
+```
+
+All helpers validate their inputs (empty ids, duplicate/oversized result ids, more than 50 inline results, non-HTTPS Web App URLs, invalid join results, or prepared buttons without a supported request type) and fail with `BotError.InvalidInput` before sending a request.
+
+## Telegram Stars, gifts, paid media and invoice links
+
+```blood
+// Gifts: user or channel target, optional text up to 128 characters.
+let _ = bot.send_gift_to_user(42i64, "gift-1", Option.Some("Enjoy!"), Option.Some("HTML"))?
+let _ = bot.send_gift_to_chat(bloodgram.types.ChatIdUnion.String("@mychannel"), "gift-1")?
+
+// Premium subscription: month/star pair must be 3/1000, 6/1500 or 12/2500.
+let _ = bot.gift_premium_subscription_to(42i64, 6i64, 1500i64, Option.Some("Thanks!"))?
+
+// Refunds and transaction history.
+let _ = bot.refund_star_payment_of(42i64, "telegram-payment-charge-id")?
+let transactions = bot.get_star_transactions_of(Option.Some(0i64), Option.Some(100i64))?
+```
+
+Paid media accepts 1-10 `InputPaidMediaUnion` items and 1-25000 stars:
+
+```blood
+let photo = bloodgram.types.InputPaidMediaUnion.InputPaidMediaPhoto(
+    bloodgram.types.InputPaidMediaPhoto { type: "photo", media: "https://example.com/paid.jpg" },
+)
+let message = bot.send_paid_media_of(
+    bloodgram.types.ChatIdUnion.Integer(10),
+    25i64,
+    [photo],
+    Option.Some("Paid album"),
+    Option.Some("order-42"),
+    Option.Some("HTML"),
+)?
+```
+
+Invoice links validate title/description/payload lengths, currency codes, prices and Telegram Stars rules (`XTR` needs exactly one positive price; `subscription_period = 2592000` requires `XTR`):
+
+```blood
+let prices: Vec<bloodgram.types.LabeledPrice> = [bloodgram.types.LabeledPrice { label: "Premium", amount: 500i64 }]
+let link = bot.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec {
+    title: "Order",
+    description: "Order description",
+    payload: "order:42",
+    currency: "USD",
+    prices,
+    provider_token: Option.Some(provider_token),
+})?
+```
+## Hardened multipart encoding
+
+```blood
+// Validate a custom boundary token (1-70 chars of A-Z a-z 0-9 - _ .).
+let ok = bloodgram.multipart.valid_boundary("my-boundary")
+
+// Pick a deterministic boundary that does not collide with parameters or file bytes.
+let boundary = bloodgram.multipart.choose_boundary("my-boundary", params_json, files)
+let body = bloodgram.multipart.build(params_json, files, boundary)?
+
+// Bot.call_raw already does this automatically for every upload.
+```
+
+`build` rejects invalid boundaries and sanitizes filenames, field names and MIME headers; empty MIME types fall back to `application/octet-stream`.
+
+## Parser and formatter invariants
+
+- `parse_html(escape_html(text))` and `parse_markdown_v2(escape_markdown_v2(text))` return the original text with no entities; Unicode and emoji are preserved.
+- `parse_html(unparse_html(text, entities))` and `parse_markdown_v2(unparse_markdown_v2(text, entities))` preserve text and formatting coverage across nested/crossing entities; parsed spans align to UTF-16 code-unit boundaries.
+- Malformed markup fails with typed `HtmlParseError` / `MarkdownParseError` instead of throwing or truncating silently.
+
+## Production webhook deployment
+
+Telegram requires a public HTTPS endpoint with a valid TLS certificate on port 443, 80, 88 or 8443. Terminate TLS at a reverse proxy and run the `WebhookApp` layer on a private port.
+
+### 1. Build a stateless router and persistent storage
+
+`WebhookApp` builds a fresh dispatcher per request through a `WebhookRouter` service. Compose handlers with `Router` and register error handlers there; keep shared state in an FSM storage layer.
+
+```blood
+namespace app
+
+priv fn on_message(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let text = msg.text ?? ""
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "echo: ${text}")
+}
+
+priv fn on_admin(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "admin panel")
+}
+
+priv fn on_action_error(_ctx: bloodgram.dispatcher.EventContext, _err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv layer AppRouter: bloodgram.webhook.WebhookRouter {
+    fn build() -> bloodgram.dispatcher.Dispatcher {
+        let admin = bloodgram.dispatcher.Router.new("admin")
+        admin.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "admin" }, on_admin)
+
+        let root = bloodgram.dispatcher.Router.new("root")
+        root.on_error(on_action_error)
+        root.on_message(bloodgram.dispatcher.MessageFilter.Any, on_message)
+        root.include(admin)
+        root.to_dispatcher()
+    }
+}
+
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloodgram.errors.BotError, http.RouteConflict } {
+    let token = std.sys.Env.var_non_empty("TELEGRAM_BOT_TOKEN") ?? ""
+    let secret = std.sys.Env.var_non_empty("TELEGRAM_WEBHOOK_SECRET") ?? ""
+    if token.len() == 0 || secret.len() == 0 {
+        std.sys.Stdio.eprintln("set TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET")
+        return
+    }
+    let bot = bloodgram.bot.Bot.new(token)
+    provide {
+        std.sys.SystemFs,
+        std.sys.SystemEnv,
+        bloodgram.fsm.SqliteStorageTtl("/var/lib/bloodgram/fsm.db", 86_400i64),
+        http.Client.Host,
+        AppRouter,
+        bloodgram.webhook.WebhookApp(bot, secret),
+    } {
+        std.sys.Stdio.eprintln("listening on :8080/webhook")
+        http.serve(8080)?
+    }
+}
+```
+
+For multiple bot instances behind a load balancer, replace `SqliteStorageTtl` with a shared `RedisFsmStorage` backed by `RedisTcp`; an in-memory or local SQLite file is only shared within one process. `WebhookApp` itself holds no per-user state.
+
+### 2. Configure Telegram and the server environment
+
+Generate a secret token with allowed characters (`A-Z`, `a-z`, `0-9`, `_`, `-`, 1-256 chars):
+
+```sh
+openssl rand -hex 24
+```
+
+Register the public HTTPS URL with that secret. Use `drop_pending_updates` when switching an existing bot from polling to webhook, and `allowed_updates` to subscribe only to the update kinds your handlers use:
+
+```blood
+let ok = bot.set_webhook(bloodgram.methods.SetWebhook {
+    url: "https://bot.example.com/webhook",
+    secret_token: Option.Some(secret),
+    allowed_updates: Option.Some(["message", "callback_query"]),
+    drop_pending_updates: Option.Some(true),
+})?
+```
+
+Keep secrets in an environment file readable only by the service user (`chmod 600`):
+
+```sh
+sudo install -d -m 750 -o bloodgram -g bloodgram /etc/bloodgram /var/lib/bloodgram
+sudo tee /etc/bloodgram/bot.env >/dev/null <<'EOF'
+TELEGRAM_BOT_TOKEN=123456:your-token
+TELEGRAM_WEBHOOK_SECRET=your-generated-secret
+EOF
+sudo chmod 600 /etc/bloodgram/bot.env
+```
+
+Check delivery health with `bot.get_webhook_info_of()` and inspect `url`, `pending_update_count` and `last_error_message` (via the generated `WebhookInfo` fields) after deploys or outages.
+
+### 3. Reverse proxy with TLS
+
+Caddy obtains and renews certificates automatically:
+
+```caddyfile
+bot.example.com {
+    @webhook path /webhook
+    handle @webhook {
+        request_body {
+            max_size 2MB
+        }
+        reverse_proxy 127.0.0.1:8080
+    }
+    respond 404
+}
+```
+
+Nginx with a Let's Encrypt certificate:
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name bot.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/bot.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/bot.example.com/privkey.pem;
+
+    client_max_body_size 2m;
+
+    location = /webhook {
+        if ($request_method != POST) { return 405; }
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+
+    location / { return 404; }
+}
+
+server {
+    listen 80;
+    server_name bot.example.com;
+    return 301 https://$host$request_uri;
+}
+```
+
+Keep the `X-Telegram-Bot-Api-Secret-Token` request header untouched; `WebhookApp` compares it with the configured secret before parsing the update. Restrict port 8080 with the host firewall so only the reverse proxy can reach it.
+
+### 4. Run under systemd
+
+```ini
+[Unit]
+Description=bloodgram Telegram bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bloodgram
+Group=bloodgram
+WorkingDirectory=/opt/bloodgram
+EnvironmentFile=/etc/bloodgram/bot.env
+ExecStart=/opt/bloodgram/webhook_bot
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/bloodgram
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl enable --now bloodgram
+journalctl -u bloodgram -f
+```
+
+### 5. Verify status codes and responses
+
+`handle_webhook` and `WebhookApp` return:
+
+- `200 ok` when the update was dispatched (including updates with no matching handler).
+- `403 forbidden` when the secret header is missing or wrong.
+- `400 bad update` / `400 bad utf-8` when the body is malformed JSON or invalid UTF-8.
+- `500 error` when dispatch or a handler action fails and no error handler recovers; Telegram retries non-2xx responses with backoff.
+
+```sh
+# Missing/wrong secret -> 403
+curl -i -X POST https://bot.example.com/webhook -H 'Content-Type: application/json' -d '{}'
+
+# Correct secret, malformed JSON -> 400
+curl -i -X POST https://bot.example.com/webhook \
+  -H 'Content-Type: application/json' \
+  -H 'X-Telegram-Bot-Api-Secret-Token: your-generated-secret' \
+  -d 'not json'
+```
+
+### 6. Rolling secret rotation and troubleshooting
+
+- To rotate the secret, deploy the new value to the server and call `setWebhook` with the same URL and the new `secret_token` immediately; requests sent with the old secret get `403`, so rotate during low traffic.
+- `403` on real updates usually means the proxy strips the secret header or the env file is stale.
+- `pending_update_count` growing with `last_error_message` usually means TLS/certificate, wrong URL, firewall or a `5xx` from the app.
+- Use `WebhookRouter` with `Router.on_error` to recover from action failures instead of returning `500`; keep handler code side-effect-free and return actions, since webhook handlers run on `http.App` worker threads.
+- For local verification without Telegram, test `handle_webhook` with status `403`, `400`, `500` and `200` cases as described in [TESTING.md](TESTING.md).

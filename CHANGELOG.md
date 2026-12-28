@@ -14,10 +14,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Tests for error-handler recovery, propagation without handlers and persisted error-handler FSM changes.
 - Payment and game helpers on `Bot`: `send_invoice_of`, `answer_pre_checkout_of`, `answer_shipping_of`, `send_game_to`, `set_game_score_of` and `get_game_high_scores_of`.
 - Deterministic property corpus tests for UTF-16 splitting/truncation, HTML escape/parse roundtrips and callback-data packing, including a fix so `split_text` never drops a code point when a positive `max_utf16` is smaller than the next surrogate pair.
+- Inline/WebApp/prepared-message helpers on `Bot`: `answer_web_app_query_of`, `answer_inline_query_results`, `save_prepared_inline_message_of`, `save_prepared_keyboard_button_of`, `send_chat_join_request_web_app_of` and `answer_chat_join_request_query_of`, validating result ids, the 50-result/cache/offset limits, prepared button request kinds, HTTPS Web App URLs and join-request results.
+- Telegram Stars, gift, paid-media and invoice-link helpers on `Bot`: `send_gift_to_user`, `send_gift_to_chat`, `gift_premium_subscription_to`, `refund_star_payment_of`, `get_star_transactions_of`, `send_paid_media_of` and `create_invoice_link_of` with `InvoiceLinkSpec`; helpers validate targets, character/byte limits, premium price pairs, Star ranges, XTR invoice rules and subscription periods.
+- `BotError.InvalidInput` for pre-flight helper validation failures, formatted by `BotError.describe`.
+- Stub-based tests for inline/WebApp/gift/Stars/payment helper requests and invalid-input rejection (8 tests).
+- Nested router composition: `bloodgram.dispatcher.Router` with the full handler registration surface, `Router.include(child)` for ordered snapshot inclusion of handlers, middleware, error handlers and callback auto-answer flags, `Router.to_dispatcher()`, and `Dispatcher.include_router(router)` preserving the target dispatcher's `fsm_strategy`. Middleware is stored as `MiddlewareEntry` values so router inclusion can copy it safely alongside handler lists.
+- Tests for nested router handler ordering, middleware order, error-handler precedence, callback auto-answer propagation and `include_router` behavior (5 tests).
+- Extended deterministic fuzz-style corpus tests (20 tests): HTML/MarkdownV2 escape and unparse/parse coverage invariants across Unicode/emoji texts, malformed markup tables, UTF-16 surrogate span alignment, multipart boundary/filename/MIME edge cases, callback codec size/segment corpora and `parse_command` corpora.
 
 ### Fixed
+- Hardened multipart encoding: `valid_boundary` rejects invalid boundary tokens, `build` refuses invalid boundaries, `boundary_conflicts`/`choose_boundary` prevent boundary collisions with parameters and file bytes, `Bot.call_raw` selects a non-colliding boundary automatically, MIME headers sanitize control characters and empty MIME falls back to `application/octet-stream`, and filenames/field names collapse control characters.
+- Fixed `unparse_html` to escape attribute quotes in pre language and custom emoji ids.
+- Fixed `unparse_markdown_v2` to merge adjacent identical entities so consecutive italic/underline markers are not reinterpreted as the wrong entity type.
+- PR #4 follow-ups merged: `EventContext` fills `user` from chat boost/removed boost sources; HTML5 numeric character reference rules (NUL, surrogates and out-of-range map to U+FFFD; C1 controls use the Windows-1252 mapping table); generator `is_file_param` helper and `uploadStickerFile` multipart regression test.
+- PR #5-#8 documentation and doc-comment corrections merged: fresh-project install/grants steps, compiling cookbook snippets, API reference/comment fixes, release-history/test-count/workflow-path/provenance fixes.
 - Imported the audit fixes from PR #3 (merged): safe `retry_after` cap without integer overflow; MIME header CRLF sanitization; `InputFile` attachment collection for `setChatPhoto`, `setWebhook` and `uploadStickerFile`; `RichTextMention` uses the `mention` tag while `text_mention` stays for user mentions; venue variants decode before location subsets; `EventContext` fills user/chat/thread for all update payloads; case-insensitive command mentions; root scene detection in `is_in_scene`; accurate `scene_leave` docs; UTF-16 slice overflow guard; strict deep-link username validation; whitespace-aware `parse_command` trimming; HTML quoted-attribute tag ends and numeric character references; MarkdownV2 pre escapes, link labels with formatting/code spans/escapes, identical-span closing order and missing-user mentions; LivePhoto media conversion.
 - Fixed `split_text` to include the next whole code point when a positive `max_utf16` cannot fit it instead of stopping early and dropping remaining text.
+
+### Documentation
+- Added a production webhook deployment guide to `docs/COOKBOOK.md`: stateless `WebhookRouter` with nested `Router`, persistent SQLite/Redis FSM storage, Caddy/Nginx TLS reverse proxy configs, systemd unit, secret rotation, status-code behavior and staging verification commands.
+- Synchronized README, GUIDE, COOKBOOK, TESTING, GETTING_STARTED, PLAN, ROADMAP, DESIGN and DEVLOG with the post-1.1 batches and the 287-test suite.
 
 ## [1.1.0] - 2026-12-28
 

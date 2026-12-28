@@ -59,7 +59,7 @@ priv fn open_tag(ent: bloodgram.types.MessageEntity, html: bool) -> Option<str> 
         if kind == "code" { return .Some("<code>") }
         if kind == "pre" {
             match ent.language {
-                .Some(lang) => return .Some("<pre><code class=\"language-${escape_html(lang)}\">")
+                .Some(lang) => return .Some("<pre><code class=\"language-${html_url_escape(lang)}\">")
                 .None => return .Some("<pre>"),
             }
         }
@@ -77,7 +77,7 @@ priv fn open_tag(ent: bloodgram.types.MessageEntity, html: bool) -> Option<str> 
         if kind == "expandable_blockquote" { return .Some("<blockquote expandable>") }
         if kind == "custom_emoji" {
             let id = ent.custom_emoji_id ?? ""
-            return .Some("<tg-emoji emoji-id=\"${id}\">")
+            return .Some("<tg-emoji emoji-id=\"${html_url_escape(id)}\">")
         }
         return Option<str>.None
     }
@@ -160,10 +160,73 @@ priv fn in_code(stack: Vec<u64>, spans: Vec<Span>, entities: Vec<bloodgram.types
     false
 }
 
+priv fn same_entity_kind(a: bloodgram.types.MessageEntity, b: bloodgram.types.MessageEntity) -> bool {
+    if a.type != b.type { return false }
+    if a.url != b.url { return false }
+    if a.language != b.language { return false }
+    if a.custom_emoji_id != b.custom_emoji_id { return false }
+    if a.unix_time != b.unix_time { return false }
+    if a.date_time_format != b.date_time_format { return false }
+    match a.user {
+        .Some(ua) => match b.user {
+            .Some(ub) => if ua.id != ub.id { return false },
+            .None => return false,
+        },
+        .None => match b.user {
+            .Some(_) => return false,
+            .None => {}
+        },
+    }
+    true
+}
+
+priv fn merge_adjacent_entities(entities: Vec<bloodgram.types.MessageEntity>) -> Vec<bloodgram.types.MessageEntity> {
+    let work = entities.clone()
+    let changed = true
+    while changed {
+        changed = false
+        let out: Vec<bloodgram.types.MessageEntity> = Vec.new()
+        let used: Vec<bool> = Vec.filled(work.len(), false)
+        for i in 0..work.len() {
+            if used[i] { continue }
+            let cur = work[i].clone()
+            if cur.offset < 0i64 || cur.length <= 0i64 {
+                used[i] = true
+                out.push(cur)
+                continue
+            }
+            let k = 0u64
+            while k < work.len() {
+                if !used[k] && k != i {
+                    let other = work[k].clone()
+                    if other.offset >= 0i64 && other.length > 0i64 && same_entity_kind(cur, other) {
+                        if cur.offset + cur.length == other.offset {
+                            cur.length = cur.length + other.length
+                            used[k] = true
+                            changed = true
+                        } else if other.offset + other.length == cur.offset {
+                            cur.offset = other.offset
+                            cur.length = cur.length + other.length
+                            used[k] = true
+                            changed = true
+                        }
+                    }
+                }
+                k += 1u64
+            }
+            used[i] = true
+            out.push(cur)
+        }
+        work = out
+    }
+    work
+}
+
 fn unparse(text: str, entities: Vec<bloodgram.types.MessageEntity>, html: bool) -> str {
+    let merged = merge_adjacent_entities(entities)
     let spans: Vec<Span> = Vec.new()
-    for i in 0..entities.len() {
-        let ent = entities[i].clone()
+    for i in 0..merged.len() {
+        let ent = merged[i].clone()
         if !supported(ent.type.clone(), html) { continue }
         if ent.offset < 0i64 || ent.length <= 0i64 { continue }
         let start_u = ent.offset.to_u64()
@@ -212,11 +275,11 @@ fn unparse(text: str, entities: Vec<bloodgram.types.MessageEntity>, html: bool) 
             if html {
                 out.push_str(escape_html(piece))
             } else {
-                if in_code(stack, spans, entities) { out.push_str(md_code_escape(piece)) } else { out.push_str(escape_markdown_v2(piece)) }
+                if in_code(stack, spans, merged) { out.push_str(md_code_escape(piece)) } else { out.push_str(escape_markdown_v2(piece)) }
             }
             cursor = pos
         }
-        let ent = entities[spans[ev.span].span].clone()
+        let ent = merged[spans[ev.span].span].clone()
         if ev.is_open {
             match open_tag(ent.clone(), html) {
                 .Some(tag) => {
@@ -236,7 +299,7 @@ fn unparse(text: str, entities: Vec<bloodgram.types.MessageEntity>, html: bool) 
             let k = stack.len() - 1u64
             while k > fp {
                 let top = stack[k]
-                let top_ent = entities[spans[top].span].clone()
+                let top_ent = merged[spans[top].span].clone()
                 match close_tag(top_ent, html) {
                     .Some(tag) => out.push_str(tag)
                     .None => {}
@@ -252,7 +315,7 @@ fn unparse(text: str, entities: Vec<bloodgram.types.MessageEntity>, html: bool) 
             let _ = stack.pop() ?? 0u64
             for pi in 0..popped.len() {
                 let idx = popped[popped.len() - 1u64 - pi]
-                let po_ent = entities[spans[idx].span].clone()
+                let po_ent = merged[spans[idx].span].clone()
                 match open_tag(po_ent, html) {
                     .Some(tag) => out.push_str(tag)
                     .None => {}
@@ -266,7 +329,7 @@ fn unparse(text: str, entities: Vec<bloodgram.types.MessageEntity>, html: bool) 
         if html {
             out.push_str(escape_html(piece))
         } else {
-            if in_code(stack, spans, entities) { out.push_str(md_code_escape(piece)) } else { out.push_str(escape_markdown_v2(piece)) }
+            if in_code(stack, spans, merged) { out.push_str(md_code_escape(piece)) } else { out.push_str(escape_markdown_v2(piece)) }
         }
     }
     out.to_str() ?? ""
