@@ -69,3 +69,16 @@ test "unparse skips a MarkdownV2 text_mention without a user" {
     entities.push(ent("text_mention", 0, 3))
     assert bloodgram.util.unparse_markdown_v2("abc", entities) == "abc"
 }
+
+test "unparse renders HTML date_time entities" {
+    let entities: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    let e = bloodgram.types.MessageEntity {
+        type: "date_time",
+        offset: 0,
+        length: 8,
+        unix_time: .Some(1647531900),
+        date_time_format: .Some("wDT"),
+    }
+    entities.push(e)
+    assert bloodgram.util.unparse_html("tomorrow", entities.clone()) == "<tg-time unix=\"1647531900\" format=\"wDT\">tomorrow</tg-time>"
+}

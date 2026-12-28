@@ -44,7 +44,7 @@ priv fn supported(kind: str, html: bool) -> bool {
     if kind == "bold" || kind == "italic" || kind == "underline" || kind == "strikethrough" { return true }
     if kind == "spoiler" || kind == "code" || kind == "pre" || kind == "text_link" { return true }
     if kind == "text_mention" { return true }
-    if html && (kind == "blockquote" || kind == "expandable_blockquote" || kind == "custom_emoji") { return true }
+    if html && (kind == "blockquote" || kind == "expandable_blockquote" || kind == "custom_emoji" || kind == "date_time") { return true }
     false
 }
 
@@ -78,6 +78,18 @@ priv fn open_tag(ent: bloodgram.types.MessageEntity, html: bool) -> Option<str> 
         if kind == "custom_emoji" {
             let id = ent.custom_emoji_id ?? ""
             return .Some("<tg-emoji emoji-id=\"${html_url_escape(id)}\">")
+        }
+        if kind == "date_time" {
+            match ent.unix_time {
+                .Some(u) => {
+                    let fmt = match ent.date_time_format {
+                        .Some(f) => if f.len() > 0u64 { " format=\"${html_url_escape(f)}\"" } else { "" },
+                        .None => "",
+                    }
+                    return .Some("<tg-time unix=\"${u}\"${fmt}>")
+                }
+                .None => return Option<str>.None,
+            }
         }
         return Option<str>.None
     }
@@ -121,6 +133,7 @@ priv fn close_tag(ent: bloodgram.types.MessageEntity, html: bool) -> Option<str>
         if kind == "text_link" || kind == "text_mention" { return .Some("</a>") }
         if kind == "blockquote" || kind == "expandable_blockquote" { return .Some("</blockquote>") }
         if kind == "custom_emoji" { return .Some("</tg-emoji>") }
+        if kind == "date_time" { return .Some("</tg-time>") }
         return Option<str>.None
     }
     if kind == "bold" { return .Some("*") }

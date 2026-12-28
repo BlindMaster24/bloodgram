@@ -104,3 +104,46 @@ test "parse_html maps a C1 numeric reference through the Windows-1252 table" {
     let p = bloodgram.util.parse_html("&#x80;&#x9F;")?
     assert p.text == "\u{20AC}\u{0178}"
 }
+
+test "parse_html supports span tg-spoiler" {
+    let p = bloodgram.util.parse_html("<span class=\"tg-spoiler\">secret</span>")?
+    assert p.text == "secret"
+    let e = ent_of(p.clone(), "spoiler") ?? return
+    assert e.offset == 0i64 && e.length == 6i64
+    assert bloodgram.util.unparse_html(p.text, p.entities) == "<tg-spoiler>secret</tg-spoiler>"
+}
+
+test "parse_html supports tg-time with and without format" {
+    let p = bloodgram.util.parse_html("<tg-time unix=\"1647531900\" format=\"wDT\">tomorrow</tg-time>")?
+    assert p.text == "tomorrow"
+    let e = ent_of(p.clone(), "date_time") ?? return
+    assert e.unix_time is .Some(1647531900i64)
+    assert e.date_time_format is .Some("wDT")
+    assert bloodgram.util.unparse_html(p.text, p.entities) == "<tg-time unix=\"1647531900\" format=\"wDT\">tomorrow</tg-time>"
+    let p2 = bloodgram.util.parse_html("<tg-time unix=\"42\">x</tg-time>")?
+    let e2 = ent_of(p2.clone(), "date_time") ?? return
+    assert e2.unix_time is .Some(42i64)
+    assert e2.date_time_format is .None
+    assert bloodgram.util.unparse_html(p2.text, p2.entities) == "<tg-time unix=\"42\">x</tg-time>"
+}
+
+test "parse_html rejects tg-time without a valid unix attribute" {
+    let missing = try { let _ = bloodgram.util.parse_html("<tg-time>x</tg-time>")?; false } catch { e => e.detail.contains("unix") }
+    assert missing
+    let invalid = try { let _ = bloodgram.util.parse_html("<tg-time unix=\"x\">x</tg-time>")?; false } catch { e => e.detail.contains("unix") }
+    assert invalid
+}
+
+test "parse_html rejects invalid tg-time formats and span classes" {
+    let bad_format = try { let _ = bloodgram.util.parse_html("<tg-time unix=\"1\" format=\"zzz\">x</tg-time>")?; false } catch { e => e.detail.contains("format") }
+    assert bad_format
+    let bad_span = try { let _ = bloodgram.util.parse_html("<span class=\"other\">x</span>")?; false } catch { e => e.detail.contains("span") }
+    assert bad_span
+}
+
+test "parse_html accepts empty and r tg-time formats" {
+    let p = bloodgram.util.parse_html("<tg-time unix=\"1\" format=\"\">a</tg-time><tg-time unix=\"2\" format=\"r\">b</tg-time>")?
+    assert p.entities.len() == 2u64
+    assert p.entities[0u64].date_time_format is .None
+    assert p.entities[1u64].date_time_format is .Some("r")
+}
