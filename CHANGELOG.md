@@ -4,6 +4,10 @@ All notable changes to bloodgram. Format follows Keep a Changelog; versions use 
 
 ## [Unreleased]
 
+### Fixed
+
+- Aligned `package.blood`, `blood-resource.json`, documentation counts and Blood toolchain references with the `v1.1.0` release on `main`. The already-published `v1.1.0` tag still declares package version `0.1.0`.
+
 ## [1.1.0] - 2026-12-28
 
 Additive release (196 tests): Dispatcher.merge for composing router dispatchers, util.parse_command command/args parser, additional bot media/admin/poll helpers, deterministic UTF-16/callback corpus tests.

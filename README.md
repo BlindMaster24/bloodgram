@@ -87,6 +87,8 @@ pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloo
 blood pkg add github:BlindMaster24/bloodgram@v1.1.0
 ```
 
+The `v1.1.0` tag predates the package-manifest version sync: its `package.blood` still declares `0.1.0`, while `main` and future releases declare `1.1.0`.
+
 The repository also carries a `blood-resource.json` manifest for the Awesome Blood catalog.
 
 ## Development
@@ -103,7 +105,7 @@ rm .tools-gen.exe
 
 ## Inspiration
 
-API design is inspired by [aiogram](https://github.com/aiogram/aiogram) (Telegram Bot API framework for Python). The implementation is idiomatic Blood with compile-time typing and no runtime introspection; intentional deviations are recorded in [docs/DESIGN.md](docs/DESIGN.md). See [CHANGELOG.md](CHANGELOG.md) for release notes and known limitations.
+API design is inspired by [aiogram](https://github.com/aiogram/aiogram) (Telegram Bot API framework for Python). The implementation is idiomatic Blood with compile-time typing and no runtime introspection; intentional deviations are recorded in [docs/DESIGN.md](docs/DESIGN.md). See [CHANGELOG.md](CHANGELOG.md) for release notes and [docs/PLAN.md](docs/PLAN.md) for open items.
 
 ## License
 
