@@ -4,6 +4,39 @@ priv fn sql_key() -> bloodgram.fsm.StorageKey {
     bloodgram.fsm.StorageKey { bot_id: 1, chat_id: 2, user_id: 3, thread_id: 0 }
 }
 
+priv fn sql_concurrent_writer(id: u64) -> bool needs { bloodgram.fsm.FsmStorage } {
+    try {
+        for i in 0..20u64 {
+            let field = "f${id}_${i}"
+            bloodgram.fsm.FsmStorage.set_data(sql_key(), field, std.json.Value.from_i64(i.to_i64()))?
+        }
+        true
+    } catch { bloodgram.fsm.StorageError { .. } => false }
+}
+
+test "SqliteStorage serializes concurrent set_data updates" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.tasks.PoolTasks } {
+        let dir = std.r#test.TempDir.with_prefix("bloodgram_sqlite")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let path = std.path.join(std.r#test.TempDir.path(dir), "fsm.db")
+        provide { bloodgram.fsm.SqliteStorage(path.clone()) } {
+            scope {
+                let t1 = fork { sql_concurrent_writer(1) }
+                let t2 = fork { sql_concurrent_writer(2) }
+                let t3 = fork { sql_concurrent_writer(3) }
+                let r1 = std.tasks.Task.join_ok(move t1)
+                let r2 = std.tasks.Task.join_ok(move t2)
+                let r3 = std.tasks.Task.join_ok(move t3)
+                assert r1
+                assert r2
+                assert r3
+            }
+            let rec = bloodgram.fsm.FsmStorage.load(sql_key())? ?? bloodgram.fsm.FsmRecord {}
+            assert rec.data.len() == 60u64
+        }
+    }
+}
+
 test "SqliteStorage persists state and data across sessions" {
     provide { std.sys.SystemFs, std.sys.SystemEnv } {
         let dir = std.r#test.TempDir.with_prefix("bloodgram_sqlite")?
