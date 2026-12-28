@@ -59,8 +59,34 @@ The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, wh
 
 ## Install
 
+Create a package and enter it:
+
 ```sh
-blood pkg add github:BlindMaster24/bloodgram@v1.1.0
+blood new app
+cd app
+```
+
+Replace its `package.blood` with:
+
+```blood
+Package {
+    name: "app"
+    version: "0.1.0"
+    entry: "app.main"
+    grants: [
+        Grant { via: ["bloodgram", "bsqlite"], caps: [.Clock, .Fs, .Stdio] },
+        Grant { via: ["bloodgram", "http"], caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] },
+        Grant { via: ["bloodgram", "http", "schedule"], caps: [.Clock] },
+        Grant { via: ["bloodgram", "http", "tls"], caps: [.Fs] },
+        Grant { via: ["bloodgram", "http", "tls.io"], caps: [.Fs, .Net] },
+    ]
+}
+```
+
+Then add the library (the `--caps` flags grant `bloodgram` its clock, filesystem and networking needs):
+
+```sh
+blood pkg add github:BlindMaster24/bloodgram@v1.1.0 --caps .Clock --caps .Fs --caps .Net
 ```
 
 The repository also carries a `blood-resource.json` manifest for the Awesome Blood catalog.
