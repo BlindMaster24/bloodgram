@@ -49,6 +49,14 @@ test "unparse closes and reopens crossing entities" {
     assert bloodgram.util.unparse_markdown_v2("abcdefgh", entities) == "*abc_de_*_fgh_"
 }
 
+test "unparse ignores overflowing adjacent entity spans" {
+    let entities: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    entities.push(bloodgram.types.MessageEntity { type: "bold", offset: 5_000_000_000_000_000_000i64, length: 5_000_000_000_000_000_000i64 })
+    entities.push(bloodgram.types.MessageEntity { type: "bold", offset: 0i64, length: 9_223_372_036_854_775_807i64 })
+    assert bloodgram.util.unparse_html("abc", entities.clone()) == "abc"
+    assert bloodgram.util.unparse_markdown_v2("abc", entities) == "abc"
+}
+
 test "unparse ignores unsupported entity types" {
     let entities: Vec<bloodgram.types.MessageEntity> = Vec.new()
     entities.push(ent("hashtag", 0, 3))
