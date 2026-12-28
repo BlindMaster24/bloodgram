@@ -83,8 +83,15 @@ pub fn parse_markdown_v2(input: str) -> ParsedText fails { MarkdownParseError } 
             if content_end > content_start && input.byte(content_end - 1u64) == '\n' { content_end -= 1u64 }
             let content = input[content_start..content_end].clone()
             let mut_j: u64 = 0u64
-            while mut_j < content.len() {
-                md_push_byte(mut out, mut utf16_pos, content.byte(mut_j))
+            let content_len = content.len()
+            while mut_j < content_len {
+                let c = content.byte(mut_j)
+                if c == '\\' && mut_j + 1u64 < content_len {
+                    md_push_byte(mut out, mut utf16_pos, content.byte(mut_j + 1u64))
+                    mut_j += 2u64
+                    continue
+                }
+                md_push_byte(mut out, mut utf16_pos, c)
                 mut_j += 1u64
             }
             let length = (utf16_pos - start_off).to_i64()
