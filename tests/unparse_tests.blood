@@ -63,3 +63,9 @@ test "unparse closes identical spans in reverse open order" {
     assert bloodgram.util.unparse_html("abc", entities.clone()) == "<b><i>abc</i></b>"
     assert bloodgram.util.unparse_markdown_v2("abc", entities) == "*_abc_*"
 }
+
+test "unparse skips a MarkdownV2 text_mention without a user" {
+    let entities: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    entities.push(ent("text_mention", 0, 3))
+    assert bloodgram.util.unparse_markdown_v2("abc", entities) == "abc"
+}

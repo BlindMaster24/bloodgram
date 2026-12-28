@@ -94,7 +94,12 @@ priv fn open_tag(ent: bloodgram.types.MessageEntity, html: bool) -> Option<str> 
         }
     }
     if kind == "text_link" { return .Some("[") }
-    if kind == "text_mention" { return .Some("[") }
+    if kind == "text_mention" {
+        match ent.user {
+            .Some(_) => return .Some("["),
+            .None => return Option<str>.None,
+        }
+    }
     Option<str>.None
 }
 
