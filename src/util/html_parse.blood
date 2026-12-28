@@ -19,6 +19,8 @@ priv struct OpenTag {
     pub language: str = ""
     pub emoji_id: str = ""
     pub user_id: i64 = 0i64
+    pub unix_time: i64 = 0i64
+    pub date_time_format: str = ""
 }
 
 priv fn err(pos: u64, detail: str) -> HtmlParseError {
@@ -256,6 +258,16 @@ priv fn has_attr(content: str, name: str) -> bool {
     attr_bounds(content, name).is_some()
 }
 
+priv fn valid_time_format(fmt: str) -> bool {
+    if fmt.len() == 0u64 { return true }
+    if fmt == "r" { return true }
+    let i: u64 = 0u64
+    if i < fmt.len() && fmt.byte(i) == 'w' { i += 1u64 }
+    if i < fmt.len() && (fmt.byte(i) == 'd' || fmt.byte(i) == 'D') { i += 1u64 }
+    if i < fmt.len() && (fmt.byte(i) == 't' || fmt.byte(i) == 'T') { i += 1u64 }
+    i == fmt.len()
+}
+
 priv fn make_entity(open: OpenTag, end: u64) -> Option<bloodgram.types.MessageEntity> {
     if end <= open.start { return Option<bloodgram.types.MessageEntity>.None }
     let length = (end - open.start).to_i64()
@@ -272,6 +284,10 @@ priv fn make_entity(open: OpenTag, end: u64) -> Option<bloodgram.types.MessageEn
     }
     if open.kind == "custom_emoji" {
         return .Some(bloodgram.types.MessageEntity { type: "custom_emoji", offset, length, custom_emoji_id: Option.Some(open.emoji_id.clone()) })
+    }
+    if open.kind == "date_time" {
+        let fmt: Option<str> = if open.date_time_format.len() > 0u64 { Option.Some(open.date_time_format.clone()) } else { Option<str>.None }
+        return .Some(bloodgram.types.MessageEntity { type: "date_time", offset, length, unix_time: Option.Some(open.unix_time), date_time_format: fmt })
     }
     .Some(bloodgram.types.MessageEntity { type: open.kind.clone(), offset, length })
 }
@@ -313,7 +329,8 @@ pub fn parse_html(input: str) -> ParsedText fails { HtmlParseError } {
                 if expected == "italic" && (cname == "i" || cname == "em") { mut_ok = true }
                 if expected == "underline" && (cname == "u" || cname == "ins") { mut_ok = true }
                 if expected == "strikethrough" && (cname == "s" || cname == "strike" || cname == "del") { mut_ok = true }
-                if expected == "spoiler" && cname == "tg-spoiler" { mut_ok = true }
+                if expected == "spoiler" && (cname == "tg-spoiler" || cname == "span") { mut_ok = true }
+                if expected == "date_time" && cname == "tg-time" { mut_ok = true }
                 if expected == "code" && cname == "code" { mut_ok = true }
                 if expected == "pre" && cname == "pre" { mut_ok = true }
                 if expected == "custom_emoji" && cname == "tg-emoji" { mut_ok = true }
@@ -343,6 +360,18 @@ pub fn parse_html(input: str) -> ParsedText fails { HtmlParseError } {
                 else if tname == "u" || tname == "ins" { mut_kind = "underline" }
                 else if tname == "s" || tname == "strike" || tname == "del" { mut_kind = "strikethrough" }
                 else if tname == "tg-spoiler" { mut_kind = "spoiler" }
+                else if tname == "span" {
+                    let cls = attr_value(attrs.clone(), "class") ?? ""
+                    if trim_ws(cls) == "tg-spoiler" { mut_kind = "spoiler" } else { fail err(tag_start, "unsupported span class") }
+                }
+                else if tname == "tg-time" {
+                    let unix_text = attr_value(attrs.clone(), "unix") ?? fail err(tag_start, "tg-time requires unix")
+                    let unix: i64 = unix_text.parse_i64() ?? fail err(tag_start, "invalid tg-time unix")
+                    let fmt = attr_value(attrs, "format") ?? ""
+                    if !valid_time_format(fmt.clone()) { fail err(tag_start, "invalid tg-time format") }
+                    stack.push(OpenTag { kind: "date_time", start: mut_utf16, unix_time: unix, date_time_format: fmt })
+                    continue
+                }
                 else if tname == "code" {
                     if stack.len() > 0u64 && stack[stack.len() - 1u64].kind == "pre" {
                         match attr_value(attrs.clone(), "class") {
