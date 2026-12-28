@@ -115,3 +115,7 @@ test "execute_with_retry does not retry a 400" {
         assert http.ClientStubCtrl.request_count() == 1
     }
 }
+
+test "retry_delay_ms caps an overflowing retry_after" {
+    assert bloodgram.transport.retry_delay_ms(0, .Some(9_000_000_000_000_000_000i64), 100, 5000) == 5000
+}
