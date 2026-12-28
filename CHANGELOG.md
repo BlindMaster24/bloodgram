@@ -28,6 +28,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Extended deterministic fuzz-style corpus tests (20 tests): HTML/MarkdownV2 escape and unparse/parse coverage invariants across Unicode/emoji texts, malformed markup tables, UTF-16 surrogate span alignment, multipart boundary/filename/MIME edge cases, callback codec size/segment corpora and `parse_command` corpora.
 
 ### Fixed
+- PR #10: `parse_html` now supports `<span class="tg-spoiler">` and `<tg-time unix="..." format="...">`, validates time formats against `r|w?[dD]?[tT]?`, rejects invalid unix/format/span classes, and `unparse_html` renders `date_time` entities with escaped attributes.
+- PR #9: `auto_answer_callbacks` no longer sends a duplicate `answerCallbackQuery` when a callback handler or error handler already answered the same callback id; completed action counts and answered state survive partial action failures and error-handler recovery.
 - Fixed `choose_boundary` producing an invalid >70-character boundary when a 70-character base collided; suffixes now truncate the stem to fit the limit.
 - Fixed `boundary_conflicts` missing boundary markers hidden in JSON escapes (`\uXXXX`) or nested parameter values; it now scans decoded JSON recursively, and `build` rejects conflicting boundaries.
 - Fixed `retry_delay_ms` spinning `attempt` iterations when `base_ms` was zero; zero base or max now returns 0 immediately.

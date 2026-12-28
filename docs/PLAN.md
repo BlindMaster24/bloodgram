@@ -34,7 +34,8 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 
 ## In progress
 
-- [~] Awaiting lead review and version/release decision for the hardening round (306 tests).
+- [x] Reviewed and merged PR #9 (auto-answer duplicate fix) and PR #10 (HTML span spoiler + tg-time support) with English comments; merged suite 319 tests, CI green.
+- [~] Next feature-completeness helpers batch in progress; awaiting lead review and release decision.
 
 ## Pending (post-1.1 backlog)
 
