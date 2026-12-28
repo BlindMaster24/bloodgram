@@ -66,3 +66,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added send_poll_regular/send_quiz/send_contact_of helpers and test (191 total).
 - Added dice/video_note/chat/member helpers + deterministic callback/UTF-16 corpus tests; 2 tests (193 total).
 - Prepared stable v1.0.0 documentation: updated CHANGELOG, README status and ROADMAP with post-1.0 additive backlog.
+- Added Dispatcher.merge to combine router dispatchers handler lists; 1 test (195 total).

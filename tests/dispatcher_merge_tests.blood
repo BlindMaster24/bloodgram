@@ -1,0 +1,27 @@
+namespace bloodgram.tests
+
+const MERGE_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+
+priv fn mrg_pong(_ctx: bloodgram.dispatcher.EventContext, _m: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn mrg_other(_ctx: bloodgram.dispatcher.EventContext, _m: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+test "Dispatcher.merge includes router handlers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), bloodgram.fsm.MemoryStorage, std.sys.Clock.Fixed } {
+        let router = bloodgram.dispatcher.Dispatcher.new()
+        router.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "start" }, mrg_pong)
+        router.on_message(bloodgram.dispatcher.MessageFilter.Any, mrg_other)
+        let app = bloodgram.dispatcher.Dispatcher.new()
+        app.merge(router)
+        assert app.message_handlers.len() == 2u64
+        let msg = bloodgram.types.Message { message_id: 5, date: 1, chat: bloodgram.types.Chat { id: 10, type: "private" }, text: Option.Some("/start") }
+        let upd = bloodgram.types.Update { update_id: 1, message: Option.Some(msg) }
+        let bot = bloodgram.bot.Bot.new(MERGE_TOKEN.clone())
+        let report = app.dispatch(bot, upd)?
+        assert report.handled == true
+    }
+}

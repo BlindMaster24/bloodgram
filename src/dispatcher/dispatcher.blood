@@ -141,6 +141,24 @@ pub fn Dispatcher.set_fsm_strategy(mut d: Dispatcher, strategy: bloodgram.fsm.Fs
     d.fsm_strategy = strategy
 }
 
+/// Merge another dispatcher/router's handlers into this one (middlewares stay on the source).
+pub fn Dispatcher.merge(mut d: Dispatcher, other: Dispatcher) {
+    for i in 0..other.message_handlers.len() { d.message_handlers.push(other.message_handlers[i].clone()) }
+    for i in 0..other.callback_handlers.len() { d.callback_handlers.push(other.callback_handlers[i].clone()) }
+    for i in 0..other.inline_handlers.len() { d.inline_handlers.push(other.inline_handlers[i].clone()) }
+    for i in 0..other.chosen_inline_handlers.len() { d.chosen_inline_handlers.push(other.chosen_inline_handlers[i].clone()) }
+    for i in 0..other.poll_handlers.len() { d.poll_handlers.push(other.poll_handlers[i].clone()) }
+    for i in 0..other.poll_answer_handlers.len() { d.poll_answer_handlers.push(other.poll_answer_handlers[i].clone()) }
+    for i in 0..other.pre_checkout_handlers.len() { d.pre_checkout_handlers.push(other.pre_checkout_handlers[i].clone()) }
+    for i in 0..other.shipping_handlers.len() { d.shipping_handlers.push(other.shipping_handlers[i].clone()) }
+    for i in 0..other.join_request_handlers.len() { d.join_request_handlers.push(other.join_request_handlers[i].clone()) }
+    for i in 0..other.reaction_handlers.len() { d.reaction_handlers.push(other.reaction_handlers[i].clone()) }
+    for i in 0..other.business_connection_handlers.len() { d.business_connection_handlers.push(other.business_connection_handlers[i].clone()) }
+    for i in 0..other.chat_member_handlers.len() { d.chat_member_handlers.push(other.chat_member_handlers[i].clone()) }
+    for i in 0..other.update_handlers.len() { d.update_handlers.push(other.update_handlers[i].clone()) }
+    if other.auto_answer_callbacks { d.auto_answer_callbacks = true }
+}
+
 /// Register an update middleware.
 pub fn Dispatcher.use_middleware(mut d: Dispatcher, mw: fn(EventContext, bloodgram.types.Update) -> MiddlewareOutcome) {
     d.middlewares.push(mw)
