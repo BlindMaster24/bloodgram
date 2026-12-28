@@ -8,8 +8,8 @@
 - Upstream origin: Telegram Bot API documentation, converted to JSON by aiogram's butcher tool.
 
 `schema/botapi-10.5.json` is vendored unchanged. `tools/botapi_gen` reads it together with
-`schema/unions.json` and `schema/enums.json` (metadata derived from the same aiogram snapshot) and
-writes the generated Blood modules under `types/` and `enums/`.
+`schema/unions.json`, `schema/enums.json` and `schema/methods.json` (metadata derived from the same aiogram snapshot) and
+writes the generated Blood modules under `types/`, `enums/` and `methods/`.
 
 Regeneration is deterministic: the generator emits names, fields, variants and ordering from
 these inputs only, so running it twice produces byte-identical output.

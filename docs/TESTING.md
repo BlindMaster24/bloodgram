@@ -103,4 +103,4 @@ The repository lints with Blood's linter; common findings:
 6. `blood build bloodgram.examples.echo.main`
 7. Run the built example and compare its output to `hello from bloodgram (Telegram Bot API 10.5)`.
 
-The Blood package store is cached and pruned daily by `prune-caches.yml` to the newest three entries.
+The Blood package store is cached and pruned daily by the `prune-caches` workflow (`.github/workflows/cache-prune.yml`) to the newest three entries.

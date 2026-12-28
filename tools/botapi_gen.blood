@@ -1,5 +1,5 @@
 /// Deterministic Bot API code generator: reads the pinned schema snapshot and
-/// writes the typed Blood modules under types/ and enums/.
+/// writes the typed Blood modules under types/, enums/ and methods/.
 namespace bloodgram.tools.botapi_gen
 
 /// Convert a CamelCase identifier to snake_case.
