@@ -50,8 +50,14 @@ pub fn context_for(bot_id: i64, bot_username: str, update: bloodgram.types.Updat
             .Some(cq) => {
                 ctx.user = .Some(cq.from.clone())
                 match cq.message.clone() {
-                    .Some(.Message(m)) => { ctx.chat = .Some(m.chat.clone()) }
-                    _ => {}
+                    .Some(msg) => match msg {
+                        .Message(m) => {
+                            ctx.chat = .Some(m.chat.clone())
+                            ctx.thread_id = m.message_thread_id
+                        }
+                        .InaccessibleMessage(im) => { ctx.chat = .Some(im.chat.clone()) }
+                    }
+                    .None => {}
                 }
             }
             .None => {}
@@ -123,6 +129,89 @@ pub fn context_for(bot_id: i64, bot_username: str, update: bloodgram.types.Updat
     if k == bloodgram.events.UpdateKind.BusinessConnection {
         match update.business_connection.clone() {
             .Some(c) => { ctx.user = .Some(c.user.clone()) }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.ChosenInlineResult {
+        match update.chosen_inline_result.clone() {
+            .Some(r) => { ctx.user = .Some(r.from.clone()) }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.MessageReactionCount {
+        match update.message_reaction_count.clone() {
+            .Some(r) => { ctx.chat = .Some(r.chat.clone()) }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.DeletedBusinessMessages {
+        match update.deleted_business_messages.clone() {
+            .Some(d) => { ctx.chat = .Some(d.chat.clone()) }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.WidgetQuery {
+        match update.widget_query.clone() {
+            .Some(q) => {
+                ctx.user = .Some(q.from.clone())
+                ctx.chat = q.chat.clone()
+            }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.SharedWidgetQuery {
+        match update.shared_widget_query.clone() {
+            .Some(q) => { ctx.user = .Some(q.from.clone()) }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.PurchasedPaidMedia {
+        match update.purchased_paid_media.clone() {
+            .Some(p) => { ctx.user = .Some(p.from.clone()) }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.ChatBoost {
+        match update.chat_boost.clone() {
+            .Some(b) => { ctx.chat = .Some(b.chat.clone()) }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.RemovedChatBoost {
+        match update.removed_chat_boost.clone() {
+            .Some(b) => { ctx.chat = .Some(b.chat.clone()) }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.ManagedBot {
+        match update.managed_bot.clone() {
+            .Some(m) => { ctx.user = .Some(m.user.clone()) }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.Subscription {
+        match update.subscription.clone() {
+            .Some(s) => { ctx.user = .Some(s.user.clone()) }
+            .None => {}
+        }
+        return ctx
+    }
+    if k == bloodgram.events.UpdateKind.StoppedMessageGeneration {
+        match update.stopped_message_generation.clone() {
+            .Some(s) => {
+                ctx.chat = .Some(s.chat.clone())
+                ctx.thread_id = s.message_thread_id
+            }
             .None => {}
         }
         return ctx

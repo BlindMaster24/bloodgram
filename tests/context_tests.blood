@@ -1,0 +1,238 @@
+namespace bloodgram.tests
+
+priv fn context_user() -> bloodgram.types.User {
+    bloodgram.test.user(42, "Ann")
+}
+
+priv fn context_chat() -> bloodgram.types.Chat {
+    bloodgram.test.private_chat(10)
+}
+
+priv fn chat_id_is(ctx: bloodgram.dispatcher.EventContext, expected: i64) -> bool {
+    match ctx.chat {
+        .Some(c) => c.id == expected,
+        .None => false,
+    }
+}
+
+priv fn user_id_is(ctx: bloodgram.dispatcher.EventContext, expected: i64) -> bool {
+    match ctx.user {
+        .Some(u) => u.id == expected,
+        .None => false,
+    }
+}
+
+test "context_for fills chat and user for an inaccessible callback message" {
+    let update = bloodgram.types.Update {
+        update_id: 1,
+        callback_query: .Some(bloodgram.types.CallbackQuery {
+            id: "cb",
+            from: context_user(),
+            chat_instance: "ci",
+            message: .Some(bloodgram.types.MaybeInaccessibleMessageUnion.InaccessibleMessage(bloodgram.types.InaccessibleMessage {
+                chat: context_chat(),
+                message_id: 5,
+                date: 0,
+            })),
+        }),
+    }
+    let ctx = bloodgram.dispatcher.context_for(1, "bot", update)
+    assert chat_id_is(ctx, 10)
+}
+
+test "context_for fills user for an inaccessible callback message" {
+    let update = bloodgram.types.Update {
+        update_id: 1,
+        callback_query: .Some(bloodgram.types.CallbackQuery {
+            id: "cb",
+            from: context_user(),
+            chat_instance: "ci",
+            message: .Some(bloodgram.types.MaybeInaccessibleMessageUnion.InaccessibleMessage(bloodgram.types.InaccessibleMessage {
+                chat: context_chat(),
+                message_id: 5,
+                date: 0,
+            })),
+        }),
+    }
+    let ctx = bloodgram.dispatcher.context_for(1, "bot", update)
+    assert user_id_is(ctx, 42)
+}
+
+test "context_for fills topic thread for a callback message" {
+    let msg = bloodgram.types.Message {
+        message_id: 5,
+        date: 1,
+        chat: context_chat(),
+        message_thread_id: .Some(77),
+        from: .Some(context_user()),
+    }
+    let update = bloodgram.types.Update {
+        update_id: 1,
+        callback_query: .Some(bloodgram.types.CallbackQuery {
+            id: "cb",
+            from: context_user(),
+            chat_instance: "ci",
+            message: .Some(bloodgram.types.MaybeInaccessibleMessageUnion.Message(msg)),
+        }),
+    }
+    let ctx = bloodgram.dispatcher.context_for(1, "bot", update)
+    assert ctx.thread_id == .Some(77)
+}
+
+test "context_for fills user for a chosen inline result" {
+    let update = bloodgram.types.Update {
+        update_id: 1,
+        chosen_inline_result: .Some(bloodgram.types.ChosenInlineResult {
+            result_id: "r",
+            from: context_user(),
+            query: "q",
+        }),
+    }
+    let ctx = bloodgram.dispatcher.context_for(1, "bot", update)
+    assert user_id_is(ctx, 42)
+}
+
+test "context_for fills chat for a message reaction count update" {
+    let update = bloodgram.types.Update {
+        update_id: 1,
+        message_reaction_count: .Some(bloodgram.types.MessageReactionCountUpdated {
+            chat: context_chat(),
+            message_id: 5,
+            date: 1,
+            reactions: [],
+        }),
+    }
+    let ctx = bloodgram.dispatcher.context_for(1, "bot", update)
+    assert chat_id_is(ctx, 10)
+}
+
+test "context_for fills chat for deleted business messages" {
+    let update = bloodgram.types.Update {
+        update_id: 1,
+        deleted_business_messages: .Some(bloodgram.types.BusinessMessagesDeleted {
+            business_connection_id: "b",
+            chat: context_chat(),
+            message_ids: [],
+        }),
+    }
+    let ctx = bloodgram.dispatcher.context_for(1, "bot", update)
+    assert chat_id_is(ctx, 10)
+}
+
+test "context_for fills chat for a chat boost update" {
+    let update = bloodgram.types.Update {
+        update_id: 1,
+        chat_boost: .Some(bloodgram.types.ChatBoostUpdated {
+            chat: context_chat(),
+            boost: bloodgram.types.ChatBoost {
+                boost_id: "b",
+                add_date: 1,
+                expiration_date: 2,
+                source: bloodgram.types.ChatBoostSourceUnion.ChatBoostSourcePremium(bloodgram.types.ChatBoostSourcePremium {
+                    source: "premium",
+                    user: context_user(),
+                }),
+            },
+        }),
+    }
+    let ctx = bloodgram.dispatcher.context_for(1, "bot", update)
+    assert chat_id_is(ctx, 10)
+}
+
+test "context_for fills chat for a removed chat boost" {
+    let update = bloodgram.types.Update {
+        update_id: 1,
+        removed_chat_boost: .Some(bloodgram.types.ChatBoostRemoved {
+            chat: context_chat(),
+            boost_id: "b",
+            remove_date: 1,
+            source: bloodgram.types.ChatBoostSourceUnion.ChatBoostSourcePremium(bloodgram.types.ChatBoostSourcePremium {
+                source: "premium",
+                user: context_user(),
+            }),
+        }),
+    }
+    let ctx = bloodgram.dispatcher.context_for(1, "bot", update)
+    assert chat_id_is(ctx, 10)
+}
+
+test "context_for fills user for purchased paid media" {
+    let update = bloodgram.types.Update {
+        update_id: 1,
+        purchased_paid_media: .Some(bloodgram.types.PaidMediaPurchased {
+            from: context_user(),
+            paid_media_payload: "p",
+        }),
+    }
+    let ctx = bloodgram.dispatcher.context_for(1, "bot", update)
+    assert user_id_is(ctx, 42)
+}
+
+test "context_for fills user and chat for a widget query" {
+    let update = bloodgram.types.Update {
+        update_id: 1,
+        widget_query: .Some(bloodgram.types.WidgetQuery {
+            id: "w",
+            from: context_user(),
+            chat: .Some(context_chat()),
+            chat_instance: "ci",
+            type: bloodgram.types.WidgetQueryTypeUnion.WidgetQueryTypeData(bloodgram.types.WidgetQueryTypeData { type: "data" }),
+            data: "d",
+        }),
+    }
+    let ctx = bloodgram.dispatcher.context_for(1, "bot", update)
+    assert chat_id_is(ctx, 10)
+}
+
+test "context_for fills user for a shared widget query" {
+    let update = bloodgram.types.Update {
+        update_id: 1,
+        shared_widget_query: .Some(bloodgram.types.SharedWidgetQuery {
+            id: "w",
+            from: context_user(),
+            type: bloodgram.types.WidgetQueryTypeUnion.WidgetQueryTypeData(bloodgram.types.WidgetQueryTypeData { type: "data" }),
+            data: "d",
+            widget_id: "wid",
+        }),
+    }
+    let ctx = bloodgram.dispatcher.context_for(1, "bot", update)
+    assert user_id_is(ctx, 42)
+}
+
+test "context_for fills user for a managed bot update" {
+    let update = bloodgram.types.Update {
+        update_id: 1,
+        managed_bot: .Some(bloodgram.types.ManagedBotUpdated {
+            user: context_user(),
+            bot: bloodgram.test.user(99, "Managed"),
+        }),
+    }
+    let ctx = bloodgram.dispatcher.context_for(1, "bot", update)
+    assert user_id_is(ctx, 42)
+}
+
+test "context_for fills user for a bot subscription update" {
+    let update = bloodgram.types.Update {
+        update_id: 1,
+        subscription: .Some(bloodgram.types.BotSubscriptionUpdated {
+            user: context_user(),
+            invoice_payload: "p",
+            state: "active",
+        }),
+    }
+    let ctx = bloodgram.dispatcher.context_for(1, "bot", update)
+    assert user_id_is(ctx, 42)
+}
+
+test "context_for fills chat and thread for stopped message generation" {
+    let update = bloodgram.types.Update {
+        update_id: 1,
+        stopped_message_generation: .Some(bloodgram.types.MessageGenerationStopped {
+            chat: context_chat(),
+            message_thread_id: .Some(9),
+            draft_id: 3,
+        }),
+    }
+    let ctx = bloodgram.dispatcher.context_for(1, "bot", update)
+    assert ctx.thread_id == .Some(9)
+}
