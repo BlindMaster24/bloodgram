@@ -1,0 +1,358 @@
+namespace bloodgram.tests
+
+const ADM_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const ADM_MSG_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"}}}"#
+const ADM_TRUE_JSON: str = r#"{"ok":true,"result":true}"#
+const ADM_MSG_ID_JSON: str = r#"{"ok":true,"result":[{"message_id":11},{"message_id":12}]}"#
+const ADM_INVITE_JSON: str = r#"{"ok":true,"result":{"invite_link":"https://t.me/+abc","creator":{"id":10,"is_bot":true,"first_name":"Bot"},"creates_join_request":false,"is_primary":false,"is_revoked":false}}"#
+const ADM_TOPIC_JSON: str = r#"{"ok":true,"result":{"message_thread_id":77,"name":"News","icon_color":7322096}}"#
+
+priv fn adm_invalid(err: bloodgram.errors.BotError) -> bool {
+    match err { .InvalidInput(_) => true, _ => false }
+}
+
+priv fn adm_message_id(value: bloodgram.types.MessageOrBoolUnion) -> i64 {
+    match value { .Message(m) => m.message_id, .Bool(_) => -1i64 }
+}
+
+priv fn adm_repeat(byte: u8, count: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    for _i in 0..count { out.push_byte(byte) }
+    out.to_str() ?? ""
+}
+
+priv fn adm_repeat_text(piece: str, count: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    for _i in 0..count { out.push_str(piece) }
+    out.to_str() ?? ""
+}
+
+test "chat permission and admin rights presets serialize explicit flags" {
+    let read_only = std.json.encode(bloodgram.util.chat_permissions_read_only())
+    assert read_only.contains("\"can_send_messages\":false")
+    assert read_only.contains("\"can_manage_topics\":false")
+    assert !read_only.contains("true")
+    let full = std.json.encode(bloodgram.util.chat_permissions_full())
+    assert full.contains("\"can_send_messages\":true")
+    assert full.contains("\"can_manage_topics\":true")
+    assert !full.contains("false")
+    let text_only = std.json.encode(bloodgram.util.chat_permissions_text_only())
+    assert text_only.contains("\"can_send_messages\":true")
+    assert text_only.contains("\"can_react_to_messages\":true")
+    assert text_only.contains("\"can_send_photos\":false")
+    assert text_only.contains("\"can_send_video_notes\":false")
+    let rights = std.json.encode(bloodgram.util.chat_admin_rights_full())
+    assert rights.contains("\"is_anonymous\":false")
+    assert rights.contains("\"can_manage_chat\":true")
+    assert rights.contains("\"can_post_messages\":true")
+    assert rights.contains("\"can_manage_direct_messages\":true")
+}
+
+test "forum topic icon colors expose six validated presets" {
+    let colors = bloodgram.util.topic_icon_colors()
+    assert colors.len() == 6u64
+    assert bloodgram.util.valid_topic_icon_color(bloodgram.util.TOPIC_ICON_BLUE)
+    assert bloodgram.util.valid_topic_icon_color(bloodgram.util.TOPIC_ICON_YELLOW)
+    assert bloodgram.util.valid_topic_icon_color(bloodgram.util.TOPIC_ICON_PURPLE)
+    assert bloodgram.util.valid_topic_icon_color(bloodgram.util.TOPIC_ICON_GREEN)
+    assert bloodgram.util.valid_topic_icon_color(bloodgram.util.TOPIC_ICON_PINK)
+    assert bloodgram.util.valid_topic_icon_color(bloodgram.util.TOPIC_ICON_RED)
+    assert !bloodgram.util.valid_topic_icon_color(0i64)
+    assert !bloodgram.util.valid_topic_icon_color(7_322_097i64)
+    assert !bloodgram.util.valid_topic_icon_color(-1i64)
+}
+
+test "moderation helpers serialize permissions, rights, options and flags" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/restrictChatMember", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/setChatPermissions", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/promoteChatMember", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/banChatMember", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/unbanChatMember", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/pinChatMessage", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/unpinAllChatMessages", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/banChatSenderChat", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/unbanChatSenderChat", 200, ADM_TRUE_JSON)
+        let bot = bloodgram.bot.Bot.new(ADM_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(-1001234567890i64)
+        assert bot.restrict_member_of(chat.clone(), 7i64, bloodgram.util.chat_permissions_text_only(), Option.Some(1_700_000_000i64), Option.Some(true))?
+        assert bot.set_chat_permissions_of(chat.clone(), bloodgram.util.chat_permissions_read_only(), Option.Some(true))?
+        assert bot.promote_member_of(chat.clone(), 7i64, bloodgram.util.chat_admin_rights_full())?
+        assert bot.ban_member_of(chat.clone(), 7i64, Option.Some(1_700_000_000i64), Option.Some(true))?
+        assert bot.unban_member_of(chat.clone(), 7i64, Option.Some(true))?
+        assert bot.pin_message_of(chat.clone(), 5i64, Option.Some(true))?
+        assert bot.unpin_all_messages_of(chat.clone())?
+        assert bot.ban_sender_chat_of(chat.clone(), -100999i64)?
+        assert bot.unban_sender_chat_of(chat.clone(), -100999i64)?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 9u64
+        let restrict_ok = match reqs[0u64].body { .Json { data } => data.contains("\"can_send_messages\":true") && data.contains("\"can_send_photos\":false") && data.contains("\"until_date\":1700000000") && data.contains("\"use_independent_chat_permissions\":true"), _ => false }
+        let perms_ok = match reqs[1u64].body { .Json { data } => data.contains("\"can_send_messages\":false") && data.contains("\"use_independent_chat_permissions\":true"), _ => false }
+        let promote_ok = match reqs[2u64].body { .Json { data } => data.contains("\"can_manage_chat\":true") && data.contains("\"can_post_messages\":true") && data.contains("\"is_anonymous\":false"), _ => false }
+        let ban_ok = match reqs[3u64].body { .Json { data } => data.contains("\"until_date\":1700000000") && data.contains("\"revoke_messages\":true"), _ => false }
+        let unban_ok = match reqs[4u64].body { .Json { data } => data.contains("\"only_if_banned\":true"), _ => false }
+        let pin_ok = match reqs[5u64].body { .Json { data } => data.contains("\"disable_notification\":true"), _ => false }
+        let unpin_ok = match reqs[6u64].body { .Json { data } => data.contains("\"chat_id\":-1001234567890"), _ => false }
+        let sender_ok = match reqs[7u64].body { .Json { data } => data.contains("\"sender_chat_id\":-100999"), _ => false }
+        assert restrict_ok && perms_ok && promote_ok && ban_ok && unban_ok && pin_ok && unpin_ok && sender_ok
+        let unban_sender_ok = match reqs[8u64].body { .Json { data } => data.contains("\"sender_chat_id\":-100999"), _ => false }
+        assert unban_sender_ok
+    }
+}
+
+test "moderation helpers reject invalid local inputs without requests" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let bot = bloodgram.bot.Bot.new(ADM_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(-1001234567890i64)
+        let bad_chat = bloodgram.types.ChatIdUnion.Integer(0)
+        let until_bad = try { let _ = bot.restrict_member_of(chat.clone(), 7i64, bloodgram.util.chat_permissions_read_only(), Option.Some(-1i64), Option.None)?; false } catch { e => adm_invalid(e) }
+        assert until_bad
+        let user_bad = try { let _ = bot.restrict_member_of(chat.clone(), 0i64, bloodgram.util.chat_permissions_read_only())?; false } catch { e => adm_invalid(e) }
+        assert user_bad
+        let chat_bad = try { let _ = bot.set_chat_permissions_of(bad_chat, bloodgram.util.chat_permissions_read_only())?; false } catch { e => adm_invalid(e) }
+        assert chat_bad
+        let promote_bad = try { let _ = bot.promote_member_of(chat.clone(), -5i64, bloodgram.util.chat_admin_rights_full())?; false } catch { e => adm_invalid(e) }
+        assert promote_bad
+        let ban_bad = try { let _ = bot.ban_member_of(chat.clone(), 7i64, Option.Some(-2i64), Option.None)?; false } catch { e => adm_invalid(e) }
+        assert ban_bad
+        let unban_bad = try { let _ = bot.unban_member_of(chat.clone(), 0i64)?; false } catch { e => adm_invalid(e) }
+        assert unban_bad
+        let pin_bad = try { let _ = bot.pin_message_of(chat.clone(), 0i64)?; false } catch { e => adm_invalid(e) }
+        assert pin_bad
+        let unpin_bad = try { let _ = bot.unpin_message_of(chat.clone(), Option.Some(0i64))?; false } catch { e => adm_invalid(e) }
+        assert unpin_bad
+        let sender_bad = try { let _ = bot.ban_sender_chat_of(chat.clone(), 0i64)?; false } catch { e => adm_invalid(e) }
+        assert sender_bad
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "message administration helpers serialize bulk ids, edits and inside content" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/deleteMessages", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/copyMessages", 200, ADM_MSG_ID_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/forwardMessages", 200, ADM_MSG_ID_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/editMessageCaption", 200, ADM_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/editMessageReplyMarkup", 200, ADM_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/editMessageMedia", 200, ADM_MSG_JSON)
+        let bot = bloodgram.bot.Bot.new(ADM_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(-1001234567890i64)
+        let from_chat = bloodgram.types.ChatIdUnion.Integer(-1001234567891i64)
+        let ids: Vec<i64> = [3i64, 5i64, 8i64]
+        assert bot.delete_messages_of(chat.clone(), ids.clone())?
+        let copied = bot.copy_messages_to(chat.clone(), from_chat.clone(), ids.clone(), Option.Some(11i64), Option.Some(22i64), true, true, true)?
+        assert copied.len() == 2u64
+        let forwarded = bot.forward_messages_to(chat.clone(), from_chat.clone(), ids.clone(), Option.None, Option.None, true, false)?
+        assert forwarded.len() == 2u64
+        let kb = bloodgram.util.inline_keyboard([[bloodgram.util.inline_button("ok", "ok")]])
+        let caption_result = bot.edit_message_caption_of(chat.clone(), 5i64, Option.Some("new cap"), Option.Some("HTML"), Option.Some(kb.clone()), Option.Some(true))?
+        assert adm_message_id(caption_result) == 7i64
+        let markup_result = bot.edit_message_reply_markup_of(chat.clone(), 5i64, kb.clone())?
+        assert adm_message_id(markup_result) == 7i64
+        let photo = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: "https://x/new.jpg" })
+        let media_result = bot.edit_message_media_of(chat.clone(), 5i64, photo, Option.Some(kb))?
+        assert adm_message_id(media_result) == 7i64
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 6u64
+        let delete_ok = match reqs[0u64].body { .Json { data } => data.contains("\"message_ids\":[3,5,8]"), _ => false }
+        let copy_ok = match reqs[1u64].body { .Json { data } => data.contains("\"message_ids\":[3,5,8]") && data.contains("\"message_thread_id\":11") && data.contains("\"direct_messages_topic_id\":22") && data.contains("\"disable_notification\":true") && data.contains("\"protect_content\":true") && data.contains("\"remove_caption\":true"), _ => false }
+        let forward_ok = match reqs[2u64].body { .Json { data } => data.contains("\"message_ids\":[3,5,8]") && data.contains("\"disable_notification\":true") && data.contains("\"protect_content\":false") && !data.contains("remove_caption"), _ => false }
+        let caption_ok = match reqs[3u64].body { .Json { data } => data.contains("\"caption\":\"new cap\"") && data.contains("\"parse_mode\":\"HTML\"") && data.contains("\"show_caption_above_media\":true") && data.contains("\"inline_keyboard\""), _ => false }
+        let markup_ok = match reqs[4u64].body { .Json { data } => data.contains("\"callback_data\":\"ok\"") && data.contains("\"message_id\":5"), _ => false }
+        let media_ok = match reqs[5u64].body { .Json { data } => data.contains("\"type\":\"photo\"") && data.contains("https://x/new.jpg") && data.contains("\"inline_keyboard\""), _ => false }
+        assert delete_ok && copy_ok && forward_ok && caption_ok && markup_ok && media_ok
+    }
+}
+
+test "message administration helpers reject invalid ids, ordering and caption limits" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let bot = bloodgram.bot.Bot.new(ADM_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(-1001234567890i64)
+        let from_chat = bloodgram.types.ChatIdUnion.Integer(-1001234567891i64)
+        let empty: Vec<i64> = []
+        let too_many: Vec<i64> = Vec.filled(101u64, 1i64)
+        let unsorted: Vec<i64> = [5i64, 3i64]
+        let duplicate: Vec<i64> = [5i64, 5i64]
+        let zero_id: Vec<i64> = [0i64]
+        let delete_empty = try { let _ = bot.delete_messages_of(chat.clone(), empty)?; false } catch { e => adm_invalid(e) }
+        assert delete_empty
+        let delete_many = try { let _ = bot.delete_messages_of(chat.clone(), too_many)?; false } catch { e => adm_invalid(e) }
+        assert delete_many
+        let delete_zero = try { let _ = bot.delete_messages_of(chat.clone(), zero_id)?; false } catch { e => adm_invalid(e) }
+        assert delete_zero
+        let copy_order = try { let _ = bot.copy_messages_to(chat.clone(), from_chat.clone(), unsorted)?; false } catch { e => adm_invalid(e) }
+        assert copy_order
+        let copy_dup = try { let _ = bot.copy_messages_to(chat.clone(), from_chat.clone(), duplicate)?; false } catch { e => adm_invalid(e) }
+        assert copy_dup
+        let copy_thread = try { let _ = bot.forward_messages_to(chat.clone(), from_chat.clone(), [1i64, 2i64], Option.Some(0i64))?; false } catch { e => adm_invalid(e) }
+        assert copy_thread
+        let copy_topic = try { let _ = bot.forward_messages_to(chat.clone(), from_chat.clone(), [1i64, 2i64], Option.None, Option.Some(-1i64))?; false } catch { e => adm_invalid(e) }
+        assert copy_topic
+        let caption_long = adm_repeat('a', 1025u64)
+        let caption_bad = try { let _ = bot.edit_message_caption_of(chat.clone(), 5i64, Option.Some(caption_long), Option.None)?; false } catch { e => adm_invalid(e) }
+        assert caption_bad
+        let emoji_text = adm_repeat_text("😀", 513u64)
+        let emoji_bad = try { let _ = bot.edit_message_caption_of(chat.clone(), 5i64, Option.Some(emoji_text))?; false } catch { e => adm_invalid(e) }
+        assert emoji_bad
+        let parse_bad = try { let _ = bot.edit_message_caption_of(chat.clone(), 5i64, Option.None, Option.Some("HTML"))?; false } catch { e => adm_invalid(e) }
+        assert parse_bad
+        let msg_bad = try { let _ = bot.edit_message_media_of(chat.clone(), 0i64, bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: "https://x/a.jpg" }))?; false } catch { e => adm_invalid(e) }
+        assert msg_bad
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "invite link and join request helpers validate options and serialize payloads" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/createChatInviteLink", 200, ADM_INVITE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/editChatInviteLink", 200, ADM_INVITE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/revokeChatInviteLink", 200, ADM_INVITE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/exportChatInviteLink", 200, r#"{"ok":true,"result":"https://t.me/+primary"}"#)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/createChatSubscriptionInviteLink", 200, ADM_INVITE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/editChatSubscriptionInviteLink", 200, ADM_INVITE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/approveChatJoinRequest", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/declineChatJoinRequest", 200, ADM_TRUE_JSON)
+        let bot = bloodgram.bot.Bot.new(ADM_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(-1001234567890i64)
+        let name32 = adm_repeat('n', 32u64)
+        let link = bot.create_chat_invite_link_of(chat.clone(), Option.Some(name32.clone()), Option.Some(1_700_000_000i64), Option.Some(99_999i64), Option.Some(false))?
+        assert link.invite_link == "https://t.me/+abc"
+        let approval = bot.create_chat_invite_link_of(chat.clone(), Option.None, Option.None, Option.None, Option.Some(true))?
+        assert approval.invite_link == "https://t.me/+abc"
+        let edited = bot.edit_chat_invite_link_of(chat.clone(), "https://t.me/+abc", Option.Some("Renamed"), Option.None, Option.None, Option.None)?
+        assert edited.invite_link == "https://t.me/+abc"
+        let revoked = bot.revoke_chat_invite_link_of(chat.clone(), "https://t.me/+abc")?
+        assert revoked.invite_link == "https://t.me/+abc"
+        assert bot.export_chat_invite_link_of(chat.clone())? == "https://t.me/+primary"
+        let sub = bot.create_chat_subscription_invite_link_of(chat.clone(), 2_592_000i64, 10_000i64, Option.Some("vip"))?
+        assert sub.invite_link == "https://t.me/+abc"
+        let sub_edited = bot.edit_chat_subscription_invite_link_of(chat.clone(), "https://t.me/+abc", Option.Some("vip2"))?
+        assert sub_edited.invite_link == "https://t.me/+abc"
+        assert bot.approve_chat_join_request_of(chat.clone(), 7i64)?
+        assert bot.decline_chat_join_request_of(chat.clone(), 8i64)?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 9u64
+        let create_ok = match reqs[0u64].body { .Json { data } => data.contains("\"name\":\"${name32}\"") && data.contains("\"expire_date\":1700000000") && data.contains("\"member_limit\":99999") && data.contains("\"creates_join_request\":false"), _ => false }
+        let approval_ok = match reqs[1u64].body { .Json { data } => data.contains("\"creates_join_request\":true") && !data.contains("member_limit"), _ => false }
+        let revoke_ok = match reqs[3u64].body { .Json { data } => data.contains("\"invite_link\":\"https://t.me/+abc\""), _ => false }
+        let sub_ok = match reqs[5u64].body { .Json { data } => data.contains("\"subscription_period\":2592000") && data.contains("\"subscription_price\":10000"), _ => false }
+        let sub_edit_ok = match reqs[6u64].body { .Json { data } => data.contains("\"name\":\"vip2\""), _ => false }
+        assert create_ok && approval_ok && revoke_ok && sub_ok && sub_edit_ok
+        let approve_ok = match reqs[7u64].body { .Json { data } => data.contains("\"user_id\":7"), _ => false }
+        assert approve_ok
+    }
+}
+
+test "invite link and join request helpers reject out-of-range options" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let bot = bloodgram.bot.Bot.new(ADM_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(-1001234567890i64)
+        let name33 = adm_repeat('n', 33u64)
+        let name_bad = try { let _ = bot.create_chat_invite_link_of(chat.clone(), Option.Some(name33))?; false } catch { e => adm_invalid(e) }
+        assert name_bad
+        let expire_bad = try { let _ = bot.create_chat_invite_link_of(chat.clone(), Option.None, Option.Some(-1i64))?; false } catch { e => adm_invalid(e) }
+        assert expire_bad
+        let limit_low = try { let _ = bot.create_chat_invite_link_of(chat.clone(), Option.None, Option.None, Option.Some(0i64))?; false } catch { e => adm_invalid(e) }
+        assert limit_low
+        let limit_high = try { let _ = bot.create_chat_invite_link_of(chat.clone(), Option.None, Option.None, Option.Some(100_000i64))?; false } catch { e => adm_invalid(e) }
+        assert limit_high
+        let combo_bad = try { let _ = bot.create_chat_invite_link_of(chat.clone(), Option.None, Option.None, Option.Some(10i64), Option.Some(true))?; false } catch { e => adm_invalid(e) }
+        assert combo_bad
+        let scheme_bad = try { let _ = bot.edit_chat_invite_link_of(chat.clone(), "http://t.me/+abc")?; false } catch { e => adm_invalid(e) }
+        assert scheme_bad
+        let link_space = try { let _ = bot.revoke_chat_invite_link_of(chat.clone(), "https://t.me/+a b")?; false } catch { e => adm_invalid(e) }
+        assert link_space
+        let link_empty = try { let _ = bot.revoke_chat_invite_link_of(chat.clone(), "")?; false } catch { e => adm_invalid(e) }
+        assert link_empty
+        let period_bad = try { let _ = bot.create_chat_subscription_invite_link_of(chat.clone(), 2_591_999i64, 5i64)?; false } catch { e => adm_invalid(e) }
+        assert period_bad
+        let price_zero = try { let _ = bot.create_chat_subscription_invite_link_of(chat.clone(), 2_592_000i64, 0i64)?; false } catch { e => adm_invalid(e) }
+        assert price_zero
+        let price_high = try { let _ = bot.create_chat_subscription_invite_link_of(chat.clone(), 2_592_000i64, 10_001i64)?; false } catch { e => adm_invalid(e) }
+        assert price_high
+        let approve_bad = try { let _ = bot.approve_chat_join_request_of(chat.clone(), 0i64)?; false } catch { e => adm_invalid(e) }
+        assert approve_bad
+        let decline_bad = try { let _ = bot.decline_chat_join_request_of(chat.clone(), -1i64)?; false } catch { e => adm_invalid(e) }
+        assert decline_bad
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "forum topic helpers serialize topics, topic ids and general topic actions" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/createForumTopic", 200, ADM_TOPIC_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/editForumTopic", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/closeForumTopic", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/reopenForumTopic", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/deleteForumTopic", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/editGeneralForumTopic", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/closeGeneralForumTopic", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/reopenGeneralForumTopic", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/hideGeneralForumTopic", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/unhideGeneralForumTopic", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/unpinAllForumTopicMessages", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/unpinAllGeneralForumTopicMessages", 200, ADM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${ADM_TOKEN}/getForumTopicIconStickers", 200, r#"{"ok":true,"result":[]}"#)
+        let bot = bloodgram.bot.Bot.new(ADM_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(-1001234567890i64)
+        let topic = bot.create_forum_topic_of(chat.clone(), "News", Option.Some(bloodgram.util.TOPIC_ICON_BLUE), Option.None)?
+        assert topic.message_thread_id == 77i64
+        let custom = bot.create_forum_topic_of(chat.clone(), "Custom", Option.None, Option.Some("5368324170671202286"))?
+        assert custom.message_thread_id == 77i64
+        assert bot.edit_forum_topic_of(chat.clone(), 77i64, Option.Some("Renamed"), Option.Some("5368324170671202286"))?
+        assert bot.close_forum_topic_of(chat.clone(), 77i64)?
+        assert bot.reopen_forum_topic_of(chat.clone(), 77i64)?
+        assert bot.delete_forum_topic_of(chat.clone(), 77i64)?
+        assert bot.edit_general_forum_topic_of(chat.clone(), "General")?
+        assert bot.close_general_forum_topic_of(chat.clone())?
+        assert bot.reopen_general_forum_topic_of(chat.clone())?
+        assert bot.hide_general_forum_topic_of(chat.clone())?
+        assert bot.unhide_general_forum_topic_of(chat.clone())?
+        assert bot.unpin_all_forum_topic_messages_of(chat.clone(), 77i64)?
+        assert bot.unpin_all_general_forum_topic_messages_of(chat.clone())?
+        let stickers = bot.get_forum_topic_icon_stickers_of()?
+        assert stickers.len() == 0u64
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 14u64
+        let create_ok = match reqs[0u64].body { .Json { data } => data.contains("\"name\":\"News\"") && data.contains("\"icon_color\":7322096"), _ => false }
+        let custom_ok = match reqs[1u64].body { .Json { data } => data.contains("\"icon_custom_emoji_id\":\"5368324170671202286\""), _ => false }
+        let edit_ok = match reqs[2u64].body { .Json { data } => data.contains("\"message_thread_id\":77") && data.contains("\"name\":\"Renamed\""), _ => false }
+        let delete_ok = match reqs[5u64].body { .Json { data } => data.contains("\"message_thread_id\":77"), _ => false }
+        let general_ok = match reqs[6u64].body { .Json { data } => data.contains("\"name\":\"General\""), _ => false }
+        let unpin_topic_ok = match reqs[11u64].body { .Json { data } => data.contains("\"message_thread_id\":77"), _ => false }
+        assert create_ok && custom_ok && edit_ok && delete_ok && general_ok
+        assert unpin_topic_ok
+    }
+}
+
+test "forum topic helpers reject invalid names, colors and thread ids" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let bot = bloodgram.bot.Bot.new(ADM_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(-1001234567890i64)
+        let long_name = adm_repeat('t', 129u64)
+        let empty_name = try { let _ = bot.create_forum_topic_of(chat.clone(), "")?; false } catch { e => adm_invalid(e) }
+        assert empty_name
+        let long_topic = try { let _ = bot.create_forum_topic_of(chat.clone(), long_name.clone())?; false } catch { e => adm_invalid(e) }
+        assert long_topic
+        let color_bad = try { let _ = bot.create_forum_topic_of(chat.clone(), "News", Option.Some(1i64))?; false } catch { e => adm_invalid(e) }
+        assert color_bad
+        let emoji_text = adm_repeat_text("😀", 513u64)
+        let emoji_bad = try { let _ = bot.edit_message_caption_of(chat.clone(), 5i64, Option.Some(emoji_text))?; false } catch { e => adm_invalid(e) }
+        assert emoji_bad
+        let topic_empty = try { let _ = bot.edit_forum_topic_of(chat.clone(), 77i64)?; false } catch { e => adm_invalid(e) }
+        assert topic_empty
+        let topic_long = try { let _ = bot.edit_forum_topic_of(chat.clone(), 77i64, Option.Some(long_name))?; false } catch { e => adm_invalid(e) }
+        assert topic_long
+        let close_bad = try { let _ = bot.close_forum_topic_of(chat.clone(), 0i64)?; false } catch { e => adm_invalid(e) }
+        assert close_bad
+        let reopen_bad = try { let _ = bot.reopen_forum_topic_of(chat.clone(), -1i64)?; false } catch { e => adm_invalid(e) }
+        assert reopen_bad
+        let delete_bad = try { let _ = bot.delete_forum_topic_of(chat.clone(), 0i64)?; false } catch { e => adm_invalid(e) }
+        assert delete_bad
+        let general_empty = try { let _ = bot.edit_general_forum_topic_of(chat.clone(), "")?; false } catch { e => adm_invalid(e) }
+        assert general_empty
+        let unpin_bad = try { let _ = bot.unpin_all_forum_topic_messages_of(chat.clone(), 0i64)?; false } catch { e => adm_invalid(e) }
+        assert unpin_bad
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}

@@ -1,0 +1,120 @@
+/// Structured chat administration, permission presets and forum topic helpers.
+namespace bloodgram.util
+
+/// Forum topic icon color: light blue (0x6FB9F0).
+pub const TOPIC_ICON_BLUE: i64 = 7_322_096
+/// Forum topic icon color: yellow (0xFFD67E).
+pub const TOPIC_ICON_YELLOW: i64 = 16_766_590
+/// Forum topic icon color: purple (0xCB86DB).
+pub const TOPIC_ICON_PURPLE: i64 = 13_338_331
+/// Forum topic icon color: green (0x8EEE98).
+pub const TOPIC_ICON_GREEN: i64 = 9_367_192
+/// Forum topic icon color: pink (0xFF93B2).
+pub const TOPIC_ICON_PINK: i64 = 16_749_490
+/// Forum topic icon color: red (0xFB6F5F).
+pub const TOPIC_ICON_RED: i64 = 16_478_047
+
+/// All forum topic icon colors accepted by createForumTopic.
+pub fn topic_icon_colors() -> Vec<i64> {
+    [TOPIC_ICON_BLUE, TOPIC_ICON_YELLOW, TOPIC_ICON_PURPLE, TOPIC_ICON_GREEN, TOPIC_ICON_PINK, TOPIC_ICON_RED]
+}
+
+/// Whether `color` is one of the six supported forum topic icon colors.
+pub fn valid_topic_icon_color(color: i64) -> bool {
+    let colors = topic_icon_colors()
+    for i in 0..colors.len() {
+        if colors[i] == color { return true }
+    }
+    false
+}
+
+/// Explicit read-only permissions: every chat permission is denied.
+pub fn chat_permissions_read_only() -> bloodgram.types.ChatPermissions {
+    bloodgram.types.ChatPermissions {
+        can_send_messages: Option.Some(false),
+        can_send_audios: Option.Some(false),
+        can_send_documents: Option.Some(false),
+        can_send_photos: Option.Some(false),
+        can_send_videos: Option.Some(false),
+        can_send_video_notes: Option.Some(false),
+        can_send_voice_notes: Option.Some(false),
+        can_send_polls: Option.Some(false),
+        can_send_other_messages: Option.Some(false),
+        can_add_web_page_previews: Option.Some(false),
+        can_react_to_messages: Option.Some(false),
+        can_edit_tag: Option.Some(false),
+        can_change_info: Option.Some(false),
+        can_invite_users: Option.Some(false),
+        can_pin_messages: Option.Some(false),
+        can_manage_topics: Option.Some(false),
+    }
+}
+
+/// Explicit full permissions: every send, media, reaction and topic permission is allowed.
+pub fn chat_permissions_full() -> bloodgram.types.ChatPermissions {
+    bloodgram.types.ChatPermissions {
+        can_send_messages: Option.Some(true),
+        can_send_audios: Option.Some(true),
+        can_send_documents: Option.Some(true),
+        can_send_photos: Option.Some(true),
+        can_send_videos: Option.Some(true),
+        can_send_video_notes: Option.Some(true),
+        can_send_voice_notes: Option.Some(true),
+        can_send_polls: Option.Some(true),
+        can_send_other_messages: Option.Some(true),
+        can_add_web_page_previews: Option.Some(true),
+        can_react_to_messages: Option.Some(true),
+        can_edit_tag: Option.Some(true),
+        can_change_info: Option.Some(true),
+        can_invite_users: Option.Some(true),
+        can_pin_messages: Option.Some(true),
+        can_manage_topics: Option.Some(true),
+    }
+}
+
+/// Explicit text-only permissions: text messages and reactions only; media, polls, other messages,
+/// web previews and group-management permissions are denied.
+pub fn chat_permissions_text_only() -> bloodgram.types.ChatPermissions {
+    bloodgram.types.ChatPermissions {
+        can_send_messages: Option.Some(true),
+        can_send_audios: Option.Some(false),
+        can_send_documents: Option.Some(false),
+        can_send_photos: Option.Some(false),
+        can_send_videos: Option.Some(false),
+        can_send_video_notes: Option.Some(false),
+        can_send_voice_notes: Option.Some(false),
+        can_send_polls: Option.Some(false),
+        can_send_other_messages: Option.Some(false),
+        can_add_web_page_previews: Option.Some(false),
+        can_react_to_messages: Option.Some(true),
+        can_edit_tag: Option.Some(false),
+        can_change_info: Option.Some(false),
+        can_invite_users: Option.Some(false),
+        can_pin_messages: Option.Some(false),
+        can_manage_topics: Option.Some(false),
+    }
+}
+
+/// Full administrator rights preset for promoteChatMember; presence stays visible (is_anonymous = false).
+pub fn chat_admin_rights_full() -> bloodgram.types.ChatAdministratorRights {
+    bloodgram.types.ChatAdministratorRights {
+        is_anonymous: false,
+        can_manage_chat: true,
+        can_delete_messages: true,
+        can_manage_video_chats: true,
+        can_restrict_members: true,
+        can_promote_members: true,
+        can_change_info: true,
+        can_invite_users: true,
+        can_post_stories: true,
+        can_edit_stories: true,
+        can_delete_stories: true,
+        can_post_messages: Option.Some(true),
+        can_edit_messages: Option.Some(true),
+        can_pin_messages: Option.Some(true),
+        can_manage_topics: Option.Some(true),
+        can_manage_direct_messages: Option.Some(true),
+        can_manage_tags: Option.Some(true),
+        can_send_welcome_messages: true,
+    }
+}

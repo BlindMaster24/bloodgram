@@ -1,0 +1,312 @@
+namespace bloodgram.tests
+
+const RW_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const RW_MSG_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"}}}"#
+const RW_TRUE_JSON: str = r#"{"ok":true,"result":true}"#
+
+priv fn rw_invalid(err: bloodgram.errors.BotError) -> bool {
+    match err { .InvalidInput(_) => true, _ => false }
+}
+
+priv fn rw_repeat(byte: u8, count: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    for _i in 0..count { out.push_byte(byte) }
+    out.to_str() ?? ""
+}
+
+test "rich message and draft helpers serialize content and flags" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/sendRichMessage", 200, RW_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/sendRichMessageDraft", 200, RW_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/sendMessageDraft", 200, RW_TRUE_JSON)
+        let bot = bloodgram.bot.Bot.new(RW_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let rich_html = bloodgram.types.InputRichMessage { html: Option.Some("<b>hi</b>") }
+        let sent = bot.send_rich_message_of(chat, rich_html, true, true)?
+        assert sent.message_id == 7i64
+        let rich_md = bloodgram.types.InputRichMessage { markdown: Option.Some("**bold**") }
+        assert bot.send_rich_message_draft_of(10i64, 7i64, rich_md, Option.Some(5i64), Option.Some(true), Option.Some(true))?
+        assert bot.send_message_draft_of(10i64, 8i64, Option.Some("partial"), Option.Some("HTML"), Option.Some(5i64), Option.Some(true), Option.Some(true))?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 3u64
+        let rich_ok = match reqs[0u64].body { .Json { data } => data.contains("\"rich_message\"") && data.contains("\"html\"") && data.contains("\"disable_notification\":true") && data.contains("\"protect_content\":true"), _ => false }
+        let draft_ok = match reqs[1u64].body { .Json { data } => data.contains("**bold**") && data.contains("\"draft_id\":7") && data.contains("\"chat_id\":10") && data.contains("\"message_thread_id\":5") && data.contains("\"can_stop\":true") && data.contains("\"keep_on_stop\":true"), _ => false }
+        let msg_draft_ok = match reqs[2u64].body { .Json { data } => data.contains("\"draft_id\":8") && data.contains("\"text\":\"partial\"") && data.contains("\"parse_mode\":\"HTML\"") && data.contains("\"message_thread_id\":5"), _ => false }
+        assert rich_ok && draft_ok && msg_draft_ok
+    }
+}
+
+test "rich message and draft helpers reject invalid content and targets" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let bot = bloodgram.bot.Bot.new(RW_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let empty_rich = bloodgram.types.InputRichMessage {}
+        let empty_blocks: Vec<bloodgram.types.InputRichBlockUnion> = []
+        let empty_block_rich = bloodgram.types.InputRichMessage { blocks: Option.Some(empty_blocks) }
+        let both = bloodgram.types.InputRichMessage { html: Option.Some("x"), markdown: Option.Some("y") }
+        let empty_html = bloodgram.types.InputRichMessage { html: Option.Some("") }
+        let empty_md = bloodgram.types.InputRichMessage { markdown: Option.Some("") }
+        let no_content = try { let _ = bot.send_rich_message_of(chat.clone(), empty_rich)?; false } catch { e => rw_invalid(e) }
+        assert no_content
+        let blocks_bad = try { let _ = bot.send_rich_message_of(chat.clone(), empty_block_rich)?; false } catch { e => rw_invalid(e) }
+        assert blocks_bad
+        let both_bad = try { let _ = bot.send_rich_message_of(chat.clone(), both)?; false } catch { e => rw_invalid(e) }
+        assert both_bad
+        let html_bad = try { let _ = bot.send_rich_message_of(chat.clone(), empty_html)?; false } catch { e => rw_invalid(e) }
+        assert html_bad
+        let md_bad = try { let _ = bot.send_rich_message_of(chat.clone(), empty_md)?; false } catch { e => rw_invalid(e) }
+        assert md_bad
+        let chat_bad = try { let _ = bot.send_rich_message_of(bloodgram.types.ChatIdUnion.Integer(0), bloodgram.types.InputRichMessage { html: Option.Some("x") })?; false } catch { e => rw_invalid(e) }
+        assert chat_bad
+        let valid_rich = bloodgram.types.InputRichMessage { html: Option.Some("x") }
+        let draft_chat = try { let _ = bot.send_rich_message_draft_of(0i64, 1i64, valid_rich.clone())?; false } catch { e => rw_invalid(e) }
+        assert draft_chat
+        let draft_zero = try { let _ = bot.send_rich_message_draft_of(10i64, 0i64, valid_rich.clone())?; false } catch { e => rw_invalid(e) }
+        assert draft_zero
+        let draft_thread = try { let _ = bot.send_rich_message_draft_of(10i64, 1i64, valid_rich, Option.Some(0i64))?; false } catch { e => rw_invalid(e) }
+        assert draft_thread
+        let msg_chat = try { let _ = bot.send_message_draft_of(0i64, 1i64, Option.Some("x"))?; false } catch { e => rw_invalid(e) }
+        assert msg_chat
+        let msg_zero = try { let _ = bot.send_message_draft_of(10i64, 0i64, Option.Some("x"))?; false } catch { e => rw_invalid(e) }
+        assert msg_zero
+        let msg_thread = try { let _ = bot.send_message_draft_of(10i64, 1i64, Option.Some("x"), Option.None, Option.Some(-1i64))?; false } catch { e => rw_invalid(e) }
+        assert msg_thread
+        let msg_long = try { let _ = bot.send_message_draft_of(10i64, 1i64, Option.Some(rw_repeat('t', 4097u64)))?; false } catch { e => rw_invalid(e) }
+        assert msg_long
+        let msg_mode = try { let _ = bot.send_message_draft_of(10i64, 1i64, Option.None, Option.Some("HTML"))?; false } catch { e => rw_invalid(e) }
+        assert msg_mode
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "widget helpers serialize options, query answers and data edits" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/sendWidget", 200, RW_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/sendSharedWidget", 200, RW_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/answerWidgetQuery", 200, RW_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/editMessageWidgetData", 200, RW_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/editSharedWidgetData", 200, RW_TRUE_JSON)
+        let bot = bloodgram.bot.Bot.new(RW_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let opts = bloodgram.bot.WidgetOptions {
+            message_thread_id: Option.Some(5i64),
+            width: Option.Some(400i64),
+            height: Option.Some(200i64),
+            public_data: Option.Some("pub"),
+            chat_data: Option.Some("chat"),
+            caption: Option.Some("cap"),
+            parse_mode: Option.Some("HTML"),
+            show_caption_above_media: Option.Some(true),
+            allow_queries: true,
+            is_shared: true,
+            disable_notification: true,
+            protect_content: true,
+        }
+        let sent = bot.send_widget_of(chat.clone(), "<div>hi</div>", opts)?
+        assert sent.message_id == 7i64
+        let shared_opts = bloodgram.bot.SharedWidgetOptions {
+            message_thread_id: Option.Some(5i64),
+            chat_data: Option.Some("cdata"),
+            caption: Option.Some("cap2"),
+            parse_mode: Option.Some("HTML"),
+            show_caption_above_media: Option.Some(true),
+            disable_notification: true,
+            protect_content: true,
+        }
+        let shared = bot.send_shared_widget_of(chat.clone(), "widget-id", shared_opts)?
+        assert shared.message_id == 7i64
+        assert bot.answer_widget_query_of("wq1", Option.Some("resp"))?
+        assert bot.edit_message_widget_data_of(chat, 5i64, Option.Some("pub2"), Option.Some("chat2"))?
+        assert bot.edit_shared_widget_data_of("widget-id", "pub3", Option.Some(3600i64))?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 5u64
+        let widget_ok = match reqs[0u64].body { .Json { data } => data.contains("\"html\"") && data.contains("\"width\":400") && data.contains("\"height\":200") && data.contains("\"public_data\":\"pub\"") && data.contains("\"chat_data\":\"chat\"") && data.contains("\"caption\":\"cap\"") && data.contains("\"parse_mode\":\"HTML\"") && data.contains("\"show_caption_above_media\":true") && data.contains("\"allow_queries\":true") && data.contains("\"is_shared\":true") && data.contains("\"disable_notification\":true") && data.contains("\"protect_content\":true"), _ => false }
+        let shared_ok = match reqs[1u64].body { .Json { data } => data.contains("\"widget_id\":\"widget-id\"") && data.contains("\"message_thread_id\":5") && data.contains("\"chat_data\":\"cdata\"") && data.contains("\"caption\":\"cap2\"") && data.contains("\"disable_notification\":true") && data.contains("\"protect_content\":true"), _ => false }
+        let answer_ok = match reqs[2u64].body { .Json { data } => data.contains("\"widget_query_id\":\"wq1\"") && data.contains("\"data\":\"resp\""), _ => false }
+        let edit_msg_ok = match reqs[3u64].body { .Json { data } => data.contains("\"message_id\":5") && data.contains("\"public_data\":\"pub2\"") && data.contains("\"chat_data\":\"chat2\""), _ => false }
+        let edit_shared_ok = match reqs[4u64].body { .Json { data } => data.contains("\"widget_id\":\"widget-id\"") && data.contains("\"public_data\":\"pub3\"") && data.contains("\"cache_time\":3600"), _ => false }
+        assert widget_ok && shared_ok && answer_ok && edit_msg_ok && edit_shared_ok
+    }
+}
+
+test "widget helpers accept documented byte limits and reject invalid inputs" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/sendWidget", 200, RW_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/answerWidgetQuery", 200, RW_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/editSharedWidgetData", 200, RW_TRUE_JSON)
+        let bot = bloodgram.bot.Bot.new(RW_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let html_max = rw_repeat('h', 32_768u64)
+        let widget_opts = bloodgram.bot.WidgetOptions {
+            public_data: Option.Some(rw_repeat('p', 1024u64)),
+            chat_data: Option.Some(rw_repeat('c', 1024u64)),
+            caption: Option.Some(rw_repeat('k', 1024u64)),
+            parse_mode: Option.Some("HTML"),
+            width: Option.Some(1i64),
+            height: Option.Some(1i64),
+        }
+        let sent = bot.send_widget_of(chat.clone(), html_max, widget_opts)?
+        assert sent.message_id == 7i64
+        assert bot.answer_widget_query_of("wq1", Option.Some(rw_repeat('d', 1024u64)))?
+        assert bot.edit_shared_widget_data_of("widget-id", rw_repeat('p', 1024u64), Option.Some(3600i64))?
+        assert http.ClientStubCtrl.request_count() == 3u64
+        let html_empty = try { let _ = bot.send_widget_of(chat.clone(), "")?; false } catch { e => rw_invalid(e) }
+        assert html_empty
+        let html_long = try { let _ = bot.send_widget_of(chat.clone(), rw_repeat('h', 32_769u64))?; false } catch { e => rw_invalid(e) }
+        assert html_long
+        let width_bad = try { let _ = bot.send_widget_of(chat.clone(), "<b>x</b>", bloodgram.bot.WidgetOptions { width: Option.Some(0i64) })?; false } catch { e => rw_invalid(e) }
+        assert width_bad
+        let height_bad = try { let _ = bot.send_widget_of(chat.clone(), "<b>x</b>", bloodgram.bot.WidgetOptions { height: Option.Some(-1i64) })?; false } catch { e => rw_invalid(e) }
+        assert height_bad
+        let thread_bad = try { let _ = bot.send_widget_of(chat.clone(), "<b>x</b>", bloodgram.bot.WidgetOptions { message_thread_id: Option.Some(0i64) })?; false } catch { e => rw_invalid(e) }
+        assert thread_bad
+        let data_bad = try { let _ = bot.send_widget_of(chat.clone(), "<b>x</b>", bloodgram.bot.WidgetOptions { public_data: Option.Some(rw_repeat('p', 1025u64)) })?; false } catch { e => rw_invalid(e) }
+        assert data_bad
+        let chat_data_bad = try { let _ = bot.send_widget_of(chat.clone(), "<b>x</b>", bloodgram.bot.WidgetOptions { chat_data: Option.Some(rw_repeat('c', 1025u64)) })?; false } catch { e => rw_invalid(e) }
+        assert chat_data_bad
+        let caption_bad = try { let _ = bot.send_widget_of(chat.clone(), "<b>x</b>", bloodgram.bot.WidgetOptions { caption: Option.Some(rw_repeat('k', 1025u64)) })?; false } catch { e => rw_invalid(e) }
+        assert caption_bad
+        let mode_bad = try { let _ = bot.send_widget_of(chat.clone(), "<b>x</b>", bloodgram.bot.WidgetOptions { parse_mode: Option.Some("HTML") })?; false } catch { e => rw_invalid(e) }
+        assert mode_bad
+        let shared_id_bad = try { let _ = bot.send_shared_widget_of(chat.clone(), "")?; false } catch { e => rw_invalid(e) }
+        assert shared_id_bad
+        let shared_mode_bad = try { let _ = bot.send_shared_widget_of(chat.clone(), "wid", bloodgram.bot.SharedWidgetOptions { parse_mode: Option.Some("HTML") })?; false } catch { e => rw_invalid(e) }
+        assert shared_mode_bad
+        let answer_id_bad = try { let _ = bot.answer_widget_query_of("")?; false } catch { e => rw_invalid(e) }
+        assert answer_id_bad
+        let answer_data_bad = try { let _ = bot.answer_widget_query_of("wq", Option.Some(rw_repeat('d', 1025u64)))?; false } catch { e => rw_invalid(e) }
+        assert answer_data_bad
+        let edit_none_bad = try { let _ = bot.edit_message_widget_data_of(chat.clone(), 5i64)?; false } catch { e => rw_invalid(e) }
+        assert edit_none_bad
+        let edit_id_bad = try { let _ = bot.edit_message_widget_data_of(chat.clone(), 0i64, Option.Some("x"))?; false } catch { e => rw_invalid(e) }
+        assert edit_id_bad
+        let edit_data_bad = try { let _ = bot.edit_message_widget_data_of(chat.clone(), 5i64, Option.Some(rw_repeat('p', 1025u64)))?; false } catch { e => rw_invalid(e) }
+        assert edit_data_bad
+        let shared_public_bad = try { let _ = bot.edit_shared_widget_data_of("wid", rw_repeat('p', 1025u64))?; false } catch { e => rw_invalid(e) }
+        assert shared_public_bad
+        let cache_low = try { let _ = bot.edit_shared_widget_data_of("wid", "x", Option.Some(4i64))?; false } catch { e => rw_invalid(e) }
+        assert cache_low
+        let cache_high = try { let _ = bot.edit_shared_widget_data_of("wid", "x", Option.Some(3601i64))?; false } catch { e => rw_invalid(e) }
+        assert cache_high
+        assert http.ClientStubCtrl.request_count() == 3u64
+    }
+}
+
+test "bot profile and command helpers serialize language codes and payloads" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/getMyName", 200, r#"{"ok":true,"result":{"name":"MyBot"}}"#)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/setMyName", 200, RW_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/getMyDescription", 200, r#"{"ok":true,"result":{"description":"desc"}}"#)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/setMyDescription", 200, RW_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/getMyShortDescription", 200, r#"{"ok":true,"result":{"short_description":"short"}}"#)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/setMyShortDescription", 200, RW_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/getMyCommands", 200, r#"{"ok":true,"result":[{"command":"start","description":"Start"}]}"#)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/deleteMyCommands", 200, RW_TRUE_JSON)
+        let bot = bloodgram.bot.Bot.new(RW_TOKEN)
+        let name = bot.get_my_name_of(Option.Some("en"))?
+        assert name.name == "MyBot"
+        assert bot.set_my_name_of(Option.Some("MyBot"), Option.Some("en"))?
+        let desc = bot.get_my_description_of(Option.Some("en"))?
+        assert desc.description == "desc"
+        assert bot.set_my_description_of(Option.Some("desc"), Option.Some("en"))?
+        let short = bot.get_my_short_description_of(Option.Some("en"))?
+        assert short.short_description == "short"
+        assert bot.set_my_short_description_of(Option.Some("short"), Option.Some("en"))?
+        let commands = bot.get_my_commands_of(Option.None, Option.Some("en"))?
+        assert commands.len() == 1u64 && commands[0u64].command == "start"
+        assert bot.delete_my_commands_of(Option.None, Option.Some("en"))?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 8u64
+        let get_name_ok = match reqs[0u64].body { .Json { data } => data.contains("\"language_code\":\"en\""), _ => false }
+        let set_name_ok = match reqs[1u64].body { .Json { data } => data.contains("\"name\":\"MyBot\"") && data.contains("\"language_code\":\"en\""), _ => false }
+        let set_desc_ok = match reqs[3u64].body { .Json { data } => data.contains("\"description\":\"desc\""), _ => false }
+        let set_short_ok = match reqs[5u64].body { .Json { data } => data.contains("\"short_description\":\"short\""), _ => false }
+        let delete_ok = match reqs[7u64].body { .Json { data } => data.contains("\"language_code\":\"en\""), _ => false }
+        assert get_name_ok && set_name_ok && set_desc_ok && set_short_ok && delete_ok
+    }
+}
+
+test "bot profile helpers accept documented limits and reject invalid languages or lengths" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/setMyName", 200, RW_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/setMyDescription", 200, RW_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/setMyShortDescription", 200, RW_TRUE_JSON)
+        let bot = bloodgram.bot.Bot.new(RW_TOKEN)
+        let name_max = rw_repeat('n', 64u64)
+        let desc_max = rw_repeat('d', 512u64)
+        let short_max = rw_repeat('s', 120u64)
+        assert bot.set_my_name_of(Option.Some(name_max.clone()), Option.Some(""))?
+        assert bot.set_my_description_of(Option.Some(desc_max.clone()), Option.Some("en"))?
+        assert bot.set_my_short_description_of(Option.Some(short_max.clone()), Option.Some("ru"))?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 3u64
+        let name_ok = match reqs[0u64].body { .Json { data } => data.contains(name_max) && data.contains("\"language_code\":\"\""), _ => false }
+        let desc_ok = match reqs[1u64].body { .Json { data } => data.contains(desc_max), _ => false }
+        let short_ok = match reqs[2u64].body { .Json { data } => data.contains(short_max), _ => false }
+        assert name_ok && desc_ok && short_ok
+        let lang_long = try { let _ = bot.get_my_name_of(Option.Some("eng"))?; false } catch { e => rw_invalid(e) }
+        assert lang_long
+        let lang_digit = try { let _ = bot.get_my_commands_of(Option.None, Option.Some("e1"))?; false } catch { e => rw_invalid(e) }
+        assert lang_digit
+        let name_bad = try { let _ = bot.set_my_name_of(Option.Some(rw_repeat('n', 65u64)))?; false } catch { e => rw_invalid(e) }
+        assert name_bad
+        let desc_bad = try { let _ = bot.set_my_description_of(Option.Some(rw_repeat('d', 513u64)))?; false } catch { e => rw_invalid(e) }
+        assert desc_bad
+        let short_bad = try { let _ = bot.set_my_short_description_of(Option.Some(rw_repeat('s', 121u64)))?; false } catch { e => rw_invalid(e) }
+        assert short_bad
+        let delete_lang = try { let _ = bot.delete_my_commands_of(Option.None, Option.Some("eng"))?; false } catch { e => rw_invalid(e) }
+        assert delete_lang
+        assert http.ClientStubCtrl.request_count() == 3u64
+    }
+}
+
+test "menu button helpers validate button types and serialize chat/default targets" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/setChatMenuButton", 200, RW_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/getChatMenuButton", 200, r#"{"ok":true,"result":{"type":"commands"}}"#)
+        let bot = bloodgram.bot.Bot.new(RW_TOKEN)
+        let commands = bloodgram.types.MenuButtonUnion.MenuButtonCommands(bloodgram.types.MenuButtonCommands { type: "commands" })
+        let web_app_button = bloodgram.types.MenuButtonUnion.MenuButtonWebApp(bloodgram.types.MenuButtonWebApp { type: "web_app", text: "Open", web_app: bloodgram.types.WebAppInfo { url: "https://x/app" } })
+        let default_button = bloodgram.types.MenuButtonUnion.MenuButtonDefault(bloodgram.types.MenuButtonDefault { type: "default" })
+        assert bot.set_chat_menu_button_of(commands, Option.None)?
+        assert bot.set_chat_menu_button_of(web_app_button, Option.Some(42i64))?
+        assert bot.set_chat_menu_button_of(default_button, Option.None)?
+        let fetched = bot.get_chat_menu_button_of(Option.Some(42i64))?
+        let fetched_ok = match fetched { .MenuButtonCommands(v) => v.type == "commands", _ => false }
+        assert fetched_ok
+        let default_fetched = bot.get_chat_menu_button_of(Option.None)?
+        let default_fetched_ok = match default_fetched { .MenuButtonCommands(v) => v.type == "commands", _ => false }
+        assert default_fetched_ok
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 5u64
+        let commands_ok = match reqs[0u64].body { .Json { data } => data.contains("\"type\":\"commands\"") && !data.contains("chat_id"), _ => false }
+        let web_ok = match reqs[1u64].body { .Json { data } => data.contains("\"chat_id\":42") && data.contains("\"type\":\"web_app\"") && data.contains("\"text\":\"Open\"") && data.contains("https://x/app"), _ => false }
+        let default_ok = match reqs[2u64].body { .Json { data } => data.contains("\"type\":\"default\""), _ => false }
+        let get_ok = match reqs[3u64].body { .Json { data } => data.contains("\"chat_id\":42"), _ => false }
+        let get_default_ok = match reqs[4u64].body { .Json { data } => !data.contains("chat_id"), _ => false }
+        assert commands_ok && web_ok && default_ok && get_ok && get_default_ok
+        let bad_commands = bloodgram.types.MenuButtonUnion.MenuButtonCommands(bloodgram.types.MenuButtonCommands { type: "bad" })
+        let bad_default = bloodgram.types.MenuButtonUnion.MenuButtonDefault(bloodgram.types.MenuButtonDefault { type: "wrong" })
+        let bad_web_type = bloodgram.types.MenuButtonUnion.MenuButtonWebApp(bloodgram.types.MenuButtonWebApp { type: "bad", text: "Open", web_app: bloodgram.types.WebAppInfo { url: "https://x/app" } })
+        let bad_web_text = bloodgram.types.MenuButtonUnion.MenuButtonWebApp(bloodgram.types.MenuButtonWebApp { type: "web_app", text: "", web_app: bloodgram.types.WebAppInfo { url: "https://x/app" } })
+        let bad_web_url = bloodgram.types.MenuButtonUnion.MenuButtonWebApp(bloodgram.types.MenuButtonWebApp { type: "web_app", text: "Open", web_app: bloodgram.types.WebAppInfo { url: "http://x/app" } })
+        let web_space = bloodgram.types.MenuButtonUnion.MenuButtonWebApp(bloodgram.types.MenuButtonWebApp { type: "web_app", text: "Open", web_app: bloodgram.types.WebAppInfo { url: "https://x/a b" } })
+        let bad_c1 = try { let _ = bot.set_chat_menu_button_of(bloodgram.types.MenuButtonUnion.MenuButtonCommands(bloodgram.types.MenuButtonCommands { type: "commands" }), Option.Some(0i64))?; false } catch { e => rw_invalid(e) }
+        assert bad_c1
+        let bad_c2 = try { let _ = bot.get_chat_menu_button_of(Option.Some(-1i64))?; false } catch { e => rw_invalid(e) }
+        assert bad_c2
+        let bad_t1 = try { let _ = bot.set_chat_menu_button_of(bad_commands)?; false } catch { e => rw_invalid(e) }
+        assert bad_t1
+        let bad_t2 = try { let _ = bot.set_chat_menu_button_of(bad_default)?; false } catch { e => rw_invalid(e) }
+        assert bad_t2
+        let bad_t3 = try { let _ = bot.set_chat_menu_button_of(bad_web_type)?; false } catch { e => rw_invalid(e) }
+        assert bad_t3
+        let bad_t4 = try { let _ = bot.set_chat_menu_button_of(bad_web_text)?; false } catch { e => rw_invalid(e) }
+        assert bad_t4
+        let bad_t5 = try { let _ = bot.set_chat_menu_button_of(bad_web_url)?; false } catch { e => rw_invalid(e) }
+        assert bad_t5
+        let bad_t6 = try { let _ = bot.set_chat_menu_button_of(web_space)?; false } catch { e => rw_invalid(e) }
+        assert bad_t6
+        assert http.ClientStubCtrl.request_count() == 5u64
+    }
+}

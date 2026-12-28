@@ -1,0 +1,304 @@
+namespace bloodgram.tests
+
+const NS_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const NS_MSG_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"}}}"#
+const NS_TRUE_JSON: str = r#"{"ok":true,"result":true}"#
+const NS_OWNED_JSON: str = r#"{"ok":true,"result":{"total_count":0,"gifts":[]}}"#
+const NS_STARS_JSON: str = r#"{"ok":true,"result":{"amount":9}}"#
+const NS_GIFTS_JSON: str = r#"{"ok":true,"result":{"gifts":[]}}"#
+const NS_BIZ_CONN_JSON: str = r#"{"ok":true,"result":{"id":"bc1","user":{"id":7,"is_bot":false,"first_name":"Owner"},"user_chat_id":42,"date":1700000000,"is_enabled":true}}"#
+
+priv fn ns_invalid(err: bloodgram.errors.BotError) -> bool {
+    match err { .InvalidInput(_) => true, _ => false }
+}
+
+priv fn ns_repeat(byte: u8, count: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    for _i in 0..count { out.push_byte(byte) }
+    out.to_str() ?? ""
+}
+
+test "gift and Star helpers query lists, transfer stars and serialize options" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/getAvailableGifts", 200, NS_GIFTS_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/getMyStarBalance", 200, NS_STARS_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/getUserGifts", 200, NS_OWNED_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/getChatGifts", 200, NS_OWNED_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/convertGiftToStars", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/upgradeGift", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/transferGift", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/deleteBusinessAccountGift", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/getBusinessAccountStarBalance", 200, NS_STARS_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/transferBusinessAccountStars", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/getBusinessAccountGifts", 200, NS_OWNED_JSON)
+        let bot = bloodgram.bot.Bot.new(NS_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let available = bot.get_available_gifts_of()?
+        assert available.gifts.len() == 0u64
+        let balance = bot.get_my_star_balance_of()?
+        assert balance.amount == 9i64
+        let opts = bloodgram.bot.GiftQueryOptions { exclude_unlimited: true, exclude_unique: true, sort_by_price: true, offset: Option.Some("off1"), limit: Option.Some(100i64) }
+        let user_gifts = bot.get_user_gifts_of(7i64, opts)?
+        assert user_gifts.total_count == 0i64
+        let chat_opts = bloodgram.bot.ChatGiftQueryOptions { exclude_unsaved: true, exclude_limited_upgradable: true, offset: Option.Some("off2"), limit: Option.Some(1i64) }
+        let chat_gifts = bot.get_chat_gifts_of(chat, chat_opts.clone())?
+        assert chat_gifts.total_count == 0i64
+        assert bot.convert_gift_to_stars_of("bc1", "og1")?
+        assert bot.upgrade_gift_of("bc1", "og1", Option.Some(true), Option.Some(0i64))?
+        assert bot.transfer_gift_of("bc1", "og1", 42i64, Option.Some(5i64))?
+        assert bot.delete_business_account_gift_of("bc1", "og1")?
+        let biz_balance = bot.get_business_account_star_balance_of("bc1")?
+        assert biz_balance.amount == 9i64
+        assert bot.transfer_business_account_stars_of("bc1", 10_000i64)?
+        let biz_gifts = bot.get_business_account_gifts_of("bc1", chat_opts)?
+        assert biz_gifts.total_count == 0i64
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 11u64
+        let user_ok = match reqs[2u64].body { .Json { data } => data.contains("\"user_id\":7") && data.contains("\"exclude_unlimited\":true") && data.contains("\"exclude_unique\":true") && data.contains("\"sort_by_price\":true") && data.contains("\"offset\":\"off1\"") && data.contains("\"limit\":100"), _ => false }
+        let chat_ok = match reqs[3u64].body { .Json { data } => data.contains("\"exclude_unsaved\":true") && data.contains("\"exclude_limited_upgradable\":true") && data.contains("\"offset\":\"off2\"") && data.contains("\"limit\":1"), _ => false }
+        let convert_ok = match reqs[4u64].body { .Json { data } => data.contains("\"business_connection_id\":\"bc1\"") && data.contains("\"owned_gift_id\":\"og1\""), _ => false }
+        let upgrade_ok = match reqs[5u64].body { .Json { data } => data.contains("\"keep_original_details\":true") && data.contains("\"star_count\":0"), _ => false }
+        let transfer_ok = match reqs[6u64].body { .Json { data } => data.contains("\"new_owner_chat_id\":42") && data.contains("\"star_count\":5"), _ => false }
+        let transfer_stars_ok = match reqs[9u64].body { .Json { data } => data.contains("\"star_count\":10000"), _ => false }
+        let biz_gifts_ok = match reqs[10u64].body { .Json { data } => data.contains("\"business_connection_id\":\"bc1\"") && data.contains("\"exclude_unsaved\":true") && data.contains("\"limit\":1"), _ => false }
+        assert user_ok && chat_ok && convert_ok && upgrade_ok && transfer_ok
+        assert transfer_stars_ok && biz_gifts_ok
+    }
+}
+
+test "gift and Star helpers reject invalid ids, limits and star counts locally" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let bot = bloodgram.bot.Bot.new(NS_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let user_bad = try { let _ = bot.get_user_gifts_of(0i64)?; false } catch { e => ns_invalid(e) }
+        assert user_bad
+        let limit_low = try { let _ = bot.get_user_gifts_of(7i64, bloodgram.bot.GiftQueryOptions { limit: Option.Some(0i64) })?; false } catch { e => ns_invalid(e) }
+        assert limit_low
+        let limit_high = try { let _ = bot.get_user_gifts_of(7i64, bloodgram.bot.GiftQueryOptions { limit: Option.Some(101i64) })?; false } catch { e => ns_invalid(e) }
+        assert limit_high
+        let chat_bad = try { let _ = bot.get_chat_gifts_of(bloodgram.types.ChatIdUnion.Integer(0))?; false } catch { e => ns_invalid(e) }
+        assert chat_bad
+        let chat_limit = try { let _ = bot.get_chat_gifts_of(chat, bloodgram.bot.ChatGiftQueryOptions { limit: Option.Some(101i64) })?; false } catch { e => ns_invalid(e) }
+        assert chat_limit
+        let conn_bad = try { let _ = bot.get_business_account_gifts_of("")?; false } catch { e => ns_invalid(e) }
+        assert conn_bad
+        let convert_bad = try { let _ = bot.convert_gift_to_stars_of("", "og1")?; false } catch { e => ns_invalid(e) }
+        assert convert_bad
+        let convert_gift = try { let _ = bot.convert_gift_to_stars_of("bc1", "")?; false } catch { e => ns_invalid(e) }
+        assert convert_gift
+        let upgrade_bad = try { let _ = bot.upgrade_gift_of("bc1", "og1", Option.None, Option.Some(-1i64))?; false } catch { e => ns_invalid(e) }
+        assert upgrade_bad
+        let transfer_chat = try { let _ = bot.transfer_gift_of("bc1", "og1", 0i64)?; false } catch { e => ns_invalid(e) }
+        assert transfer_chat
+        let transfer_neg = try { let _ = bot.transfer_gift_of("bc1", "og1", 42i64, Option.Some(-2i64))?; false } catch { e => ns_invalid(e) }
+        assert transfer_neg
+        let delete_bad = try { let _ = bot.delete_business_account_gift_of("bc1", "")?; false } catch { e => ns_invalid(e) }
+        assert delete_bad
+        let stars_zero = try { let _ = bot.transfer_business_account_stars_of("bc1", 0i64)?; false } catch { e => ns_invalid(e) }
+        assert stars_zero
+        let stars_high = try { let _ = bot.transfer_business_account_stars_of("bc1", 10_001i64)?; false } catch { e => ns_invalid(e) }
+        assert stars_high
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "business helpers serialize payloads and reject invalid local inputs" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/getBusinessConnection", 200, NS_BIZ_CONN_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/readBusinessMessage", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/deleteBusinessMessages", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/setBusinessAccountName", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/setBusinessAccountBio", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/setBusinessAccountUsername", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/setBusinessAccountProfilePhoto", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/removeBusinessAccountProfilePhoto", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/setBusinessAccountGiftSettings", 200, NS_TRUE_JSON)
+        let bot = bloodgram.bot.Bot.new(NS_TOKEN)
+        let conn = bot.get_business_connection_of("bc1")?
+        assert conn.id == "bc1" && conn.user_chat_id == 42i64 && conn.is_enabled == true
+        assert bot.read_business_message_of("bc1", 42i64, 5i64)?
+        assert bot.delete_business_messages_of("bc1", [3i64, 5i64, 8i64])?
+        assert bot.set_business_account_name_of("bc1", "Ann", Option.Some("Lee"))?
+        assert bot.set_business_account_bio_of("bc1", Option.Some("hello"))?
+        assert bot.set_business_account_username_of("bc1", Option.Some("ann_shop"))?
+        let photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: "https://x/p.jpg" })
+        assert bot.set_business_account_profile_photo_of("bc1", photo, true)?
+        assert bot.remove_business_account_profile_photo_of("bc1", true)?
+        let accepted = bloodgram.types.AcceptedGiftTypes { unlimited_gifts: true, limited_gifts: true, unique_gifts: true, premium_subscription: false, gifts_from_channels: true }
+        assert bot.set_business_account_gift_settings_of("bc1", true, accepted)?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 9u64
+        let delete_ok = match reqs[2u64].body { .Json { data } => data.contains("\"message_ids\":[3,5,8]"), _ => false }
+        let name_ok = match reqs[3u64].body { .Json { data } => data.contains("\"first_name\":\"Ann\"") && data.contains("\"last_name\":\"Lee\""), _ => false }
+        let bio_ok = match reqs[4u64].body { .Json { data } => data.contains("\"bio\":\"hello\""), _ => false }
+        let user_ok = match reqs[5u64].body { .Json { data } => data.contains("\"username\":\"ann_shop\""), _ => false }
+        let photo_ok = match reqs[6u64].body { .Json { data } => data.contains("\"type\":\"static\"") && data.contains("https://x/p.jpg") && data.contains("\"is_public\":true"), _ => false }
+        let remove_ok = match reqs[7u64].body { .Json { data } => data.contains("\"is_public\":true") && !data.contains("\"photo\""), _ => false }
+        let gifts_ok = match reqs[8u64].body { .Json { data } => data.contains("\"show_gift_button\":true") && data.contains("\"unlimited_gifts\":true") && data.contains("\"premium_subscription\":false"), _ => false }
+        assert delete_ok && name_ok && bio_ok && user_ok && photo_ok && remove_ok && gifts_ok
+        let bad_conn = try { let _ = bot.get_business_connection_of("")?; false } catch { e => ns_invalid(e) }
+        assert bad_conn
+        let bad_read_chat = try { let _ = bot.read_business_message_of("bc1", 0i64, 5i64)?; false } catch { e => ns_invalid(e) }
+        assert bad_read_chat
+        let bad_read_msg = try { let _ = bot.read_business_message_of("bc1", 42i64, 0i64)?; false } catch { e => ns_invalid(e) }
+        assert bad_read_msg
+        let empty_ids: Vec<i64> = []
+        let bad_delete = try { let _ = bot.delete_business_messages_of("bc1", empty_ids)?; false } catch { e => ns_invalid(e) }
+        assert bad_delete
+        let long65 = ns_repeat('a', 65u64)
+        let bad_first = try { let _ = bot.set_business_account_name_of("bc1", "")?; false } catch { e => ns_invalid(e) }
+        assert bad_first
+        let bad_last = try { let _ = bot.set_business_account_name_of("bc1", "Ann", Option.Some(long65))?; false } catch { e => ns_invalid(e) }
+        assert bad_last
+        let bad_bio = try { let _ = bot.set_business_account_bio_of("bc1", Option.Some(ns_repeat('b', 141u64)))?; false } catch { e => ns_invalid(e) }
+        assert bad_bio
+        let bad_username = try { let _ = bot.set_business_account_username_of("bc1", Option.Some(ns_repeat('u', 33u64)))?; false } catch { e => ns_invalid(e) }
+        assert bad_username
+        let empty_static = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: "" })
+        let bad_static = try { let _ = bot.set_business_account_profile_photo_of("bc1", empty_static)?; false } catch { e => ns_invalid(e) }
+        assert bad_static
+        let empty_anim = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoAnimated(bloodgram.types.InputProfilePhotoAnimated { type: "animated", animation: "" })
+        let bad_anim = try { let _ = bot.set_business_account_profile_photo_of("bc1", empty_anim)?; false } catch { e => ns_invalid(e) }
+        assert bad_anim
+        assert http.ClientStubCtrl.request_count() == 9u64
+    }
+}
+
+test "checklist helpers validate structure and serialize checklists with keyboards" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/sendChecklist", 200, NS_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/editMessageChecklist", 200, NS_MSG_JSON)
+        let bot = bloodgram.bot.Bot.new(NS_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let checklist = bloodgram.types.InputChecklist {
+            title: "Plan",
+            tasks: [bloodgram.types.InputChecklistTask { id: 1i64, text: "Do" }, bloodgram.types.InputChecklistTask { id: 2i64, text: "Check" }],
+        }
+        let kb = bloodgram.util.inline_keyboard([[bloodgram.util.inline_button("done", "d")]])
+        let sent = bot.send_checklist_of("bc1", chat.clone(), checklist.clone(), Option.Some(kb.clone()))?
+        assert sent.message_id == 7i64
+        let edited = bot.edit_message_checklist_of("bc1", chat, 5i64, checklist, Option.Some(kb))?
+        assert edited.message_id == 7i64
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 2u64
+        let send_ok = match reqs[0u64].body { .Json { data } => data.contains("\"business_connection_id\":\"bc1\"") && data.contains("\"title\":\"Plan\"") && data.contains("\"id\":1") && data.contains("\"text\":\"Do\"") && data.contains("\"callback_data\":\"d\""), _ => false }
+        let edit_ok = match reqs[1u64].body { .Json { data } => data.contains("\"message_id\":5") && data.contains("\"title\":\"Plan\"") && data.contains("\"callback_data\":\"d\""), _ => false }
+        assert send_ok && edit_ok
+    }
+}
+
+test "checklist helpers accept boundary tasks and reject invalid checklists or targets" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/sendChecklist", 200, NS_MSG_JSON)
+        let bot = bloodgram.bot.Bot.new(NS_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let tasks: Vec<bloodgram.types.InputChecklistTask> = Vec.new()
+        for i in 1..31u64 {
+            tasks.push(bloodgram.types.InputChecklistTask { id: i.to_i64(), text: "Task ${i}" })
+        }
+        let boundary = bloodgram.types.InputChecklist {
+            title: ns_repeat('t', 255u64),
+            tasks: tasks,
+            others_can_add_tasks: Option.Some(true),
+            others_can_mark_tasks_as_done: Option.Some(true),
+        }
+        let sent = bot.send_checklist_of("bc1", chat.clone(), boundary, Option.None)?
+        assert sent.message_id == 7i64
+        let ok_title = bloodgram.types.InputChecklist { title: "Plan", tasks: [bloodgram.types.InputChecklistTask { id: 1i64, text: ns_repeat('x', 100u64) }] }
+        let _ = bot.send_checklist_of("bc1", chat.clone(), ok_title, Option.None)?
+        assert http.ClientStubCtrl.request_count() == 2u64
+        let no_tasks: Vec<bloodgram.types.InputChecklistTask> = []
+        let empty_tasks = bloodgram.types.InputChecklist { title: "Plan", tasks: no_tasks }
+        let empty_title = bloodgram.types.InputChecklist { title: "", tasks: [bloodgram.types.InputChecklistTask { id: 1i64, text: "Do" }] }
+        let long_title = bloodgram.types.InputChecklist { title: ns_repeat('t', 256u64), tasks: [bloodgram.types.InputChecklistTask { id: 1i64, text: "Do" }] }
+        let dup_tasks = bloodgram.types.InputChecklist { title: "Plan", tasks: [bloodgram.types.InputChecklistTask { id: 1i64, text: "A" }, bloodgram.types.InputChecklistTask { id: 1i64, text: "B" }] }
+        let zero_task = bloodgram.types.InputChecklist { title: "Plan", tasks: [bloodgram.types.InputChecklistTask { id: 0i64, text: "A" }] }
+        let long_task = bloodgram.types.InputChecklist { title: "Plan", tasks: [bloodgram.types.InputChecklistTask { id: 1i64, text: ns_repeat('x', 101u64) }] }
+        let bad1 = try { let _ = bot.send_checklist_of("bc1", chat.clone(), empty_title)?; false } catch { e => ns_invalid(e) }
+        assert bad1
+        let bad2 = try { let _ = bot.send_checklist_of("bc1", chat.clone(), long_title)?; false } catch { e => ns_invalid(e) }
+        assert bad2
+        let bad3 = try { let _ = bot.send_checklist_of("bc1", chat.clone(), empty_tasks)?; false } catch { e => ns_invalid(e) }
+        assert bad3
+        let bad4 = try { let _ = bot.send_checklist_of("bc1", chat.clone(), dup_tasks)?; false } catch { e => ns_invalid(e) }
+        assert bad4
+        let bad5 = try { let _ = bot.send_checklist_of("bc1", chat.clone(), zero_task)?; false } catch { e => ns_invalid(e) }
+        assert bad5
+        let bad6 = try { let _ = bot.send_checklist_of("bc1", chat.clone(), long_task)?; false } catch { e => ns_invalid(e) }
+        assert bad6
+        let valid = bloodgram.types.InputChecklist { title: "Plan", tasks: [bloodgram.types.InputChecklistTask { id: 1i64, text: "Do" }] }
+        let bad_conn = try { let _ = bot.send_checklist_of("", chat.clone(), valid.clone())?; false } catch { e => ns_invalid(e) }
+        assert bad_conn
+        let bad_chat = try { let _ = bot.send_checklist_of("bc1", bloodgram.types.ChatIdUnion.Integer(0), valid.clone())?; false } catch { e => ns_invalid(e) }
+        assert bad_chat
+        let bad_edit_msg = try { let _ = bot.edit_message_checklist_of("bc1", chat.clone(), 0i64, valid.clone())?; false } catch { e => ns_invalid(e) }
+        assert bad_edit_msg
+        let bad_edit_checklist = try { let _ = bot.edit_message_checklist_of("bc1", chat, 5i64, empty_tasks)?; false } catch { e => ns_invalid(e) }
+        assert bad_edit_checklist
+        assert http.ClientStubCtrl.request_count() == 2u64
+    }
+}
+
+test "managed bot and verification helpers validate limits and serialize flags" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/getManagedBotToken", 200, r#"{"ok":true,"result":"managed-token"}"#)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/replaceManagedBotToken", 200, r#"{"ok":true,"result":"new-token"}"#)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/getManagedBotAccessSettings", 200, r#"{"ok":true,"result":{"is_access_restricted":true}}"#)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/setManagedBotAccessSettings", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/verifyChat", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/verifyUser", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/removeChatVerification", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/removeUserVerification", 200, NS_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NS_TOKEN}/setUserEmojiStatus", 200, NS_TRUE_JSON)
+        let bot = bloodgram.bot.Bot.new(NS_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        assert bot.get_managed_bot_token_of(7i64)? == "managed-token"
+        assert bot.replace_managed_bot_token_of(7i64)? == "new-token"
+        let access = bot.get_managed_bot_access_settings_of(7i64)?
+        assert access.is_access_restricted && access.added_users is .None
+        let added: Vec<i64> = [42i64, 43i64]
+        assert bot.set_managed_bot_access_settings_of(7i64, true, Option.Some(added))?
+        assert bot.verify_chat_of(chat.clone(), Option.Some("Official chat"), Option.Some("HTML"))?
+        assert bot.verify_user_of(7i64, Option.Some("Official user"), Option.None)?
+        assert bot.remove_chat_verification_of(chat.clone())?
+        assert bot.remove_user_verification_of(7i64)?
+        assert bot.set_user_emoji_status_of(7i64, Option.Some("5368324170671202286"), Option.Some(1_700_000_000i64))?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 9u64
+        let access_ok = match reqs[3u64].body { .Json { data } => data.contains("\"is_access_restricted\":true") && data.contains("\"added_user_ids\":[42,43]"), _ => false }
+        let verify_chat_ok = match reqs[4u64].body { .Json { data } => data.contains("\"custom_description\":\"Official chat\"") && data.contains("\"custom_description_parse_mode\":\"HTML\""), _ => false }
+        let verify_user_ok = match reqs[5u64].body { .Json { data } => data.contains("\"user_id\":7") && data.contains("\"custom_description\":\"Official user\""), _ => false }
+        let remove_chat_ok = match reqs[6u64].body { .Json { data } => data.contains("\"chat_id\":10"), _ => false }
+        let emoji_ok = match reqs[8u64].body { .Json { data } => data.contains("\"emoji_status_custom_emoji_id\":\"5368324170671202286\"") && data.contains("\"emoji_status_expiration_date\":1700000000"), _ => false }
+        assert access_ok && verify_chat_ok && verify_user_ok && remove_chat_ok && emoji_ok
+        let too_many_ids: Vec<i64> = [1i64, 2i64, 3i64, 4i64, 5i64, 6i64, 7i64, 8i64, 9i64, 10i64, 11i64]
+        let dup_ids: Vec<i64> = [42i64, 42i64]
+        let zero_ids: Vec<i64> = [0i64]
+        let token_bad = try { let _ = bot.get_managed_bot_token_of(0i64)?; false } catch { e => ns_invalid(e) }
+        assert token_bad
+        let replace_bad = try { let _ = bot.replace_managed_bot_token_of(-1i64)?; false } catch { e => ns_invalid(e) }
+        assert replace_bad
+        let access_bad = try { let _ = bot.get_managed_bot_access_settings_of(0i64)?; false } catch { e => ns_invalid(e) }
+        assert access_bad
+        let many_bad = try { let _ = bot.set_managed_bot_access_settings_of(7i64, true, Option.Some(too_many_ids))?; false } catch { e => ns_invalid(e) }
+        assert many_bad
+        let dup_bad = try { let _ = bot.set_managed_bot_access_settings_of(7i64, true, Option.Some(dup_ids))?; false } catch { e => ns_invalid(e) }
+        assert dup_bad
+        let zero_bad = try { let _ = bot.set_managed_bot_access_settings_of(7i64, true, Option.Some(zero_ids))?; false } catch { e => ns_invalid(e) }
+        assert zero_bad
+        let long_desc = ns_repeat('d', 71u64)
+        let chat_desc_bad = try { let _ = bot.verify_chat_of(chat.clone(), Option.Some(long_desc.clone()))?; false } catch { e => ns_invalid(e) }
+        assert chat_desc_bad
+        let chat_mode_bad = try { let _ = bot.verify_chat_of(chat.clone(), Option.None, Option.Some("HTML"))?; false } catch { e => ns_invalid(e) }
+        assert chat_mode_bad
+        let chat_id_bad = try { let _ = bot.remove_chat_verification_of(bloodgram.types.ChatIdUnion.Integer(0))?; false } catch { e => ns_invalid(e) }
+        assert chat_id_bad
+        let user_desc_bad = try { let _ = bot.verify_user_of(7i64, Option.Some(long_desc))?; false } catch { e => ns_invalid(e) }
+        assert user_desc_bad
+        let user_id_bad = try { let _ = bot.remove_user_verification_of(0i64)?; false } catch { e => ns_invalid(e) }
+        assert user_id_bad
+        let expiry_bad = try { let _ = bot.set_user_emoji_status_of(7i64, Option.None, Option.Some(-1i64))?; false } catch { e => ns_invalid(e) }
+        assert expiry_bad
+        assert http.ClientStubCtrl.request_count() == 9u64
+    }
+}

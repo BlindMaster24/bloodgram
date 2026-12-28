@@ -31,11 +31,15 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 - [x] Generated surface audit: generator tests over pinned schema verify all 194 method structs, field mappings, attachments, wrappers, catalog returns and defaults across all methods; runtime stub tests cover new 10.5 method families, multi-file uploads and default overrides; regeneration verified deterministic (293 tests).
 - [x] Transport/multipart/retry hardening: 10 deterministic property/edge tests for multipart boundary selection (70-char truncation fix), JSON-escape conflict detection and build rejection, large payloads and injection corpora, retry arithmetic (zero-base guard), strict response/error envelope validation and webhook secret/status ordering (constant-time secret check); fixed five real bugs (303 tests).
 - [x] End-to-end integration tests: Memory, SQLite+WebhookApp and Redis nested-router flows covering scene FSM transitions, middleware, multi-action handlers, static callback auto-answer, error recovery and persisted state across stateless requests (306 tests).
+- [x] Rich/widget/profile batch: validated rich messages and rich/message drafts, interactive widgets (`WidgetOptions`/`SharedWidgetOptions`, query answers, message/shared data edits), bot name/description/short-description and command listing/deletion, and chat/default menu button helpers; 7 tests (338 tests).
+- [x] New Bot API 10.5 surface batch: validated business account helpers, gift/Stars listing and conversion/transfer helpers with typed `GiftQueryOptions`/`ChatGiftQueryOptions`, checklist send/edit with structural validation, managed-bot token/access helpers and chat/user verification/emoji status helpers; 6 tests (331 tests).
+- [x] Media/file/sticker batch: validated existing URL/location helpers (URLs/captions/coordinates), added `send_venue_to`, `send_live_photo_of`, file helpers (`get_file_info_of`, `download_by_id`, `download_by_id_to`), complete sticker/sticker-set helper family and `bloodgram.util` sticker validation constants with 9 tests (325 tests).
+- [x] Administration/forum batch: moderation (`restrict_member_of`, `set_chat_permissions_of`, `promote_member_of`, extended ban/unban/pin helpers), bulk message ops (`delete_messages_of`, `copy_messages_to`, `forward_messages_to`), caption/reply-markup/media edits, invite/subscription link and join request helpers, full forum topic helper family, plus `bloodgram.util` permission/admin-rights presets and topic icon constants with validation and 10 tests (316 tests).
 
 ## In progress
 
 - [x] Reviewed and merged PR #9 (auto-answer duplicate fix) and PR #10 (HTML span spoiler + tg-time support) with English comments; merged suite 319 tests, CI green.
-- [~] Next feature-completeness helpers batch in progress; awaiting lead review and release decision.
+- [~] Feature-completeness batches: richer 10.5 surfaces complete through rich messages/widgets/profile/menu; remaining gaps documented below (351 tests merged).
 
 ## Pending (post-1.1 backlog)
 
@@ -43,7 +47,8 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 - [x] Extra Bot helpers for payments/games, inline/WebApp flows, prepared messages and Stars/gifts/paid media/invoice links with validation done on main.
 - [x] Property corpus tests for UTF-16/HTML/callbacks and full parser/formatter/multipart fuzz hardening done on main.
 - [x] Bug-hunt audit fixes from PR #3 and follow-ups from PR #4 merged.
-- No remaining post-1.1 backlog items; future improvements to be scheduled in this plan.
+- Deferred: story helpers (`postStory`/`editStory`/`repostStory`) until the generator models `InputStoryContent` photo/video as uploadable files; pinned schema exposes them as plain strings so generated attachment collection cannot upload story media. Use generated wrappers or `call_raw` with explicit files meanwhile.
+- Deferred/remaining newer-surface gaps: ephemeral/guest query helpers, suggested post approvals, scoped `setMyCommands`, default administrator rights helpers, and profile photo helpers; generated wrappers remain available for all of them.
 - [x] Expanded cookbook examples for production webhook deployment.
 
 ## Gate for every batch

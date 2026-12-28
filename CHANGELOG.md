@@ -7,6 +7,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+#### Rich messages, widgets, bot profile and menu buttons
+- Added rich/draft helpers: `send_rich_message_of`, `send_rich_message_draft_of`, `send_message_draft_of` with content-form, draft-id, thread-id and 4096-char text validation.
+- Added widget helpers: `send_widget_of` (`WidgetOptions`), `send_shared_widget_of` (`SharedWidgetOptions`), `answer_widget_query_of`, `edit_message_widget_data_of`, `edit_shared_widget_data_of` with HTML/data/caption/dimension/cache-time validation.
+- Added bot profile/command helpers: `get_my_name_of`, `set_my_name_of`, `get_my_description_of`, `set_my_description_of`, `get_my_short_description_of`, `set_my_short_description_of`, `get_my_commands_of`, `delete_my_commands_of` and menu button helpers `set_chat_menu_button_of`, `get_chat_menu_button_of` with language-code, length, type and Web App URL validation.
+- Added 7 stub/validation tests covering payloads, documented boundaries and zero-request `BotError.InvalidInput` failures.
+
+#### Business, gift/Stars, checklist, managed-bot and verification helpers
+- Added gift/Stars helpers: `get_available_gifts_of`, `get_my_star_balance_of`, `get_user_gifts_of`, `get_chat_gifts_of` (typed `GiftQueryOptions`/`ChatGiftQueryOptions`), `convert_gift_to_stars_of`, `upgrade_gift_of`, `transfer_gift_of`, `delete_business_account_gift_of`, `get_business_account_star_balance_of`, `transfer_business_account_stars_of`, `get_business_account_gifts_of`.
+- Added business account helpers: `get_business_connection_of`, `read_business_message_of`, `delete_business_messages_of`, `set_business_account_name_of`, `set_business_account_bio_of`, `set_business_account_username_of`, `set_business_account_profile_photo_of`, `remove_business_account_profile_photo_of`, `set_business_account_gift_settings_of`.
+- Added checklist helpers (`send_checklist_of`, `edit_message_checklist_of`) with title/task validation and keyboard support.
+- Added managed bot helpers (`get_managed_bot_token_of`, `replace_managed_bot_token_of`, `get_managed_bot_access_settings_of`, `set_managed_bot_access_settings_of`) and verification/emoji status helpers (`verify_chat_of`, `verify_user_of`, `remove_chat_verification_of`, `remove_user_verification_of`, `set_user_emoji_status_of`).
+- Added 6 stub/validation tests covering payloads, documented boundaries and zero-request `BotError.InvalidInput` failures.
+
+#### Media, file and sticker helpers
+- Hardened existing URL/location helpers with local validation (`http`/`https` URLs without whitespace, captions 0-1024 UTF-16 units, chat ids, latitude -90..90 and longitude -180..180) and added `send_venue_to` and `send_live_photo_of`.
+- Added file helpers `get_file_info_of`, `download_by_id` and `download_by_id_to` resolving `getFile` before downloading/saving bytes.
+- Added sticker and sticker-set helpers: `get_sticker_set_of`, `get_custom_emoji_stickers_of`, `upload_sticker_file_of`, `create_new_sticker_set_of`, `add_sticker_to_set_of`, `delete_sticker_from_set_of`, `delete_sticker_set_of`, `replace_sticker_in_set_of`, `set_sticker_position_in_set_of`, `set_sticker_emoji_list_of`, `set_sticker_keywords_of`, `set_sticker_mask_position_of`, `set_sticker_set_title_of`, `set_sticker_set_thumbnail_of`, `set_custom_emoji_sticker_set_thumbnail_of`.
+- Added `src/util/stickers.blood`: format/type constants, mask points, sticker-set name validation (including `_by_<suffix>` for new sets) and 9 tests covering validation boundaries, payloads and empty-string clearing flags.
+
+#### Administration and forum helpers
+- Added validated Bot helpers for moderation and chat administration: `restrict_member_of`, `set_chat_permissions_of`, `promote_member_of`, `delete_messages_of`, `copy_messages_to`, `forward_messages_to`, `edit_message_caption_of`, `edit_message_reply_markup_of`, `edit_message_media_of`, `unpin_all_messages_of`, `ban_sender_chat_of`, `unban_sender_chat_of`, and backward-compatible optional flags on `ban_member_of` (`until_date`, `revoke_messages`), `unban_member_of` (`only_if_banned`) and `pin_message_of` (`disable_notification`).
+- Added invite/join-request helpers: `create_chat_invite_link_of`, `edit_chat_invite_link_of`, `revoke_chat_invite_link_of`, `export_chat_invite_link_of`, `create_chat_subscription_invite_link_of`, `edit_chat_subscription_invite_link_of`, `approve_chat_join_request_of`, `decline_chat_join_request_of`.
+- Added forum topic helpers: `create_forum_topic_of`, `edit_forum_topic_of`, `close_forum_topic_of`, `reopen_forum_topic_of`, `delete_forum_topic_of`, `edit/close/reopen/hide/unhide_general_forum_topic_of`, `unpin_all_forum_topic_messages_of`, `unpin_all_general_forum_topic_messages_of`, `get_forum_topic_icon_stickers_of`.
+- Added `src/util/admin.blood`: chat permission presets (`chat_permissions_read_only`, `chat_permissions_text_only`, `chat_permissions_full`), `chat_admin_rights_full`, forum topic icon color constants (`TOPIC_ICON_*`), `topic_icon_colors` and `valid_topic_icon_color`.
+- Added 10 stub/validation tests covering payload serialization, boundary values and zero-request `BotError.InvalidInput` failures.
+
 - Optional Redis-backed FSM storage: `RedisLink` service, `RedisTcp` transport layer, RESP2 command encoder/reply decoder and `RedisFsmStorage(prefix)` FSM layer.
 - SQLite FSM schema versioning and automatic migration of legacy `fsm` tables to add `expires_at`, plus `SqliteStorageTtl(path, ttl_secs)` sliding-TTL layer with expiry checks and refresh on writes.
 - Tests for RESP encoding/decoding, Redis FSM semantics, legacy SQLite migration and TTL expiry/refresh using `std.sys.Clock.Test`.

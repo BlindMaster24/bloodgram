@@ -81,6 +81,41 @@ Temporary directories are closed with `defer` even when assertions fail.
 
 `WebhookRouter` can be implemented by a test layer returning a dispatcher with test handlers. Tests cover wrong secret (`403`), malformed JSON (`400`), successful dispatch (`200`) and internal dispatch failure (`500`) through `handle_webhook` directly, avoiding a real socket.
 
+## Rich message, widget, profile and menu helper tests
+
+`tests/rich_widget_profile_helpers_tests.blood` (7 tests) verifies:
+
+- Rich message and rich/message draft payloads and validation: exactly one non-empty content form, non-zero chat/draft ids, positive thread ids, 0-4096-char draft text and parse_mode coupling.
+- Widget helpers (`send_widget_of` with `WidgetOptions`, `send_shared_widget_of` with `SharedWidgetOptions`, `answer_widget_query_of`, `edit_message_widget_data_of`, `edit_shared_widget_data_of`) payloads, 32768-byte/1024-byte/caption boundaries, cache time 5-3600 and zero-request invalid inputs.
+- Bot profile/command helpers (`get/setMyName`, `get/setMyDescription`, `get/setMyShortDescription`, `getMyCommands`, `deleteMyCommands`) language-code validation, documented character boundaries and serialized payloads.
+- Menu button helpers (`set_chat_menu_button_of`, `get_chat_menu_button_of`) default/chat targets, commands/web_app/default button serialization, ResultMenuButtonUnion decoding and invalid type/text/URL checks.
+
+## New Bot API 10.5 surface helper tests
+
+`tests/new_surfaces_helpers_tests.blood` (6 tests) verifies:
+
+- Gift/Stars helpers (`get_available_gifts_of`, `get_my_star_balance_of`, `get_user_gifts_of`, `get_chat_gifts_of` with typed option structs, convert/upgrade/transfer/delete gift, business Star balance/transfer/gift list) payload serialization, boundaries (`limit=100`, `star_count=10000`) and zero-request invalid-input checks.
+- Business account helpers (`get_business_connection_of`, read/delete messages, name/bio/username, static/animated profile photos, gift settings) payloads and validation.
+- Checklist helpers (`send_checklist_of`, `edit_message_checklist_of`) payload/keyboard serialization, 255-char title/30-task/100-char task boundaries, unique positive ids, and invalid chat/message targets.
+- Managed bot and verification helpers (`get/replaceManagedBotToken`, access settings with at most 10 unique positive ids, chat/user verification, remove verification, emoji status expiry) payloads and zero-request invalid inputs.
+
+## Media, file and sticker helper tests
+
+`tests/media_sticker_helpers_tests.blood` (9 tests) verifies:
+
+- Sticker utility constants and validators (`STICKER_FORMAT_*`, `STICKER_TYPE_*`, `valid_mask_point`, `valid_sticker_set_name`, `valid_new_sticker_set_name`) including 64-character boundary names and invalid patterns.
+- Media URL/coordinate/venue validation (zero-request `InvalidInput` tables) and boundary payloads (`http://` URLs, 1024-unit captions, poles/antimeridian, `sendLivePhoto` multipart output).
+- File helpers resolving `getFile` and downloading bytes (`download_by_id`, `download_by_id_to` with `MemFs`) plus `Decode` failure when `file_path` is absent.
+- Sticker and sticker-set helper payloads (`getStickerSet`, `getCustomEmojiStickers`, multipart `uploadStickerFile`, `createNewStickerSet`, add/delete/replace/position/emoji/keywords/mask/title/thumbnail) including clearing optional fields (`mask_position` omitted, `custom_emoji_id: ""`) and documented boundary sizes (64-char name/title, 20 emojis, 64-unit keyword).
+
+## Administration and topic helper tests
+
+`tests/admin_helpers_tests.blood` (10 tests) verifies:
+
+- `bloodgram.util` permission presets (`chat_permissions_read_only`, `chat_permissions_text_only`, `chat_permissions_full`), `chat_admin_rights_full`, and all six topic icon color constants/validation via JSON serialization and boundary checks.
+- Stub payloads for `restrict_member_of`, `set_chat_permissions_of`, `promote_member_of`, `ban_member_of` (until_date/revoke_messages), `unban_member_of` (only_if_banned), `pin_message_of` (disable_notification), `delete_messages_of`, `copy_messages_to`/`forward_messages_to` (bulk ids, thread/topic targets and flags), caption/reply-markup/media edits, invite/subscription link helpers, join request approve/decline, sender-chat bans and the complete forum topic helper family.
+- Invalid-input tables asserting `BotError.InvalidInput` and zero HTTP requests for IDs, ordering, limits, UTC/UTF-16 lengths, invite option conflicts, subscription prices/periods, topic names/colors/threads and missing caption when parse_mode is set.
+
 ## Transport, multipart and webhook hardening tests
 
 `tests/transport_hardening_tests.blood` and `tests/webhook_app_tests.blood` cover:
@@ -117,7 +152,7 @@ See the production deployment section of [COOKBOOK.md](COOKBOOK.md) for reverse 
 
 ## Deterministic and corpus tests
 
-Current suite: **319 tests**. Use fixed tokens, update ids and timestamps.
+Current suite: **351 tests**. Use fixed tokens, update ids and timestamps.
 
 - Deterministic seeded generators (fixed LCG seeds in `tests/property_corpus_tests.blood`, `tests/parser_fuzz_hardening_tests.blood` and `tests/corpus_hardening_tests.blood`) build text, entity and command corpora without randomness or clock dependence.
 - Escape/parse and unparse/parse invariants cover HTML and MarkdownV2 with ASCII reserved characters, Cyrillic, emoji, attributeless/quoted HTML attributes, crossing/nested entities, links, mentions, pre/code blocks and UTF-16 surrogate offsets. Generated entity sets match valid Telegram combinations: code/pre do not overlap other entities, link-like entities do not overlap, and MarkdownV2 corpora avoid overlapping same-type spans and touching italic/underline boundaries where MarkdownV2 markers are ambiguous.

@@ -13,7 +13,7 @@
 examples/          runnable programs
 tests/             offline unit/integration suites
 src/test/          fake updates and action accessors
-src/util/          pure text, entities, keyboards, links, webapp crypto helpers
+src/util/          pure text, entities, keyboards, links, admin/sticker presets and validators, webapp crypto helpers
 src/dispatcher/    handlers, filters, middleware, actions, update events
 src/fsm/           FsmStorage contract, MemoryStorage, SQLite, scenes, context
 src/polling.blood  getUpdates loop
@@ -44,7 +44,8 @@ Dependencies point downward: `util` is pure; `fsm` depends only on std/p`bsqlite
 - `handle_webhook` compares the secret token in constant time before decoding JSON; `WebhookApp` maps missing/wrong secrets to 403, malformed/invalid UTF-8 bodies to 400, unknown routes to 404, recovered/unhandled valid updates to 200 and dispatch failures to 500.
 - Multipart/filename sanitization collapses CRLF to a single space and other C0/DEL controls to spaces to prevent header injection.
 - Errors are typed: `TelegramError` preserves code, description, `retry_after`, `migrate_to_chat_id`; `BotError` wraps API, transport, token, response, decode, storage and pre-flight input validation (`InvalidInput`) failures.
-- Convenience helpers validate documented Bot API constraints locally before sending a request (result ids/count, prepared button request kinds, HTTPS Web App URLs, gift text limits, premium price pairs, paid-media Star/media ranges, XTR invoice rules); the generated method wrappers remain thin and unvalidated.
+- Convenience helpers validate documented Bot API constraints locally before sending a request (result ids/count, prepared button request kinds, HTTPS Web App URLs, invite option conflicts and limits, bulk message id ordering/count, forum topic names/colors/threads, media URL/caption/coordinates/venue fields, file ids, sticker set names/formats/types/emoji/keyword/mask/count limits, gift list limits, business name/bio/username/profile limits, checklist title/task structure and limits, managed-bot added-user limits, verification description limits, rich-message content form exclusivity, widget HTML/data/caption/size/cache limits, language-code and profile name/description limits, menu-button type/text/URL rules, caption limits/parse_mode coupling, gift text limits, premium price pairs, paid-media Star/media ranges, XTR invoice rules); the generated method wrappers remain thin and unvalidated.
+- `bloodgram.util` exposes structured presets/constants (`chat_permissions_*`, `chat_admin_rights_full`, `TOPIC_ICON_*`, `topic_icon_colors`, `valid_topic_icon_color`, `STICKER_FORMAT_*`, `STICKER_TYPE_*`, `valid_sticker_format`, `valid_sticker_type`, `valid_mask_point`, `valid_sticker_set_name`, `valid_new_sticker_set_name`) so callers construct valid Bot API payloads without repeating flags or magic strings.
 
 ## Dispatcher and actions
 

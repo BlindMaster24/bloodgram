@@ -304,6 +304,119 @@ let link = bot.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec {
     provider_token: Option.Some(provider_token),
 })?
 ```
+## Moderation, invite links and forum topics
+
+Permission presets live in `bloodgram.util` and serialize explicit flags so the resulting JSON does not depend on implicit server defaults:
+
+```blood
+let muted = bloodgram.util.chat_permissions_read_only()
+let topic_icon = bloodgram.util.TOPIC_ICON_BLUE
+
+let _ = bot.restrict_member_of(chat_id.clone(), user_id, muted, Option.Some(until_unix), Option.Some(true))?;
+let _ = bot.set_chat_permissions_of(chat_id.clone(), bloodgram.util.chat_permissions_text_only(), Option.Some(true))?;
+let _ = bot.ban_member_of(chat_id.clone(), user_id, Option.Some(until_unix), Option.Some(true))?;
+let _ = bot.promote_member_of(chat_id.clone(), user_id, bloodgram.util.chat_admin_rights_full())?;
+
+let link = bot.create_chat_invite_link_of(chat_id.clone(), Option.Some("release"), Option.None, Option.Some(500i64), Option.Some(false))?;
+let _ = bot.revoke_chat_invite_link_of(chat_id.clone(), link.invite_link)?;
+let _ = bot.approve_chat_join_request_of(chat_id.clone(), applicant_id)?;
+
+let topic = bot.create_forum_topic_of(chat_id.clone(), "Releases", Option.Some(topic_icon), Option.None)?;
+let _ = bot.edit_forum_topic_of(chat_id.clone(), topic.message_thread_id, Option.Some("Release notes"), Option.None)?;
+let _ = bot.close_forum_topic_of(chat_id.clone(), topic.message_thread_id)?;
+
+let _ = bot.copy_messages_to(target_chat, source_chat, [10i64, 11i64], Option.None, Option.None, true, true, false)?;
+let _ = bot.edit_message_caption_of(chat_id.clone(), 42i64, Option.Some("Updated caption"), Option.Some("HTML"), Option.None, Option.None)?;
+```
+
+Copying/forwarding validates that message ids are strictly increasing; invite links validate the 30-day subscription period/price and reject `creates_join_request` with `member_limit`; forum topics validate names and the six supported icon colors. Every invalid input fails with `BotError.InvalidInput` before any HTTP request.
+
+## Files, stickers and media helpers
+
+```blood
+// Validate and send media/location helpers
+let _ = bot.send_photo_url(chat_id.clone(), "https://example.com/cat.jpg", Option.Some("Cat"))?;
+let _ = bot.send_live_photo_of(chat_id.clone(), bloodgram.types.InputFileUnion.File(live_video), bloodgram.types.InputFileUnion.String("photo-file-id"), Option.Some("Live"))?;
+let _ = bot.send_venue_to(chat_id.clone(), 53.9f64, 27.5667f64, "Cafe", "Main Street 1")?;
+
+// Download by file id (resolves getFile automatically)
+let info = bot.get_file_info_of("file-id")?;
+let bytes = bot.download_by_id("file-id")?;
+let n = bot.download_by_id_to("file-id", "downloads/photo.jpg")?;
+
+// Sticker set workflow
+let sticker = bloodgram.types.InputSticker {
+    sticker: "https://example.com/sticker.webp",
+    format: bloodgram.util.STICKER_FORMAT_STATIC,
+    emoji_list: ["😀"],
+}
+let _ = bot.create_new_sticker_set_of(user_id, "my_pack_by_mybot", "My Pack", [sticker.clone()])?;
+let _ = bot.add_sticker_to_set_of(user_id, "my_pack_by_mybot", sticker)?;
+let _ = bot.set_sticker_emoji_list_of("sticker-file-id", ["😀", "👍"])?;
+let _ = bot.set_sticker_set_title_of("my_pack_by_mybot", "My Pack v2")?;
+```
+
+Sticker set names (1-64 letters/digits/underscores, starting with a letter, no consecutive or trailing underscores; new sets must end in `_by_<bot_username>`), formats, mask points, emoji/keyword limits and file inputs are validated locally with `BotError.InvalidInput`.
+
+## Business accounts, checklists, managed bots and verification
+
+```blood
+// Gift lists use typed query option structs
+let opts = bloodgram.bot.GiftQueryOptions { exclude_unique: true, sort_by_price: true, limit: Option.Some(50i64) }
+let user_gifts = bot.get_user_gifts_of(user_id, opts)?;
+let balance = bot.get_my_star_balance_of()?;
+let _ = bot.transfer_business_account_stars_of("business-id", 100i64)?;
+
+// Business profile and messages
+let _ = bot.set_business_account_name_of("business-id", "Shop", Option.Some("Bot"))?;
+let _ = bot.read_business_message_of("business-id", chat_id, 42i64)?;
+let _ = bot.delete_business_messages_of("business-id", [41i64, 42i64])?;
+
+// Checklists require a business connection
+let checklist = bloodgram.types.InputChecklist {
+    title: "Order",
+    tasks: [bloodgram.types.InputChecklistTask { id: 1i64, text: "Pay" }, bloodgram.types.InputChecklistTask { id: 2i64, text: "Pack" }],
+}
+let _ = bot.send_checklist_of("business-id", chat_id.clone(), checklist)?;
+
+// Managed bots and verification
+let token = bot.get_managed_bot_token_of(owner_id)?;
+let _ = bot.set_managed_bot_access_settings_of(owner_id, true, Option.Some([allowed_user_id]))?;
+let _ = bot.verify_chat_of(channel_chat_id, Option.Some("Official channel"), Option.Some("HTML"))?;
+```
+
+Checklist/verification/limit validation fails with `BotError.InvalidInput` before any request; empty strings are preserved for clearing profile photo/emoji/description fields.
+
+## Rich messages, widgets, drafts and bot profile
+
+```blood
+// Rich messages: exactly one of blocks, html or markdown
+let rich = bloodgram.types.InputRichMessage { markdown: Option.Some("**Hello** from the bot") }
+let _ = bot.send_rich_message_of(chat_id.clone(), rich.clone(), true, false)?;
+let _ = bot.send_rich_message_draft_of(chat_id_int, 1i64, rich, Option.None, Option.Some(true), Option.None)?;
+let _ = bot.send_message_draft_of(chat_id_int, 2i64, Option.Some("Thinking..."), Option.None, Option.None, Option.Some(true), Option.None)?;
+
+// Interactive widgets
+let opts = bloodgram.bot.WidgetOptions {
+    width: Option.Some(400i64),
+    height: Option.Some(200i64),
+    public_data: Option.Some("state"),
+    allow_queries: true,
+}
+let _ = bot.send_widget_of(chat_id.clone(), "<button id='go'>Go</button>", opts)?;
+let _ = bot.answer_widget_query_of(query_id, Option.Some("result"))?;
+let _ = bot.edit_shared_widget_data_of(widget_id, "new-state", Option.Some(30i64))?;
+
+// Bot profile, commands and menu button
+let _ = bot.set_my_name_of(Option.Some("MyBot"), Option.Some("en"))?;
+let _ = bot.set_my_description_of(Option.Some("What the bot does"), Option.Some("en"))?;
+let commands = bot.get_my_commands_of(Option.None, Option.Some("en"))?;
+let menu = bloodgram.types.MenuButtonUnion.MenuButtonCommands(bloodgram.types.MenuButtonCommands { type: "commands" })
+let _ = bot.set_chat_menu_button_of(menu, Option.None)?;
+```
+
+Rich content forms, widget byte/dimension limits, language codes, caption/parse_mode coupling and menu-button Web App URLs are validated locally with `BotError.InvalidInput`.
+
 ## Hardened multipart encoding
 
 ```blood

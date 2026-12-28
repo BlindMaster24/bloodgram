@@ -1,0 +1,60 @@
+/// Structured sticker constants and validation helpers.
+namespace bloodgram.util
+
+/// Static sticker format (.WEBP or .PNG).
+pub const STICKER_FORMAT_STATIC: str = "static"
+/// Animated sticker format (.TGS).
+pub const STICKER_FORMAT_ANIMATED: str = "animated"
+/// Video sticker format (.WEBM).
+pub const STICKER_FORMAT_VIDEO: str = "video"
+
+/// Regular sticker set type.
+pub const STICKER_TYPE_REGULAR: str = "regular"
+/// Mask sticker set type.
+pub const STICKER_TYPE_MASK: str = "mask"
+/// Custom emoji sticker set type.
+pub const STICKER_TYPE_CUSTOM_EMOJI: str = "custom_emoji"
+
+/// Whether `format` is one of the three sticker formats accepted by the Bot API.
+pub fn valid_sticker_format(format: str) -> bool {
+    format == STICKER_FORMAT_STATIC || format == STICKER_FORMAT_ANIMATED || format == STICKER_FORMAT_VIDEO
+}
+
+/// Whether `sticker_type` is one of regular, mask or custom_emoji.
+pub fn valid_sticker_type(sticker_type: str) -> bool {
+    sticker_type == STICKER_TYPE_REGULAR || sticker_type == STICKER_TYPE_MASK || sticker_type == STICKER_TYPE_CUSTOM_EMOJI
+}
+
+/// Whether `point` is one of the four mask positioning points.
+pub fn valid_mask_point(point: str) -> bool {
+    point == "forehead" || point == "eyes" || point == "mouth" || point == "chin"
+}
+
+/// Validate the structural sticker-set name rules: 1-64 ASCII letters/digits/underscores,
+/// starting with a letter, no consecutive underscores and not ending with an underscore.
+pub fn valid_sticker_set_name(name: str) -> bool {
+    if name.len() == 0u64 || name.len() > 64u64 { return false }
+    let first = name.byte(0u64)
+    let is_first_letter = (first >= 'A' && first <= 'Z') || (first >= 'a' && first <= 'z')
+    if !is_first_letter { return false }
+    let previous_underscore = false
+    let last = first
+    for i in 0..name.len() {
+        let b = name.byte(i)
+        let is_letter = (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z')
+        let is_digit = b >= '0' && b <= '9'
+        if !(is_letter || is_digit || b == '_') { return false }
+        if b == '_' && previous_underscore { return false }
+        previous_underscore = b == '_'
+        last = b
+    }
+    if last == '_' { return false }
+    true
+}
+
+/// Validate a name for a newly created sticker set: structural rules plus `_by_<suffix>`.
+pub fn valid_new_sticker_set_name(name: str) -> bool {
+    if !valid_sticker_set_name(name) { return false }
+    let marker = try { name.find("_by_")? } catch { NotFound {} => return false }
+    marker + 4u64 < name.len()
+}

@@ -1,0 +1,295 @@
+namespace bloodgram.tests
+
+const MS_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const MS_MSG_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"}}}"#
+const MS_FILE_JSON: str = r#"{"ok":true,"result":{"file_id":"f1","file_unique_id":"u1","file_path":"photos/a.jpg","file_size":5}}"#
+const MS_STICKER_SET_JSON: str = r#"{"ok":true,"result":{"name":"my_set_by_testbot","title":"My Set","sticker_type":"regular","stickers":[]}}"#
+const MS_BOOL_JSON: str = r#"{"ok":true,"result":true}"#
+
+priv fn ms_invalid(err: bloodgram.errors.BotError) -> bool {
+    match err { .InvalidInput(_) => true, _ => false }
+}
+
+priv fn ms_repeat(byte: u8, count: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    for _i in 0..count { out.push_byte(byte) }
+    out.to_str() ?? ""
+}
+
+priv fn ms_sticker() -> bloodgram.types.InputSticker {
+    bloodgram.types.InputSticker {
+        sticker: "https://x/st.webp",
+        format: "static",
+        emoji_list: ["😀"],
+    }
+}
+
+test "sticker validation helpers cover formats, types, mask points and names" {
+    assert bloodgram.util.valid_sticker_format(bloodgram.util.STICKER_FORMAT_STATIC)
+    assert bloodgram.util.valid_sticker_format(bloodgram.util.STICKER_FORMAT_ANIMATED)
+    assert bloodgram.util.valid_sticker_format(bloodgram.util.STICKER_FORMAT_VIDEO)
+    assert !bloodgram.util.valid_sticker_format("gif")
+    assert !bloodgram.util.valid_sticker_format("")
+    assert bloodgram.util.valid_sticker_type(bloodgram.util.STICKER_TYPE_REGULAR)
+    assert bloodgram.util.valid_sticker_type(bloodgram.util.STICKER_TYPE_MASK)
+    assert bloodgram.util.valid_sticker_type(bloodgram.util.STICKER_TYPE_CUSTOM_EMOJI)
+    assert !bloodgram.util.valid_sticker_type("unknown")
+    assert bloodgram.util.valid_mask_point("forehead")
+    assert bloodgram.util.valid_mask_point("eyes")
+    assert bloodgram.util.valid_mask_point("mouth")
+    assert bloodgram.util.valid_mask_point("chin")
+    assert !bloodgram.util.valid_mask_point("nose")
+    let boundary_prefix = ms_repeat('a', 57u64)
+    let boundary = "${boundary_prefix}_by_bot"
+    assert boundary.len() == 64u64
+    assert bloodgram.util.valid_sticker_set_name(boundary.clone())
+    assert bloodgram.util.valid_new_sticker_set_name(boundary)
+    assert bloodgram.util.valid_new_sticker_set_name("my_set_by_testbot")
+    assert !bloodgram.util.valid_new_sticker_set_name("my_set")
+    assert !bloodgram.util.valid_new_sticker_set_name("a_by_")
+    assert !bloodgram.util.valid_sticker_set_name("")
+    assert !bloodgram.util.valid_sticker_set_name("1set")
+    assert !bloodgram.util.valid_sticker_set_name("bad-name")
+    assert !bloodgram.util.valid_sticker_set_name("bad__name")
+    assert !bloodgram.util.valid_sticker_set_name("bad_")
+    assert !bloodgram.util.valid_sticker_set_name(ms_repeat('a', 65u64))
+}
+
+test "media URL, coordinate and venue helpers reject invalid inputs locally" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let bot = bloodgram.bot.Bot.new(MS_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let hidden_chat = bloodgram.types.ChatIdUnion.Integer(0)
+        let caption_long = ms_repeat('c', 1025u64)
+        let ftp_bad = try { let _ = bot.send_photo_url(chat.clone(), "ftp://x/a.jpg")?; false } catch { e => ms_invalid(e) }
+        assert ftp_bad
+        let space_bad = try { let _ = bot.send_document_url(chat.clone(), "https://x/a b.pdf")?; false } catch { e => ms_invalid(e) }
+        assert space_bad
+        let empty_url = try { let _ = bot.send_sticker_url(chat.clone(), "")?; false } catch { e => ms_invalid(e) }
+        assert empty_url
+        let caption_bad = try { let _ = bot.send_video_url(chat.clone(), "https://x/v.mp4", Option.Some(caption_long))?; false } catch { e => ms_invalid(e) }
+        assert caption_bad
+        let chat_bad = try { let _ = bot.send_voice_url(hidden_chat, "https://x/a.ogg")?; false } catch { e => ms_invalid(e) }
+        assert chat_bad
+        let lat_bad = try { let _ = bot.send_location_to(chat.clone(), 91.0f64, 0.0f64)?; false } catch { e => ms_invalid(e) }
+        assert lat_bad
+        let lon_bad = try { let _ = bot.send_location_to(chat.clone(), 0.0f64, -181.0f64)?; false } catch { e => ms_invalid(e) }
+        assert lon_bad
+        let venue_title = try { let _ = bot.send_venue_to(chat.clone(), 0.0f64, 0.0f64, "", "Street")?; false } catch { e => ms_invalid(e) }
+        assert venue_title
+        let venue_address = try { let _ = bot.send_venue_to(chat.clone(), 0.0f64, 0.0f64, "Cafe", "")?; false } catch { e => ms_invalid(e) }
+        assert venue_address
+        let venue_lat = try { let _ = bot.send_venue_to(chat.clone(), -91.0f64, 0.0f64, "Cafe", "Street")?; false } catch { e => ms_invalid(e) }
+        assert venue_lat
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "media URL and venue helpers accept boundary inputs and serialize payloads" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/sendPhoto", 200, MS_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/sendVenue", 200, MS_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/sendAnimation", 200, MS_MSG_JSON)
+        let bot = bloodgram.bot.Bot.new(MS_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let caption_max = ms_repeat('c', 1024u64)
+        let _ = bot.send_photo_url(chat.clone(), "http://x/p.jpg", Option.Some(caption_max.clone()))?
+        let _ = bot.send_animation_url(chat.clone(), "https://x/a.gif", Option.Some("gif"))?
+        let _ = bot.send_venue_to(chat.clone(), 90.0f64, 180.0f64, "North Cafe", "Street")?
+        let _ = bot.send_venue_to(chat.clone(), -90.0f64, -180.0f64, "South Cafe", "Road")?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 4u64
+        let photo_ok = match reqs[0u64].body { .Json { data } => data.contains("http://x/p.jpg") && data.contains(caption_max), _ => false }
+        let animation_ok = match reqs[1u64].body { .Json { data } => data.contains("https://x/a.gif"), _ => false }
+        let venue_hi = match reqs[2u64].body { .Json { data } => data.contains("\"latitude\":90") && data.contains("\"longitude\":180") && data.contains("\"title\":\"North Cafe\""), _ => false }
+        let venue_lo = match reqs[3u64].body { .Json { data } => data.contains("-90") && data.contains("-180") && data.contains("\"title\":\"South Cafe\""), _ => false }
+        assert photo_ok && animation_ok && venue_hi && venue_lo
+    }
+}
+
+test "sendLivePhoto helper validates files and caption and sends multipart" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/sendLivePhoto", 200, MS_MSG_JSON)
+        let bot = bloodgram.bot.Bot.new(MS_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let live = bloodgram.types.InputFile { attach_name: "live", filename: "live.mov", data: std.bytes.of_str("LIVE"), mime_type: Option.Some("video/quicktime") }
+        let live_union = bloodgram.types.InputFileUnion.File(live)
+        let empty_live = try { let _ = bot.send_live_photo_of(chat.clone(), bloodgram.types.InputFileUnion.String(""), bloodgram.types.InputFileUnion.String("p"))?; false } catch { e => ms_invalid(e) }
+        assert empty_live
+        let empty_photo = try { let _ = bot.send_live_photo_of(chat.clone(), live_union.clone(), bloodgram.types.InputFileUnion.String(""))?; false } catch { e => ms_invalid(e) }
+        assert empty_photo
+        let bad_caption = try { let _ = bot.send_live_photo_of(chat.clone(), live_union.clone(), bloodgram.types.InputFileUnion.String("p"), Option.Some(ms_repeat('c', 1025u64)))?; false } catch { e => ms_invalid(e) }
+        assert bad_caption
+        let bad_mode = try { let _ = bot.send_live_photo_of(chat.clone(), live_union.clone(), bloodgram.types.InputFileUnion.String("p"), Option.None, Option.Some("HTML"))?; false } catch { e => ms_invalid(e) }
+        assert bad_mode
+        assert http.ClientStubCtrl.request_count() == 0u64
+        let sent = bot.send_live_photo_of(chat, live_union, bloodgram.types.InputFileUnion.String("photo-id"), Option.Some("live cap"), Option.Some("HTML"), Option.Some(true), Option.Some(true))?
+        assert sent.message_id == 7i64
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 1u64
+        let body = match reqs[0u64].body { .Bytes { data } => std.text.from_utf8_slice(data)?, _ => "" }
+        assert body.contains("name=\"live_photo\"; filename=\"live.mov\"")
+        assert body.contains("name=\"photo\"")
+        assert body.contains("photo-id")
+        assert body.contains("live cap")
+        assert body.contains("name=\"show_caption_above_media\"")
+        assert body.contains("name=\"has_spoiler\"")
+    }
+}
+
+test "file helpers resolve getFile and download or save by file id" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, std.sys.MemFs } {
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/getFile", 200, MS_FILE_JSON)
+        http.ClientStubCtrl.on_get("/file/bot${MS_TOKEN}/photos/a.jpg", 200, "HELLO")
+        let bot = bloodgram.bot.Bot.new(MS_TOKEN)
+        let info = bot.get_file_info_of("f1")?
+        assert info.file_unique_id == "u1"
+        assert info.file_path == Option.Some("photos/a.jpg")
+        let bytes = bot.download_by_id("f1")?
+        assert std.text.from_utf8_slice(bytes)? == "HELLO"
+        let written = bot.download_by_id_to("f1", "/a.jpg")?
+        assert written == 5u64
+        assert std.sys.Fs.read_text("/a.jpg")? == "HELLO"
+        assert http.ClientStubCtrl.request_count() == 5u64
+        let bad_try = try { let _ = bot.get_file_info_of("")?; false } catch { e => ms_invalid(e) }
+        assert bad_try
+        let bad_dest = try { let _ = bot.download_by_id_to("f1", "")?; false } catch { bloodgram.errors.BotError.InvalidInput(_) => true, bloodgram.errors.BotError.Api(_) => false, bloodgram.errors.BotError.Transport(_) => false, bloodgram.errors.BotError.InvalidToken(_) => false, bloodgram.errors.BotError.BadResponse(_) => false, bloodgram.errors.BotError.Decode(_) => false, bloodgram.errors.BotError.Storage(_) => false, std.sys.IoError { .. } => false }
+        assert bad_dest
+        assert http.ClientStubCtrl.request_count() == 5u64
+    }
+}
+
+test "download_by_id reports a decode error when file_path is absent" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/getFile", 200, r#"{"ok":true,"result":{"file_id":"f1","file_unique_id":"u1"}}"#)
+        let bot = bloodgram.bot.Bot.new(MS_TOKEN)
+        let decode_bad = try { let _ = bot.download_by_id("f1")?; false } catch { e => match e { bloodgram.errors.BotError.Decode(_) => true, _ => false } }
+        assert decode_bad
+        assert http.ClientStubCtrl.request_count() == 1u64
+    }
+}
+
+test "sticker helpers validate names, formats, emoji, keywords and mask positions" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let bot = bloodgram.bot.Bot.new(MS_TOKEN)
+        let sticker = ms_sticker()
+        let many_emoji: Vec<str> = Vec.filled(21u64, "😀")
+        let many_ids: Vec<str> = Vec.filled(201u64, "id1")
+        let empty_id: Vec<str> = [""]
+        let no_by = try { let _ = bot.create_new_sticker_set_of(7i64, "plain", "Title", [sticker.clone()])?; false } catch { e => ms_invalid(e) }
+        assert no_by
+        let bad_format = try { let _ = bot.upload_sticker_file_of(7i64, bloodgram.types.InputFileUnion.String("file"), "gif")?; false } catch { e => ms_invalid(e) }
+        assert bad_format
+        let zero_user = try { let _ = bot.upload_sticker_file_of(0i64, bloodgram.types.InputFileUnion.String("file"), "static")?; false } catch { e => ms_invalid(e) }
+        assert zero_user
+        let bad_name = try { let _ = bot.get_sticker_set_of("bad-name")?; false } catch { e => ms_invalid(e) }
+        assert bad_name
+        let many_custom = try { let _ = bot.get_custom_emoji_stickers_of(many_ids)?; false } catch { e => ms_invalid(e) }
+        assert many_custom
+        let empty_custom = try { let _ = bot.get_custom_emoji_stickers_of(empty_id)?; false } catch { e => ms_invalid(e) }
+        assert empty_custom
+        let bad_emoji = bloodgram.types.InputSticker { sticker: "file", format: "static", emoji_list: many_emoji }
+        let emoji_bad = try { let _ = bot.add_sticker_to_set_of(7i64, "my_set_by_testbot", bad_emoji)?; false } catch { e => ms_invalid(e) }
+        assert emoji_bad
+        let bad_point = bloodgram.types.InputSticker { sticker: "file", format: "static", emoji_list: ["😀"], mask_position: Option.Some(bloodgram.types.MaskPosition { point: "nose", x_shift: 0.0, y_shift: 0.0, scale: 1.0 }) }
+        let point_bad = try { let _ = bot.add_sticker_to_set_of(7i64, "my_set_by_testbot", bad_point)?; false } catch { e => ms_invalid(e) }
+        assert point_bad
+        let keyword_long: Vec<str> = [ms_repeat('k', 64u64), "x"]
+        let keyword_bad = try { let _ = bot.set_sticker_keywords_of("stk", Option.Some(keyword_long))?; false } catch { e => ms_invalid(e) }
+        assert keyword_bad
+        let keyword_empty: Vec<str> = [""]
+        let keyword_empty_bad = try { let _ = bot.set_sticker_keywords_of("stk", Option.Some(keyword_empty))?; false } catch { e => ms_invalid(e) }
+        assert keyword_empty_bad
+        let repaint_bad = try { let _ = bot.create_new_sticker_set_of(7i64, "my_set_by_testbot", "Title", [sticker.clone()], Option.Some("regular"), Option.Some(true))?; false } catch { e => ms_invalid(e) }
+        assert repaint_bad
+        let title_bad = try { let _ = bot.set_sticker_set_title_of("my_set_by_testbot", "")?; false } catch { e => ms_invalid(e) }
+        assert title_bad
+        let position_bad = try { let _ = bot.set_sticker_position_in_set_of("stk", -1i64)?; false } catch { e => ms_invalid(e) }
+        assert position_bad
+        let replace_bad = try { let _ = bot.replace_sticker_in_set_of(7i64, "my_set_by_testbot", "", sticker)?; false } catch { e => ms_invalid(e) }
+        assert replace_bad
+        let thumbnail_bad = try { let _ = bot.set_sticker_set_thumbnail_of("my_set_by_testbot", 7i64, "static", Option.Some(bloodgram.types.InputFileUnion.String("")))?; false } catch { e => ms_invalid(e) }
+        assert thumbnail_bad
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "sticker helpers serialize sticker set operations and clearing flags" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/getStickerSet", 200, MS_STICKER_SET_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/getCustomEmojiStickers", 200, r#"{"ok":true,"result":[]}"#)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/uploadStickerFile", 200, MS_FILE_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/createNewStickerSet", 200, MS_BOOL_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/addStickerToSet", 200, MS_BOOL_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/deleteStickerFromSet", 200, MS_BOOL_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/deleteStickerSet", 200, MS_BOOL_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/replaceStickerInSet", 200, MS_BOOL_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/setStickerPositionInSet", 200, MS_BOOL_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/setStickerEmojiList", 200, MS_BOOL_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/setStickerKeywords", 200, MS_BOOL_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/setStickerMaskPosition", 200, MS_BOOL_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/setStickerSetTitle", 200, MS_BOOL_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/setStickerSetThumbnail", 200, MS_BOOL_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/setCustomEmojiStickerSetThumbnail", 200, MS_BOOL_JSON)
+        let bot = bloodgram.bot.Bot.new(MS_TOKEN)
+        let set_info = bot.get_sticker_set_of("my_set_by_testbot")?
+        assert set_info.name == "my_set_by_testbot"
+        let custom = bot.get_custom_emoji_stickers_of(["5368324170671202286"])?
+        assert custom.len() == 0u64
+        let file = bloodgram.types.InputFile { attach_name: "sticker", filename: "sticker.webp", data: std.bytes.of_str("WEBP"), mime_type: Option.Some("image/webp") }
+        let uploaded = bot.upload_sticker_file_of(7i64, bloodgram.types.InputFileUnion.File(file), "static")?
+        assert uploaded.file_id == "f1"
+        let sticker = ms_sticker()
+        assert bot.create_new_sticker_set_of(7i64, "my_set_by_testbot", "My Set", [sticker.clone()], Option.Some("regular"), Option.Some(false))?
+        assert bot.add_sticker_to_set_of(7i64, "my_set_by_testbot", sticker.clone())?
+        assert bot.delete_sticker_from_set_of("stk1")?
+        assert bot.delete_sticker_set_of("my_set_by_testbot")?
+        assert bot.replace_sticker_in_set_of(7i64, "my_set_by_testbot", "old1", sticker.clone())?
+        assert bot.set_sticker_position_in_set_of("stk1", 0i64)?
+        assert bot.set_sticker_emoji_list_of("stk1", ["😀", "👍"])?
+        let keywords: Vec<str> = ["cat", "pet"]
+        assert bot.set_sticker_keywords_of("stk1", Option.Some(keywords))?
+        let pos = bloodgram.types.MaskPosition { point: "eyes", x_shift: 0.0, y_shift: 0.0, scale: 1.0 }
+        assert bot.set_sticker_mask_position_of("stk1", Option.Some(pos))?
+        assert bot.set_sticker_mask_position_of("stk1", Option.None)?
+        assert bot.set_sticker_set_title_of("my_set_by_testbot", "New Title")?
+        assert bot.set_sticker_set_thumbnail_of("my_set_by_testbot", 7i64, "static", Option.Some(bloodgram.types.InputFileUnion.String("thumb-file-id")))?
+        assert bot.set_custom_emoji_sticker_set_thumbnail_of("my_set_by_testbot", Option.Some(""))?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 16u64
+        let upload_body = match reqs[2u64].body { .Bytes { data } => std.text.from_utf8_slice(data)?, _ => "" }
+        assert upload_body.contains("name=\"sticker\"; filename=\"sticker.webp\"")
+        assert upload_body.contains("sticker_format")
+        let create_ok = match reqs[3u64].body { .Json { data } => data.contains("\"name\":\"my_set_by_testbot\"") && data.contains("\"title\":\"My Set\"") && data.contains("\"format\":\"static\"") && data.contains("\"emoji_list\":[\"😀\"]") && data.contains("\"sticker_type\":\"regular\""), _ => false }
+        let emoji_ok = match reqs[9u64].body { .Json { data } => data.contains("\"emoji_list\":[\"😀\",\"👍\"]"), _ => false }
+        let keywords_ok = match reqs[10u64].body { .Json { data } => data.contains("\"keywords\":[\"cat\",\"pet\"]"), _ => false }
+        let mask_ok = match reqs[11u64].body { .Json { data } => data.contains("\"point\":\"eyes\""), _ => false }
+        let clear_mask_ok = match reqs[12u64].body { .Json { data } => !data.contains("mask_position"), _ => false }
+        let title_ok = match reqs[13u64].body { .Json { data } => data.contains("\"title\":\"New Title\""), _ => false }
+        let thumb_ok = match reqs[14u64].body { .Json { data } => data.contains("\"thumbnail\":\"thumb-file-id\"") && data.contains("\"format\":\"static\"") && data.contains("\"user_id\":7"), _ => false }
+        let custom_thumb_ok = match reqs[15u64].body { .Json { data } => data.contains("\"custom_emoji_id\":\"\""), _ => false }
+        assert create_ok && emoji_ok && keywords_ok && mask_ok && clear_mask_ok && title_ok && thumb_ok && custom_thumb_ok
+    }
+}
+
+test "sticker helpers accept documented boundary sizes" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/createNewStickerSet", 200, MS_BOOL_JSON)
+        http.ClientStubCtrl.on_post("/bot${MS_TOKEN}/setStickerKeywords", 200, MS_BOOL_JSON)
+        let bot = bloodgram.bot.Bot.new(MS_TOKEN)
+        let name64_prefix = ms_repeat('a', 57u64)
+        let name64 = "${name64_prefix}_by_bot"
+        let title64 = ms_repeat('t', 64u64)
+        let emojis: Vec<str> = Vec.filled(20u64, "😀")
+        let sticker = bloodgram.types.InputSticker { sticker: "file-id", format: "video", emoji_list: emojis }
+        let stickers: Vec<bloodgram.types.InputSticker> = [sticker]
+        assert bot.create_new_sticker_set_of(7i64, name64, title64, stickers, Option.Some("mask"), Option.None)?
+        let long_keywords: Vec<str> = [ms_repeat('k', 64u64)]
+        assert bot.set_sticker_keywords_of("stk1", Option.Some(long_keywords))?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 2u64
+        let create_ok = match reqs[0u64].body { .Json { data } => data.contains(name64) && data.contains(title64) && data.contains("\"format\":\"video\"") && data.contains("\"sticker_type\":\"mask\""), _ => false }
+        let keyword_ok = match reqs[1u64].body { .Json { data } => data.contains(ms_repeat('k', 64u64)), _ => false }
+        assert create_ok && keyword_ok
+    }
+}
