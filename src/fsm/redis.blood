@@ -68,16 +68,28 @@ priv fn parse_int_bytes(data: [u8]) -> Option<i64> {
     let neg = data[0u64] == 45u8
     let start: u64 = if neg { 1u64 } else { 0u64 }
     if start >= data.len() { return Option<i64>.None }
-    let value: i64 = 0i64
+    let limit: u64 = if neg { 9_223_372_036_854_775_808u64 } else { 9_223_372_036_854_775_807u64 }
+    let value: u64 = 0u64
     let i = start
     while i < data.len() {
         let b = data[i]
         if b < 48u8 || b > 57u8 { return Option<i64>.None }
-        if value > 900_000_000_000_000_000i64 { return Option<i64>.None }
-        value = value * 10i64 + (b - 48u8).to_i64()
+        let d = (b - 48u8).to_u64()
+        if value > limit / 10u64 || (value == limit / 10u64 && d > limit % 10u64) {
+            return Option<i64>.None
+        }
+        value = value * 10u64 + d
         i += 1u64
     }
-    Option.Some(if neg { 0i64 - value } else { value })
+    if neg {
+        if value == 9_223_372_036_854_775_808u64 {
+            Option.Some(-9_223_372_036_854_775_807i64 - 1i64)
+        } else {
+            Option.Some(0i64 - value.to_i64())
+        }
+    } else {
+        Option.Some(value.to_i64())
+    }
 }
 
 priv fn find_crlf(data: [u8], from: u64) -> Option<u64> {

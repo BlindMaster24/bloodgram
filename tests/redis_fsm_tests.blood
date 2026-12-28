@@ -57,6 +57,25 @@ test "RESP reply decoder parses scalars, errors, nil, arrays and partial input" 
     assert bloodgram.fsm.decode_resp_reply(partial.view_of()) is .None
 }
 
+test "RESP reply decoder accepts the full signed 64-bit integer range" {
+    let max_bytes = resp_bytes(":9223372036854775807\r\n")
+    let max_ok = match bloodgram.fsm.decode_resp_reply(max_bytes.view_of()) {
+        .Some((bloodgram.fsm.RedisReply.Int(v), _)) => v == 9_223_372_036_854_775_807i64,
+        _ => false,
+    }
+    assert max_ok
+    let min_bytes = resp_bytes(":-9223372036854775808\r\n")
+    let min_ok = match bloodgram.fsm.decode_resp_reply(min_bytes.view_of()) {
+        .Some((bloodgram.fsm.RedisReply.Int(v), _)) => v == -9_223_372_036_854_775_807i64 - 1i64,
+        _ => false,
+    }
+    assert min_ok
+    let too_big = resp_bytes(":9223372036854775808\r\n")
+    assert bloodgram.fsm.decode_resp_reply(too_big.view_of()) is .None
+    let too_small = resp_bytes(":-9223372036854775809\r\n")
+    assert bloodgram.fsm.decode_resp_reply(too_small.view_of()) is .None
+}
+
 priv layer FakeRedis: bloodgram.fsm.RedisLink {
     let store: std.sync.Shared<std.sync.Mutex<Map<str, Map<str, str>>>> = std.sync.Shared.new_mutex<Map<str, Map<str, str>>>(Map.new<str, Map<str, str>>())
 
