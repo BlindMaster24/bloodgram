@@ -69,3 +69,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 - Added Dispatcher.merge to combine router dispatchers handler lists; 1 test (195 total).
 - Added Dispatcher.merge handler aggregation and test (195 total).
 - Added util.parse_command(text) helper and test (196 total).
+- Prepared additive v1.1.0 release notes and README status update.
