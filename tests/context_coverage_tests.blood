@@ -1,0 +1,340 @@
+namespace bloodgram.tests
+
+priv struct CtxCase {
+    pub name: str
+    pub update: bloodgram.types.Update
+    pub kind: bloodgram.events.UpdateKind
+    pub user: Option<i64>
+    pub chat: Option<i64>
+    pub thread: Option<i64>
+}
+
+priv fn cc_user(id: i64) -> bloodgram.types.User {
+    bloodgram.test.user(id, "Ann")
+}
+
+priv fn cc_chat(id: i64) -> bloodgram.types.Chat {
+    bloodgram.test.private_chat(id)
+}
+
+priv fn cc_case(name: str, update: bloodgram.types.Update, kind: bloodgram.events.UpdateKind, user: Option<i64>, chat: Option<i64>, thread: Option<i64>) -> CtxCase {
+    CtxCase { name: name.clone(), update: update.clone(), kind, user, chat, thread }
+}
+
+priv fn cc_basic_msg(thread: Option<i64>, dm_topic: Option<i64>, with_from: bool) -> bloodgram.types.Message {
+    let from_user: Option<bloodgram.types.User> = if with_from { Option.Some(cc_user(42)) } else { Option.None }
+    let dm: Option<bloodgram.types.DirectMessagesTopic> = match dm_topic {
+        .Some(t) => Option.Some(bloodgram.types.DirectMessagesTopic { topic_id: t, user: Option.Some(cc_user(42)) }),
+        .None => Option.None,
+    }
+    bloodgram.types.Message {
+        message_id: 5,
+        date: 1,
+        chat: cc_chat(10),
+        from: from_user,
+        message_thread_id: thread,
+        direct_messages_topic: dm,
+        text: Option.Some("hi"),
+    }
+}
+
+priv fn cc_member() -> bloodgram.types.ChatMemberUnion {
+    bloodgram.types.ChatMemberUnion.ChatMemberMember(bloodgram.types.ChatMemberMember {
+        status: "member",
+        user: cc_user(7),
+    })
+}
+
+priv fn cc_widget_type() -> bloodgram.types.WidgetQueryTypeUnion {
+    bloodgram.types.WidgetQueryTypeUnion.WidgetQueryTypeData(bloodgram.types.WidgetQueryTypeData { type: "data" })
+}
+
+priv fn cc_message_update(update_id: i64, msg: bloodgram.types.Message) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, message: Option.Some(msg.clone()) }
+}
+
+priv fn cc_context_user_id(ctx: bloodgram.dispatcher.EventContext) -> Option<i64> {
+    match ctx.user {
+        .Some(u) => Option.Some(u.id),
+        .None => Option<i64>.None,
+    }
+}
+
+priv fn cc_context_chat_id(ctx: bloodgram.dispatcher.EventContext) -> Option<i64> {
+    match ctx.chat {
+        .Some(c) => Option.Some(c.id),
+        .None => Option<i64>.None,
+    }
+}
+
+test "context_for covers every UpdateKind with user, chat and thread mapping" {
+    let msg = cc_basic_msg(Option.Some(77), Option.None, true)
+    let msg_no_thread = cc_basic_msg(Option.None, Option.None, true)
+    let msg_dm = cc_basic_msg(Option.None, Option.Some(88), true)
+    let msg_no_from = cc_basic_msg(Option.None, Option.None, false)
+    let member_updated = bloodgram.types.ChatMemberUpdated {
+        chat: cc_chat(10),
+        from: cc_user(42),
+        date: 1,
+        old_chat_member: cc_member(),
+        new_chat_member: cc_member(),
+    }
+    let cases: Vec<CtxCase> = [
+        cc_case("message", cc_message_update(1, msg.clone()), .Message, Option.Some(42), Option.Some(10), Option.Some(77)),
+        cc_case("edited_message", bloodgram.types.Update { update_id: 2, edited_message: Option.Some(msg.clone()) }, .EditedMessage, Option.Some(42), Option.Some(10), Option.Some(77)),
+        cc_case("channel_post", bloodgram.types.Update { update_id: 3, channel_post: Option.Some(msg_no_from.clone()) }, .ChannelPost, Option.None, Option.Some(10), Option.None),
+        cc_case("edited_channel_post", bloodgram.types.Update { update_id: 4, edited_channel_post: Option.Some(msg.clone()) }, .EditedChannelPost, Option.Some(42), Option.Some(10), Option.Some(77)),
+        cc_case("business_message", bloodgram.types.Update { update_id: 5, business_message: Option.Some(msg.clone()) }, .BusinessMessage, Option.Some(42), Option.Some(10), Option.Some(77)),
+        cc_case("edited_business_message", bloodgram.types.Update { update_id: 6, edited_business_message: Option.Some(msg.clone()) }, .EditedBusinessMessage, Option.Some(42), Option.Some(10), Option.Some(77)),
+        cc_case("guest_message", bloodgram.types.Update { update_id: 7, guest_message: Option.Some(msg.clone()) }, .GuestMessage, Option.Some(42), Option.Some(10), Option.Some(77)),
+        cc_case("message dm topic fallback", cc_message_update(8, msg_dm.clone()), .Message, Option.Some(42), Option.Some(10), Option.Some(88)),
+        cc_case("message no thread", cc_message_update(9, msg_no_thread.clone()), .Message, Option.Some(42), Option.Some(10), Option.None),
+        cc_case("business_connection", bloodgram.types.Update {
+            update_id: 10,
+            business_connection: Option.Some(bloodgram.types.BusinessConnection {
+                id: "bc",
+                user: cc_user(42),
+                user_chat_id: 10,
+                date: 1,
+                is_enabled: true,
+            }),
+        }, .BusinessConnection, Option.Some(42), Option.Some(10), Option.None),
+        cc_case("deleted_business_messages", bloodgram.types.Update {
+            update_id: 11,
+            deleted_business_messages: Option.Some(bloodgram.types.BusinessMessagesDeleted {
+                business_connection_id: "bc",
+                chat: cc_chat(10),
+                message_ids: [],
+            }),
+        }, .DeletedBusinessMessages, Option.None, Option.Some(10), Option.None),
+        cc_case("message_reaction", bloodgram.types.Update {
+            update_id: 12,
+            message_reaction: Option.Some(bloodgram.types.MessageReactionUpdated {
+                chat: cc_chat(10),
+                message_id: 5,
+                user: Option.Some(cc_user(42)),
+                date: 1,
+                old_reaction: [],
+                new_reaction: [],
+            }),
+        }, .MessageReaction, Option.Some(42), Option.Some(10), Option.None),
+        cc_case("message_reaction anonymous actor_chat", bloodgram.types.Update {
+            update_id: 13,
+            message_reaction: Option.Some(bloodgram.types.MessageReactionUpdated {
+                chat: cc_chat(10),
+                message_id: 5,
+                actor_chat: Option.Some(cc_chat(20)),
+                date: 1,
+                old_reaction: [],
+                new_reaction: [],
+            }),
+        }, .MessageReaction, Option.None, Option.Some(10), Option.None),
+        cc_case("message_reaction_count", bloodgram.types.Update {
+            update_id: 14,
+            message_reaction_count: Option.Some(bloodgram.types.MessageReactionCountUpdated {
+                chat: cc_chat(10),
+                message_id: 5,
+                date: 1,
+                reactions: [],
+            }),
+        }, .MessageReactionCount, Option.None, Option.Some(10), Option.None),
+        cc_case("inline_query", bloodgram.types.Update {
+            update_id: 15,
+            inline_query: Option.Some(bloodgram.types.InlineQuery { id: "iq", from: cc_user(42), query: "q", offset: "" }),
+        }, .InlineQuery, Option.Some(42), Option.None, Option.None),
+        cc_case("chosen_inline_result", bloodgram.types.Update {
+            update_id: 16,
+            chosen_inline_result: Option.Some(bloodgram.types.ChosenInlineResult { result_id: "r", from: cc_user(42), query: "q" }),
+        }, .ChosenInlineResult, Option.Some(42), Option.None, Option.None),
+        cc_case("callback_query", bloodgram.types.Update {
+            update_id: 17,
+            callback_query: Option.Some(bloodgram.types.CallbackQuery {
+                id: "cb",
+                from: cc_user(42),
+                chat_instance: "ci",
+                message: Option.Some(bloodgram.types.MaybeInaccessibleMessageUnion.Message(msg.clone())),
+                data: Option.Some("d"),
+            }),
+        }, .CallbackQuery, Option.Some(42), Option.Some(10), Option.Some(77)),
+        cc_case("callback_query inline no message", bloodgram.types.Update {
+            update_id: 18,
+            callback_query: Option.Some(bloodgram.types.CallbackQuery {
+                id: "cb",
+                from: cc_user(42),
+                chat_instance: "ci",
+                inline_message_id: Option.Some("im"),
+                data: Option.Some("d"),
+            }),
+        }, .CallbackQuery, Option.Some(42), Option.None, Option.None),
+        cc_case("widget_query", bloodgram.types.Update {
+            update_id: 19,
+            widget_query: Option.Some(bloodgram.types.WidgetQuery {
+                id: "w",
+                from: cc_user(42),
+                chat: Option.Some(cc_chat(10)),
+                chat_instance: "ci",
+                type: cc_widget_type(),
+                data: "d",
+            }),
+        }, .WidgetQuery, Option.Some(42), Option.Some(10), Option.None),
+        cc_case("widget_query inline", bloodgram.types.Update {
+            update_id: 20,
+            widget_query: Option.Some(bloodgram.types.WidgetQuery {
+                id: "w",
+                from: cc_user(42),
+                chat_instance: "ci",
+                type: cc_widget_type(),
+                data: "d",
+            }),
+        }, .WidgetQuery, Option.Some(42), Option.None, Option.None),
+        cc_case("shared_widget_query", bloodgram.types.Update {
+            update_id: 21,
+            shared_widget_query: Option.Some(bloodgram.types.SharedWidgetQuery {
+                id: "w",
+                from: cc_user(42),
+                type: cc_widget_type(),
+                data: "d",
+                widget_id: "wid",
+            }),
+        }, .SharedWidgetQuery, Option.Some(42), Option.None, Option.None),
+        cc_case("shipping_query", bloodgram.types.Update {
+            update_id: 22,
+            shipping_query: Option.Some(bloodgram.types.ShippingQuery {
+                id: "s",
+                from: cc_user(42),
+                invoice_payload: "p",
+                shipping_address: bloodgram.types.ShippingAddress {
+                    country_code: "US",
+                    state: "CA",
+                    city: "LA",
+                    street_line1: "1 Main",
+                    street_line2: "",
+                    post_code: "90001",
+                },
+            }),
+        }, .ShippingQuery, Option.Some(42), Option.None, Option.None),
+        cc_case("pre_checkout_query", bloodgram.types.Update {
+            update_id: 23,
+            pre_checkout_query: Option.Some(bloodgram.types.PreCheckoutQuery {
+                id: "p",
+                from: cc_user(42),
+                currency: "USD",
+                total_amount: 100,
+                invoice_payload: "p",
+            }),
+        }, .PreCheckoutQuery, Option.Some(42), Option.None, Option.None),
+        cc_case("purchased_paid_media", bloodgram.types.Update {
+            update_id: 24,
+            purchased_paid_media: Option.Some(bloodgram.types.PaidMediaPurchased { from: cc_user(42), paid_media_payload: "p" }),
+        }, .PurchasedPaidMedia, Option.Some(42), Option.None, Option.None),
+        cc_case("poll", bloodgram.types.Update {
+            update_id: 25,
+            poll: Option.Some(bloodgram.types.Poll {
+                id: "p",
+                question: "q",
+                options: [],
+                total_voter_count: 0,
+                is_closed: false,
+                is_anonymous: true,
+                type: "regular",
+                allows_multiple_answers: false,
+                allows_revoting: false,
+                members_only: false,
+            }),
+        }, .Poll, Option.None, Option.None, Option.None),
+        cc_case("poll_answer", bloodgram.types.Update {
+            update_id: 26,
+            poll_answer: Option.Some(bloodgram.types.PollAnswer {
+                poll_id: "p",
+                voter_chat: Option.Some(cc_chat(10)),
+                user: Option.Some(cc_user(42)),
+                option_ids: [],
+                option_persistent_ids: [],
+            }),
+        }, .PollAnswer, Option.Some(42), Option.Some(10), Option.None),
+        cc_case("my_chat_member", bloodgram.types.Update { update_id: 27, my_chat_member: Option.Some(member_updated.clone()) }, .MyChatMember, Option.Some(42), Option.Some(10), Option.None),
+        cc_case("chat_member", bloodgram.types.Update { update_id: 28, chat_member: Option.Some(member_updated.clone()) }, .ChatMember, Option.Some(42), Option.Some(10), Option.None),
+        cc_case("chat_join_request", bloodgram.types.Update {
+            update_id: 29,
+            chat_join_request: Option.Some(bloodgram.types.ChatJoinRequest {
+                chat: cc_chat(10),
+                from: cc_user(42),
+                user_chat_id: 42,
+                date: 1,
+            }),
+        }, .ChatJoinRequest, Option.Some(42), Option.Some(10), Option.None),
+        cc_case("chat_boost premium", bloodgram.types.Update {
+            update_id: 30,
+            chat_boost: Option.Some(bloodgram.types.ChatBoostUpdated {
+                chat: cc_chat(10),
+                boost: bloodgram.types.ChatBoost {
+                    boost_id: "b",
+                    add_date: 1,
+                    expiration_date: 2,
+                    source: bloodgram.types.ChatBoostSourceUnion.ChatBoostSourcePremium(bloodgram.types.ChatBoostSourcePremium { source: "premium", user: cc_user(42) }),
+                },
+            }),
+        }, .ChatBoost, Option.Some(42), Option.Some(10), Option.None),
+        cc_case("chat_boost giveaway without user", bloodgram.types.Update {
+            update_id: 31,
+            chat_boost: Option.Some(bloodgram.types.ChatBoostUpdated {
+                chat: cc_chat(10),
+                boost: bloodgram.types.ChatBoost {
+                    boost_id: "b",
+                    add_date: 1,
+                    expiration_date: 2,
+                    source: bloodgram.types.ChatBoostSourceUnion.ChatBoostSourceGiveaway(bloodgram.types.ChatBoostSourceGiveaway { source: "giveaway", giveaway_message_id: 5 }),
+                },
+            }),
+        }, .ChatBoost, Option.None, Option.Some(10), Option.None),
+        cc_case("removed_chat_boost gift_code", bloodgram.types.Update {
+            update_id: 32,
+            removed_chat_boost: Option.Some(bloodgram.types.ChatBoostRemoved {
+                chat: cc_chat(10),
+                boost_id: "b",
+                remove_date: 1,
+                source: bloodgram.types.ChatBoostSourceUnion.ChatBoostSourceGiftCode(bloodgram.types.ChatBoostSourceGiftCode { source: "gift_code", user: cc_user(42) }),
+            }),
+        }, .RemovedChatBoost, Option.Some(42), Option.Some(10), Option.None),
+        cc_case("managed_bot", bloodgram.types.Update {
+            update_id: 33,
+            managed_bot: Option.Some(bloodgram.types.ManagedBotUpdated { user: cc_user(42), bot: cc_user(99) }),
+        }, .ManagedBot, Option.Some(42), Option.None, Option.None),
+        cc_case("subscription", bloodgram.types.Update {
+            update_id: 34,
+            subscription: Option.Some(bloodgram.types.BotSubscriptionUpdated { user: cc_user(42), invoice_payload: "p", state: "active" }),
+        }, .Subscription, Option.Some(42), Option.None, Option.None),
+        cc_case("stopped_message_generation", bloodgram.types.Update {
+            update_id: 35,
+            stopped_message_generation: Option.Some(bloodgram.types.MessageGenerationStopped {
+                chat: cc_chat(10),
+                message_thread_id: Option.Some(77),
+                draft_id: 3,
+            }),
+        }, .StoppedMessageGeneration, Option.None, Option.Some(10), Option.Some(77)),
+        cc_case("other", bloodgram.types.Update { update_id: 36 }, .Other, Option.None, Option.None, Option.None),
+    ]
+    for i in 0..cases.len() {
+        let c = cases[i].clone()
+        let ctx = bloodgram.dispatcher.context_for(123456i64, "my_bot", c.update.clone())
+        assert ctx.update_id == c.update.update_id
+        assert ctx.update_kind == c.kind
+        assert cc_context_user_id(ctx) == c.user
+        assert cc_context_chat_id(ctx) == c.chat
+        assert ctx.thread_id == c.thread
+    }
+    let all_kinds: Vec<bloodgram.events.UpdateKind> = [
+        .Message, .EditedMessage, .ChannelPost, .EditedChannelPost, .BusinessConnection, .BusinessMessage,
+        .EditedBusinessMessage, .DeletedBusinessMessages, .GuestMessage, .MessageReaction, .MessageReactionCount,
+        .InlineQuery, .ChosenInlineResult, .CallbackQuery, .WidgetQuery, .SharedWidgetQuery, .ShippingQuery,
+        .PreCheckoutQuery, .PurchasedPaidMedia, .Poll, .PollAnswer, .MyChatMember, .ChatMember, .ChatJoinRequest,
+        .ChatBoost, .RemovedChatBoost, .ManagedBot, .Subscription, .StoppedMessageGeneration, .Other,
+    ]
+    for k in all_kinds {
+        let found = false
+        for i in 0..cases.len() {
+            if cases[i].kind == k { found = true }
+        }
+        assert found
+    }
+}

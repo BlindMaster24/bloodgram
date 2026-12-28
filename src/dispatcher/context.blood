@@ -15,7 +15,7 @@ pub struct EventContext {
     pub user: Option<bloodgram.types.User> = .None
     /// Chat of the event, when available.
     pub chat: Option<bloodgram.types.Chat> = .None
-    /// Forum topic thread id of the event, when present.
+    /// Forum topic or direct-messages topic id of the event, when present.
     pub thread_id: Option<i64> = .None
     /// FSM state for this event's scope, loaded by the dispatcher.
     pub state: Option<str> = .None
@@ -33,6 +33,16 @@ priv fn boost_source_user(source: bloodgram.types.ChatBoostSourceUnion) -> Optio
     }
 }
 
+priv fn message_thread_of(m: bloodgram.types.Message) -> Option<i64> {
+    match m.message_thread_id {
+        .Some(t) => Option.Some(t),
+        .None => match m.direct_messages_topic {
+            .Some(topic) => Option.Some(topic.topic_id),
+            .None => Option<i64>.None,
+        },
+    }
+}
+
 /// Build an EventContext for `update`, filling user and chat where the update carries them.
 pub fn context_for(bot_id: i64, bot_username: str, update: bloodgram.types.Update) -> EventContext {
     let ctx = EventContext {
@@ -47,7 +57,7 @@ pub fn context_for(bot_id: i64, bot_username: str, update: bloodgram.types.Updat
             .Some(m) => {
                 ctx.user = m.from.clone()
                 ctx.chat = .Some(m.chat.clone())
-                ctx.thread_id = m.message_thread_id
+                ctx.thread_id = message_thread_of(m.clone())
             }
             .None => {}
         }
@@ -61,7 +71,7 @@ pub fn context_for(bot_id: i64, bot_username: str, update: bloodgram.types.Updat
                     .Some(msg) => match msg {
                         .Message(m) => {
                             ctx.chat = .Some(m.chat.clone())
-                            ctx.thread_id = m.message_thread_id
+                            ctx.thread_id = message_thread_of(m.clone())
                         }
                         .InaccessibleMessage(im) => { ctx.chat = .Some(im.chat.clone()) }
                     }
@@ -136,7 +146,10 @@ pub fn context_for(bot_id: i64, bot_username: str, update: bloodgram.types.Updat
     }
     if k == bloodgram.events.UpdateKind.BusinessConnection {
         match update.business_connection.clone() {
-            .Some(c) => { ctx.user = .Some(c.user.clone()) }
+            .Some(c) => {
+                ctx.user = .Some(c.user.clone())
+                ctx.chat = .Some(bloodgram.types.Chat { id: c.user_chat_id, type: "private" })
+            }
             .None => {}
         }
         return ctx

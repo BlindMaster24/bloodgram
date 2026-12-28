@@ -27,10 +27,11 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 - [x] Inline/WebApp/prepared-message Bot helpers (`answer_web_app_query_of`, `answer_inline_query_results`, `save_prepared_inline_message_of`, `save_prepared_keyboard_button_of`, `send_chat_join_request_web_app_of`, `answer_chat_join_request_query_of`) and Stars/gift/paid-media/invoice-link helpers (`send_gift_to_user`, `send_gift_to_chat`, `gift_premium_subscription_to`, `refund_star_payment_of`, `get_star_transactions_of`, `send_paid_media_of`, `create_invoice_link_of` with `InvoiceLinkSpec`) with pre-flight validation (`BotError.InvalidInput`) and 8 stub-based tests.
 - [x] Merged PR #3 audit fixes (20 bugs, 37 regression tests), PR #4 follow-ups (chat boost context, HTML5 numeric entities, `is_file_param` + upload regression test) and PR #5-#8 documentation corrections.
 - [x] Integrated agent/gram into main; merged suite: **287 tests** passing on Blood 0.0.25.
+- [x] EventContext coverage audit: table-driven test over all 29 Update payload kinds + `Other` and variants; fixed direct-messages topic thread fallback and synthesized business-connection chat (288 tests).
 
 ## In progress
 
-- [~] Prepare release review and version decision for the post-1.1 additive batch (all roadmap backlog items are implemented and merged on main; 287 tests).
+- [~] Hardening round (generated surface audit, transport/multipart fuzz, end-to-end integration).
 
 ## Pending (post-1.1 backlog)
 

@@ -19,10 +19,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `BotError.InvalidInput` for pre-flight helper validation failures, formatted by `BotError.describe`.
 - Stub-based tests for inline/WebApp/gift/Stars/payment helper requests and invalid-input rejection (8 tests).
 - Nested router composition: `bloodgram.dispatcher.Router` with the full handler registration surface, `Router.include(child)` for ordered snapshot inclusion of handlers, middleware, error handlers and callback auto-answer flags, `Router.to_dispatcher()`, and `Dispatcher.include_router(router)` preserving the target dispatcher's `fsm_strategy`. Middleware is stored as `MiddlewareEntry` values so router inclusion can copy it safely alongside handler lists.
+- `EventContext` coverage audit: table-driven test covering all 29 Update payload kinds plus unknown updates and variants; `context_for` now falls back to `DirectMessagesTopic.topic_id` for `thread_id` when `message_thread_id` is absent and synthesizes the private `Chat` for `business_connection` from `user_chat_id`.
 - Tests for nested router handler ordering, middleware order, error-handler precedence, callback auto-answer propagation and `include_router` behavior (5 tests).
 - Extended deterministic fuzz-style corpus tests (20 tests): HTML/MarkdownV2 escape and unparse/parse coverage invariants across Unicode/emoji texts, malformed markup tables, UTF-16 surrogate span alignment, multipart boundary/filename/MIME edge cases, callback codec size/segment corpora and `parse_command` corpora.
 
 ### Fixed
+- Fixed EventContext thread/chat gaps found by the coverage audit (direct-messages topic thread fallback and business-connection private chat synthesis).
 - Hardened multipart encoding: `valid_boundary` rejects invalid boundary tokens, `build` refuses invalid boundaries, `boundary_conflicts`/`choose_boundary` prevent boundary collisions with parameters and file bytes, `Bot.call_raw` selects a non-colliding boundary automatically, MIME headers sanitize control characters and empty MIME falls back to `application/octet-stream`, and filenames/field names collapse control characters.
 - Fixed `unparse_html` to escape attribute quotes in pre language and custom emoji ids.
 - Fixed `unparse_markdown_v2` to merge adjacent identical entities so consecutive italic/underline markers are not reinterpreted as the wrong entity type.
