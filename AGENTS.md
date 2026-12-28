@@ -7,7 +7,7 @@ Telegram Bot API framework for the Blood programming language (Bot API 10.5 base
 - `src/` — hand-written library sources: `errors.blood`, `token.blood`, `lib.blood`, `polling.blood`, `webhook.blood`.
 - `src/bot/` — Bot client, HTTP transport, multipart encoder, convenience helpers, long-text sender.
 - `src/dispatcher/` — dispatcher, filters, actions, context, update events, chat-member filter.
-- `src/fsm/` — FSM contract/storage, context helpers, scenes, SQLite backend.
+- `src/fsm/` — FSM contract/storage, context helpers, scenes, SQLite and Redis backends.
 - `src/util/` — text/UTF-16, HTML/MarkdownV2 parse/unparse, keyboards, media, callbacks, links, split, WebApp/Login Widget verification.
 - `src/types/` — hand-written type extensions (InputFile, union helpers, shared JSON helpers).
 - `src/test/` — offline update builders and action inspection helpers.
@@ -16,7 +16,7 @@ Telegram Bot API framework for the Blood programming language (Bot API 10.5 base
 - `tools/` — deterministic Blood code generator (`bloodgram.tools.botapi_gen`).
 - `tests/` — unit and integration tests.
 - `examples/` — runnable examples (`echo`, `echo_bot`, `fsm_form`, `webhook_bot`).
-- `docs/` — guide, design notes, roadmap, plan and development log.
+- `docs/` — getting-started, guide, cookbook, testing guide, design notes, roadmap, plan and development log.
 
 ## Workflow
 

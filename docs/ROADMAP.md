@@ -17,7 +17,7 @@ First stable release, 194 tests at the release commit:
 
 - Pinned Bot API 10.5 schema, deterministic generator (38 enums, 395 structs, 37 unions, 194 method parameter structs, 193 typed `Bot` wrappers).
 - Transport: `pkg/http` client with JSON/multipart, uploads/downloads, timeouts, retry classification/backoff, typed errors, token validation/redaction, `DefaultBotProperties`.
-- Runtime: dispatcher with typed handlers, `Handled`/`Skip`/`Stop`, middleware, declarative actions, automatic callback answering, workflow data, `Dispatcher.merge`.
+- Runtime: dispatcher with typed handlers, `Handled`/`Skip`/`Stop`, middleware, declarative actions, automatic callback answering and workflow data.
 - Filters for commands, text, chat type, update kind, callbacks, inline queries, state, scenes, chat member transitions, chat/user ids, custom predicates and combinators.
 - FSM: `FsmStorage` service, `MemoryStorage`, `SqliteStorage`, isolation strategies, typed `FsmContext` helpers, scene/wizard helpers with history.
 - Polling (`poll_once`, `run_polling`) and webhooks (`handle_webhook`, `WebhookApp` + `WebhookRouter` with secret validation).
