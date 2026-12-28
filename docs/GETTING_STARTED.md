@@ -92,8 +92,8 @@ Use **webhooks** for production deployments behind HTTPS and a reverse proxy:
 For multi-step conversations use FSM state and scenes:
 
 - Return `bloodgram.fsm.scene_enter("form", "name")` in `HandlerOutput.fsm` to start a scene.
-- Filter on the current scene or step with `MessageFilter.Scene` / `MessageFilter.SceneStep` (or a custom function using `parse_scene_state`).
-- Persist fields with `FsmChange.SetData` or `FsmData` helpers via `FsmContext`.
+- Filter on the current scene or step with `MessageFilter.Scene` / `MessageFilter.SceneStep` (or a custom function using `bloodgram.fsm.parse_scene_state`).
+- Persist fields with `FsmChange.SetData`; `bloodgram.fsm.FsmContext` exposes typed `set_str`/`get_str`, `set_i64`/`get_i64` and `set_bool`/`get_bool` helpers for direct storage access.
 - Clear state with `FsmChange.ClearState` / `FsmChange.ClearData` when done.
 
 See `examples/fsm_form.blood`, [GUIDE.md](GUIDE.md) section 4 and [COOKBOOK.md](COOKBOOK.md).

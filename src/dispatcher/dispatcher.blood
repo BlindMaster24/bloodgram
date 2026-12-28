@@ -139,12 +139,12 @@ pub fn Dispatcher.new() -> Dispatcher {
     }
 }
 
-/// Set the FSM isolation strategy used by dispatch.
 /// Enable or disable automatic answerCallbackQuery after handled callbacks.
 pub fn Dispatcher.set_auto_answer_callbacks(mut d: Dispatcher, enabled: bool) {
     d.auto_answer_callbacks = enabled
 }
 
+/// Set the FSM isolation strategy used by dispatch.
 pub fn Dispatcher.set_fsm_strategy(mut d: Dispatcher, strategy: bloodgram.fsm.FsmStrategy) {
     d.fsm_strategy = strategy
 }

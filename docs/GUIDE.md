@@ -20,7 +20,7 @@ let msg = bot.send_message(bloodgram.methods.SendMessage {
 - `bot.call_with_files<P, R>(method, params, files)` sends multipart requests. Upload methods with `InputFileUnion.File(InputFile { attach_name, filename, data, mime_type })` switch to multipart automatically.
 - `bot.call_raw(method, params_json, files)` returns `std.json.Value` for unmodelled or experimental methods.
 - `bot.get_me()` caches the bot profile and `bot.username()` returns the cached username; `bot.download_file(file_path)` and `bot.download_to_file(file_path, dest_path)` fetch files.
-- `token_bot_id(token)` extracts the numeric prefix without performing I/O. `valid_token` and `redact_token` live in `bloodgram.token`.
+- `token_bot_id(token)` extracts the numeric prefix without performing I/O. `valid_token` and `redact_token` live in `bloodgram`.
 
 ### Convenience helpers on `Bot`
 
@@ -57,8 +57,8 @@ let report = d.dispatch(bot, update)?
 - `HandlerResult`: `Handled` stops after this handler, `Skip` runs its actions and continues to the next matching handler, `Stop` cancels the update.
 - `HandlerOutput` builders: `handled()`, `skip()`, `stop()`, `text(chat_id, text)`, `answer_callback(id, text)`, `with_fsm_changes(changes)`.
 - Actions: `Action.call<P>(method, params)`, `Action.call_with_files`, `Action.answer_callback`, `Action.answer_callback_url`, `Action.chat_action`, `Action.edit_text`, `Action.delete_message`.
-- Registration methods: `on_message`, `on_callback_query`, `on_inline_query`, `on_chosen_inline_result`, `on_chat_member`, `on_poll`, `on_poll_answer`, `on_pre_checkout_query`, `on_shipping_query`, `on_chat_join_request`, `on_message_reaction`, `on_business_connection` and `on_update`.
-- Middleware is `fn(EventContext, Update) -> MiddlewareOutcome`; return `Continue { ctx, update }` to enrich context or replace the update, or `Stop { ctx }`.
+- Registration methods: `use_middleware`, `on_message`, `on_callback_query`, `on_inline_query`, `on_chosen_inline_result`, `on_chat_member`, `on_poll`, `on_poll_answer`, `on_pre_checkout_query`, `on_shipping_query`, `on_chat_join_request`, `on_message_reaction`, `on_business_connection` and `on_update`.
+- Middleware is `fn(EventContext, Update) -> MiddlewareOutcome`; register it with `d.use_middleware(mw)` and return `Continue { ctx, update }` to enrich context or replace the update, or `Stop { ctx }`.
 - `EventContext` carries `update_id`, `update_kind`, `bot_id`, `bot_username`, `user`, `chat`, `thread_id`, `state`, `fsm_data` and free-form `data`.
 - `d.set_auto_answer_callbacks(true)` answers handled callback queries automatically with `answerCallbackQuery`.
 - `d.on_error(handler)` registers `fn(EventContext, BotError) -> HandlerOutput` error handlers. When executing handler actions raises `BotError`, error handlers run in order: `Skip` continues to the next error handler, `Handled`/`Stop` swallows the error, and their FSM changes and actions are applied; if none handles it, the original error is re-raised.
@@ -67,10 +67,10 @@ let report = d.dispatch(bot, update)?
 
 ### Filters
 
-- Message: `Any`, `Command { name, require_mention }`, `CommandStart`, `Text { exact }`, `TextContains { needle }`, `ChatType { kind }`, `UpdateKind { kind }`, `ChatId`, `UserId`, `Scene`, `SceneStep`, `Custom { func }`, and `AnyOf`/`AllOf`/`NoneOf` combinators.
-- Callback: `Any`, `Equals { data }`, `Prefix { prefix }`, `Scene`, `SceneStep`, `Custom { func }` and combinators.
-- Inline: `Any`, `QueryPrefix { prefix }`, `Custom { func }`.
-- Generic: `UpdateFilter` with `Any`, `Kind { kind }`, `Custom { func }`; typed event kinds use `BasicFilter<T>`.
+- Message: `Any`, `Command { name, require_mention }`, `CommandStart`, `Text { exact }`, `TextContains { needle }`, `ChatType { kind }`, `UpdateKind { kind }`, `State { state }`, `ChatId { chat_id }`, `UserId { user_id }`, `Scene { name }`, `SceneStep { name, step }`, `Custom { func }`, and `AnyOf`/`AllOf`/`NoneOf` combinators.
+- Callback: `Any`, `Equals { data }`, `Prefix { prefix }`, `State { state }`, `Scene { name }`, `SceneStep { name, step }`, `Custom { func }` and `AnyOf`/`AllOf`/`NoneOf` combinators.
+- Inline: `Any`, `QueryPrefix { prefix }`, `State { state }`, `Custom { func }` and combinators.
+- Generic: `UpdateFilter` with `Any`, `Kind { kind }`, `State { state }`, `Custom { func }` and combinators; typed event kinds use `BasicFilter<T>` (`Any`, `State` or `Custom`).
 - Chat member: `ChatMemberFilter` with `Any`, `State`, `Transition` (status matchers `Any`/`One`/`Many`) and `Custom`; helpers `chat_member_transition` and `chat_member_status`.
 
 ## 4. FSM and storage
@@ -87,21 +87,22 @@ ctx.set_data("name", std.json.Value.Str { value: "Ann" })?
 - Provide a storage layer: `provide { http.Client.Host, bloodgram.fsm.MemoryStorage }`.
 - Storage keys isolate records by bot, chat, user and thread; `d.set_fsm_strategy(.UserInChat)` selects the default strategy (`UserInChat`), alternatives are `.Chat`, `.ChatTopic`, `.GlobalUser` and `.Global`.
 - Dispatcher loads the record into `ctx.state`/`ctx.fsm_data`, then applies `HandlerOutput.fsm` changes (`SetState`, `ClearState`, `SetData`, `ClearData`, `Keep`).
-- `FsmContext` typed helpers: `set_str`/`get_str`, `set_i64`/`get_i64`, `set_bool`/`get_bool`.
+- `FsmContext` typed helpers: `set_str`/`get_str`, `set_i64`/`get_i64`, `set_bool`/`get_bool`; it also provides `reload`, `clear_state`, `clear`, `get` and `is`.
 - SQLite schema is created automatically on first open and data is stored as JSON.
 
 ### Scenes and wizard history
 
 - Scenes are state strings `scene:<name>` or `scene:<name>:<step>`.
-- Pure helpers: `scene_state`, `scene_step_state`, `parse_scene`, `parse_scene_state`, `is_in_scene`, `current_scene`, `current_step`.
-- `enter`, `enter_step`, `step_change`, `leave` return `Vec<FsmChange>` for navigation; `enter_changes`/`leave_changes` are pure variants.
-- `history`, `history_from_data` expose the navigation stack stored under the reserved FSM data key.
+- `bloodgram.scenes` provides `scene_state(name)`, `scene_step_state(name, step)`, `parse_scene(state)`, `is_in_scene(ctx, name)`, `current_scene(ctx)`, `current_step(ctx)`, `enter(ctx, name)`, `enter_step(ctx, name, step)`, `step_change(name, step)`, `leave(ctx)`, `enter_changes`, `leave_changes`, `history(ctx)` and `history_from_data(data)`.
+- `enter`, `enter_step` and `leave` return `Vec<FsmChange>`; `step_change` returns a single `FsmChange`. `enter_changes`/`leave_changes` are the pure variants.
+- `history` and `history_from_data` expose the navigation stack stored under the reserved FSM data key (`bloodgram.scenes.HISTORY_FIELD`).
+- `bloodgram.fsm` also exposes step-oriented helpers: `scene_state(scene, step)`, `parse_scene_state(state)`, `is_in_scene(state, scene)`, `scene_enter(scene, step)` and `scene_leave()`.
 
 ## 5. Polling and webhooks
 
 - `bloodgram.polling.poll_once(d, bot, cfg, offset)` returns `PollOutcome { reports, errors, next_offset }`; `run_polling(d, bot, cfg, max_batches)` loops (`0` = run until failure).
 - `PollingConfig { timeout_secs, limit, allowed_updates }` defaults to 30 seconds, 100 updates and no filter.
-- `bloodgram.webhook.handle_webhook(d, bot, secret, header_secret, body)` returns a status/body reply: `403` bad secret, `400` malformed JSON, `500` dispatch failure, `200` ok.
+- `bloodgram.webhook.handle_webhook(d, bot, secret, header_secret, body)` returns a status/body reply: `403` bad secret (when a secret is configured), `400` malformed update, `500` dispatch failure, `200` ok.
 - `WebhookApp(bot, secret)` is an `http.App` layer serving `POST /webhook` and checking `X-Telegram-Bot-Api-Secret-Token`.
 - Because handler function pointers are not Portable across worker threads, the layer needs a user-provided `bloodgram.webhook.WebhookRouter` service whose stateless layer returns a fresh `Dispatcher` in `build()`; see `examples/webhook_bot.blood`.
 
@@ -112,22 +113,21 @@ ctx.set_data("name", std.json.Value.Str { value: "Ann" })?
 - Entity builders: `entity(kind, offset, length)`, `text_link_entity`, `bold_entity`, `italic_entity`, `code_entity`, `pre_entity(offset, length, language)`, `link_entity`, `underline_entity`, `strikethrough_entity`, `spoiler_entity`.
 - Parsing formatted text into plain text plus entities: `parse_html(input)` and `parse_markdown_v2(input)` return `ParsedText` and fail with typed errors on malformed markup.
 - Rendering plain text plus entities back to markup: `unparse_html(text, entities)` and `unparse_markdown_v2(text, entities)` handle nested/crossing entities, links, mentions, code/pre language and HTML-only blockquote/custom emoji.
-- Splitting: `truncate_text(text, entities, max_utf16)` and `split_text(text, entities, max_utf16)` return `TextChunk` values with entities clipped/shifted; `Bot.send_long_text` sends all chunks. `split_text` never drops text: if `max_utf16` is smaller than the next code point (for example 1 with an emoji), that chunk includes the whole surrogate pair.
+- Splitting: `truncate_text(text, entities, max_utf16)` and `split_text(text, entities, max_utf16)` return `TextChunk` values with entities clipped/shifted; `Bot.send_long_text` sends all chunks. `split_text` does not drop text for a positive `max_utf16`: if the limit is smaller than the next code point (for example 1 with an emoji), that chunk includes the whole surrogate pair.
 
 ## 7. Keyboards, media, callbacks and links
 
 - Keyboards: `inline_button`, `inline_url_button`, `inline_web_app_button`, `inline_switch_inline_button`, `inline_keyboard`, `reply_button`, `reply_contact_button`, `reply_location_button`, `reply_keyboard`, `remove_keyboard`.
 - Media: `media_photo`, `media_video`, `media_document`, `media_audio`, `as_input_media`.
 - Callback data: `callback_pack(prefix, parts)`, `callback_unpack(prefix, data)` (':' separator, 64-byte limit), `callback_pack_i64`, `callback_unpack_i64`, `callback_parts`, `callback_prefix`, `callback_matches_prefix`.
-- Deep links: `deep_link(username, payload)`, `valid_start_payload(payload)`.
-- Commands: `parse_command("/ban@mybot user 1")` returns `("ban", "user 1")`, splitting on any whitespace and trimming the argument tail.
-- Deep links: `deep_link(username, payload)` accepts only ASCII letters, digits and `_` in the username.
+- Deep links: `deep_link(username, payload)` accepts only ASCII letters, digits and `_` in the username (optionally prefixed with `@`) and validates the payload with `valid_start_payload(payload)`.
+- Commands: `bloodgram.util.parse_command("/ban@mybot user 1")` returns `Some(("ban", "user 1"))`, splitting on any whitespace and trimming the argument tail; `bloodgram.dispatcher.parse_command` returns `Option<CommandMatch>` with the mention.
 
 ## 8. WebApp and Login Widget verification
 
-- `verify_webapp_init_data(init_data, bot_token)` checks the HMAC-SHA256 signature and returns `WebAppInitData`.
+- `verify_webapp_init_data(init_data, bot_token)` checks the HMAC-SHA256 signature and returns `Option<WebAppInitData>` (`Some` when valid).
 - `auth_widget_check_string(data)` builds the canonical check string from `AuthWidgetData`.
-- `verify_auth_widget(data, bot_token)` and `verify_auth_widget_query(query, bot_token)` validate Telegram Login Widget callbacks, including percent-decoding and HMAC-SHA256 verification.
+- `verify_auth_widget(data, bot_token)` returns `bool` and verifies an already parsed `AuthWidgetData`; `verify_auth_widget_query(query, bot_token)` returns `Option<AuthWidgetData>`, percent-decodes the raw query string and verifies its HMAC-SHA256 signature. Both check the signature.
 
 ## 9. Offline testing
 

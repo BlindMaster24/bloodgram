@@ -26,7 +26,7 @@ pub fn escape_markdown_v2(text: str) -> str {
     out.to_str() ?? text.clone()
 }
 
-/// Build a text_link entity covering the first `length` UTF-16 units of `text`.
+/// Build a text_link entity spanning `length` UTF-16 units at `offset`.
 pub fn text_link_entity(offset: i64, length: i64, url: str) -> bloodgram.types.MessageEntity {
     bloodgram.types.MessageEntity { type: "text_link", offset, length, url: .Some(url.clone()) }
 }
