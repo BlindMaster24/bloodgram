@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+#### Media, file and sticker helpers
+- Hardened existing URL/location helpers with local validation (`http`/`https` URLs without whitespace, captions 0-1024 UTF-16 units, chat ids, latitude -90..90 and longitude -180..180) and added `send_venue_to` and `send_live_photo_of`.
+- Added file helpers `get_file_info_of`, `download_by_id` and `download_by_id_to` resolving `getFile` before downloading/saving bytes.
+- Added sticker and sticker-set helpers: `get_sticker_set_of`, `get_custom_emoji_stickers_of`, `upload_sticker_file_of`, `create_new_sticker_set_of`, `add_sticker_to_set_of`, `delete_sticker_from_set_of`, `delete_sticker_set_of`, `replace_sticker_in_set_of`, `set_sticker_position_in_set_of`, `set_sticker_emoji_list_of`, `set_sticker_keywords_of`, `set_sticker_mask_position_of`, `set_sticker_set_title_of`, `set_sticker_set_thumbnail_of`, `set_custom_emoji_sticker_set_thumbnail_of`.
+- Added `src/util/stickers.blood`: format/type constants, mask points, sticker-set name validation (including `_by_<suffix>` for new sets) and 9 tests covering validation boundaries, payloads and empty-string clearing flags.
+
 #### Administration and forum helpers
 - Added validated Bot helpers for moderation and chat administration: `restrict_member_of`, `set_chat_permissions_of`, `promote_member_of`, `delete_messages_of`, `copy_messages_to`, `forward_messages_to`, `edit_message_caption_of`, `edit_message_reply_markup_of`, `edit_message_media_of`, `unpin_all_messages_of`, `ban_sender_chat_of`, `unban_sender_chat_of`, and backward-compatible optional flags on `ban_member_of` (`until_date`, `revoke_messages`), `unban_member_of` (`only_if_banned`) and `pin_message_of` (`disable_notification`).
 - Added invite/join-request helpers: `create_chat_invite_link_of`, `edit_chat_invite_link_of`, `revoke_chat_invite_link_of`, `export_chat_invite_link_of`, `create_chat_subscription_invite_link_of`, `edit_chat_subscription_invite_link_of`, `approve_chat_join_request_of`, `decline_chat_join_request_of`.

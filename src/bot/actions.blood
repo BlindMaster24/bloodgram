@@ -38,6 +38,9 @@ pub fn Bot.remove_webhook(b: Bot, drop_pending_updates: bool = false) -> bool ne
 
 /// Send a photo from a public URL with optional caption.
 pub fn Bot.send_photo_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
+    validate_optional_text(caption, 1024u64, "caption")?
     let params = bloodgram.methods.SendPhoto {
         chat_id: Option.Some(chat_id.clone()),
         photo: bloodgram.types.InputFileUnion.String(url.clone()),
@@ -61,12 +64,17 @@ pub fn Bot.send_media_group_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, med
 
 /// Send a location pin to a chat.
 pub fn Bot.send_location_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, latitude: f64, longitude: f64) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_coordinates(latitude, longitude)?
     let params = bloodgram.methods.SendLocation { chat_id: Option.Some(chat_id.clone()), latitude, longitude }
     b.send_location(params)?
 }
 
 /// Send a document from a public URL with optional caption.
 pub fn Bot.send_document_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
+    validate_optional_text(caption, 1024u64, "caption")?
     let params = bloodgram.methods.SendDocument {
         chat_id: Option.Some(chat_id.clone()),
         document: bloodgram.types.InputFileUnion.String(url.clone()),
@@ -77,6 +85,9 @@ pub fn Bot.send_document_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: 
 
 /// Send a video from a public URL with optional caption.
 pub fn Bot.send_video_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
+    validate_optional_text(caption, 1024u64, "caption")?
     let params = bloodgram.methods.SendVideo {
         chat_id: Option.Some(chat_id.clone()),
         video: bloodgram.types.InputFileUnion.String(url.clone()),
@@ -87,6 +98,9 @@ pub fn Bot.send_video_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str
 
 /// Send a voice message from a public URL with optional caption.
 pub fn Bot.send_voice_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
+    validate_optional_text(caption, 1024u64, "caption")?
     let params = bloodgram.methods.SendVoice {
         chat_id: Option.Some(chat_id.clone()),
         voice: bloodgram.types.InputFileUnion.String(url.clone()),
@@ -97,18 +111,26 @@ pub fn Bot.send_voice_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str
 
 /// Send an audio file from a public URL with optional caption.
 pub fn Bot.send_audio_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
+    validate_optional_text(caption, 1024u64, "caption")?
     let params = bloodgram.methods.SendAudio { chat_id: Option.Some(chat_id.clone()), audio: bloodgram.types.InputFileUnion.String(url.clone()), caption: caption.clone() }
     b.send_audio(params)?
 }
 
 /// Send an animation from a public URL with optional caption.
 pub fn Bot.send_animation_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
+    validate_optional_text(caption, 1024u64, "caption")?
     let params = bloodgram.methods.SendAnimation { chat_id: Option.Some(chat_id.clone()), animation: bloodgram.types.InputFileUnion.String(url.clone()), caption: caption.clone() }
     b.send_animation(params)?
 }
 
 /// Send a sticker from a public URL.
 pub fn Bot.send_sticker_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
     let params = bloodgram.methods.SendSticker { chat_id: Option.Some(chat_id.clone()), sticker: bloodgram.types.InputFileUnion.String(url.clone()) }
     b.send_sticker(params)?
 }
@@ -244,6 +266,8 @@ pub fn Bot.send_dice_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, emoji: Opt
 
 /// Send a round video note from a public URL.
 pub fn Bot.send_video_note_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
     let params = bloodgram.methods.SendVideoNote { chat_id: Option.Some(chat_id.clone()), video_note: bloodgram.types.InputFileUnion.String(url.clone()) }
     b.send_video_note(params)?
 }
@@ -1160,4 +1184,357 @@ pub fn Bot.unpin_all_general_forum_topic_messages_of(b: Bot, chat_id: bloodgram.
 /// Fetch custom emoji stickers allowed as forum topic icons.
 pub fn Bot.get_forum_topic_icon_stickers_of(b: Bot) -> Vec<bloodgram.types.Sticker> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     b.get_forum_topic_icon_stickers()?
+}
+
+// ---------------------------------------------------------------------------
+// Media, file and sticker helpers
+// ---------------------------------------------------------------------------
+
+priv fn valid_media_url(url: str) -> bool {
+    let ok_scheme = url.starts_with("https://") || url.starts_with("http://")
+    if !ok_scheme { return false }
+    let scheme_len = if url.starts_with("https://") { 8u64 } else { 7u64 }
+    if url.len() <= scheme_len { return false }
+    for i in 0..url.len() {
+        let b = url.byte(i)
+        if b <= 32u8 || b == 127u8 { return false }
+    }
+    true
+}
+
+priv fn validate_coordinates(latitude: f64, longitude: f64) fails { bloodgram.errors.BotError } {
+    if !(latitude >= -90.0 && latitude <= 90.0) {
+        fail bloodgram.errors.BotError.InvalidInput("latitude must be between -90 and 90")
+    }
+    if !(longitude >= -180.0 && longitude <= 180.0) {
+        fail bloodgram.errors.BotError.InvalidInput("longitude must be between -180 and 180")
+    }
+}
+
+priv fn validate_not_empty(value: str, field: str) fails { bloodgram.errors.BotError } {
+    if value.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("${field} must not be empty") }
+}
+
+priv fn validate_required_text(value: str, max_units: u64, field: str) fails { bloodgram.errors.BotError } {
+    let length = bloodgram.util.utf16_len(value)
+    if length == 0u64 {
+        fail bloodgram.errors.BotError.InvalidInput("${field} must not be empty")
+    }
+    if length > max_units {
+        fail bloodgram.errors.BotError.InvalidInput("${field} must be at most ${max_units} characters")
+    }
+}
+
+priv fn validate_input_file_union(value: bloodgram.types.InputFileUnion, field: str) fails { bloodgram.errors.BotError } {
+    match value {
+        .String(text) => if text.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("${field} must not be empty") }
+        .File(file) => {
+            if file.attach_name.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("${field} attach_name must not be empty") }
+            if file.filename.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("${field} filename must not be empty") }
+        }
+    }
+}
+
+/// Send a venue with validated coordinates and non-empty title/address.
+pub fn Bot.send_venue_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, latitude: f64, longitude: f64, title: str, address: str) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_coordinates(latitude, longitude)?
+    validate_not_empty(title, "venue title")?
+    validate_not_empty(address, "venue address")?
+    let params = bloodgram.methods.SendVenue {
+        chat_id: Option.Some(chat_id.clone()),
+        latitude,
+        longitude,
+        title: title.clone(),
+        address: address.clone(),
+    }
+    b.send_venue(params)?
+}
+
+/// Send a live photo (video + static photo) with caption validation.
+pub fn Bot.send_live_photo_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, live_photo: bloodgram.types.InputFileUnion, photo: bloodgram.types.InputFileUnion, caption: Option<str> = .None, parse_mode: Option<str> = .None, show_caption_above_media: Option<bool> = .None, has_spoiler: Option<bool> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    validate_input_file_union(live_photo.clone(), "live_photo")?
+    validate_input_file_union(photo.clone(), "photo")?
+    validate_optional_text(caption, 1024u64, "caption")?
+    validate_text_parse_mode(caption, parse_mode)?
+    let params = bloodgram.methods.SendLivePhoto {
+        chat_id: Option.Some(chat_id.clone()),
+        live_photo: live_photo.clone(),
+        photo: photo.clone(),
+        caption: caption.clone(),
+        parse_mode: parse_mode.clone(),
+        show_caption_above_media: show_caption_above_media,
+        has_spoiler: has_spoiler,
+    }
+    b.send_live_photo(params)?
+}
+
+/// Fetch basic file information for a file id.
+pub fn Bot.get_file_info_of(b: Bot, file_id: str) -> bloodgram.types.File needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if file_id.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("file_id must not be empty") }
+    let params = bloodgram.methods.GetFile { file_id: file_id.clone() }
+    b.get_file(params)?
+}
+
+/// Download file bytes by Telegram file id (resolves getFile first).
+pub fn Bot.download_by_id(b: Bot, file_id: str) -> Vec<u8> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let info = b.get_file_info_of(file_id)?
+    match info.file_path {
+        .Some(path) => b.download_file(path)?
+        .None => fail bloodgram.errors.BotError.Decode("file response has no file_path")
+    }
+}
+
+/// Download file bytes by Telegram file id and write them atomically to `dest_path`, returning bytes written.
+pub fn Bot.download_by_id_to(b: Bot, file_id: str, dest_path: str) -> u64 needs { http.Client, std.sys.Clock, std.sys.Fs } fails { bloodgram.errors.BotError, std.sys.IoError } {
+    if file_id.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("file_id must not be empty") }
+    if dest_path.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("dest_path must not be empty") }
+    let bytes = b.download_by_id(file_id)?
+    std.sys.Fs.write_atomic(dest_path, bytes.view_of())?
+    bytes.len()
+}
+
+// ---------------------------------------------------------------------------
+// Sticker and sticker-set helpers
+// ---------------------------------------------------------------------------
+
+priv fn validate_sticker_set_name(name: str, new_set: bool) fails { bloodgram.errors.BotError } {
+    let valid = if new_set { bloodgram.util.valid_new_sticker_set_name(name) } else { bloodgram.util.valid_sticker_set_name(name) }
+    if !valid {
+        fail bloodgram.errors.BotError.InvalidInput("invalid sticker set name; use 1-64 ASCII letters/digits/underscores starting with a letter (new sets must end in _by_<bot_username>)")
+    }
+}
+
+priv fn validate_sticker_format(format: str) fails { bloodgram.errors.BotError } {
+    if !bloodgram.util.valid_sticker_format(format) {
+        fail bloodgram.errors.BotError.InvalidInput("sticker format must be static, animated or video")
+    }
+}
+
+priv fn validate_sticker_type(sticker_type: str) fails { bloodgram.errors.BotError } {
+    if !bloodgram.util.valid_sticker_type(sticker_type) {
+        fail bloodgram.errors.BotError.InvalidInput("sticker_type must be regular, mask or custom_emoji")
+    }
+}
+
+priv fn validate_sticker_emoji_list(emoji_list: Vec<str>) fails { bloodgram.errors.BotError } {
+    if emoji_list.len() < 1u64 || emoji_list.len() > 20u64 {
+        fail bloodgram.errors.BotError.InvalidInput("emoji_list must contain between 1 and 20 emojis")
+    }
+    for i in 0..emoji_list.len() {
+        if emoji_list[i].len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("emoji_list entries must not be empty") }
+    }
+}
+
+priv fn validate_sticker_keywords(keywords: Vec<str>) fails { bloodgram.errors.BotError } {
+    if keywords.len() > 20u64 {
+        fail bloodgram.errors.BotError.InvalidInput("keywords must contain at most 20 entries")
+    }
+    let total_units = 0u64
+    for i in 0..keywords.len() {
+        if keywords[i].len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("sticker keyword must not be empty") }
+        total_units += bloodgram.util.utf16_len(keywords[i])
+    }
+    if total_units > 64u64 {
+        fail bloodgram.errors.BotError.InvalidInput("sticker keywords total length must be at most 64 characters")
+    }
+}
+
+priv fn validate_mask_position(position: bloodgram.types.MaskPosition) fails { bloodgram.errors.BotError } {
+    if !bloodgram.util.valid_mask_point(position.point) {
+        fail bloodgram.errors.BotError.InvalidInput("mask position point must be forehead, eyes, mouth or chin")
+    }
+}
+
+priv fn validate_input_sticker(sticker: bloodgram.types.InputSticker) fails { bloodgram.errors.BotError } {
+    if sticker.sticker.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("sticker must not be empty") }
+    validate_sticker_format(sticker.format)?
+    validate_sticker_emoji_list(sticker.emoji_list.clone())?
+    match sticker.mask_position.clone() {
+        .Some(position) => validate_mask_position(position)?
+        .None => {}
+    }
+    match sticker.keywords.clone() {
+        .Some(keywords) => validate_sticker_keywords(keywords)?
+        .None => {}
+    }
+}
+
+/// Fetch a sticker set by name.
+pub fn Bot.get_sticker_set_of(b: Bot, name: str) -> bloodgram.types.StickerSet needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_sticker_set_name(name, false)?
+    let params = bloodgram.methods.GetStickerSet { name: name.clone() }
+    b.get_sticker_set(params)?
+}
+
+/// Fetch custom emoji stickers by id (at most 200 identifiers).
+pub fn Bot.get_custom_emoji_stickers_of(b: Bot, custom_emoji_ids: Vec<str>) -> Vec<bloodgram.types.Sticker> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if custom_emoji_ids.len() > 200u64 {
+        fail bloodgram.errors.BotError.InvalidInput("getCustomEmojiStickers accepts at most 200 identifiers")
+    }
+    for i in 0..custom_emoji_ids.len() {
+        if custom_emoji_ids[i].len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("custom_emoji_ids entries must not be empty") }
+    }
+    let params = bloodgram.methods.GetCustomEmojiStickers { custom_emoji_ids: custom_emoji_ids.clone() }
+    b.get_custom_emoji_stickers(params)?
+}
+
+/// Upload a sticker file for later use in sticker set methods.
+pub fn Bot.upload_sticker_file_of(b: Bot, user_id: i64, sticker: bloodgram.types.InputFileUnion, sticker_format: str) -> bloodgram.types.File needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_user_id(user_id)?
+    validate_sticker_format(sticker_format)?
+    validate_input_file_union(sticker.clone(), "sticker")?
+    let params = bloodgram.methods.UploadStickerFile {
+        user_id,
+        sticker: sticker.clone(),
+        sticker_format: sticker_format.clone(),
+    }
+    b.upload_sticker_file(params)?
+}
+
+/// Create a new sticker set with 1-50 validated InputSticker items.
+pub fn Bot.create_new_sticker_set_of(b: Bot, user_id: i64, name: str, title: str, stickers: Vec<bloodgram.types.InputSticker>, sticker_type: Option<str> = .None, needs_repainting: Option<bool> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_user_id(user_id)?
+    validate_sticker_set_name(name, true)?
+    validate_required_text(title, 64u64, "sticker set title")?
+    if stickers.len() < 1u64 || stickers.len() > 50u64 {
+        fail bloodgram.errors.BotError.InvalidInput("createNewStickerSet requires between 1 and 50 stickers")
+    }
+    for i in 0..stickers.len() {
+        validate_input_sticker(stickers[i].clone())?
+    }
+    match sticker_type {
+        .Some(kind) => validate_sticker_type(kind)?
+        .None => {}
+    }
+    let repainting = match needs_repainting { .Some(v) => v, .None => false }
+    if repainting && sticker_type != Option.Some("custom_emoji") {
+        fail bloodgram.errors.BotError.InvalidInput("needs_repainting is only valid for custom_emoji sticker sets")
+    }
+    let params = bloodgram.methods.CreateNewStickerSet {
+        user_id,
+        name: name.clone(),
+        title: title.clone(),
+        stickers: stickers.clone(),
+        sticker_type: sticker_type.clone(),
+        needs_repainting: needs_repainting,
+    }
+    b.create_new_sticker_set(params)?
+}
+
+/// Add a validated sticker to an existing sticker set.
+pub fn Bot.add_sticker_to_set_of(b: Bot, user_id: i64, name: str, sticker: bloodgram.types.InputSticker) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_user_id(user_id)?
+    validate_sticker_set_name(name, false)?
+    validate_input_sticker(sticker.clone())?
+    let params = bloodgram.methods.AddStickerToSet {
+        user_id,
+        name: name.clone(),
+        sticker: sticker.clone(),
+    }
+    b.add_sticker_to_set(params)?
+}
+
+/// Delete a sticker from a set created by the bot.
+pub fn Bot.delete_sticker_from_set_of(b: Bot, sticker: str) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if sticker.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("sticker must not be empty") }
+    let params = bloodgram.methods.DeleteStickerFromSet { sticker: sticker.clone() }
+    b.delete_sticker_from_set(params)?
+}
+
+/// Delete a sticker set created by the bot.
+pub fn Bot.delete_sticker_set_of(b: Bot, name: str) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_sticker_set_name(name, false)?
+    let params = bloodgram.methods.DeleteStickerSet { name: name.clone() }
+    b.delete_sticker_set(params)?
+}
+
+/// Replace an existing sticker in a set.
+pub fn Bot.replace_sticker_in_set_of(b: Bot, user_id: i64, name: str, old_sticker: str, sticker: bloodgram.types.InputSticker) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_user_id(user_id)?
+    validate_sticker_set_name(name, false)?
+    if old_sticker.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("old_sticker must not be empty") }
+    validate_input_sticker(sticker.clone())?
+    let params = bloodgram.methods.ReplaceStickerInSet {
+        user_id,
+        name: name.clone(),
+        old_sticker: old_sticker.clone(),
+        sticker: sticker.clone(),
+    }
+    b.replace_sticker_in_set(params)?
+}
+
+/// Move a sticker to a zero-based position in its set.
+pub fn Bot.set_sticker_position_in_set_of(b: Bot, sticker: str, position: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if sticker.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("sticker must not be empty") }
+    if position < 0i64 { fail bloodgram.errors.BotError.InvalidInput("position must not be negative") }
+    let params = bloodgram.methods.SetStickerPositionInSet { sticker: sticker.clone(), position }
+    b.set_sticker_position_in_set(params)?
+}
+
+/// Replace a sticker's emoji list (1-20 entries).
+pub fn Bot.set_sticker_emoji_list_of(b: Bot, sticker: str, emoji_list: Vec<str>) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if sticker.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("sticker must not be empty") }
+    validate_sticker_emoji_list(emoji_list.clone())?
+    let params = bloodgram.methods.SetStickerEmojiList { sticker: sticker.clone(), emoji_list: emoji_list.clone() }
+    b.set_sticker_emoji_list(params)?
+}
+
+/// Replace a sticker's keywords (0-20 entries, total length at most 64 characters).
+pub fn Bot.set_sticker_keywords_of(b: Bot, sticker: str, keywords: Option<Vec<str>> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if sticker.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("sticker must not be empty") }
+    match keywords.clone() {
+        .Some(list) => validate_sticker_keywords(list)?
+        .None => {}
+    }
+    let params = bloodgram.methods.SetStickerKeywords { sticker: sticker.clone(), keywords: keywords.clone() }
+    b.set_sticker_keywords(params)?
+}
+
+/// Set or clear (None) the mask position of a mask sticker.
+pub fn Bot.set_sticker_mask_position_of(b: Bot, sticker: str, mask_position: Option<bloodgram.types.MaskPosition> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if sticker.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("sticker must not be empty") }
+    match mask_position.clone() {
+        .Some(position) => validate_mask_position(position)?
+        .None => {}
+    }
+    let params = bloodgram.methods.SetStickerMaskPosition { sticker: sticker.clone(), mask_position: mask_position.clone() }
+    b.set_sticker_mask_position(params)?
+}
+
+/// Set the title (1-64 characters) of a created sticker set.
+pub fn Bot.set_sticker_set_title_of(b: Bot, name: str, title: str) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_sticker_set_name(name, false)?
+    validate_required_text(title, 64u64, "sticker set title")?
+    let params = bloodgram.methods.SetStickerSetTitle { name: name.clone(), title: title.clone() }
+    b.set_sticker_set_title(params)?
+}
+
+/// Set or drop (thumbnail None) the thumbnail of a regular or mask sticker set.
+pub fn Bot.set_sticker_set_thumbnail_of(b: Bot, name: str, user_id: i64, format: str, thumbnail: Option<bloodgram.types.InputFileUnion> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_sticker_set_name(name, false)?
+    validate_user_id(user_id)?
+    validate_sticker_format(format)?
+    match thumbnail.clone() {
+        .Some(value) => validate_input_file_union(value, "thumbnail")?
+        .None => {}
+    }
+    let params = bloodgram.methods.SetStickerSetThumbnail {
+        name: name.clone(),
+        user_id,
+        thumbnail: thumbnail.clone(),
+        format: format.clone(),
+    }
+    b.set_sticker_set_thumbnail(params)?
+}
+
+/// Set or drop (Some("") or None) the thumbnail of a custom emoji sticker set.
+pub fn Bot.set_custom_emoji_sticker_set_thumbnail_of(b: Bot, name: str, custom_emoji_id: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_sticker_set_name(name, false)?
+    let params = bloodgram.methods.SetCustomEmojiStickerSetThumbnail {
+        name: name.clone(),
+        custom_emoji_id: custom_emoji_id.clone(),
+    }
+    b.set_custom_emoji_sticker_set_thumbnail(params)?
 }

@@ -31,11 +31,12 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 - [x] Generated surface audit: generator tests over pinned schema verify all 194 method structs, field mappings, attachments, wrappers, catalog returns and defaults across all methods; runtime stub tests cover new 10.5 method families, multi-file uploads and default overrides; regeneration verified deterministic (293 tests).
 - [x] Transport/multipart/retry hardening: 10 deterministic property/edge tests for multipart boundary selection (70-char truncation fix), JSON-escape conflict detection and build rejection, large payloads and injection corpora, retry arithmetic (zero-base guard), strict response/error envelope validation and webhook secret/status ordering (constant-time secret check); fixed five real bugs (303 tests).
 - [x] End-to-end integration tests: Memory, SQLite+WebhookApp and Redis nested-router flows covering scene FSM transitions, middleware, multi-action handlers, static callback auto-answer, error recovery and persisted state across stateless requests (306 tests).
+- [x] Media/file/sticker batch: validated existing URL/location helpers (URLs/captions/coordinates), added `send_venue_to`, `send_live_photo_of`, file helpers (`get_file_info_of`, `download_by_id`, `download_by_id_to`), complete sticker/sticker-set helper family and `bloodgram.util` sticker validation constants with 9 tests (325 tests).
 - [x] Administration/forum batch: moderation (`restrict_member_of`, `set_chat_permissions_of`, `promote_member_of`, extended ban/unban/pin helpers), bulk message ops (`delete_messages_of`, `copy_messages_to`, `forward_messages_to`), caption/reply-markup/media edits, invite/subscription link and join request helpers, full forum topic helper family, plus `bloodgram.util` permission/admin-rights presets and topic icon constants with validation and 10 tests (316 tests).
 
 ## In progress
 
-- [~] Feature-completeness batches: administration/forum helpers complete; media/sticker/file helpers and newer 10.5 surfaces next (316 tests so far).
+- [~] Feature-completeness batches: administration/forum and media/sticker/file helpers complete; newer 10.5 surfaces next (325 tests so far).
 
 ## Pending (post-1.1 backlog)
 

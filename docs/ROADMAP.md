@@ -52,5 +52,6 @@ Every release updates `CHANGELOG.md`, `package.blood`, `blood-resource.json`, RE
 - [x] Transport/multipart/retry/webhook hardening (boundary selection/conflict fixes, zero-base backoff guard, strict response status handling, constant-time webhook secret compare, deterministic property corpora) — on agent/gram, unreleased.
 - [x] End-to-end integration tests for nested routers + Memory/SQLite/Redis FSM + error handlers + auto-answer callbacks + WebhookApp — on agent/gram, unreleased.
 - [x] Administration/forum helper batch: moderation, bulk messages, caption/media edits, invite/subscription links, join requests, forum topics, permission/admin-rights presets and topic icon colors — on agent/gram, unreleased.
+- [x] Media/file/sticker helper batch: media URL/coordinate/venue/live-photo validation, download-by-id helpers, full sticker/sticker-set helper family and sticker validation constants — on agent/gram, unreleased.
 
 Items move into `docs/PLAN.md` when actively scheduled.

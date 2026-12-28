@@ -331,6 +331,33 @@ let _ = bot.edit_message_caption_of(chat_id.clone(), 42i64, Option.Some("Updated
 
 Copying/forwarding validates that message ids are strictly increasing; invite links validate the 30-day subscription period/price and reject `creates_join_request` with `member_limit`; forum topics validate names and the six supported icon colors. Every invalid input fails with `BotError.InvalidInput` before any HTTP request.
 
+## Files, stickers and media helpers
+
+```blood
+// Validate and send media/location helpers
+let _ = bot.send_photo_url(chat_id.clone(), "https://example.com/cat.jpg", Option.Some("Cat"))?;
+let _ = bot.send_live_photo_of(chat_id.clone(), bloodgram.types.InputFileUnion.File(live_video), bloodgram.types.InputFileUnion.String("photo-file-id"), Option.Some("Live"))?;
+let _ = bot.send_venue_to(chat_id.clone(), 53.9f64, 27.5667f64, "Cafe", "Main Street 1")?;
+
+// Download by file id (resolves getFile automatically)
+let info = bot.get_file_info_of("file-id")?;
+let bytes = bot.download_by_id("file-id")?;
+let n = bot.download_by_id_to("file-id", "downloads/photo.jpg")?;
+
+// Sticker set workflow
+let sticker = bloodgram.types.InputSticker {
+    sticker: "https://example.com/sticker.webp",
+    format: bloodgram.util.STICKER_FORMAT_STATIC,
+    emoji_list: ["😀"],
+}
+let _ = bot.create_new_sticker_set_of(user_id, "my_pack_by_mybot", "My Pack", [sticker.clone()])?;
+let _ = bot.add_sticker_to_set_of(user_id, "my_pack_by_mybot", sticker)?;
+let _ = bot.set_sticker_emoji_list_of("sticker-file-id", ["😀", "👍"])?;
+let _ = bot.set_sticker_set_title_of("my_pack_by_mybot", "My Pack v2")?;
+```
+
+Sticker set names (1-64 letters/digits/underscores, starting with a letter, no consecutive or trailing underscores; new sets must end in `_by_<bot_username>`), formats, mask points, emoji/keyword limits and file inputs are validated locally with `BotError.InvalidInput`.
+
 ## Hardened multipart encoding
 
 ```blood
