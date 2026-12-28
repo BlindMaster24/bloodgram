@@ -41,8 +41,8 @@ Every release updates `CHANGELOG.md`, `package.blood`, `blood-resource.json`, RE
 
 ## Post-1.1 backlog (additive, 1.x)
 
-- [ ] Optional Redis FSM storage (RESP2 client + `FsmStorage` layer).
-- [ ] SQLite FSM TTL and schema migrations.
+- [x] Optional Redis FSM storage (RESP2 codec + `FsmStorage` layer) — on main, unreleased.
+- [x] SQLite FSM TTL and schema migrations — on main, unreleased.
 - [ ] Nested routers and error middleware/handlers.
 - [ ] Additional Bot UX helpers for payments, games, inline results and WebApp flows.
 - [ ] Property/fuzz harnesses for codecs, parsers and multipart encoding.

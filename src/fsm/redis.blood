@@ -1,0 +1,274 @@
+/// Redis-backed FSM storage using RESP2 over a pluggable RedisLink.
+namespace bloodgram.fsm
+
+/// Parsed RESP2 reply value.
+@derive(std.Show)
+pub enum RedisReply {
+    Simple(str)
+    Error(str)
+    Int(i64)
+    Bulk(Option<str>)
+    Array(Vec<RedisReply>)
+}
+
+/// Transport endpoint used by RedisFsmStorage; returns one parsed RESP reply per command.
+pub shareable service RedisLink {
+    /// Send one command array and return the parsed reply.
+    fn exchange(command: Vec<str>) -> RedisReply fails { StorageError }
+}
+
+priv fn push_crlf(mut out: Vec<u8>) {
+    out.push(13u8)
+    out.push(10u8)
+}
+
+priv fn push_text(mut out: Vec<u8>, s: str) {
+    for i in 0..s.len() { out.push(s.byte(i)) }
+}
+
+priv fn push_decimal(mut out: Vec<u8>, value: i64) {
+    if value == 0i64 {
+        out.push(48u8)
+        return
+    }
+    let neg = value < 0i64
+    if neg { out.push(45u8) }
+    let digits: Vec<u8> = Vec.new()
+    let x = if neg { 0i64 - value } else { value }
+    while x > 0i64 {
+        digits.push((48i64 + (x % 10i64)).to_u8())
+        x = x / 10i64
+    }
+    let i = digits.len()
+    while i > 0u64 {
+        i -= 1u64
+        out.push(digits[i])
+    }
+}
+
+/// Encode a command as a RESP2 array of bulk strings.
+pub fn encode_resp_command(command: Vec<str>) -> Vec<u8> {
+    let out: Vec<u8> = Vec.new()
+    out.push(42u8)
+    push_decimal(mut out, command.len().to_i64())
+    push_crlf(mut out)
+    for i in 0..command.len() {
+        let part = command[i].clone()
+        out.push(36u8)
+        push_decimal(mut out, part.len().to_i64())
+        push_crlf(mut out)
+        push_text(mut out, part)
+        push_crlf(mut out)
+    }
+    out
+}
+
+priv fn parse_int_bytes(data: [u8]) -> Option<i64> {
+    if data.len() == 0u64 { return Option<i64>.None }
+    let neg = data[0u64] == 45u8
+    let start: u64 = if neg { 1u64 } else { 0u64 }
+    if start >= data.len() { return Option<i64>.None }
+    let value: i64 = 0i64
+    let i = start
+    while i < data.len() {
+        let b = data[i]
+        if b < 48u8 || b > 57u8 { return Option<i64>.None }
+        if value > 900_000_000_000_000_000i64 { return Option<i64>.None }
+        value = value * 10i64 + (b - 48u8).to_i64()
+        i += 1u64
+    }
+    Option.Some(if neg { 0i64 - value } else { value })
+}
+
+priv fn find_crlf(data: [u8], from: u64) -> Option<u64> {
+    if data.len() < 2u64 { return Option<u64>.None }
+    let i = from
+    while i + 1u64 < data.len() {
+        if data[i] == 13u8 && data[i + 1u64] == 10u8 { return Option.Some(i) }
+        i += 1u64
+    }
+    Option<u64>.None
+}
+
+priv fn bytes_to_str(data: [u8]) -> Option<str> {
+    try { .Some(std.text.from_utf8_slice(data)?) } catch { std.Malformed { .. } => Option<str>.None }
+}
+
+priv fn parse_resp(data: [u8], pos: u64) -> Option<(RedisReply, u64)> {
+    if pos >= data.len() { return Option<(RedisReply, u64)>.None }
+    let kind = data[pos]
+    let line_end = find_crlf(data, pos + 1u64) ?? return Option<(RedisReply, u64)>.None
+    let payload = data[pos + 1u64..line_end]
+    let next = line_end + 2u64
+    if kind == 43u8 {
+        let s = bytes_to_str(payload) ?? return Option<(RedisReply, u64)>.None
+        return Option.Some((RedisReply.Simple(s), next))
+    }
+    if kind == 45u8 {
+        let s = bytes_to_str(payload) ?? return Option<(RedisReply, u64)>.None
+        return Option.Some((RedisReply.Error(s), next))
+    }
+    if kind == 58u8 {
+        let n = parse_int_bytes(payload) ?? return Option<(RedisReply, u64)>.None
+        return Option.Some((RedisReply.Int(n), next))
+    }
+    if kind == 36u8 {
+        let len = parse_int_bytes(payload) ?? return Option<(RedisReply, u64)>.None
+        if len < 0i64 { return Option.Some((RedisReply.Bulk(Option<str>.None), next)) }
+        let n = len.to_u64()
+        if next + n + 2u64 > data.len() { return Option<(RedisReply, u64)>.None }
+        let s = bytes_to_str(data[next..next + n]) ?? return Option<(RedisReply, u64)>.None
+        return Option.Some((RedisReply.Bulk(Option.Some(s)), next + n + 2u64))
+    }
+    if kind == 42u8 {
+        let count = parse_int_bytes(payload) ?? return Option<(RedisReply, u64)>.None
+        if count < 0i64 { return Option.Some((RedisReply.Array(Vec.new()), next)) }
+        let items: Vec<RedisReply> = Vec.new()
+        let cur = next
+        let i = 0i64
+        while i < count {
+            let parsed = parse_resp(data, cur) ?? return Option<(RedisReply, u64)>.None
+            items.push(parsed.0)
+            cur = parsed.1
+            i += 1i64
+        }
+        return Option.Some((RedisReply.Array(items), cur))
+    }
+    Option<(RedisReply, u64)>.None
+}
+
+/// Parse one complete RESP2 reply, returning the value and number of consumed bytes.
+pub fn decode_resp_reply(data: [u8]) -> Option<(RedisReply, u64)> {
+    parse_resp(data, 0u64)
+}
+
+/// TCP transport for RedisLink using plain RESP2 connections.
+pub layer RedisTcp(move addr: u32, move port: u16): RedisLink needs { std.sys.Net } {
+    fn exchange(command: Vec<str>) -> RedisReply fails { StorageError } {
+        let sa = std.sys.SocketAddr.v4(std.sys.Ipv4Addr.from_bits(addr), port)
+        let fd = try { std.sys.Net.connect(sa, Option.None)? } catch { e => fail StorageError { detail: "redis connect failed" } }
+        defer std.sys.Net.close_quiet(move fd)
+        let wire = encode_resp_command(command)
+        try { std.sys.Net.send(fd, wire.view_of())? } catch { e => fail StorageError { detail: "redis send failed" } }
+        let buf: Vec<u8> = Vec.new()
+        loop {
+            match decode_resp_reply(buf.view_of()) {
+                .Some(pair) => return pair.0,
+                .None => {}
+            }
+            let scratch = std.bytes.Bytes.new()
+            let n = try { std.sys.Net.recv(fd, mut scratch)? } catch { e => fail StorageError { detail: "redis recv failed" } }
+            if n == 0u64 { fail StorageError { detail: "redis connection closed" } }
+            for i in 0..n { buf.push(scratch.view_of()[i]) }
+        }
+    }
+}
+
+priv fn redis_key(prefix: str, key: StorageKey) -> str {
+    "${prefix}${key.text()}"
+}
+
+priv fn redis_send(args: Vec<str>) -> RedisReply needs { RedisLink } fails { StorageError } {
+    RedisLink.exchange(args)?
+}
+
+priv fn redis_send_ok(args: Vec<str>) needs { RedisLink } fails { StorageError } {
+    match redis_send(args)? {
+        .Error(msg) => fail StorageError { detail: "redis error: ${msg}" },
+        _ => {}
+    }
+}
+
+priv fn redis_hgetall(prefix: str, key: StorageKey) -> Map<str, str> needs { RedisLink } fails { StorageError } {
+    let args: Vec<str> = Vec.new()
+    args.push("HGETALL")
+    args.push(redis_key(prefix, key))
+    let reply = redis_send(args)?
+    match reply {
+        .Error(msg) => fail StorageError { detail: "redis error: ${msg}" },
+        .Array(items) => {
+            let out = Map.new<str, str>()
+            let i = 0u64
+            while i + 1u64 < items.len() {
+                let k = match items[i].clone() { .Bulk(.Some(s)) => s, _ => "" }
+                let v = match items[i + 1u64].clone() { .Bulk(.Some(s)) => s, _ => "" }
+                if k.len() > 0u64 { out.insert(k, v) }
+                i += 2u64
+            }
+            out
+        }
+        _ => Map.new<str, str>(),
+    }
+}
+
+priv fn decode_redis_data(text: str) -> Map<str, std.json.Value> fails { StorageError } {
+    try { std.json.decode<Map<str, std.json.Value>>(text)? } catch { std.json.Bad { .. } => fail StorageError { detail: "corrupt redis fsm data JSON" } }
+}
+
+priv fn redis_hset(prefix: str, key: StorageKey, field: str, value: str) needs { RedisLink } fails { StorageError } {
+    let args: Vec<str> = Vec.new()
+    args.push("HSET")
+    args.push(redis_key(prefix, key))
+    args.push(field.clone())
+    args.push(value.clone())
+    redis_send_ok(args)?
+}
+
+/// FSM storage persisted in Redis hashes named `<prefix><storage key>`.
+pub layer RedisFsmStorage(move prefix: str): FsmStorage needs { RedisLink } {
+    fn load(key: StorageKey) -> Option<FsmRecord> fails { StorageError } {
+        let fields = redis_hgetall(prefix.clone(), key)?
+        if fields.len() == 0u64 { return Option<FsmRecord>.None }
+        let state: Option<str> = fields.lookup("state")
+        let text = fields.lookup("data") ?? "{}"
+        let data = decode_redis_data(text)?
+        Option.Some(FsmRecord { state, data })
+    }
+
+    fn save(key: StorageKey, record: FsmRecord) fails { StorageError } {
+        let full = redis_key(prefix.clone(), key)
+        let del: Vec<str> = Vec.new()
+        del.push("DEL")
+        del.push(full)
+        redis_send_ok(del)?
+        let json = std.json.encode<Map<str, std.json.Value>>(record.data)
+        redis_hset(prefix.clone(), key, "data", json)?
+        match record.state.clone() {
+            .Some(s) => redis_hset(prefix.clone(), key, "state", s)?,
+            .None => {}
+        }
+    }
+
+    fn clear(key: StorageKey) fails { StorageError } {
+        let args: Vec<str> = Vec.new()
+        args.push("DEL")
+        args.push(redis_key(prefix.clone(), key))
+        redis_send_ok(args)?
+    }
+
+    fn set_state(key: StorageKey, state: Option<str>) fails { StorageError } {
+        match state.clone() {
+            .Some(s) => redis_hset(prefix.clone(), key, "state", s)?,
+            .None => {
+                let args: Vec<str> = Vec.new()
+                args.push("HDEL")
+                args.push(redis_key(prefix.clone(), key))
+                args.push("state")
+                redis_send_ok(args)?
+            }
+        }
+    }
+
+    fn set_data(key: StorageKey, field: str, value: std.json.Value) fails { StorageError } {
+        let fields = redis_hgetall(prefix.clone(), key)?
+        let text = fields.lookup("data") ?? "{}"
+        let data = decode_redis_data(text)?
+        data.insert(field.clone(), value.clone())
+        let json = std.json.encode<Map<str, std.json.Value>>(data)
+        redis_hset(prefix.clone(), key, "data", json)?
+    }
+
+    fn clear_data(key: StorageKey) fails { StorageError } {
+        redis_hset(prefix.clone(), key, "data", "{}")?
+    }
+}

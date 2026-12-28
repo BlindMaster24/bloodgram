@@ -15,15 +15,18 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 - [x] Offline test helpers, four examples, CI pinned to Blood 0.0.25 with cache pruning.
 - [x] Documentation suite: README, getting started, API guide, cookbook, testing guide, design notes, roadmap, plan, changelog, security policy, devlog.
 
+## Done on main (unreleased after 1.1.0)
+
+- [x] Optional Redis FSM storage (RESP2 codec, `RedisLink`/`RedisTcp`, `RedisFsmStorage`).
+- [x] SQLite FSM schema versioning/migration and `SqliteStorageTtl` sliding TTL.
+
 ## In progress
 
-- [~] Prepare next feature batch (Redis FSM storage, error middleware, SQLite TTL/migrations).
+- [~] Prepare next feature batch (error middleware/error handlers, remaining helpers).
 
 ## Pending (post-1.1 backlog)
 
-- [ ] Optional Redis FSM storage.
-- [ ] SQLite FSM TTL and migrations.
-- [ ] Nested router abstraction and error middleware/handlers.
+- [ ] Nested routers and error middleware/handlers beyond `Dispatcher.merge`.
 - [ ] Extra Bot helpers for payments/games/inline/WebApp flows.
 - [ ] Property/fuzz harnesses for parsers and codecs.
 

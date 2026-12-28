@@ -6,7 +6,7 @@ Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) p
 
 ## Status
 
-`v1.1.0` — stable core, **196 tests** passing on Blood `0.0.25` with a pinned Bot API `10.5` schema and reproducible generator.
+`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations and has **201 tests** passing on Blood `0.0.25` with a pinned Bot API `10.5` schema and reproducible generator.
 
 The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, whose cryptography is unaudited; review [SECURITY.md](SECURITY.md) before deploying to production.
 
@@ -29,7 +29,7 @@ The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, wh
 - Rich filters: commands, command start, text, chat type, update kind, callback data, inline prefixes, state, scenes, chat member transitions, chat/user ids and combinators.
 
 ### FSM and scenes
-- `FsmStorage` service with `MemoryStorage` and SQLite-backed `SqliteStorage` (`pkg/bsqlite`).
+- `FsmStorage` service with `MemoryStorage`, SQLite-backed `SqliteStorage` with TTL/migrations (`pkg/bsqlite`) and optional Redis-backed `RedisFsmStorage` (`RedisLink` / `RedisTcp`).
 - Isolation strategies: `UserInChat`, `Chat`, `ChatTopic`, `GlobalUser`, `Global`.
 - Typed `FsmContext` helpers and scene/wizard helpers with navigation history.
 

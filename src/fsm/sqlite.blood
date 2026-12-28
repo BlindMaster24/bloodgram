@@ -1,19 +1,46 @@
-/// SQLite-backed FSM storage using pkg/bsqlite.
+/// SQLite-backed FSM storage using pkg/bsqlite, with schema migrations and optional TTL.
 namespace bloodgram.fsm
+
+priv const SCHEMA_VERSION: str = "2"
 
 priv fn sql_err(e: bsqlite.Error) -> StorageError {
     StorageError { detail: bsqlite.error_text(e) }
 }
 
+priv fn has_column(mut db: bsqlite.Database, name: str) -> bool needs { std.sys.Fs } fails { bsqlite.Error } {
+    let params: Vec<bsqlite.OwnedVal> = Vec.new()
+    let rs = db.query_params("PRAGMA table_info(fsm)", params.view_of())?
+    let i = 0u64
+    while i < rs.len() {
+        let col = match rs.cell(i, 1u64) {
+            .Some(v) => v.as_str() ?? "",
+            .None => "",
+        }
+        if col == name { return true }
+        i += 1u64
+    }
+    false
+}
+
 priv fn db_open(path: str) -> bsqlite.Database needs { std.sys.Fs } fails { StorageError } {
     let db = try { bsqlite.Database.open_rw(path)? } catch { e => fail sql_err(e) }
-    try {
-        let _ = db.exec("CREATE TABLE IF NOT EXISTS fsm (key TEXT PRIMARY KEY, state TEXT, data TEXT NOT NULL DEFAULT '{}')")?
-    } catch { e => {
-        bsqlite.Database.close(move db)
-        fail sql_err(e)
-    } }
-    db
+    let setup: Result<(), StorageError> = try {
+        let _ = db.exec("CREATE TABLE IF NOT EXISTS fsm (key TEXT PRIMARY KEY, state TEXT, data TEXT NOT NULL DEFAULT '{}', expires_at INTEGER NOT NULL DEFAULT 0)")?
+        let _ = db.exec("CREATE TABLE IF NOT EXISTS fsm_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")?
+        if !has_column(mut db, "expires_at")? {
+            let _ = db.exec("ALTER TABLE fsm ADD COLUMN expires_at INTEGER NOT NULL DEFAULT 0")?
+        }
+        let meta: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text("schema_version"), bsqlite.OwnedVal.text(SCHEMA_VERSION)]
+        let _ = db.exec_params("INSERT INTO fsm_meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", meta.view_of())?
+        .Ok(())
+    } catch { e => .Err(sql_err(e)) }
+    match setup {
+        .Ok => db,
+        .Err(err) => {
+            bsqlite.Database.close(move db)
+            fail err
+        }
+    }
 }
 
 priv fn state_val(state: Option<str>) -> bsqlite.OwnedVal {
@@ -27,7 +54,49 @@ priv fn decode_data(text: str) -> Map<str, std.json.Value> fails { StorageError 
     try { std.json.decode<Map<str, std.json.Value>>(text)? } catch { std.json.Bad { .. } => fail StorageError { detail: "corrupt fsm data JSON" } }
 }
 
-priv fn read_data(mut db: bsqlite.Database, key: StorageKey) -> Map<str, std.json.Value> needs { std.sys.Fs } fails { StorageError } {
+priv fn expiry_for(ttl_secs: i64, now_ns: u64) -> i64 {
+    if ttl_secs <= 0i64 { return 0i64 }
+    let now_i = now_ns.to_i64()
+    let add = ttl_secs * 1_000_000_000i64
+    if now_i > 9_000_000_000_000_000_000i64 - add { return 9_000_000_000_000_000_000i64 }
+    now_i + add
+}
+
+priv fn purge_if_expired(mut db: bsqlite.Database, key: StorageKey, now_ns: u64) needs { std.sys.Fs } fails { StorageError } {
+    let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text())]
+    let rs = try { db.query_params("SELECT expires_at FROM fsm WHERE key = ?", params.view_of())? } catch { e => fail sql_err(e) }
+    if rs.len() == 0 { return }
+    let exp: i64 = match rs.cell(0u64, 0u64) {
+        .Some(v) => v.as_i64() ?? 0i64,
+        .None => 0i64,
+    }
+    if exp > 0i64 && exp <= now_ns.to_i64() {
+        let dp: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text())]
+        try {
+            let _ = db.exec_params("DELETE FROM fsm WHERE key = ?", dp.view_of())?
+        } catch { e => fail sql_err(e) }
+    }
+}
+
+priv fn load_at(mut db: bsqlite.Database, key: StorageKey, now_ns: u64) -> Option<FsmRecord> needs { std.sys.Fs } fails { StorageError } {
+    purge_if_expired(mut db, key, now_ns)?
+    let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text())]
+    let rs = try { db.query_params("SELECT state, data FROM fsm WHERE key = ?", params.view_of())? } catch { e => fail sql_err(e) }
+    if rs.len() == 0 { return Option<FsmRecord>.None }
+    let state: Option<str> = match rs.cell(0u64, 0u64) {
+        .Some(v) => v.as_str(),
+        .None => Option<str>.None,
+    }
+    let text = match rs.cell(0u64, 1u64) {
+        .Some(v) => v.as_str() ?? "{}",
+        .None => "{}",
+    }
+    let data = decode_data(text)?
+    .Some(FsmRecord { state, data })
+}
+
+priv fn read_data_at(mut db: bsqlite.Database, key: StorageKey, now_ns: u64) -> Map<str, std.json.Value> needs { std.sys.Fs } fails { StorageError } {
+    purge_if_expired(mut db, key, now_ns)?
     let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text())]
     let rs = try { db.query_params("SELECT data FROM fsm WHERE key = ?", params.view_of())? } catch { e => fail sql_err(e) }
     if rs.len() == 0 { return Map.new<str, std.json.Value>() }
@@ -38,34 +107,55 @@ priv fn read_data(mut db: bsqlite.Database, key: StorageKey) -> Map<str, std.jso
     decode_data(text)?
 }
 
+priv fn save_at(mut db: bsqlite.Database, key: StorageKey, record: FsmRecord, expires_at: i64) needs { std.sys.Fs } fails { StorageError } {
+    let json = std.json.encode<Map<str, std.json.Value>>(record.data)
+    let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text()), state_val(record.state.clone()), bsqlite.OwnedVal.text(json), bsqlite.OwnedVal.Int(expires_at)]
+    try {
+        let _ = db.exec_params("INSERT INTO fsm(key, state, data, expires_at) VALUES(?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET state = excluded.state, data = excluded.data, expires_at = excluded.expires_at", params.view_of())?
+    } catch { e => fail sql_err(e) }
+}
+
+priv fn set_state_at(mut db: bsqlite.Database, key: StorageKey, state: Option<str>, now_ns: u64, ttl_secs: i64) needs { std.sys.Fs } fails { StorageError } {
+    purge_if_expired(mut db, key, now_ns)?
+    let exp = expiry_for(ttl_secs, now_ns)
+    let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text()), state_val(state.clone()), bsqlite.OwnedVal.Int(exp)]
+    try {
+        let _ = db.exec_params("INSERT INTO fsm(key, state, data, expires_at) VALUES(?, ?, '{}', ?) ON CONFLICT(key) DO UPDATE SET state = excluded.state, expires_at = excluded.expires_at", params.view_of())?
+    } catch { e => fail sql_err(e) }
+}
+
+priv fn set_data_at(mut db: bsqlite.Database, key: StorageKey, field: str, value: std.json.Value, now_ns: u64, ttl_secs: i64) needs { std.sys.Fs } fails { StorageError } {
+    let exp = expiry_for(ttl_secs, now_ns)
+    let data = read_data_at(mut db, key, now_ns)?
+    data.insert(field.clone(), value.clone())
+    let json = std.json.encode<Map<str, std.json.Value>>(data)
+    let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text()), bsqlite.OwnedVal.text(json), bsqlite.OwnedVal.Int(exp)]
+    try {
+        let _ = db.exec_params("INSERT INTO fsm(key, state, data, expires_at) VALUES(?, NULL, ?, ?) ON CONFLICT(key) DO UPDATE SET data = excluded.data, expires_at = excluded.expires_at", params.view_of())?
+    } catch { e => fail sql_err(e) }
+}
+
+priv fn clear_data_at(mut db: bsqlite.Database, key: StorageKey, now_ns: u64, ttl_secs: i64) needs { std.sys.Fs } fails { StorageError } {
+    purge_if_expired(mut db, key, now_ns)?
+    let exp = expiry_for(ttl_secs, now_ns)
+    let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text()), bsqlite.OwnedVal.Int(exp)]
+    try {
+        let _ = db.exec_params("INSERT INTO fsm(key, state, data, expires_at) VALUES(?, NULL, '{}', ?) ON CONFLICT(key) DO UPDATE SET data = excluded.data, expires_at = excluded.expires_at", params.view_of())?
+    } catch { e => fail sql_err(e) }
+}
+
 /// FSM storage persisted in a SQLite database file at `path`.
 pub layer SqliteStorage(move path: str): FsmStorage needs { std.sys.Fs } {
     fn load(key: StorageKey) -> Option<FsmRecord> fails { StorageError } {
         let db = db_open(path)?
         defer bsqlite.Database.close(move db)
-        let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text())]
-        let rs = try { db.query_params("SELECT state, data FROM fsm WHERE key = ?", params.view_of())? } catch { e => fail sql_err(e) }
-        if rs.len() == 0 { return Option<FsmRecord>.None }
-        let state: Option<str> = match rs.cell(0u64, 0u64) {
-            .Some(v) => v.as_str(),
-            .None => Option<str>.None,
-        }
-        let text = match rs.cell(0u64, 1u64) {
-            .Some(v) => v.as_str() ?? "{}",
-            .None => "{}",
-        }
-        let data = decode_data(text)?
-        .Some(FsmRecord { state, data })
+        load_at(mut db, key, 0u64)?
     }
 
     fn save(key: StorageKey, record: FsmRecord) fails { StorageError } {
         let db = db_open(path)?
         defer bsqlite.Database.close(move db)
-        let json = std.json.encode<Map<str, std.json.Value>>(record.data)
-        let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text()), state_val(record.state.clone()), bsqlite.OwnedVal.text(json)]
-        try {
-            let _ = db.exec_params("INSERT INTO fsm(key, state, data) VALUES(?, ?, ?) ON CONFLICT(key) DO UPDATE SET state = excluded.state, data = excluded.data", params.view_of())?
-        } catch { e => fail sql_err(e) }
+        save_at(mut db, key, record, 0i64)?
     }
 
     fn clear(key: StorageKey) fails { StorageError } {
@@ -80,30 +170,62 @@ pub layer SqliteStorage(move path: str): FsmStorage needs { std.sys.Fs } {
     fn set_state(key: StorageKey, state: Option<str>) fails { StorageError } {
         let db = db_open(path)?
         defer bsqlite.Database.close(move db)
-        let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text()), state_val(state.clone())]
-        try {
-            let _ = db.exec_params("INSERT INTO fsm(key, state, data) VALUES(?, ?, '{}') ON CONFLICT(key) DO UPDATE SET state = excluded.state", params.view_of())?
-        } catch { e => fail sql_err(e) }
+        set_state_at(mut db, key, state, 0u64, 0i64)?
     }
 
     fn set_data(key: StorageKey, field: str, value: std.json.Value) fails { StorageError } {
         let db = db_open(path)?
         defer bsqlite.Database.close(move db)
-        let data = read_data(mut db, key)?
-        data.insert(field.clone(), value.clone())
-        let json = std.json.encode<Map<str, std.json.Value>>(data)
-        let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text()), bsqlite.OwnedVal.text(json)]
-        try {
-            let _ = db.exec_params("INSERT INTO fsm(key, state, data) VALUES(?, NULL, ?) ON CONFLICT(key) DO UPDATE SET data = excluded.data", params.view_of())?
-        } catch { e => fail sql_err(e) }
+        set_data_at(mut db, key, field, value, 0u64, 0i64)?
     }
 
     fn clear_data(key: StorageKey) fails { StorageError } {
         let db = db_open(path)?
         defer bsqlite.Database.close(move db)
+        clear_data_at(mut db, key, 0u64, 0i64)?
+    }
+}
+
+/// FSM storage persisted in SQLite with a sliding TTL (seconds) refreshed on every write.
+/// A non-positive `ttl_secs` disables expiry.
+pub layer SqliteStorageTtl(move path: str, move ttl_secs: i64): FsmStorage needs { std.sys.Fs, std.sys.Clock } {
+    fn load(key: StorageKey) -> Option<FsmRecord> fails { StorageError } {
+        let db = db_open(path)?
+        defer bsqlite.Database.close(move db)
+        load_at(mut db, key, std.sys.Clock.now())?
+    }
+
+    fn save(key: StorageKey, record: FsmRecord) fails { StorageError } {
+        let db = db_open(path)?
+        defer bsqlite.Database.close(move db)
+        let t = std.sys.Clock.now()
+        save_at(mut db, key, record, expiry_for(ttl_secs, t))?
+    }
+
+    fn clear(key: StorageKey) fails { StorageError } {
+        let db = db_open(path)?
+        defer bsqlite.Database.close(move db)
         let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text())]
         try {
-            let _ = db.exec_params("INSERT INTO fsm(key, state, data) VALUES(?, NULL, '{}') ON CONFLICT(key) DO UPDATE SET data = excluded.data", params.view_of())?
+            let _ = db.exec_params("DELETE FROM fsm WHERE key = ?", params.view_of())?
         } catch { e => fail sql_err(e) }
+    }
+
+    fn set_state(key: StorageKey, state: Option<str>) fails { StorageError } {
+        let db = db_open(path)?
+        defer bsqlite.Database.close(move db)
+        set_state_at(mut db, key, state, std.sys.Clock.now(), ttl_secs)?
+    }
+
+    fn set_data(key: StorageKey, field: str, value: std.json.Value) fails { StorageError } {
+        let db = db_open(path)?
+        defer bsqlite.Database.close(move db)
+        set_data_at(mut db, key, field, value, std.sys.Clock.now(), ttl_secs)?
+    }
+
+    fn clear_data(key: StorageKey) fails { StorageError } {
+        let db = db_open(path)?
+        defer bsqlite.Database.close(move db)
+        clear_data_at(mut db, key, std.sys.Clock.now(), ttl_secs)?
     }
 }

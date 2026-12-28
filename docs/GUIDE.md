@@ -79,7 +79,9 @@ ctx.set_state(Option.Some("scene:form:name"))?
 ctx.set_data("name", std.json.Value.Str { value: "Ann" })?
 ```
 
-- `FsmStorage` is a service with `load`, `save`, `clear`, `set_state`, `set_data`, `clear_data`; shipped layers are `MemoryStorage` and `SqliteStorage(path)` (on `pkg/bsqlite`).
+- `FsmStorage` is a service with `load`, `save`, `clear`, `set_state`, `set_data`, `clear_data`; shipped layers are `MemoryStorage`, `SqliteStorage(path)` (on `pkg/bsqlite`), `SqliteStorageTtl(path, ttl_secs)` (sliding expiry, requires `std.sys.Clock`) and `RedisFsmStorage(prefix)` (requires a `RedisLink` layer such as `RedisTcp(addr, port)`, needs `std.sys.Net`).
+- `SqliteStorage` migrates legacy `fsm` tables automatically, adds `expires_at` and records `schema_version` in `fsm_meta`.
+- Redis storage speaks RESP2; `encode_resp_command` and `decode_resp_reply` are public for reusable client code.
 - Provide a storage layer: `provide { http.Client.Host, bloodgram.fsm.MemoryStorage }`.
 - Storage keys isolate records by bot, chat, user and thread; `d.set_fsm_strategy(.UserInChat)` selects the default strategy (`UserInChat`), alternatives are `.Chat`, `.ChatTopic`, `.GlobalUser` and `.Global`.
 - Dispatcher loads the record into `ctx.state`/`ctx.fsm_data`, then applies `HandlerOutput.fsm` changes (`SetState`, `ClearState`, `SetData`, `ClearData`, `Keep`).

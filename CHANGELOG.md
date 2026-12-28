@@ -6,7 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+- Optional Redis-backed FSM storage: `RedisLink` service, `RedisTcp` transport layer, RESP2 command encoder/reply decoder and `RedisFsmStorage(prefix)` FSM layer.
+- SQLite FSM schema versioning and automatic migration of legacy `fsm` tables to add `expires_at`, plus `SqliteStorageTtl(path, ttl_secs)` sliding-TTL layer with expiry checks and refresh on writes.
+- Tests for RESP encoding/decoding, Redis FSM semantics, legacy SQLite migration and TTL expiry/refresh using `std.sys.Clock.Test`.
 
 ## [1.1.0] - 2026-12-28
 

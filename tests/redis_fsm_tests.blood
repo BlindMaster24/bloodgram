@@ -1,0 +1,159 @@
+namespace bloodgram.tests
+
+priv fn resp_bytes(wire: str) -> Vec<u8> {
+    let bytes: Vec<u8> = Vec.new()
+    for i in 0..wire.len() { bytes.push(wire.byte(i)) }
+    bytes
+}
+
+priv fn resp_ok(wire: str) -> bool {
+    let bytes = resp_bytes(wire)
+    match bloodgram.fsm.decode_resp_reply(bytes.view_of()) {
+        .Some((bloodgram.fsm.RedisReply.Simple(s), n)) => s == "OK" && n == 5u64,
+        _ => false,
+    }
+}
+
+test "RESP command encoder emits bulk string arrays" {
+    let args: Vec<str> = Vec.new()
+    args.push("HSET")
+    args.push("k")
+    args.push("f")
+    args.push("v")
+    let wire = bloodgram.fsm.encode_resp_command(args)
+    let text = std.text.from_utf8_slice(wire.view_of())?
+    assert text == "*4\r\n$4\r\nHSET\r\n$1\r\nk\r\n$1\r\nf\r\n$1\r\nv\r\n"
+}
+
+test "RESP reply decoder parses scalars, errors, nil, arrays and partial input" {
+    assert resp_ok("+OK\r\n")
+    let err_bytes = resp_bytes("-ERR boom\r\n")
+    let err_ok = match bloodgram.fsm.decode_resp_reply(err_bytes.view_of()) {
+        .Some((bloodgram.fsm.RedisReply.Error(msg), _)) => msg == "ERR boom",
+        _ => false,
+    }
+    assert err_ok
+    let int_bytes = resp_bytes(":-42\r\n")
+    let int_ok = match bloodgram.fsm.decode_resp_reply(int_bytes.view_of()) {
+        .Some((bloodgram.fsm.RedisReply.Int(v), _)) => v == -42i64,
+        _ => false,
+    }
+    assert int_ok
+    let nil_bytes = resp_bytes("$-1\r\n")
+    let nil_ok = match bloodgram.fsm.decode_resp_reply(nil_bytes.view_of()) {
+        .Some((bloodgram.fsm.RedisReply.Bulk(.None), _)) => true,
+        _ => false,
+    }
+    assert nil_ok
+    let arr_wire = "*2\r\n$1\r\na\r\n$1\r\nb\r\n"
+    let arr_bytes = resp_bytes(arr_wire)
+    let arr_ok = match bloodgram.fsm.decode_resp_reply(arr_bytes.view_of()) {
+        .Some((bloodgram.fsm.RedisReply.Array(items), consumed)) => items.len() == 2u64 && consumed == arr_wire.len(),
+        _ => false,
+    }
+    assert arr_ok
+    let partial: Vec<u8> = Vec.new()
+    for i in 0..6u64 { partial.push(arr_bytes[i]) }
+    assert bloodgram.fsm.decode_resp_reply(partial.view_of()) is .None
+}
+
+priv layer FakeRedis: bloodgram.fsm.RedisLink {
+    let store: std.sync.Shared<std.sync.Mutex<Map<str, Map<str, str>>>> = std.sync.Shared.new_mutex<Map<str, Map<str, str>>>(Map.new<str, Map<str, str>>())
+
+    fn exchange(command: Vec<str>) -> bloodgram.fsm.RedisReply fails { bloodgram.fsm.StorageError } {
+        let op = command[0u64].clone()
+        if op == "DEL" {
+            let key = command[1u64].clone()
+            return std.sync.Shared.with_mutex<Map<str, Map<str, str>>, bloodgram.fsm.RedisReply>(store, { mut m => {
+                if m.lookup(key.clone()) is .Some(_) {
+                    let _ = m.remove(key)
+                    .Int(1i64)
+                } else { .Int(0i64) }
+            } })
+        }
+        if op == "HSET" {
+            let key = command[1u64].clone()
+            let field = command[2u64].clone()
+            let value = command[3u64].clone()
+            return std.sync.Shared.with_mutex<Map<str, Map<str, str>>, bloodgram.fsm.RedisReply>(store, { mut m => {
+                let h = m.lookup(key.clone()) ?? Map.new<str, str>()
+                h.insert(field, value)
+                m.insert(key, move h)
+                .Int(1i64)
+            } })
+        }
+        if op == "HDEL" {
+            let key = command[1u64].clone()
+            let field = command[2u64].clone()
+            return std.sync.Shared.with_mutex<Map<str, Map<str, str>>, bloodgram.fsm.RedisReply>(store, { mut m => {
+                match m.lookup(key.clone()) {
+                    .Some(h) => {
+                        let removed = if h.lookup(field.clone()) is .Some(_) { 1i64 } else { 0i64 }
+                        let _ = h.remove(field)
+                        if h.len() == 0u64 {
+                            let _ = m.remove(key)
+                        } else {
+                            m.insert(key, move h)
+                        }
+                        .Int(removed)
+                    }
+                    .None => .Int(0i64),
+                }
+            } })
+        }
+        if op == "HGETALL" {
+            let key = command[1u64].clone()
+            return std.sync.Shared.with_mutex<Map<str, Map<str, str>>, bloodgram.fsm.RedisReply>(store, { m => {
+                match m.lookup(key) {
+                    .Some(h) => {
+                        let items: Vec<bloodgram.fsm.RedisReply> = Vec.new()
+                        let ks = h.keys_view()
+                        let vs = h.values_view()
+                        let i = 0u64
+                        while i < ks.len() {
+                            items.push(bloodgram.fsm.RedisReply.Bulk(.Some(ks[i].clone())))
+                            items.push(bloodgram.fsm.RedisReply.Bulk(.Some(vs[i].clone())))
+                            i += 1u64
+                        }
+                        .Array(items)
+                    }
+                    .None => .Array(Vec.new<bloodgram.fsm.RedisReply>()),
+                }
+            } })
+        }
+        .Error("unknown command")
+    }
+}
+
+test "RedisFsmStorage stores state and data under the configured prefix" {
+    provide { FakeRedis } {
+        let key = bloodgram.fsm.StorageKey { bot_id: 1, chat_id: 2, user_id: 3, thread_id: 0 }
+        provide { bloodgram.fsm.RedisFsmStorage("a:") } {
+            let data = Map.new<str, std.json.Value>()
+            data.insert("x", std.json.Value.from_i64(1))
+            bloodgram.fsm.FsmStorage.save(key, bloodgram.fsm.FsmRecord { state: .Some("s"), data: data })?
+            let rec = bloodgram.fsm.FsmStorage.load(key)? ?? return
+            assert rec.state == .Some("s") && rec.data.len() == 1u64
+            bloodgram.fsm.FsmStorage.set_state(key, .None)?
+            let rec2 = bloodgram.fsm.FsmStorage.load(key)? ?? return
+            assert rec2.state is .None && rec2.data.len() == 1u64
+            bloodgram.fsm.FsmStorage.set_data(key, "y", std.json.Value.from_i64(2))?
+            let rec3 = bloodgram.fsm.FsmStorage.load(key)? ?? return
+            assert rec3.data.len() == 2u64
+            bloodgram.fsm.FsmStorage.clear_data(key)?
+            let rec4 = bloodgram.fsm.FsmStorage.load(key)? ?? return
+            assert rec4.data.len() == 0u64
+            bloodgram.fsm.FsmStorage.clear(key)?
+            assert bloodgram.fsm.FsmStorage.load(key)? is .None
+        }
+        provide { bloodgram.fsm.RedisFsmStorage("b:") } {
+            assert bloodgram.fsm.FsmStorage.load(key)? is .None
+        }
+        provide { bloodgram.fsm.RedisFsmStorage("a:") } {
+            let data = Map.new<str, std.json.Value>()
+            bloodgram.fsm.FsmStorage.save(key, bloodgram.fsm.FsmRecord { state: .None, data: data })?
+            let rec = bloodgram.fsm.FsmStorage.load(key)? ?? return
+            assert rec.state is .None && rec.data.len() == 0u64
+        }
+    }
+}

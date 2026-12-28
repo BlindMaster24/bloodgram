@@ -1,0 +1,75 @@
+namespace bloodgram.tests
+
+priv fn ttl_key() -> bloodgram.fsm.StorageKey {
+    bloodgram.fsm.StorageKey { bot_id: 1, chat_id: 2, user_id: 3, thread_id: 0 }
+}
+
+priv fn ttl_schema_version(path: str) -> Option<str> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let db = bsqlite.Database.open_rw(path)?
+    defer bsqlite.Database.close(move db)
+    let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text("schema_version")]
+    let rs = db.query_params("SELECT value FROM fsm_meta WHERE key = ?", params.view_of())?
+    if rs.len() == 0u64 { return Option<str>.None }
+    match rs.cell(0u64, 0u64) {
+        .Some(v) => v.as_str(),
+        .None => Option<str>.None,
+    }
+}
+
+priv fn ttl_make_legacy(path: str) -> () needs { std.sys.Fs } fails { bsqlite.Error } {
+    let db = bsqlite.Database.open_rw(path)?
+    defer bsqlite.Database.close(move db)
+    let _ = db.exec("CREATE TABLE fsm (key TEXT PRIMARY KEY, state TEXT, data TEXT NOT NULL DEFAULT '{}')")?
+    let _ = db.exec("INSERT INTO fsm(key, state, data) VALUES('1:2:3:0', 'waiting', '{}')")?
+}
+
+test "SqliteStorage migrates the legacy fsm table and records schema version" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let dir = std.r#test.TempDir.with_prefix("bloodgram_ttl")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let path = std.path.join(std.r#test.TempDir.path(dir), "legacy.db")
+        {
+            let db = bsqlite.Database.open_rw(path)?
+            defer bsqlite.Database.close(move db)
+            let _ = db.exec("CREATE TABLE fsm (key TEXT PRIMARY KEY, state TEXT, data TEXT NOT NULL DEFAULT '{}')")?
+            let _ = db.exec("INSERT INTO fsm(key, state, data) VALUES('1:2:3:0', 'waiting', '{}')")?
+        }
+        provide { bloodgram.fsm.SqliteStorage(path.clone()) } {
+            let rec = bloodgram.fsm.FsmStorage.load(ttl_key())? ?? return
+            assert rec.state == .Some("waiting")
+            bloodgram.fsm.FsmStorage.set_data(ttl_key(), "name", std.json.Value.Str { value: "Ann" })?
+            let rec2 = bloodgram.fsm.FsmStorage.load(ttl_key())? ?? return
+            assert rec2.data.len() == 1u64
+        }
+        assert ttl_schema_version(path)? == .Some("2")
+    }
+}
+
+test "SqliteStorageTtl expires stale rows and refreshes on writes" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.Clock.Test } {
+        let dir = std.r#test.TempDir.with_prefix("bloodgram_ttl")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let path = std.path.join(std.r#test.TempDir.path(dir), "ttl.db")
+        provide { bloodgram.fsm.SqliteStorageTtl(path.clone(), 10i64) } {
+            let key = ttl_key()
+            bloodgram.fsm.FsmStorage.set_state(key, .Some("waiting"))?
+            bloodgram.fsm.FsmStorage.set_data(key, "a", std.json.Value.from_i64(1))?
+            std.sys.Clock.Test.advance(std.time.seconds(9))
+            let alive = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+            assert alive.state == .Some("waiting")
+            std.sys.Clock.Test.advance(std.time.seconds(2))
+            assert bloodgram.fsm.FsmStorage.load(key)? is .None
+        }
+        provide { bloodgram.fsm.SqliteStorageTtl(path.clone(), 10i64) } {
+            let key = ttl_key()
+            bloodgram.fsm.FsmStorage.set_state(key, .Some("waiting"))?
+            std.sys.Clock.Test.advance(std.time.seconds(6))
+            bloodgram.fsm.FsmStorage.set_data(key, "a", std.json.Value.from_i64(1))?
+            std.sys.Clock.Test.advance(std.time.seconds(6))
+            let alive = bloodgram.fsm.FsmStorage.load(key)? ?? bloodgram.fsm.FsmRecord {}
+            assert alive.state == .Some("waiting") && alive.data.len() == 1u64
+            std.sys.Clock.Test.advance(std.time.seconds(5))
+            assert bloodgram.fsm.FsmStorage.load(key)? is .None
+        }
+    }
+}
