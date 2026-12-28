@@ -32,11 +32,11 @@
     }
   ],
   "usage": {
-    "summary": "Add the library from Git, then use bloodgram.bot.Bot, bloodgram.dispatcher.Dispatcher and bloodgram.polling.run_polling as shown in the README and docs/GUIDE.md.",
+    "summary": "Add the capability grants shown in the README to package.blood, then add the library from Git with its required caps and use bloodgram.bot.Bot, bloodgram.dispatcher.Dispatcher and bloodgram.polling.run_polling as shown in the README and docs/GETTING_STARTED.md.",
     "commands": [
       {
         "label": "Add dependency",
-        "command": "blood pkg add github:BlindMaster24/bloodgram@v1.1.0"
+        "command": "blood pkg add github:BlindMaster24/bloodgram@v1.1.0 --caps .Clock --caps .Fs --caps .Net"
       }
     ]
   },

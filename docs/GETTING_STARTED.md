@@ -16,8 +16,34 @@ blood --version
 
 ## 2. Install the library
 
+Create a package and enter it:
+
 ```sh
-blood pkg add github:BlindMaster24/bloodgram@v1.1.0
+blood new app
+cd app
+```
+
+Replace its `package.blood` with:
+
+```blood
+Package {
+    name: "app"
+    version: "0.1.0"
+    entry: "app.main"
+    grants: [
+        Grant { via: ["bloodgram", "bsqlite"], caps: [.Clock, .Fs, .Stdio] },
+        Grant { via: ["bloodgram", "http"], caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] },
+        Grant { via: ["bloodgram", "http", "schedule"], caps: [.Clock] },
+        Grant { via: ["bloodgram", "http", "tls"], caps: [.Fs] },
+        Grant { via: ["bloodgram", "http", "tls.io"], caps: [.Fs, .Net] },
+    ]
+}
+```
+
+Then add the library (the `--caps` flags grant `bloodgram` its clock, filesystem and networking needs):
+
+```sh
+blood pkg add github:BlindMaster24/bloodgram@v1.1.0 --caps .Clock --caps .Fs --caps .Net
 ```
 
 Or work inside this repository directly. Run the full verification gate:
@@ -34,7 +60,7 @@ Expected output: `hello from bloodgram (Telegram Bot API 10.5)`.
 
 ## 3. Your first bot
 
-Create `app.blood`:
+Replace the generated `main.blood` with:
 
 ```blood
 namespace app
@@ -63,7 +89,7 @@ Set the token and run:
 
 ```sh
 export TELEGRAM_BOT_TOKEN="123456:your-token"
-blood run app.blood
+blood run
 ```
 
 Send any message to the bot; it replies with `echo: <your text>`.
