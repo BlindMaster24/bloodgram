@@ -81,6 +81,15 @@ Temporary directories are closed with `defer` even when assertions fail.
 
 `WebhookRouter` can be implemented by a test layer returning a dispatcher with test handlers. Tests cover wrong secret (`403`), malformed JSON (`400`), successful dispatch (`200`) and internal dispatch failure (`500`) through `handle_webhook` directly, avoiding a real socket.
 
+## Transport, multipart and webhook hardening tests
+
+`tests/transport_hardening_tests.blood` and `tests/webhook_app_tests.blood` cover:
+
+- Deterministic multipart boundary selection over collisions, 70-character limit truncation, decoded/nested/escaped JSON boundary markers, file-byte collisions, `build` rejection, 300 KB payload preservation and control/quote injection corpora for filenames, field names, MIME values and captions.
+- `retry_delay_ms` arithmetic invariants across zero base/max, oversized `retry_after`, negative/zero hints, monotonic attempts and cap bounds.
+- `parse_response` / `parse_error_body` malformed envelopes (non-JSON, arrays, missing `ok`/`result`, sparse/non-object `parameters`, non-2xx with `ok=true`) and Bot-level `Decode`/`BadResponse` mapping.
+- Webhook secret precedence (403 before decoding), status codes for malformed bodies, unhandled valid updates, empty-secret mode, action failure propagation and case-insensitive `X-Telegram-Bot-Api-Secret-Token` header names in `WebhookApp`.
+
 ## Generated surface audits
 
 - `tools/generator_tests.blood` reads the pinned schema (`schema/botapi-10.5.json`, `schema/methods.json`, `schema/unions.json`) and generated sources to verify all 194 method parameter structs, required/optional field mappings, attachment helpers with both `.File`/`.String` branches, wrapper signatures/calls, catalog return entries, `DefaultBotProperties` default lines and method counts.
@@ -100,7 +109,7 @@ See the production deployment section of [COOKBOOK.md](COOKBOOK.md) for reverse 
 
 ## Deterministic and corpus tests
 
-Current suite: **293 tests**. Use fixed tokens, update ids and timestamps.
+Current suite: **303 tests**. Use fixed tokens, update ids and timestamps.
 
 - Deterministic seeded generators (fixed LCG seeds in `tests/property_corpus_tests.blood`, `tests/parser_fuzz_hardening_tests.blood` and `tests/corpus_hardening_tests.blood`) build text, entity and command corpora without randomness or clock dependence.
 - Escape/parse and unparse/parse invariants cover HTML and MarkdownV2 with ASCII reserved characters, Cyrillic, emoji, attributeless/quoted HTML attributes, crossing/nested entities, links, mentions, pre/code blocks and UTF-16 surrogate offsets. Generated entity sets match valid Telegram combinations: code/pre do not overlap other entities, link-like entities do not overlap, and MarkdownV2 corpora avoid overlapping same-type spans and touching italic/underline boundaries where MarkdownV2 markers are ambiguous.

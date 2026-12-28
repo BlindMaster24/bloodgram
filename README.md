@@ -6,7 +6,7 @@ Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) p
 
 ## Status
 
-`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property/fuzz corpus tests, multipart boundary hardening, nested router composition, PR #3 audit fixes and PR #4 follow-ups with **293 tests** passing on Blood `0.0.25` with a pinned Bot API `10.5` schema and reproducible generator.
+`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property/fuzz corpus tests, multipart boundary hardening, nested router composition, PR #3 audit fixes, PR #4 follow-ups, EventContext/generated-surface audits and transport/multipart hardening with **303 tests** passing on Blood `0.0.25` with a pinned Bot API `10.5` schema and reproducible generator.
 
 The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, whose cryptography is unaudited; review [SECURITY.md](SECURITY.md) before deploying to production.
 
@@ -21,7 +21,7 @@ The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, wh
 ### Bot client and transport
 - `bloodgram.bot.Bot` with `call`, `call_with_files`, `call_empty`, `call_raw`, cached `get_me`/`username`, `download_file` and `download_to_file`.
 - `BotConfig` and `DefaultBotProperties` (`parse_mode`, `disable_notification`, `protect_content`).
-- `bloodgram.transport` on `pkg/http`: JSON and multipart requests, timeouts, retry classification, exponential backoff and typed errors.
+- `bloodgram.transport` on `pkg/http`: JSON and multipart requests, timeouts, retry classification, exponential backoff with zero/cap/overflow guards, strict response envelope/HTTP-status validation and typed errors.
 - Built-in helpers for sending text, HTML, MarkdownV2, photos/documents/video/audio/voice/animation/stickers by URL, media groups, locations, contacts, polls/quizzes, dice, video notes, chat actions, long split text, webhooks, chat/member management, callback answers, payments and games, inline queries/WebApp/prepared messages, Telegram Stars/gifts/paid media and invoice links.
 - Convenience helpers validate Bot API constraints before sending a request and fail with `BotError.InvalidInput` (for example inline result limits, HTTPS Web App URLs, premium gift price pairs, Stars ranges and XTR invoice rules).
 
@@ -38,13 +38,13 @@ The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, wh
 
 ### Polling, webhooks and deployment
 - Long polling (`poll_once`, `run_polling`) with configurable timeout, limit and allowed updates.
-- Webhook handling with secret-token validation (`handle_webhook`) and `WebhookApp` / `WebhookRouter` for `pkg/http`.
+- Webhook handling with constant-time secret-token validation before JSON decoding (`handle_webhook`) and `WebhookApp` / `WebhookRouter` for `pkg/http` with typed `200`/`400`/`403`/`404`/`500` handling.
 - Webhook setup/removal helpers on `Bot`, including a production deployment recipe (TLS reverse proxy, systemd, persistent FSM storage, secret rotation and status-code checks) in the cookbook.
 
 ### Utilities and formatting
 - UTF-16 offsets, slicing and splitting with entity preservation; `truncate_text`, `split_text`.
 - HTML and MarkdownV2 escaping, entity builders, parsers and unparsers (`parse_html`, `parse_markdown_v2`, `unparse_html`, `unparse_markdown_v2`) with deterministic fuzz corpora for escape/parse and unparse/parse coverage invariants.
-- Multipart boundary validation, deterministic collision avoidance (`valid_boundary`, `boundary_conflicts`, `choose_boundary`), filename/MIME sanitization and empty-MIME fallback.
+- Multipart boundary validation, deterministic collision avoidance (`valid_boundary`, `boundary_conflicts`, `choose_boundary` checking decoded JSON values and file bytes, 70-char truncation-safe suffixes), `build` collision rejection, filename/MIME/field-name sanitization and empty-MIME fallback.
 - Inline/reply keyboard builders, media group helpers, callback-data codec, deep links and start payload validation.
 - WebApp `initData` HMAC validation and Telegram Login Widget verification.
 

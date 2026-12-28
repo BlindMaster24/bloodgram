@@ -29,10 +29,11 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 - [x] Integrated agent/gram into main; merged suite: **287 tests** passing on Blood 0.0.25.
 - [x] EventContext coverage audit: table-driven test over all 29 Update payload kinds + `Other` and variants; fixed direct-messages topic thread fallback and synthesized business-connection chat (288 tests).
 - [x] Generated surface audit: generator tests over pinned schema verify all 194 method structs, field mappings, attachments, wrappers, catalog returns and defaults across all methods; runtime stub tests cover new 10.5 method families, multi-file uploads and default overrides; regeneration verified deterministic (293 tests).
+- [x] Transport/multipart/retry hardening: 10 deterministic property/edge tests for multipart boundary selection (70-char truncation fix), JSON-escape conflict detection and build rejection, large payloads and injection corpora, retry arithmetic (zero-base guard), strict response/error envelope validation and webhook secret/status ordering (constant-time secret check); fixed five real bugs (303 tests).
 
 ## In progress
 
-- [~] Hardening round (transport/multipart/retry fuzz, end-to-end integration).
+- [~] Hardening round (end-to-end integration tests across Bot + Router + FSM + webhooks).
 
 ## Pending (post-1.1 backlog)
 

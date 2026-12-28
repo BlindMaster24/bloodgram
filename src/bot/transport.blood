@@ -68,6 +68,9 @@ pub fn parse_response(body: str, status: u16) -> std.json.Value fails { bloodgra
             .None => fail bloodgram.errors.BotError.BadResponse("error response without error_code")
         }
     }
+    if status < 200u16 || status >= 300u16 {
+        fail bloodgram.errors.BotError.BadResponse("response reports ok with HTTP ${status}")
+    }
     match json_field(root, "result") {
         .Some(v) => v
         .None => fail bloodgram.errors.BotError.BadResponse("response has no result"),
@@ -122,6 +125,7 @@ pub fn retry_delay_ms(attempt: u64, retry_after_secs: Option<i64>, base_ms: u64,
         }
         .None => {}
     }
+    if base_ms == 0u64 || max_ms == 0u64 { return 0u64 }
     let delay = base_ms
     let n: u64 = 0
     while n < attempt && delay < max_ms {

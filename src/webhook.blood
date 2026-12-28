@@ -8,6 +8,15 @@ pub struct WebhookReply {
     pub body: str
 }
 
+priv fn secret_eq(a: str, b: str) -> bool {
+    if a.len() != b.len() { return false }
+    let diff: u8 = 0u8
+    for i in 0..a.len() {
+        diff = diff | (a.byte(i) ^ b.byte(i))
+    }
+    diff == 0u8
+}
+
 /// Validate the secret header, decode the update and dispatch it.
 /// Returns 403 on a wrong secret, 400 on a malformed update and 500 when dispatch fails.
 pub fn handle_webhook(
@@ -17,7 +26,7 @@ pub fn handle_webhook(
     header_secret: str,
     body: str,
 ) -> WebhookReply needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } {
-    if secret.len() > 0 && header_secret != secret {
+    if secret.len() > 0 && !secret_eq(secret, header_secret) {
         return WebhookReply { status: 403, body: "forbidden" }
     }
     let update = try { std.json.decode<bloodgram.types.Update>(body)? } catch { std.json.Bad { .. } => return WebhookReply { status: 400, body: "bad update" } }

@@ -91,10 +91,44 @@ priv fn bytes_contain(hay: [u8], needle: [u8]) -> bool {
     false
 }
 
-/// Whether `--boundary` appears in the encoded parameters or in any file payload.
+priv fn json_value_contains(v: std.json.Value, marker: str) -> bool {
+    let stack: Vec<std.json.Value> = [v.clone()]
+    while stack.len() > 0u64 {
+        let value = stack.pop() ?? std.json.Value.Null
+        match value {
+            .Object { keys, values } => {
+                for i in 0..keys.len() {
+                    if keys[i].contains(marker) { return true }
+                }
+                for i in 0..values.len() {
+                    stack.push(values[i].clone())
+                }
+            }
+            .List { items } => {
+                for i in 0..items.len() {
+                    stack.push(items[i].clone())
+                }
+            }
+            .Str { value } => {
+                if value.contains(marker) { return true }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+/// Whether `--boundary` appears in decoded JSON parameters or in any file payload.
 pub fn boundary_conflicts(params_json: str, files: Vec<bloodgram.types.InputFile>, boundary: str) -> bool {
     let marker = "--${boundary}"
     if params_json.contains(marker) { return true }
+    let parsed: Option<std.json.Value> = try { Option.Some(std.json.Value.parse(params_json)?) } catch { std.json.Bad { .. } => Option.None }
+    match parsed {
+        .Some(value) => {
+            if json_value_contains(value, marker) { return true }
+        }
+        .None => {}
+    }
     let needle = std.bytes.of_str(marker)
     for i in 0..files.len() {
         if bytes_contain(files[i].data.view_of(), needle.view_of()) { return true }
@@ -108,7 +142,10 @@ pub fn choose_boundary(base: str, params_json: str, files: Vec<bloodgram.types.I
     let candidate = stem.clone()
     let suffix = 1u64
     while boundary_conflicts(params_json, files, candidate) {
-        candidate = "${stem}_${suffix}"
+        let tail = "_${suffix}"
+        let max_stem = 70u64 - tail.len()
+        let cut = if stem.len() > max_stem { stem[0..max_stem] } else { stem }
+        candidate = "${cut}${tail}"
         suffix += 1u64
     }
     candidate
@@ -124,6 +161,7 @@ pub fn content_type(boundary: str) -> str {
 /// any remaining files are sent under their attach_name.
 pub fn build(params_json: str, files: Vec<bloodgram.types.InputFile>, boundary: str) -> Vec<u8> fails { std.json.Bad, std.Malformed } {
     if !valid_boundary(boundary) { fail std.Malformed { at: 0u64 } }
+    if boundary_conflicts(params_json, files, boundary) { fail std.Malformed { at: 0u64 } }
     let root = std.json.Value.parse(params_json)?
     let .Object { keys, values } = root else { fail std.Malformed { at: 0u64 } }
     let count = std.num.min(keys.len(), values.len())

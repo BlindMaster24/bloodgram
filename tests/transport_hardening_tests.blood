@@ -1,0 +1,273 @@
+namespace bloodgram.tests
+
+const TH_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const TH_MSG_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"}}}"#
+const TH_UPDATE_BODY: str = r#"{"update_id":1,"message":{"message_id":5,"date":1,"chat":{"id":10,"type":"private"},"text":"/ping"}}"#
+
+@derive(std.Show, std.Eq, Copy)
+priv struct ThRng {
+    pub state: u64
+}
+
+priv fn th_next(mut r: ThRng) -> u64 {
+    r.state = r.state.wrapping_mul(6364136223846793005u64).wrapping_add(1442695040888963407u64)
+    r.state >> 17u64
+}
+
+priv fn th_pick(mut r: ThRng, alphabet: [str]) -> str {
+    alphabet[(th_next(mut r) % alphabet.len())].clone()
+}
+
+priv fn th_text(mut rng: ThRng, alphabet: [str], max_pieces: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    let count = 1u64 + (th_next(mut rng) % max_pieces)
+    for _i in 0..count {
+        out.push_str(th_pick(mut rng, alphabet))
+    }
+    out.to_str() ?? ""
+}
+
+priv fn th_repeat(byte: u8, count: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    for _i in 0..count {
+        out.push_byte(byte)
+    }
+    out.to_str() ?? ""
+}
+
+priv fn th_count_text(hay: str, needle: str) -> u64 {
+    let n = 0u64
+    let i = 0u64
+    let hlen = hay.len()
+    let nlen = needle.len()
+    if nlen == 0u64 || hlen < nlen { return 0u64 }
+    while i + nlen <= hlen {
+        let matched = true
+        for j in 0..nlen {
+            if hay.byte(i + j) != needle.byte(j) {
+                matched = false
+                break
+            }
+        }
+        if matched {
+            n += 1u64
+            i += nlen
+        } else {
+            i += 1u64
+        }
+    }
+    n
+}
+
+priv fn th_build_fails(params: str, files: Vec<bloodgram.types.InputFile>, boundary: str) -> bool {
+    let failed = try { let _ = bloodgram.multipart.build(params, files, boundary)?; false } catch { std.Malformed { .. } => true, std.json.Bad { .. } => false }
+    failed
+}
+
+priv fn th_on_ping(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "pong")
+}
+
+test "multipart boundary selection remains valid under collisions and length limits" {
+    let long_base = th_repeat('b', 70u64)
+    let long_params = "{\"text\":\"--${long_base}\"}"
+    let chosen_long = bloodgram.multipart.choose_boundary(long_base.clone(), long_params.clone(), [])
+    assert chosen_long.len() <= 70u64
+    assert bloodgram.multipart.valid_boundary(chosen_long.clone())
+    assert bloodgram.multipart.boundary_conflicts(long_params.clone(), [], chosen_long.clone()) == false
+    assert chosen_long != long_base
+    let cut = long_base[0u64..68u64].clone()
+    let both_params = "{\"text\":\"--${long_base} and --${cut}_1\"}"
+    let chosen_two = bloodgram.multipart.choose_boundary(long_base.clone(), both_params.clone(), [])
+    assert chosen_two == "${cut}_2"
+    assert bloodgram.multipart.valid_boundary(chosen_two.clone())
+    let f = bloodgram.types.InputFile { attach_name: "f", filename: "a.bin", data: std.bytes.of_str("prefix--B_1suffix") }
+    let chosen_file = bloodgram.multipart.choose_boundary("B", "{}", [f])
+    assert chosen_file == "B_2"
+    assert bloodgram.multipart.valid_boundary(chosen_file)
+    let rng = ThRng { state: 0x1a2b_3c4d_5e6f_7788u64 }
+    let alpha: Vec<str> = ["A", "b", "0", "-", "_", "."]
+    for _case in 0..40u64 {
+        let base = th_text(mut rng, alpha, 10u64)
+        let collide = th_next(mut rng) % 3u64 == 0u64
+        let params = if collide { "{\"text\":\"--${base}\"}" } else { "{\"text\":\"safe\"}" }
+        let chosen = bloodgram.multipart.choose_boundary(base.clone(), params.clone(), [])
+        assert bloodgram.multipart.valid_boundary(chosen.clone())
+        assert bloodgram.multipart.boundary_conflicts(params.clone(), [], chosen.clone()) == false
+        if collide {
+            assert chosen != base
+        }
+    }
+}
+
+test "multipart conflict detection decodes JSON and build rejects collisions" {
+    assert bloodgram.multipart.boundary_conflicts(r#"{"text":"prefix--B"}"#, [], "B") == true
+    assert bloodgram.multipart.boundary_conflicts(r#"{"text":"prefix--\u0042"}"#, [], "B") == true
+    assert bloodgram.multipart.boundary_conflicts(r#"{"nested":{"list":["--deep"]}}"#, [], "deep") == true
+    assert bloodgram.multipart.boundary_conflicts("not json", [], "B") == false
+    assert th_build_fails(r#"{"text":"--B"}"#, [], "B")
+    assert th_build_fails(r#"{"text":"--\u0042"}"#, [], "B")
+    let f = bloodgram.types.InputFile { attach_name: "f", filename: "a.bin", data: std.bytes.of_str("xx--Byy") }
+    assert th_build_fails(r#"{"document":"attach://f"}"#, [f], "B")
+    let ok_file = bloodgram.types.InputFile { attach_name: "f", filename: "a.bin", data: std.bytes.of_str("safe") }
+    let built = bloodgram.multipart.build(r#"{"document":"attach://f"}"#, [ok_file], "B")?
+    assert built.len() > 0u64
+}
+
+test "multipart preserves large payloads intact" {
+    let payload = th_repeat('x', 300_000u64)
+    let f = bloodgram.types.InputFile { attach_name: "f", filename: "big.bin", data: std.bytes.of_str(payload.clone()) }
+    let body = bloodgram.multipart.build(r#"{"document":"attach://f"}"#, [f], "BIG")?
+    let text = std.text.from_utf8_slice(body)?
+    assert text.len() > 300_000u64
+    assert text.starts_with("--BIG\r\n")
+    assert text.ends_with("--BIG--\r\n")
+    assert text.contains(payload)
+}
+
+test "multipart header serialization resists control and quote injection corpora" {
+    let rng = ThRng { state: 0x8c91_7e35_4a2d_b6f0u64 }
+    let nasty: Vec<str> = ["a", "\"", "\\", "\r", "\n", "\t", " ", ";", ":", "X-Evil: 1", "Ж", "😀"]
+    let mime_alpha: Vec<str> = ["text/plain", "\r\n", "\n", "\r", "\t", " ", "; charset=utf-8", "X-Evil: 1"]
+    let caption_alpha: Vec<str> = ["x", "\n", "\r\n", "--", "\"", "\\", "Ж"]
+    for _case in 0..60u64 {
+        let filename = th_text(mut rng, nasty, 6u64)
+        let mime = th_text(mut rng, mime_alpha, 4u64)
+        let caption = th_text(mut rng, caption_alpha, 5u64)
+        let cap_json = std.json.encode(caption.clone())
+        let params = "{\"document\":\"attach://f\",\"caption\":${cap_json}}"
+        let f = bloodgram.types.InputFile { attach_name: "f", filename: filename.clone(), data: std.bytes.of_str("Z"), mime_type: Option.Some(mime.clone()) }
+        let boundary = bloodgram.multipart.choose_boundary("BOUND", params.clone(), [f.clone()])
+        let body = bloodgram.multipart.build(params, [f], boundary.clone())?
+        let text = std.text.from_utf8_slice(body)?
+        let sep = text.find("\r\n\r\n")?
+        let header = text[0u64..sep].clone()
+        assert th_count_text(header, "\r\n") == 2u64
+        assert th_count_text(header, "\n") == 2u64
+        assert header.starts_with("--${boundary}\r\n")
+        assert text.contains("Z\r\n--${boundary}\r\n")
+        assert text.contains("\r\n\r\n${caption}\r\n--${boundary}--\r\n")
+    }
+    let params_bad = r#"{"bad\r\nX-Evil: 1":"v"}"#
+    let body_bad = bloodgram.multipart.build(params_bad, [], "B")?
+    let text_bad = std.text.from_utf8_slice(body_bad)?
+    assert text_bad.contains("name=\"bad X-Evil: 1\"")
+    let sep_bad = text_bad.find("\r\n\r\n")?
+    let header_bad = text_bad[0u64..sep_bad].clone()
+    assert th_count_text(header_bad, "\r\n") == 1u64
+}
+
+test "retry_delay_ms arithmetic invariants hold across edge cases" {
+    assert bloodgram.transport.retry_delay_ms(1_000_000_000u64, Option.None, 0u64, 5000u64) == 0u64
+    assert bloodgram.transport.retry_delay_ms(5u64, Option.None, 0u64, 0u64) == 0u64
+    assert bloodgram.transport.retry_delay_ms(0u64, Option.None, 900u64, 100u64) == 100u64
+    assert bloodgram.transport.retry_delay_ms(5u64, Option.Some(-10i64), 100u64, 1000u64) == 1000u64
+    assert bloodgram.transport.retry_delay_ms(2u64, Option.Some(1i64), 100u64, 500u64) == 500u64
+    let bases: Vec<u64> = [0u64, 1u64, 7u64, 100u64, 5000u64, 10_000u64]
+    let maxes: Vec<u64> = [0u64, 1u64, 100u64, 1000u64, 5000u64, 10_000u64]
+    for bi in 0..bases.len() {
+        for mi in 0..maxes.len() {
+            let base = bases[bi]
+            let max = maxes[mi]
+            let prev = 0u64
+            for ai in 0..8u64 {
+                let attempt = if ai == 7u64 { 64u64 } else { ai }
+                let delay = bloodgram.transport.retry_delay_ms(attempt, Option.None, base, max)
+                assert delay <= max
+                if attempt > 0u64 {
+                    assert delay >= prev
+                }
+                prev = delay
+            }
+            let exp_neg = bloodgram.transport.retry_delay_ms(3u64, Option.Some(-1i64), base, max)
+            let exp_zero = bloodgram.transport.retry_delay_ms(3u64, Option.Some(0i64), base, max)
+            let exp_none = bloodgram.transport.retry_delay_ms(3u64, Option.None, base, max)
+            assert exp_neg == exp_none
+            assert exp_zero == exp_none
+            let one = bloodgram.transport.retry_delay_ms(3u64, Option.Some(1i64), base, max)
+            let expected_one = if 1000u64 > max { max } else { 1000u64 }
+            assert one == expected_one
+        }
+    }
+}
+
+test "parse_response rejects malformed envelopes and non-2xx ok responses" {
+    let ok = bloodgram.transport.parse_response(r#"{"ok":true,"result":true}"#, 200u16)?
+    assert ok.as_bool() == Option.Some(true)
+    let null_result = bloodgram.transport.parse_response(r#"{"ok":true,"result":null}"#, 200u16)?
+    assert null_result.is_null()
+    let malformed: Vec<str> = ["", "{", "not json", "[]", "null", "\"x\"", r#"{"ok":true}"#, r#"{"result":true}"#, r#"{"ok":false}"#, r#"{"ok":false,"error_code":0,"description":"x"}"#, r#"{"ok":false,"error_code":"400"}"#]
+    let bad_count = 0u64
+    for i in 0..malformed.len() {
+        let got_bad = try { let _ = bloodgram.transport.parse_response(malformed[i].clone(), 200u16)?; false } catch { e => match e { bloodgram.errors.BotError.BadResponse(_) => true, _ => false } }
+        if got_bad { bad_count += 1u64 }
+    }
+    assert bad_count == malformed.len()
+    let status_bad = try { let _ = bloodgram.transport.parse_response(r#"{"ok":true,"result":true}"#, 500u16)?; false } catch { e => match e { bloodgram.errors.BotError.BadResponse(msg) => msg.contains("HTTP 500"), _ => false } }
+    assert status_bad
+    let api_ok = try { let _ = bloodgram.transport.parse_response(r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#, 400u16)?; false } catch { e => match e { bloodgram.errors.BotError.Api(err) => err.code == 400i64 && err.description == "Bad Request", _ => false } }
+    assert api_ok
+    let retry_ok = try { let _ = bloodgram.transport.parse_response(r#"{"ok":false,"error_code":429,"description":"slow","parameters":{"retry_after":7}}"#, 429u16)?; false } catch { e => match e { bloodgram.errors.BotError.Api(err) => err.retry_after == Option.Some(7i64), _ => false } }
+    assert retry_ok
+    let params_str = try { let _ = bloodgram.transport.parse_response(r#"{"ok":false,"error_code":400,"parameters":"oops"}"#, 400u16)?; false } catch { e => match e { bloodgram.errors.BotError.Api(err) => err.code == 400i64 && err.retry_after is .None && err.migrate_to_chat_id is .None, _ => false } }
+    assert params_str
+}
+
+test "parse_error_body handles malformed error envelopes safely" {
+    let malformed: Vec<str> = ["", "[]", "null", r#"{"ok":true,"result":true}"#, r#"{"error_code":0}"#, r#"{"error_code":"400"}"#, r#"{"error_code":400.5}"#]
+    let none_count = 0u64
+    for i in 0..malformed.len() {
+        if bloodgram.errors.parse_error_body(malformed[i].clone()) is .None { none_count += 1u64 }
+    }
+    assert none_count == malformed.len()
+    let sparse = bloodgram.errors.parse_error_body(r#"{"error_code":400}"#) ?? bloodgram.errors.TelegramError { code: 0, description: "missing" }
+    assert sparse.code == 400i64 && sparse.description == ""
+    let weird = bloodgram.errors.parse_error_body(r#"{"error_code":400,"description":123,"parameters":{"retry_after":"fast","migrate_to_chat_id":-100}}"#) ?? bloodgram.errors.TelegramError { code: 0, description: "missing" }
+    assert weird.retry_after is .None
+    assert weird.migrate_to_chat_id == Option.Some(-100i64)
+}
+
+test "Bot maps malformed responses to typed errors" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${TH_TOKEN}/sendMessage", 200, r#"{"ok":true,"result":[]}"#)
+        http.ClientStubCtrl.on_post("/bot${TH_TOKEN}/getWebhookInfo", 200, "not json")
+        http.ClientStubCtrl.on_post("/bot${TH_TOKEN}/getMe", 500, r#"{"ok":true,"result":{}}"#)
+        let b = bloodgram.bot.Bot.new(TH_TOKEN.clone())
+        let decode_err = try { let _ = b.send_message(bloodgram.methods.SendMessage { chat_id: Option.Some(bloodgram.types.ChatIdUnion.Integer(10)), text: "x" })?; false } catch { e => match e { bloodgram.errors.BotError.Decode(_) => true, _ => false } }
+        assert decode_err
+        let json_err = try { let _ = b.get_webhook_info()?; false } catch { e => match e { bloodgram.errors.BotError.BadResponse(_) => true, _ => false } }
+        assert json_err
+        let status_err = try { let _ = b.get_me()?; false } catch { e => match e { bloodgram.errors.BotError.BadResponse(msg) => msg.contains("HTTP 500"), _ => false } }
+        assert status_err
+        assert http.ClientStubCtrl.request_count() == 3u64
+    }
+}
+
+test "webhook secret checks precede decoding and status codes stay typed" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${TH_TOKEN}/sendMessage", 200, TH_MSG_JSON)
+        let bot = bloodgram.bot.Bot.new(TH_TOKEN.clone())
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, th_on_ping)
+        let wrong_secret = bloodgram.webhook.handle_webhook(d, bot, "s3cret", "wrong", TH_UPDATE_BODY)
+        assert wrong_secret.status == 403u16 && wrong_secret.body == "forbidden"
+        assert http.ClientStubCtrl.request_count() == 0u64
+        let missing_secret = bloodgram.webhook.handle_webhook(d, bot, "s3cret", "", "not json")
+        assert missing_secret.status == 403u16 && missing_secret.body == "forbidden"
+        let bad_bodies: Vec<str> = ["not json", "[]", "null", "{}"]
+        for i in 0..bad_bodies.len() {
+            let reply = bloodgram.webhook.handle_webhook(d, bot, "s3cret", "s3cret", bad_bodies[i].clone())
+            assert reply.status == 400u16 && reply.body == "bad update"
+        }
+        assert http.ClientStubCtrl.request_count() == 0u64
+        let ok = bloodgram.webhook.handle_webhook(d, bot, "s3cret", "s3cret", TH_UPDATE_BODY)
+        assert ok.status == 200u16 && ok.body == "ok"
+        assert http.ClientStubCtrl.request_count() == 1u64
+        let empty_d = bloodgram.dispatcher.Dispatcher.new()
+        let ignored = bloodgram.webhook.handle_webhook(empty_d, bot, "s3cret", "s3cret", TH_UPDATE_BODY)
+        assert ignored.status == 200u16 && ignored.body == "ok"
+        assert http.ClientStubCtrl.request_count() == 1u64
+        let empty_secret_bad = bloodgram.webhook.handle_webhook(d, bot, "", "", "not json")
+        assert empty_secret_bad.status == 400u16 && empty_secret_bad.body == "bad update"
+    }
+}
