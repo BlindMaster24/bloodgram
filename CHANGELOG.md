@@ -86,6 +86,8 @@ Test totals in individual entries below are snapshots from the batch that added 
 
 #### Property/fuzz expansion
 - Added 8 seeded corpus tests (`tests/property_expansion_tests.blood`): filter combinator laws, command parsing, FSM storage model and key isolation, formatted-tree entity bounds, keyboard adjust and validation oracles, each with reach counters so corpora cannot pass vacuously (556 total).
+### Added
+
 #### FSM/scenes completeness
 - Added `FsmStrategy.UserInTopic` (per user inside a forum topic) and destiny namespaces: `StorageKey.destiny` (default keeps historical key text), `StorageKey.with_destiny`, `open_context_destiny`; destiny isolation works identically in Memory, SQLite and Redis backends.
 - Scene history is capped at 10 entries (`bloodgram.scenes.HISTORY_CAP`, oldest dropped first). Added wizard transitions `goto_changes`, `retake_changes`, `back_changes`, `exit_changes`, reset options via `SceneEnterOptions`/`enter_with_options`, and a validating `SceneRegistry`/`SceneDef` (duplicate, empty and colon names rejected).
@@ -106,10 +108,12 @@ Test totals in individual entries below are snapshots from the batch that added 
 - Repaired merge artifacts in dispatcher, router, filters, bot defaults, polling/webhook and tests after the metadata/filter-extraction/i18n/typed-registration batches; restored `RateLimiter`/`InputFileUnion` wiring and full 548-test / check / lint / build gates.
 - Fixed integration issues in the new examples, handler metadata, and nested attach uploads: `MemoryRateLimiter` wiring in examples/tests/WebhookApp, typed `InputFileUnion` media fixtures, error propagation in metadata helpers, polling report cloning, and handler metadata HTTP assertion URLs.
 - Transport errors no longer leak the bot token: HTTP client errors embed the request URL (`/bot<token>/<method>`), so `execute_raw` and `Bot.download_file` now redact the token from URLs, detail strings and UTF-8 response bodies (`bloodgram.errors.redact_transport_error`) before wrapping in `BotError.Transport`; `BotError.describe()` includes the redacted transport detail. Removed the `Show` derive from `BotConfig`, which carries the token. Regression tests cover redaction of request/response errors and token absence in stubbed transport failures.
+>>>>>>> fc384ef (docs: final CHANGELOG and PLAN sync for release)
 #### Local Bot API server and test environment
 - Added `bloodgram.transport.ApiServer` with `production()`, `test()` (Telegram test environment `/test/` segment), `from_base(url)` (validated, trailing-slash normalized) and `local(root)` / `local_server(url, root)` presets for a self-hosted local Bot API server in local mode. `TransportConfig.base_url` is replaced by `TransportConfig.server`.
 - Local mode: `getFile` absolute `file_path` values are read from disk via `Bot.download_local_file` / `Bot.download_file_any` / `Bot.download_by_id_any` (and automatically by `download_to_file` / `download_by_id_to`), guarded to stay under `local_file_root` after normalization; `Bot.download_file` rejects absolute local paths instead of building a broken URL. The default download cap is raised to 2 GiB in local mode (no 20 MB limit); an explicit `max_response_bytes` is honored. `bloodgram.transport.local_file_uri(path)` builds `file://` URIs for sending by local path.
 - Added 12 tests: preset URLs, origin validation, local path resolution/traversal table, stub test-environment call, MemFs local download with zero HTTP requests, download-cap behavior.
+
 #### Examples coverage
 - Added `payments_bot` (Telegram Stars invoice, pre-checkout answer, successful-payment confirmation), `inline_bot` (inline article results) and `media_bot` (photo by URL and two-photo media group) examples with inline tests for their pure builders; CI now builds every example instead of only `echo`.
 
@@ -117,37 +121,33 @@ Test totals in individual entries below are snapshots from the batch that added 
 - Added typed `HandlerMeta` per-handler metadata (name, chat action, callback-answer policy, throttle rule/key, bot commands) declared via `on_<kind>_with_meta` on `Dispatcher` and `Router`, replacing aiogram-style flags. The dispatcher sends the chat action before the handler, applies per-handler callback answers over the global toggle in both directions, skips throttled handlers, and exposes `ctx.handler_meta`; `DispatchReport` gains `handler` and `throttled`. `dispatch`/polling/webhook now need `bloodgram.util.RateLimiter` (provide `MemoryRateLimiter`).
 - Added `sync_commands(bot, dispatcher)` / `Router.sync_commands(bot)` collecting metadata commands and `Command`/`CommandStart` filter names, deduplicated, published via validated `setMyCommands`; a filter command without a metadata description fails with `InvalidInput` before HTTP.
 - Added 9 handler-metadata tests (builders, per-handler answer on/off, chat-action ordering, throttling, context visibility, command sync, missing-description rejection, router include).
+
 #### Keyboard builders with adjust and validation
 - Added `bloodgram.util.InlineKeyboardBuilder` and `ReplyKeyboardBuilder` with `add` (tops up the last row), `row`, `attach`, `adjust(sizes, repeat)` row re-chunking, `from_markup` option-preserving seeding, `button_count`, and validating `build()` (`BotError.InvalidInput` on row/total limits, empty text/rows, `callback_data` outside 1-64 bytes, wrong action-field count, bad URL schemes, copy-text/placeholder lengths, unknown style, misplaced pay/callback-game buttons, out-of-range request ids/quantities and poll types).
 - Added missing button constructors: pay, login URL, copy text, switch-inline current/chosen chat, callback game, disabled, packed `inline_callback_button`, style/icon helpers, and request users/chat/managed bot/poll plus Web App reply buttons. Existing plain constructors are unchanged.
 - Added 42 keyboard builder tests covering adjust modes and edge cases, builder composition, constructor encoding, and validation boundaries.
+
 #### Formatted-text tree
 - Added `bloodgram.util.TextNode` composable formatted-text tree (`plain`, `text_group`, `bold`, `italic`, `underline`, `strikethrough`, `spoiler`, `code`, `pre`, `blockquote`, `text_link`, `text_mention`, `custom_emoji`, `date_time`, layout helpers `as_line`/`key_value`): `render_text` computes UTF-16 entity offsets automatically and returns `ParsedText`, composing with `unparse_html`/`unparse_markdown_v2`/`split_text`; `text_from_parsed` rebuilds a tree from properly nested entities, dropping automatic/crossing spans. Empty formatting nodes emit no entity; formatting inside code/pre contributes text only.
 - Added 10 tests: emoji/Cyrillic offsets, nesting, empty children, all entity kinds, code suppression, HTML round-trip, `text_from_parsed` inverse and crossing-drop, layout helpers, and a seeded generated-tree property test (span bounds, UTF-16 sliceability, render/from_parsed round-trip).
+
 #### Typed registration for all update types
 - Added typed registration for the remaining update kinds (`on_edited_message`, `on_channel_post`, `on_edited_channel_post`, `on_business_message`, `on_edited_business_message`, `on_guest_message`, `on_deleted_business_messages`, `on_message_reaction_count`, `on_widget_query`, `on_shared_widget_query`, `on_purchased_paid_media`, `on_my_chat_member`, `on_chat_boost`, `on_removed_chat_boost`, `on_managed_bot`, `on_subscription`, `on_stopped_message_generation`) on both `Dispatcher` and `Router`, with specific handlers running before combined message/chat-member handlers.
 - Added `Dispatcher.allowed_updates()` deriving the subscription list from registered handlers; polling uses it automatically when `PollingConfig.allowed_updates` is `.None`, so opt-in types (chat_member, reactions, boosts) no longer silently stay unsubscribed.
 
-### Fixed
-#### Media-group validation and download cap
-- `Bot.send_media_group_of` now validates 2-10 items, non-empty media, caption length (1024) and parse_mode coupling before HTTP, matching the other helpers; `edit_message_media_of` and `edit_ephemeral_message_media_of` validate replacement media the same way.
-- File downloads use a separate `TransportConfig.max_download_bytes` cap defaulting to 20 MiB (the Telegram bot download limit) instead of the 8 MiB API response cap, which rejected legitimate large files.
-
-#### Polling and webhook robustness
-- Polling dispatch failures are routed into `PollOutcome.failures` / `PollRunOutcome.failures` with update ids; the offset still advances past poison updates.
-- Added `run_polling_controlled` with shared `PollingControl` handle (`duplicate()` for the run) graceful shutdown, exponential fetch-error backoff (`polling_backoff_ms`, bounded jitter), `max_fetch_errors`, `drop_pending`, and atomic offset persistence (`save_offset` / `load_offset`). `run_polling` now backs off on retryable fetch failures instead of dying on the first one.
-- Webhook production paths fail closed: `handle_webhook_strict` and `WebhookApp` return 500 without a valid secret; added `valid_webhook_secret` and pre-flight secret validation in `set_webhook_url`. The webhook example now requires `TELEGRAM_WEBHOOK_SECRET`.
-- Added 10 polling/webhook robustness tests.
 #### Complete DefaultBotProperties
 - Added `link_preview_options`, its sub-flag defaults (`link_preview_is_disabled`, `link_preview_prefer_small_media`, `link_preview_prefer_large_media`, `link_preview_show_above_text`), `show_caption_above_media` and `allow_sending_without_reply` to `DefaultBotProperties`; the generator now emits fill lines for every method supporting each field (link preview 3 methods, caption-above-media 10, reply parameters 24) and the generator audit test counts them, so no declared default is silently inert. Sub-flag defaults fill unset composite fields; `allow_sending_without_reply` fills `reply_parameters` only when present.
 - Wiring audit fix: convenience helpers that hard-coded `disable_notification`/`protect_content` to `false` (`copy_messages_to`, `forward_messages_to`, `send_rich_message_of`, `post_story_of`, `repost_story_of`, `WidgetOptions`, `SharedWidgetOptions`) now take `Option<bool> = .None`, so bot defaults reach them when the flag is omitted. `BotConfig` no longer derives `Show` (it carries the token).
 - Added 6 tests proving each new default reaches the request body and explicit values win, including the dispatcher action path: handler actions carry pre-encoded JSON, so the dispatcher now applies defaults via `apply_to_params_json` gated by the generated `defaultable_fields` catalog.
+
 #### Offline test toolkit
 - Added `bloodgram.test` update builders for all 29 Bot API update payload kinds plus `Other` (`all_update_builders()` returns one of each), actor helpers (`command_update` with a real `bot_command` entity, `reply_update`, `click_update`, `join_update`, `leave_update`, `promote_update`, `vote_update`, `pay_update`), and `CallLog` assertions over handler actions and captured stub requests (`methods`, `call_count`, `has_call`, `last_call`, `summary`).
-- Added deterministic failure-injection recipes (`blocked_by_user`, `retry_after_failure`, `bad_request`, `unauthorized`, `chat_not_found`, `message_not_modified`, `internal_error`, `perturbed_failure`, `FailurePlan` queue, `stub_failure`) and generated `fake_result_json(method)` success envelopes for all 194 catalog methods with one-line `stub_method(token, method)` stubbing; 6 toolkit tests plus 1 generator test (393 total). Deliberately no stateful fake-Telegram world: actions and stub requests are already inspectable data.
+- Added deterministic failure-injection recipes (`blocked_by_user`, `retry_after_failure`, `bad_request`, `unauthorized`, `chat_not_found`, `message_not_modified`, `internal_error`, `perturbed_failure`, `FailurePlan` queue, `stub_failure`) and generated `fake_result_json(method)` success envelopes for all 194 catalog methods with one-line `stub_method(token, method)` stubbing; 6 toolkit tests plus 1 generator test. Deliberately no stateful fake-Telegram world: actions and stub requests are already inspectable data.
+
 #### Two-phase scoped middleware with declarative effects
 - Added `MiddlewareEntry.outer/inner(name, scope, before)` with `MiddlewareScope.All/.Kind/.Router`, `MiddlewareDecision.Continue/.Stop` (with actions) and `.Throttle { key, rule, on_limit }` interpreted by the dispatcher via `bloodgram.util.RateLimiter` + `std.sys.Clock`, plus `with_after` post-processing in reverse order with `MiddlewareOutcomeInfo`. Outer entries run pre-match even when unhandled; inner entries run only when a handler filter matches; router scope uses the registering router name carried on handlers through snapshot-flattening. Legacy `use_middleware(fn)` remains as an outer all-updates entry.
 - `Dispatcher.dispatch`, polling and webhook entry points now need `bloodgram.util.RateLimiter` (provide `bloodgram.util.MemoryRateLimiter` by default). 5 middleware tests (throttle deny/on-limit/clock recovery, outer/inner order and kind scope, unhandled outer-after, router scope, stop actions).
+
 #### Filter extraction into handler context
 - Added `FilterOutcome`, `CallbackMatch` and `evaluate_message`/`evaluate_callback`/`evaluate_inline`/`evaluate_update`; `matches_*` remain boolean wrappers with unchanged verdicts.
 - Matched `Command`/`CommandStart` filters fill `ctx.command` (`name`/`mention`/`args`), matched callback `Equals`/`Prefix` fill `ctx.callback` (`data`/`prefix`/unpacked `parts`), and scalar captures (`command_args`, `text`, `query`, `callback_data`) merge into `ctx.data` for the matched handler only, so handlers no longer re-parse command args or callback data.
@@ -157,10 +157,12 @@ Test totals in individual entries below are snapshots from the batch that added 
 #### Typed i18n catalog primitives
 - Added `bloodgram.util` i18n helpers (`src/util/i18n.blood`): `Locale`, `parse_locale`/`locale_tag` (BCP 47 style tags with script skipping), `resolve_locale` (exact territory, then language, then default) for Telegram `language_code`, CLDR cardinal `plural_category` (Slavic one/few/many, Arabic six forms, French zero-or-one, invariant ja/zh/ko and common one/other languages), `PluralForms`/`plural_form`/`plural_message` with `{count}` interpolation, and `format_message` named-argument substitution.
 - Translations stay ordinary Blood code: one locale enum plus exhaustive `match` per message key makes a missing translation a compile error instead of a gettext runtime fallback. Added runnable `examples/i18n_catalog.blood` English/Russian catalog (no token needed) and 10 tests.
+<<<<<<< HEAD
 #### Forward-compatible enum and union decoding
 - Generated string enums now carry `Unrecognized(str)`: a value from a newer Bot API version decodes as `Unrecognized(raw)` instead of failing, `as_str()` returns the wire string for every variant, and re-encoding preserves the raw value. String enums are no longer `Copy` (the payload owns its string).
 - Generated tagged, untagged and rich-text unions now carry `Unrecognized(std.json.Value)`: an unrecognized variant is preserved as raw JSON and re-encodes verbatim, so a new Bot API variant inside an update no longer breaks decoding of the whole update. Closed primitive unions (`ChatIdUnion`, `InputFileUnion`, `MaybeInaccessibleMessageUnion`) are unchanged. Exhaustive matches over these enums/unions need an `Unrecognized` arm.
 - Added 10 forward-compatibility tests with synthetic future values (unknown enum, tagged/rich-text/untagged union variants, unknown forward origin inside a message, roundtrip preservation, malformed JSON still rejected).
+=======
 
 #### Deterministic audit tests
 - Added 4 deterministic audit tests: seeded 300-step fixed-window throttle oracle with clock rollback and invalid rules, nested generated attachment extraction for story/profile unions, repeated concurrent download order/request-count checks under `Tasks.Deterministic`, and exhaustive story active-period boundary validation.
@@ -226,9 +228,30 @@ Test totals in individual entries below are snapshots from the batch that added 
 - Extended deterministic fuzz-style corpus tests (20 tests): HTML/MarkdownV2 escape and unparse/parse coverage invariants across Unicode/emoji texts, malformed markup tables, UTF-16 surrogate span alignment, multipart boundary/filename/MIME edge cases, callback codec size/segment corpora and `parse_command` corpora.
 
 ### Changed
+
+#### Nested attach:// typed uploads
+- Breaking (unreleased main): every schema `String` field documenting `attach://` uploads is now generated as `InputFileUnion` instead of plain `str`: `InputMedia*` media/thumbnail/cover/live-photo photo, `InputPaidMedia*` media/thumbnail/cover/photo and `InputSticker.sticker` (story/profile fields already were). Use `.String(file_id_or_url)` for existing files/URLs and `.File(InputFile { ... })` to upload; JSON encoding is unchanged (`attach://<name>` for files).
+- Generated `attachments()` helpers now collect nested files for `sendMediaGroup`, `editMessageMedia`, `editEphemeralMessageMedia`, `sendPaidMedia`, sticker-set methods, `sendPoll` media/options and rich-message methods, so wrappers upload them as multipart parts automatically. Added `media_photo_file`/`media_video_file`/`media_document_file`/`media_audio_file` builders; existing `media_*` string helpers keep their signatures.
+- Added 5 nested-attach runtime tests and 1 generator audit test.
+
 - Upgraded the pinned Blood toolchain to 0.0.26: `workspace.blood`, `package.lock` (all Blood packages at commit `5e39bf1df33b6f948a10ad29dc8060682bf0233d`, `refs/tags/v0.0.26`), CI `setup-blood` pin, `blood-resource.json` metadata and current docs. Added the direct `http` dependency required by 0.0.26's undeclared-package-reference check in `examples/package.blood`.
 
 ### Fixed
+
+- Repaired merge artifacts in dispatcher, router, filters, bot defaults, polling/webhook and tests after the metadata/filter-extraction/i18n/typed-registration batches; restored `RateLimiter`/`InputFileUnion` wiring and full 548-test / check / lint / build gates.
+- Fixed integration issues in the new examples, handler metadata, and nested attach uploads: `MemoryRateLimiter` wiring in examples/tests/WebhookApp, typed `InputFileUnion` media fixtures, error propagation in metadata helpers, polling report cloning, and handler metadata HTTP assertion URLs.
+- Transport errors no longer leak the bot token: HTTP client errors embed the request URL (`/bot<token>/<method>`), so `execute_raw` and `Bot.download_file` now redact the token from URLs, detail strings and UTF-8 response bodies (`bloodgram.errors.redact_transport_error`) before wrapping in `BotError.Transport`; `BotError.describe()` includes the redacted transport detail. Removed the `Show` derive from `BotConfig`, which carries the token. Regression tests cover redaction of request/response errors and token absence in stubbed transport failures.
+
+#### Media-group validation and download cap
+- `Bot.send_media_group_of` now validates 2-10 items, non-empty media, caption length (1024) and parse_mode coupling before HTTP, matching the other helpers; `edit_message_media_of` and `edit_ephemeral_message_media_of` validate replacement media the same way.
+- File downloads use a separate `TransportConfig.max_download_bytes` cap defaulting to 20 MiB (the Telegram bot download limit) instead of the 8 MiB API response cap, which rejected legitimate large files.
+
+#### Polling and webhook robustness
+- Polling dispatch failures are routed into `PollOutcome.failures` / `PollRunOutcome.failures` with update ids; the offset still advances past poison updates.
+- Added `run_polling_controlled` with shared `PollingControl` handle (`duplicate()` for the run) graceful shutdown, exponential fetch-error backoff (`polling_backoff_ms`, bounded jitter), `max_fetch_errors`, `drop_pending`, and atomic offset persistence (`save_offset` / `load_offset`). `run_polling` now backs off on retryable fetch failures instead of dying on the first one.
+- Webhook production paths fail closed: `handle_webhook_strict` and `WebhookApp` return 500 without a valid secret; added `valid_webhook_secret` and pre-flight secret validation in `set_webhook_url`. The webhook example now requires `TELEGRAM_WEBHOOK_SECRET`.
+- Added 10 polling/webhook robustness tests.
+
 - Audit hardening: RESP decoder rejects oversized bulk lengths and arrays nested deeper than 128 without trapping; `poll_once` saturates the next offset at the largest update id; `Bot.download_file` rejects file paths that escape the file endpoint (`..`, absolute, query/fragment, encoded or empty segments) with `InvalidInput` before any request; `retry_delay_ms` caps delays at the largest sleepable millisecond value.
 - Merged PR #11 audit fixes: CR/LF and case-insensitive HTML attributes, escaped backtick MarkdownV2 fences, overflow-safe adjacent entity merge, saturated SQLite TTL with transactional serialized writes/busy timeout, full i64 RESP decoding/CRLF validation and atomic per-field Redis updates, generic-handler callback auto-answer tracking and error-handler FSM context propagation; regression tests added.
 - PR #10: `parse_html` now supports `<span class="tg-spoiler">` and `<tg-time unix="..." format="...">`, validates time formats against `r|w?[dD]?[tT]?`, rejects invalid unix/format/span classes, and `unparse_html` renders `date_time` entities with escaped attributes.
@@ -247,10 +270,12 @@ Test totals in individual entries below are snapshots from the batch that added 
 - Fixed `split_text` to include the next whole code point when a positive `max_utf16` cannot fit it instead of stopping early and dropping remaining text.
 
 ### Documentation
+
 - PR #5-#8 documentation and doc-comment corrections merged: fresh-project install/grants steps, compiling cookbook snippets, API reference/comment fixes, release-history/test-count/workflow-path/provenance fixes.
 - Added a production webhook deployment guide to `docs/COOKBOOK.md`: stateless `WebhookRouter` with nested `Router`, persistent SQLite/Redis FSM storage, Caddy/Nginx TLS reverse proxy configs, systemd unit, secret rotation, status-code behavior and staging verification commands.
 - Synchronized README, GUIDE, COOKBOOK, TESTING, GETTING_STARTED, PLAN, ROADMAP, DESIGN, SECURITY, AGENTS and DEVLOG with the post-1.1 batches on `main`, the Blood 0.0.26 pin and the 386-test suite; corrected layout maps, CI description, scene-helper guidance and cookbook snippet style.
 - Added the BloodPkg README badge (PR #12).
+- Final release sync of CHANGELOG/PLAN: Unreleased regrouped by change type, stale totals removed, PLAN status and remaining gaps reconciled with `main` (548 tests).
 
 ## [1.1.0] - 2026-12-28
 

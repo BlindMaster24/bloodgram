@@ -6,6 +6,7 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **391 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 391.
 Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **396 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 396.
 Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **609 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries below are historical snapshots from parallel branches at merge time, so they are not monotonic; the current total is 609.
+Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **548 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 548.
 
 ## Done
 
@@ -64,6 +65,14 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 - [x] Chat-action keep-alive + deep-link utilities batch: `Bot.with_chat_action` sender with cancellation/join and sender-error surfacing, action validation, startgroup/startapp links, payload codec, member-status predicates (555 tests).
 - [x] Typed i18n catalog batch: `bloodgram.util` locale parsing/resolution with territory fallback, CLDR cardinal plural categories, `PluralForms`/`plural_message` and named-argument `format_message`; exhaustive-match catalog design (missing translation = compile error, no gettext) with runnable English/Russian `i18n_catalog` example (396 tests).
 - [x] Forward-compatible decoding batch: generated string enums carry `Unrecognized(str)` with `as_str()`, tagged/untagged/rich-text unions carry `Unrecognized(std.json.Value)` preserving raw JSON; synthetic future-value tests (396 tests).
+- [x] FSM/scenes completeness batch: `UserInTopic`, destiny namespaces, scene history cap, wizard transitions, `SceneRegistry`, state groups (7 tests).
+- [x] Error taxonomy batch: `ApiErrorKind`, `TelegramError.method`, token redaction in transport errors, `BotConfig` Show removed (5 tests).
+- [x] Examples batch: `payments_bot`, `inline_bot`, `media_bot`, `i18n_catalog`; CI builds every example.
+- [x] Typed registration batch: typed `on_*` for all 29 update types, `Dispatcher.allowed_updates()` derivation in polling; media-group validation and 20 MiB download cap (10 tests).
+- [x] Complete DefaultBotProperties batch: link preview, caption-above-media, allow-sending-without-reply wired through generated catalog (6 tests).
+- [x] Two-phase scoped middleware batch: outer/inner scoped entries, declarative `.Throttle`/`.Stop` interpreted via `RateLimiter`+`Clock` (5 tests).
+- [x] Audit hardening batch: RESP overflow/depth cap, saturating polling offset, download path escape validation, retry delay cap (5 tests).
+- [x] Integration repair: dispatcher/router/filters/defaults/polling/webhook merge artifacts fixed; full gate green at 548 tests.
 
 Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` method; ephemeral sends go through `sendMessage` with `ephemeral_message_parameters`.
 
@@ -80,6 +89,9 @@ Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` meth
 - [ ] Nested `attach://` strings in other generated unions/types (`InputMedia*`, `InputSticker`, paid media) still use plain `str` fields; cleanup requires a broader generator/type migration so nested file attachments are extracted like story/profile uploads.
 - [ ] Dispatcher `fn` middleware cannot access `RateLimiter`/`Clock` services; per-handler throttling is covered by `HandlerMeta`, but arbitrary service-aware middleware still needs effectful/capturing callbacks or a scoped two-phase middleware design.
 - [ ] Dispatcher `fn` middleware cannot access `RateLimiter`/`Clock` services, so throttling is applied at effectful call sites around dispatch; revisit only if Blood gains effectful/capturing middleware callbacks or a service-aware dispatcher hook is designed.
+- [ ] FSM key dimensions for `business_connection_id`/`is_guest`/`sender_chat` and scene lifecycle hook dispatch (needs EventContext/dispatcher design).
+- [ ] Live Telegram integration tests (opt-in, test environment) — suite is fully offline today.
+- [ ] Blood HTTP/TLS stack is pre-alpha and unaudited upstream; revisit maturity wording at release.
 
 ## Gate for every batch
 
