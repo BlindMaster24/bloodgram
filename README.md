@@ -8,8 +8,7 @@ Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) p
 
 ## Status
 
-`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property/fuzz corpus tests, multipart boundary hardening, nested router composition, PR #3 audit fixes, PR #4 follow-ups, EventContext/generated-surface audits, transport/multipart hardening, end-to-end integration tests, PR #11 audit fixes, PR #12 BloodPkg badge, moderation/topic, media/sticker, business/Stars/checklist/managed-bot/verification and rich-message/widget/profile helper batches, nested story/profile uploads, remaining 10.5 helper gaps and bounded concurrent downloads, keyed rate limiting, deterministic audit tests and local Bot API server / test-environment presets with **398 tests** passing on Blood `0.0.26` with a pinned Bot API `10.5` schema and reproducible generator.
-`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property/fuzz corpus tests, multipart boundary hardening, nested router composition, PR #3 audit fixes, PR #4 follow-ups, EventContext/generated-surface audits, transport/multipart hardening, end-to-end integration tests, PR #11 audit fixes, PR #12 BloodPkg badge, moderation/topic, media/sticker, business/Stars/checklist/managed-bot/verification and rich-message/widget/profile helper batches, nested story/profile uploads, remaining 10.5 helper gaps and bounded concurrent downloads, keyed rate limiting and deterministic audit tests with **391 tests** passing on Blood `0.0.26` with a pinned Bot API `10.5` schema and reproducible generator.
+`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property/fuzz corpus tests, multipart boundary hardening, nested router composition, PR #3 audit fixes, PR #4 follow-ups, EventContext/generated-surface audits, transport/multipart hardening, end-to-end integration tests, PR #11 audit fixes, PR #12 BloodPkg badge, moderation/topic, media/sticker, business/Stars/checklist/managed-bot/verification and rich-message/widget/profile helper batches, nested story/profile uploads, remaining 10.5 helper gaps and bounded concurrent downloads, keyed rate limiting, deterministic audit tests and local Bot API server / test-environment presets with **548 tests** passing on Blood `0.0.26` with a pinned Bot API `10.5` schema and reproducible generator.
 
 The public API follows Semantic Versioning (see [docs/ROADMAP.md](docs/ROADMAP.md)); the Awesome Blood catalog still lists maturity as `beta` because the library depends on Blood's pre-alpha HTTP/TLS packages, whose cryptography is unaudited; review [SECURITY.md](SECURITY.md) before deploying to production.
 
@@ -37,11 +36,11 @@ The public API follows Semantic Versioning (see [docs/ROADMAP.md](docs/ROADMAP.m
 
 ### FSM and scenes
 - `FsmStorage` service with `MemoryStorage`, SQLite-backed `SqliteStorage` with TTL/migrations (`pkg/bsqlite`) and optional Redis-backed `RedisFsmStorage` (`RedisLink` / `RedisTcp`).
-- Isolation strategies: `UserInChat`, `Chat`, `ChatTopic`, `GlobalUser`, `Global`.
+- Isolation strategies: `UserInChat`, `Chat`, `ChatTopic`, `UserInTopic`, `GlobalUser`, `Global`, plus `StorageKey.destiny` sub-record namespacing.
 - Typed `FsmContext` helpers and scene/wizard helpers with navigation history.
 
 ### Polling, webhooks and deployment
-- Long polling (`poll_once`, `run_polling`) with configurable timeout, limit and allowed updates.
+- Long polling (`poll_once`, `run_polling`, `run_polling_controlled`) with derived allowed updates, drop-pending, exponential fetch-error backoff, graceful shutdown and atomic offset persistence.
 - Webhook handling with constant-time secret-token validation before JSON decoding (`handle_webhook`) and `WebhookApp` / `WebhookRouter` for `pkg/http` with typed `200`/`400`/`403`/`404`/`500` handling.
 - Webhook setup/removal helpers on `Bot`, including a production deployment recipe (TLS reverse proxy, systemd, persistent FSM storage, secret rotation and status-code checks) in the cookbook.
 
@@ -55,6 +54,7 @@ The public API follows Semantic Versioning (see [docs/ROADMAP.md](docs/ROADMAP.m
 ### Testing and examples
 - Offline update builders and action inspection helpers in `bloodgram.test`.
 - Runnable examples: `echo` (smoke), `echo_bot` (polling), `fsm_form` (scenes + in-memory FSM), `webhook_bot` (`WebhookApp`), `payments_bot` (Stars), `inline_bot` (inline mode), `media_bot` (media groups), `keyboard_bot` (inline keyboard + callbacks + middleware), `i18n_catalog` (typed i18n).
+- Runnable examples: `echo` (smoke), `echo_bot` (polling), `fsm_form` (scenes + in-memory FSM), `webhook_bot` (`WebhookApp`), `payments_bot` (Stars), `inline_bot`, `media_bot`, `i18n_catalog` (typed translations, no token needed).
 
 ### Tooling and CI
 - CI pinned to Blood `0.0.26`, `blood check`, `blood test`, `blood lint`, smoke example build and run, cache pruning.
@@ -155,6 +155,10 @@ blood build bloodgram.examples.echo_bot.main -o echo_bot
 | `media_bot` | Photo by URL and media groups |
 | `keyboard_bot` | Inline vote keyboard, callback answers, logging middleware |
 | `i18n_catalog` | Exhaustive typed message catalog with CLDR plurals |
+| `payments_bot` | Telegram Stars invoice, pre-checkout and successful-payment handling |
+| `inline_bot` | Inline mode article results echoing the query |
+| `media_bot` | Photo by URL and two-photo media group |
+| `i18n_catalog` | Exhaustive English/Russian catalog with CLDR plurals (no token needed) |
 
 ## Repository layout
 
