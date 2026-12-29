@@ -448,6 +448,29 @@ let _ = bot.set_my_profile_photo_of(profile_photo)?;
 
 Story/profile photo fields are generated as `InputFileUnion`, and nested attachment extraction works through generated method wrappers. Invalid periods, content types, captions, ids, command names/descriptions and comments fail with `BotError.InvalidInput` before HTTP.
 
+## Concurrent downloads with std.tasks
+
+Provide the task layer in the entry point and use the bounded batch helper for independent file downloads:
+
+```blood
+provide { std.tasks.PoolTasks } {
+    let result = bot.download_many_by_id(["file-1", "file-2", "file-3"], 4u64)
+    match result {
+        .Ok(files) => {
+            for i in 0..files.len() {
+                // files[i] corresponds to file_ids[i]
+            }
+        }
+        .Err(e) => match e {
+            bloodgram.errors.BotError.InvalidInput(msg) => { /* bad limit or empty id */ }
+            _ => { /* first download error */ }
+        }
+    }
+}
+```
+
+Use `std.tasks.Tasks.Deterministic` in tests for deterministic scheduling; use `std.tasks.PoolTasks` for real threaded I/O. The helper is optional: single-file `download_by_id` / `download_by_id_to` need no `std.tasks.Tasks` capability.
+
 ## Hardened multipart encoding
 
 ```blood

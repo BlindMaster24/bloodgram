@@ -1,0 +1,23 @@
+/// Bounded concurrent file download helpers.
+namespace bloodgram.bot
+
+priv fn download_batch_item(b: Bot, file_id: str) -> std.Result<Vec<u8>, bloodgram.errors.BotError> needs { http.Client, std.sys.Clock } {
+    try { .Ok(b.download_by_id(file_id)?) } catch { e => .Err(e) }
+}
+
+/// Download up to `max_concurrency` files by id in parallel while preserving input order.
+/// Requires `std.tasks.Tasks`; validation errors and the first download failure return `.Err`.
+pub fn Bot.download_many_by_id(b: Bot, file_ids: Vec<str>, max_concurrency: u64 = 4u64) -> std.Result<Vec<Vec<u8>>, bloodgram.errors.BotError> needs { http.Client, std.sys.Clock, std.tasks.Tasks } {
+    if max_concurrency == 0u64 {
+        return .Err(bloodgram.errors.BotError.InvalidInput("max_concurrency must be positive"))
+    }
+    if file_ids.len() == 0u64 { return .Ok([]) }
+    for i in 0..file_ids.len() {
+        if file_ids[i].len() == 0u64 {
+            return .Err(bloodgram.errors.BotError.InvalidInput("file_ids entries must not be empty"))
+        }
+    }
+    let bot = b.clone()
+    let ids = file_ids.clone()
+    std.tasks.all_n<Vec<u8>, bloodgram.errors.BotError>(ids.len(), max_concurrency, { |i| download_batch_item(bot, ids[i].clone()) })
+}

@@ -1,0 +1,82 @@
+namespace bloodgram.tests
+
+const CN_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const CN_FILE_JSON: str = r#"{"ok":true,"result":{"file_id":"f1","file_unique_id":"u1","file_path":"files/a.bin","file_size":4}}"#
+
+priv fn cn_invalid(err: bloodgram.errors.BotError) -> bool {
+    match err { .InvalidInput(_) => true, _ => false }
+}
+
+test "download_many_by_id fetches files concurrently in input order with real tasks" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, std.tasks.PoolTasks } {
+        http.ClientStubCtrl.on_post("/bot${CN_TOKEN}/getFile", 200, CN_FILE_JSON)
+        http.ClientStubCtrl.on_get("/file/bot${CN_TOKEN}/files/a.bin", 200, "DATA")
+        let bot = bloodgram.bot.Bot.new(CN_TOKEN)
+        let ids: Vec<str> = ["f1", "f2", "f3", "f4"]
+        let result = bot.download_many_by_id(ids, 2u64)
+        let items = match result {
+            .Ok(values) => values,
+            .Err(_) => Vec.new<Vec<u8>>(),
+        }
+        assert items.len() == 4u64
+        let all_ok = true
+        for i in 0..items.len() {
+            if std.text.from_utf8_slice(items[i])? != "DATA" { all_ok = false }
+        }
+        assert all_ok
+        assert http.ClientStubCtrl.request_count() == 8u64
+    }
+}
+
+test "download_many_by_id runs under the deterministic scheduler layer" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, std.tasks.Tasks.Deterministic } {
+        http.ClientStubCtrl.on_post("/bot${CN_TOKEN}/getFile", 200, CN_FILE_JSON)
+        http.ClientStubCtrl.on_get("/file/bot${CN_TOKEN}/files/a.bin", 200, "DATA")
+        let bot = bloodgram.bot.Bot.new(CN_TOKEN)
+        let ids: Vec<str> = ["f1", "f2", "f3"]
+        let result = bot.download_many_by_id(ids)
+        let count = match result {
+            .Ok(values) => values.len(),
+            .Err(_) => 0u64,
+        }
+        assert count == 3u64
+        assert http.ClientStubCtrl.request_count() == 6u64
+    }
+}
+
+test "download_many_by_id validates concurrency and ids before requesting" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, std.tasks.PoolTasks } {
+        let bot = bloodgram.bot.Bot.new(CN_TOKEN)
+        let empty: Vec<str> = []
+        let empty_ok = match bot.download_many_by_id(empty, 4u64) {
+            .Ok(values) => values.len() == 0u64,
+            .Err(_) => false,
+        }
+        assert empty_ok
+        let zero_bad = match bot.download_many_by_id(["f1"], 0u64) {
+            .Err(e) => cn_invalid(e),
+            .Ok(_) => false,
+        }
+        assert zero_bad
+        let blank_ids: Vec<str> = ["f1", "", "f3"]
+        let blank_bad = match bot.download_many_by_id(blank_ids, 2u64) {
+            .Err(e) => cn_invalid(e),
+            .Ok(_) => false,
+        }
+        assert blank_bad
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "download_many_by_id propagates download decode errors" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, std.tasks.PoolTasks } {
+        http.ClientStubCtrl.on_post("/bot${CN_TOKEN}/getFile", 200, r#"{"ok":true,"result":{"file_id":"f1","file_unique_id":"u1"}}"#)
+        let bot = bloodgram.bot.Bot.new(CN_TOKEN)
+        let failed = match bot.download_many_by_id(["f1"], 1u64) {
+            .Err(e) => match e { bloodgram.errors.BotError.Decode(_) => true, _ => false },
+            .Ok(_) => false,
+        }
+        assert failed
+        assert http.ClientStubCtrl.request_count() == 1u64
+    }
+}

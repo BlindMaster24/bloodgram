@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+#### Bounded concurrent downloads
+- Added `Bot.download_many_by_id(file_ids, max_concurrency = 4)` returning `Result<Vec<Vec<u8>>, BotError>` using `std.tasks.all_n` with cloned read-only `Bot` snapshots, order-preserving output, first-error cancellation and pre-flight validation (`max_concurrency == 0`, empty ids). Requires `std.tasks.Tasks`; works with `PoolTasks` and `Tasks.Deterministic`.
+- Added 4 concurrency tests and documented thread-safety/capability constraints (sequential handler dispatch intentionally not made concurrent).
+
 #### Story/profile nested uploads and remaining 10.5 helpers
 - Generator now maps `InputStoryContentPhoto.photo`, `InputStoryContentVideo.video`, `InputProfilePhotoStatic.photo` and `InputProfilePhotoAnimated.animation` to `InputFileUnion`, extracts nested `.File` attachments for `postStory`, `editStory`, `setMyProfilePhoto` and `setBusinessAccountProfilePhoto`, and regenerated deterministic output; `InputSticker`/`InputMedia*` string fields remain unchanged.
 - Added validated story helpers `post_story_of`, `edit_story_of`, `repost_story_of`, `delete_story_of` (active periods 6/12/24/48 hours, video duration/cover checks, 0-2048 captions, nested multipart uploads).

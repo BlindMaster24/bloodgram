@@ -61,6 +61,25 @@ Helpers are thin typed wrappers over generated methods and live in `src/bot/acti
 - Multipart boundaries are validated with `valid_boundary(boundary)` (1-70 chars of `A-Z a-z 0-9 - _ .`); `build` rejects invalid or conflicting boundaries. `boundary_conflicts(params_json, files, boundary)` checks `--boundary` in decoded JSON parameters (including nested values and `\uXXXX` escapes) and file bytes; `choose_boundary(base, params_json, files)` appends `_1`, `_2`, ... with 70-character-safe truncation until no conflict (falling back to `bloodgram` for an invalid base). `Bot.call_raw` uses `choose_boundary` automatically, so params or file payloads containing a would-be boundary cannot corrupt multipart requests. Filenames and field names escape quotes/backslashes and collapse control characters to spaces; MIME types sanitize control characters and fall back to `application/octet-stream` when empty.
 - `parse_response(body, status)` requires a JSON object envelope with boolean `ok`; `ok=false` parses `error_code`/`description`/`parameters` into `BotError.Api`, `ok=true` with a non-2xx HTTP status fails `BadResponse`, and missing/malformed `result` fails `BadResponse`. `retry_delay_ms(attempt, retry_after_secs, base_ms, max_ms)` caps retries at `max_ms`, treats zero base/max as zero delay, ignores non-positive `retry_after` hints and never overflows.
 
+### Bounded concurrent downloads
+
+`Bot.download_many_by_id(file_ids, max_concurrency = 4)` downloads independent files in parallel with `std.tasks.all_n`, preserving input order. It adds the `std.tasks.Tasks` capability to the signature; provide `std.tasks.PoolTasks` in production entry points (real OS-thread pool) or `std.tasks.Tasks.Deterministic` for deterministic scheduler tests.
+
+```blood
+let result = bot.download_many_by_id(["file-id-1", "file-id-2", "file-id-3"], 2u64)
+match result {
+    .Ok(files) => { /* files are in input order */ }
+    .Err(e) => match e {
+        bloodgram.errors.BotError.InvalidInput(msg) => { /* max_concurrency == 0 or empty id */ }
+        _ => { /* first download failure; other in-flight work is cancelled */ }
+    }
+}
+```
+
+- Empty `file_ids` returns `.Ok([])` without HTTP requests; `max_concurrency == 0` or blank ids return `.Err(InvalidInput)` before any request.
+- Each worker gets a cloned `Bot` snapshot and uses only immutable fields plus the thread-safe `http.Client`/`Clock` services; downloads are independent, so ordering across files does not matter beyond the returned vector order. No mutable cache (such as `get_me`) is touched by the batch.
+- `std.tasks.all_n` returns `.Ok(Vec)` in input order when all downloads succeed, or the first `.Err(BotError)`; the batch is bounded by `max_concurrency` (clamped internally by the task runtime).
+
 ## 3. Dispatcher
 
 ```blood
