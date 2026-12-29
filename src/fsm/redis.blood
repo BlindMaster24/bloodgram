@@ -68,6 +68,8 @@ priv fn parse_int_bytes(data: [u8]) -> Option<i64> {
     let neg = data[0u64] == 45u8
     let start: u64 = if neg { 1u64 } else { 0u64 }
     if start >= data.len() { return Option<i64>.None }
+    if data[start] == 48u8 && data.len() - start > 1u64 { return Option<i64>.None }
+    if neg && data.len() - start == 1u64 && data[start] == 48u8 { return Option<i64>.None }
     let limit: u64 = if neg { 9_223_372_036_854_775_808u64 } else { 9_223_372_036_854_775_807u64 }
     let value: u64 = 0u64
     let i = start
@@ -127,7 +129,8 @@ priv fn parse_resp(data: [u8], pos: u64, depth: u64) -> Option<(RedisReply, u64)
     }
     if kind == 36u8 {
         let len = parse_int_bytes(payload) ?? return Option<(RedisReply, u64)>.None
-        if len < 0i64 { return Option.Some((RedisReply.Bulk(Option<str>.None), next)) }
+        if len == -1i64 { return Option.Some((RedisReply.Bulk(Option<str>.None), next)) }
+        if len < 0i64 { return Option<(RedisReply, u64)>.None }
         let n = len.to_u64()
         if n > data.len() { return Option<(RedisReply, u64)>.None }
         if next + n + 2u64 > data.len() { return Option<(RedisReply, u64)>.None }
@@ -137,7 +140,8 @@ priv fn parse_resp(data: [u8], pos: u64, depth: u64) -> Option<(RedisReply, u64)
     }
     if kind == 42u8 {
         let count = parse_int_bytes(payload) ?? return Option<(RedisReply, u64)>.None
-        if count < 0i64 { return Option.Some((RedisReply.Array(Vec.new()), next)) }
+        if count == -1i64 { return Option.Some((RedisReply.Array(Vec.new()), next)) }
+        if count < 0i64 { return Option<(RedisReply, u64)>.None }
         let items: Vec<RedisReply> = Vec.new()
         let cur = next
         let i = 0i64
@@ -234,7 +238,8 @@ priv fn redis_send(args: Vec<str>) -> RedisReply needs { RedisLink } fails { Sto
 priv fn redis_send_ok(args: Vec<str>) needs { RedisLink } fails { StorageError } {
     match redis_send(args)? {
         .Error(msg) => fail StorageError { detail: "redis error: ${msg}" },
-        _ => {}
+        .Int(_) => {}
+        _ => fail StorageError { detail: "redis unexpected reply" },
     }
 }
 
@@ -246,17 +251,18 @@ priv fn redis_hgetall(prefix: str, key: StorageKey) -> Map<str, str> needs { Red
     match reply {
         .Error(msg) => fail StorageError { detail: "redis error: ${msg}" },
         .Array(items) => {
+            if items.len() % 2u64 != 0u64 { fail StorageError { detail: "redis unexpected reply" } }
             let out = Map.new<str, str>()
             let i = 0u64
             while i + 1u64 < items.len() {
-                let k = match items[i].clone() { .Bulk(.Some(s)) => s, _ => "" }
-                let v = match items[i + 1u64].clone() { .Bulk(.Some(s)) => s, _ => "" }
+                let k = match items[i].clone() { .Bulk(.Some(s)) => s, _ => fail StorageError { detail: "redis unexpected reply" } }
+                let v = match items[i + 1u64].clone() { .Bulk(.Some(s)) => s, _ => fail StorageError { detail: "redis unexpected reply" } }
                 if k.len() > 0u64 { out.insert(k, v) }
                 i += 2u64
             }
             out
         }
-        _ => Map.new<str, str>(),
+        _ => fail StorageError { detail: "redis unexpected reply" },
     }
 }
 
@@ -282,7 +288,7 @@ priv fn redis_hdel(prefix: str, key: StorageKey, field: str) needs { RedisLink }
 }
 
 priv const REDIS_SAVE_SCRIPT: str = r#"local marker = 'bloodgram_save'; local key = KEYS[1]; redis.call('DEL', key); redis.call('HSET', key, 'v', '2'); for i = 1, #ARGV, 2 do redis.call('HSET', key, ARGV[i], ARGV[i+1]) end; return 1"#
-priv const REDIS_CLEAR_DATA_SCRIPT: str = r#"local marker = 'bloodgram_clear_data'; local key = KEYS[1]; local state = redis.call('HGET', key, 'state'); redis.call('DEL', key); redis.call('HSET', key, 'v', '2'); if state then redis.call('HSET', key, 'state', state) end; return 1"#
+priv const REDIS_CLEAR_DATA_SCRIPT: str = r#"local marker = 'bloodgram_clear_data'; local key = KEYS[1]; if redis.call('EXISTS', key) == 0 then return 0 end; local state = redis.call('HGET', key, 'state'); redis.call('DEL', key); redis.call('HSET', key, 'v', '2'); if state then redis.call('HSET', key, 'state', state) end; return 1"#
 
 priv fn redis_eval(script: str, key: str, args: Vec<str>) -> RedisReply needs { RedisLink } fails { StorageError } {
     let cmd: Vec<str> = Vec.new()
@@ -393,7 +399,6 @@ pub layer RedisFsmStorage(move prefix: str): FsmStorage needs { RedisLink } {
                         redis_hdel(prefix, key, f)?
                     }
                 }
-                redis_hset(prefix.clone(), key, "v", "2")?
             }
             _ => {}
         }

@@ -142,3 +142,6 @@ Chronological record of changes, the reason for each, and how it was verified. N
 
 ## 2026-12-29 — examples audit
 - Audited examples against main features: polling, FSM/scenes, webhook, payments, inline, media and i18n were covered; inline keyboards/callbacks and middleware had no runnable example, and the README example index omitted four examples. Added `keyboard_bot` (`/menu` vote keyboard, `CallbackFilter.Prefix`, logging middleware, shape test) and completed README/`examples/README.md`/AGENTS indexes.
+
+## 2026-12-29 — FSM storage robustness
+- Audited Memory/SQLite/Redis FSM backends: strict RESP lengths/integers, fail-closed Redis reply validation, absent-record clear semantics unified across backends. Added `tests/fsm_robustness_tests.blood` (4 tests).

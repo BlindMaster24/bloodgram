@@ -147,7 +147,15 @@ priv fn set_state_tx(mut db: bsqlite.Database, key: StorageKey, state: Option<st
         Result.Ok(_) => {
             let exp = expiry_for(ttl_secs, now_ns)
             let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text()), state_val(state.clone()), bsqlite.OwnedVal.Int(exp)]
-            match exec_params_res(mut db, "INSERT INTO fsm(key, state, data, expires_at) VALUES(?, ?, '{}', ?) ON CONFLICT(key) DO UPDATE SET state = excluded.state, expires_at = excluded.expires_at", params) {
+            let sql = match state.clone() {
+                .Some(_) => "INSERT INTO fsm(key, state, data, expires_at) VALUES(?, ?, '{}', ?) ON CONFLICT(key) DO UPDATE SET state = excluded.state, expires_at = excluded.expires_at",
+                .None => "UPDATE fsm SET state = ?, expires_at = ? WHERE key = ?",
+            }
+            let ordered: Vec<bsqlite.OwnedVal> = match state.clone() {
+                .Some(_) => params,
+                .None => [state_val(state.clone()), bsqlite.OwnedVal.Int(exp), bsqlite.OwnedVal.text(key.text())],
+            }
+            match exec_params_res(mut db, sql, ordered) {
                 Result.Ok(_) => Result.Ok(()),
                 Result.Err(err) => Result.Err(err),
             }
@@ -209,8 +217,8 @@ priv fn clear_data_tx(mut db: bsqlite.Database, key: StorageKey, now_ns: u64, tt
         Result.Err(err) => Result.Err(err),
         Result.Ok(_) => {
             let exp = expiry_for(ttl_secs, now_ns)
-            let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text()), bsqlite.OwnedVal.Int(exp)]
-            match exec_params_res(mut db, "INSERT INTO fsm(key, state, data, expires_at) VALUES(?, NULL, '{}', ?) ON CONFLICT(key) DO UPDATE SET data = excluded.data, expires_at = excluded.expires_at", params) {
+            let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.Int(exp), bsqlite.OwnedVal.text(key.text())]
+            match exec_params_res(mut db, "UPDATE fsm SET data = '{}', expires_at = ? WHERE key = ?", params) {
                 Result.Ok(_) => Result.Ok(()),
                 Result.Err(err) => Result.Err(err),
             }

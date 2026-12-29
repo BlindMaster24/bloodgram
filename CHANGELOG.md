@@ -27,6 +27,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Transport error redaction now covers response headers (for example a `Location` echoing the token URL) and non-UTF-8 bodies at the byte level; Api error descriptions are token-redacted before they can reach logs.
 - Download cap precedence fixed: an explicit `max_download_bytes` wins in local mode too (previously the 2 GiB local raise ignored it), and the production default is the documented 20 MiB instead of the 8 MiB API response cap. Local-mode downloads enforce the cap from file metadata before reading and reject non-regular files.
 - Added 7 transport security regression tests.
+### Fixed
+#### FSM storage robustness
+- RESP decoder rejects bulk/array lengths below -1 and non-canonical integers (leading zeros, `-0`); Redis storage fails closed on unexpected reply shapes instead of treating them as empty records or successful writes.
+- `clear_data` and `set_state(None)` on an absent record no longer create an empty record in Memory, SQLite or Redis storage, so `load` consistently returns `None` across backends. Added 4 regression tests.
 
 ### Changed
 #### Nested attach:// typed uploads

@@ -1,0 +1,72 @@
+namespace bloodgram.tests
+
+priv fn robust_bytes(wire: str) -> Vec<u8> {
+    let bytes: Vec<u8> = Vec.new()
+    for i in 0..wire.len() { bytes.push(wire.byte(i)) }
+    bytes
+}
+
+priv fn robust_key() -> bloodgram.fsm.StorageKey {
+    bloodgram.fsm.StorageKey { bot_id: 1, chat_id: 2, user_id: 3, thread_id: 0 }
+}
+
+test "RESP decoder rejects lengths below minus one and non-canonical integers" {
+    assert bloodgram.fsm.decode_resp_reply(robust_bytes("$-2\r\n").view_of()) is .None
+    assert bloodgram.fsm.decode_resp_reply(robust_bytes("*-2\r\n").view_of()) is .None
+    assert bloodgram.fsm.decode_resp_reply(robust_bytes(":01\r\n").view_of()) is .None
+    assert bloodgram.fsm.decode_resp_reply(robust_bytes(":-0\r\n").view_of()) is .None
+    assert bloodgram.fsm.decode_resp_reply(robust_bytes("$-1\r\n").view_of()) is .Some(_)
+    assert bloodgram.fsm.decode_resp_reply(robust_bytes("*-1\r\n").view_of()) is .Some(_)
+    assert bloodgram.fsm.decode_resp_reply(robust_bytes(":0\r\n").view_of()) is .Some(_)
+}
+
+test "MemoryStorage clearing an absent record does not create one" {
+    provide { bloodgram.fsm.MemoryStorage } {
+        let key = robust_key()
+        bloodgram.fsm.FsmStorage.clear_data(key)?
+        assert bloodgram.fsm.FsmStorage.load(key)? is .None
+        bloodgram.fsm.FsmStorage.set_state(key, Option<str>.None)?
+        assert bloodgram.fsm.FsmStorage.load(key)? is .None
+    }
+}
+
+test "SqliteStorage clearing an absent record does not create one" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let dir = std.r#test.TempDir.with_prefix("bloodgram_fsm_robust")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let path = std.path.join(std.r#test.TempDir.path(dir), "fsm.db")
+        provide { bloodgram.fsm.SqliteStorage(path) } {
+            let key = robust_key()
+            bloodgram.fsm.FsmStorage.clear_data(key)?
+            assert bloodgram.fsm.FsmStorage.load(key)? is .None
+            bloodgram.fsm.FsmStorage.set_state(key, Option<str>.None)?
+            assert bloodgram.fsm.FsmStorage.load(key)? is .None
+        }
+    }
+}
+
+priv layer WrongReplyRedis: bloodgram.fsm.RedisLink {
+    fn exchange(command: Vec<str>) -> bloodgram.fsm.RedisReply fails { bloodgram.fsm.StorageError } {
+        let op = command[0u64].clone()
+        if op == "HGETALL" { return .Int(7i64) }
+        .Bulk(.Some("not-an-int"))
+    }
+}
+
+test "RedisFsmStorage fails closed on unexpected reply shapes" {
+    provide { WrongReplyRedis } {
+        provide { bloodgram.fsm.RedisFsmStorage("x:") } {
+            let key = robust_key()
+            let load_failed = try {
+                let _ = bloodgram.fsm.FsmStorage.load(key)?
+                false
+            } catch { bloodgram.fsm.StorageError { .. } => true }
+            assert load_failed
+            let write_failed = try {
+                bloodgram.fsm.FsmStorage.set_data(key, "f", std.json.Value.from_i64(1))?
+                false
+            } catch { bloodgram.fsm.StorageError { .. } => true }
+            assert write_failed
+        }
+    }
+}

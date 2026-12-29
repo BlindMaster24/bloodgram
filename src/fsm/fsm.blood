@@ -127,9 +127,20 @@ pub layer MemoryStorage: FsmStorage {
     fn set_state(key: StorageKey, state: Option<str>) fails { StorageError } {
         let name = key.text()
         std.sync.Shared.with_mutex<Map<str, FsmRecord>, ()>(store, { mut m => {
-            let rec = m.lookup(name) ?? FsmRecord {}
-            rec.state = state.clone()
-            m.insert(name, move rec)
+            match m.lookup(name) {
+                .Some(rec) => {
+                    rec.state = state.clone()
+                    m.insert(name, move rec)
+                }
+                .None => match state.clone() {
+                    .Some(_) => {
+                        let rec = FsmRecord {}
+                        rec.state = state.clone()
+                        m.insert(name, move rec)
+                    }
+                    .None => {}
+                }
+            }
         } })
     }
 
@@ -145,9 +156,13 @@ pub layer MemoryStorage: FsmStorage {
     fn clear_data(key: StorageKey) fails { StorageError } {
         let name = key.text()
         std.sync.Shared.with_mutex<Map<str, FsmRecord>, ()>(store, { mut m => {
-            let rec = m.lookup(name) ?? FsmRecord {}
-            rec.data = Map.new<str, std.json.Value>()
-            m.insert(name, move rec)
+            match m.lookup(name) {
+                .Some(rec) => {
+                    rec.data = Map.new<str, std.json.Value>()
+                    m.insert(name, move rec)
+                }
+                .None => {}
+            }
         } })
     }
 }
