@@ -19,7 +19,7 @@ pub enum FsmStrategy {
 }
 
 /// Storage key identifying one FSM record.
-@derive(std.Eq, Copy, std.Show)
+@derive(std.Eq, std.Show)
 pub struct StorageKey {
     pub bot_id: i64
     pub chat_id: i64

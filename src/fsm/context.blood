@@ -11,7 +11,7 @@ pub struct FsmContext {
 /// Open the FSM context for key, loading stored state and data.
 pub fn open_context(key: StorageKey) -> FsmContext needs { FsmStorage } fails { StorageError } {
     let rec = load_record(key)?
-    FsmContext { key, state: rec.state, data: rec.data }
+    FsmContext { key: key.clone(), state: rec.state, data: rec.data }
 }
 
 /// Open the FSM context for a destiny namespace under key.
