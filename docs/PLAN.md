@@ -42,7 +42,10 @@ Status: `v1.1.0` released; active development on Blood 0.0.26. Legend: `[x]` don
 - [x] Upgraded pinned toolchain to Blood 0.0.26 (`workspace.blood`, `package.lock`, CI setup-blood pin), added direct `http` dependency to `examples/package.blood`, verified deterministic generators, check/test/lint/build and echo smoke.
 
 - [x] Reviewed and merged PR #9 (auto-answer duplicate fix) and PR #10 (HTML span spoiler + tg-time support) with English comments; merged suite 319 tests, CI green.
-- [~] Feature-completeness batches: richer 10.5 surfaces complete through rich messages/widgets/profile/menu; remaining gaps documented below (351 tests merged).
+- [x] Bounded concurrency batch: optional `Bot.download_many_by_id` via `std.tasks.all_n` with cloned Bot snapshots, input-order results, first-error cancellation, pre-flight validation; PoolTasks and Tasks.Deterministic tests (378 tests).
+- [x] Rate limiting batch: fixed-window `bloodgram.util.RateLimiter` service, thread-safe `MemoryRateLimiter`, rule/decision structs, user/chat/pair key helpers and `check_rate_limit` Clock helper with `std.sys.Clock.Test` boundary tests and PoolTasks concurrency test; documented Dispatcher middleware service-capture constraint (382 tests).
+- [x] Deterministic audit batch: seeded 300-step fixed-window throttle oracle, generated nested attachment extraction checks, repeated concurrent download order checks and exhaustive story active-period boundaries (386 tests).
+- [~] Agent/gram batches ready for lead review: story/profile uploads, remaining 10.5 helpers, bounded concurrent downloads, keyed rate limiting and deterministic audits (386 tests).
 
 ## Pending (post-1.1 backlog)
 
@@ -52,7 +55,7 @@ Status: `v1.1.0` released; active development on Blood 0.0.26. Legend: `[x]` don
 - [x] Bug-hunt audit fixes from PR #3 and follow-ups from PR #4 merged.
 - [x] Nested story/profile uploads and remaining 10.5 helpers: generator maps `InputStoryContentPhoto/Video` and `InputProfilePhotoStatic/Animated` file fields to `InputFileUnion`, extracts nested union `.File` attachments for `PostStory`/`EditStory`/`SetMyProfilePhoto`/`SetBusinessAccountProfilePhoto` and regenerates deterministically; added validated story (`post/edit/repost/delete`), ephemeral (send via `sendMessage.ephemeral_message_parameters`, edit text/caption/media/markup, delete), guest query, suggested post approve/decline, scoped commands, default admin rights and profile photo helpers (374 tests).
 - Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` method; ephemeral sends go through `sendMessage` with `ephemeral_message_parameters`.
-- Remaining gaps: nested `attach://` strings in other generated unions/types (`InputMedia*`, `InputSticker`, paid media) still use plain `str` fields; cleanup/refactor of those would require a broader generator/type migration.
+- Remaining gaps: nested `attach://` strings in other generated unions/types (`InputMedia*`, `InputSticker`, paid media) still use plain `str` fields; cleanup/refactor of those would require a broader generator/type migration. Dispatcher `fn` middleware cannot access `RateLimiter`/`Clock` services, so throttling is applied at effectful call sites around dispatch.
 - [x] Expanded cookbook examples for production webhook deployment.
 
 ## Gate for every batch
