@@ -27,7 +27,7 @@ test "scenes parse scene states with and without step" {
 }
 
 test "scenes enter, step and leave restore history stack" {
-    provide { bloodgram.fsm.MemoryStorage } {
+    provide { bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let key = bloodgram.fsm.key_for(bloodgram.fsm.FsmStrategy.UserInChat, 1i64, 10i64, 20i64, 0i64)
         let c1 = bloodgram.scenes.enter(scene_ctx(Option.None, Map.new()), "menu")
         scene_apply(key, c1)?
@@ -76,7 +76,7 @@ priv fn scene_h_leave(ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.ty
 }
 
 test "scenes work through dispatcher handler changes and history" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let b = bloodgram.bot.Bot.new("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z")
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "start" }, scene_h_enter)

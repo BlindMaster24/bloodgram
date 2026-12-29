@@ -1,7 +1,7 @@
 namespace bloodgram.tests
 
 test "FsmContext bool helpers persist values" {
-    provide { bloodgram.fsm.MemoryStorage } {
+    provide { bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let c = bloodgram.fsm.open_context(tc_key())?
         c.set_bool("ok", true)?
         assert c.get_bool("ok") is .Some(true)

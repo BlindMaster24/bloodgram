@@ -244,7 +244,7 @@ test "Bot maps malformed responses to typed errors" {
 }
 
 test "webhook secret checks precede decoding and status codes stay typed" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${TH_TOKEN}/sendMessage", 200, TH_MSG_JSON)
         let bot = bloodgram.bot.Bot.new(TH_TOKEN.clone())
         let d = bloodgram.dispatcher.Dispatcher.new()

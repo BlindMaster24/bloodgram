@@ -57,7 +57,7 @@ priv fn fx_on_msg(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.
 }
 
 test "dispatcher applies a State filter to loaded FSM state" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${FX_TOKEN}/sendMessage", 200, FX_SEND)
         let key = bloodgram.fsm.key_for(.UserInChat, 123456, 10, 42, 0)
         bloodgram.fsm.FsmStorage.set_state(key, .Some("scene:form:name"))?

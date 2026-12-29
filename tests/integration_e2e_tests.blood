@@ -177,7 +177,7 @@ priv fn it_stub_routes() needs { http.ClientStubCtrl } {
 }
 
 test "end-to-end memory flow combines nested routers, FSM, actions, callbacks and error recovery" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         it_stub_routes()
         let bot = bloodgram.bot.Bot.new(IT_TOKEN)
         let key = bloodgram.fsm.key_for(.UserInChat, bot.bot_id, 10i64, 42i64, 0i64)

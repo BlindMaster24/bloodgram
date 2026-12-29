@@ -1,0 +1,168 @@
+/// Typed per-handler metadata: the Blood-idiomatic replacement for aiogram-style flags.
+/// Metadata is declared at registration, carried through router inclusion, exposed to the
+/// handler via `EventContext.handler_meta`, and interpreted by the dispatcher itself
+/// (chat action before the handler, per-handler callback answer, throttling, command sync).
+namespace bloodgram.dispatcher
+
+/// How a callback handler answers its callback query, overriding the dispatcher-wide toggle.
+pub enum CallbackAnswerMeta {
+    /// Never auto-answer, even when `Dispatcher.auto_answer_callbacks` is enabled.
+    Disabled
+    /// Auto-answer with optional text/alert when the handler did not already answer.
+    Answer {
+        text: Option<str> = .None
+        show_alert: bool = false
+    }
+}
+
+/// Identity a throttle rule is keyed by.
+pub enum ThrottleKey {
+    /// One bucket per user id (0 when the update carries no user).
+    User
+    /// One bucket per chat id (0 when the update carries no chat).
+    Chat
+    /// One bucket per chat-and-user pair.
+    UserChat
+    /// One shared bucket under a caller-chosen key.
+    Custom { key: str }
+}
+
+/// Per-handler fixed-window throttle declaration.
+pub struct ThrottleMeta {
+    pub rule: bloodgram.util.RateLimitRule
+    pub key: ThrottleKey = .User
+}
+
+/// Typed metadata declared for one handler at registration time.
+pub struct HandlerMeta {
+    /// Handler name for diagnostics and `DispatchReport.handler` (empty when unnamed).
+    pub name: str = ""
+    /// Chat action (for example "typing") sent before the handler runs, when the update has a chat.
+    pub chat_action: Option<str> = .None
+    /// Callback-answer policy; `.None` inherits `Dispatcher.auto_answer_callbacks`.
+    pub callback_answer: Option<CallbackAnswerMeta> = .None
+    /// Throttle declaration; a denied handler is skipped and reported as throttled.
+    pub throttle: Option<ThrottleMeta> = .None
+    /// Bot commands this handler provides, collected by `sync_commands`.
+    pub commands: Vec<bloodgram.types.BotCommand> = []
+}
+
+/// Start metadata for a named handler.
+pub fn HandlerMeta.new(name: str) -> HandlerMeta {
+    HandlerMeta { name: name.clone() }
+}
+
+/// Declare a chat action sent before the handler runs.
+pub fn HandlerMeta.with_chat_action(meta: HandlerMeta, action: str) -> HandlerMeta {
+    let next = meta.clone()
+    next.chat_action = Option.Some(action.clone())
+    next
+}
+
+/// Declare an automatic callback answer with optional text/alert.
+pub fn HandlerMeta.with_callback_answer(meta: HandlerMeta, text: Option<str> = .None, show_alert: bool = false) -> HandlerMeta {
+    let next = meta.clone()
+    next.callback_answer = Option.Some(CallbackAnswerMeta.Answer { text: text.clone(), show_alert })
+    next
+}
+
+/// Declare that this handler never auto-answers callbacks.
+pub fn HandlerMeta.without_callback_answer(meta: HandlerMeta) -> HandlerMeta {
+    let next = meta.clone()
+    next.callback_answer = Option.Some(CallbackAnswerMeta.Disabled)
+    next
+}
+
+/// Declare a fixed-window throttle for this handler.
+pub fn HandlerMeta.with_throttle(meta: HandlerMeta, rule: bloodgram.util.RateLimitRule, key: ThrottleKey = .User) -> HandlerMeta {
+    let next = meta.clone()
+    next.throttle = Option.Some(ThrottleMeta { rule, key: key.clone() })
+    next
+}
+
+/// Declare a bot command this handler provides (collected by `sync_commands`).
+pub fn HandlerMeta.with_command(meta: HandlerMeta, command: str, description: str) -> HandlerMeta {
+    let next = meta.clone()
+    next.commands.push(bloodgram.types.BotCommand { command: command.clone(), description: description.clone() })
+    next
+}
+
+priv fn collect_filter_commands(filter: MessageFilter, mut names: Vec<str>) {
+    match filter {
+        .Command { name, .. } => { names.push(name.clone()) }
+        .CommandStart => { names.push("start") }
+        .AnyOf { filters } => {
+            for i in 0..filters.len() { collect_filter_commands(filters[i].clone(), mut names) }
+        }
+        .AllOf { filters } => {
+            for i in 0..filters.len() { collect_filter_commands(filters[i].clone(), mut names) }
+        }
+        _ => {}
+    }
+}
+
+priv fn merge_command(mut commands: Vec<bloodgram.types.BotCommand>, cmd: bloodgram.types.BotCommand) fails { bloodgram.errors.BotError } {
+    for i in 0..commands.len() {
+        if commands[i].command == cmd.command {
+            if commands[i].description != cmd.description {
+                fail bloodgram.errors.BotError.InvalidInput("conflicting descriptions for bot command /${cmd.command}")
+            }
+            return
+        }
+    }
+    commands.push(cmd.clone())
+}
+
+/// Collect every bot command declared in handler metadata and command filters, in
+/// registration order, deduplicated by name. A command filter whose name has no
+/// description in any handler metadata fails with `InvalidInput` before any HTTP call:
+/// user-facing command text is never invented.
+pub fn Dispatcher.commands(d: Dispatcher) -> Vec<bloodgram.types.BotCommand> fails { bloodgram.errors.BotError } {
+    let commands: Vec<bloodgram.types.BotCommand> = []
+    let metas: Vec<HandlerMeta> = []
+    for i in 0..d.message_handlers.len() { metas.push(d.message_handlers[i].meta.clone()) }
+    for i in 0..d.callback_handlers.len() { metas.push(d.callback_handlers[i].meta.clone()) }
+    for i in 0..d.inline_handlers.len() { metas.push(d.inline_handlers[i].meta.clone()) }
+    for i in 0..d.chosen_inline_handlers.len() { metas.push(d.chosen_inline_handlers[i].meta.clone()) }
+    for i in 0..d.poll_handlers.len() { metas.push(d.poll_handlers[i].meta.clone()) }
+    for i in 0..d.poll_answer_handlers.len() { metas.push(d.poll_answer_handlers[i].meta.clone()) }
+    for i in 0..d.pre_checkout_handlers.len() { metas.push(d.pre_checkout_handlers[i].meta.clone()) }
+    for i in 0..d.shipping_handlers.len() { metas.push(d.shipping_handlers[i].meta.clone()) }
+    for i in 0..d.join_request_handlers.len() { metas.push(d.join_request_handlers[i].meta.clone()) }
+    for i in 0..d.reaction_handlers.len() { metas.push(d.reaction_handlers[i].meta.clone()) }
+    for i in 0..d.business_connection_handlers.len() { metas.push(d.business_connection_handlers[i].meta.clone()) }
+    for i in 0..d.chat_member_handlers.len() { metas.push(d.chat_member_handlers[i].meta.clone()) }
+    for i in 0..d.update_handlers.len() { metas.push(d.update_handlers[i].meta.clone()) }
+    for i in 0..metas.len() {
+        for j in 0..metas[i].commands.len() {
+            merge_command(mut commands, metas[i].commands[j].clone())?
+        }
+    }
+    let filter_names: Vec<str> = []
+    for i in 0..d.message_handlers.len() {
+        collect_filter_commands(d.message_handlers[i].filter.clone(), mut filter_names)
+    }
+    for i in 0..filter_names.len() {
+        let known: bool = false
+        for j in 0..commands.len() {
+            if commands[j].command == filter_names[i] { known = true }
+        }
+        if !known {
+            fail bloodgram.errors.BotError.InvalidInput("bot command /${filter_names[i]} has no description in handler metadata")
+        }
+    }
+    commands
+}
+
+/// Publish the dispatcher's collected commands with setMyCommands (validated before HTTP)
+/// and return the synced list.
+pub fn sync_commands(b: bloodgram.bot.Bot, d: Dispatcher, scope: Option<bloodgram.types.BotCommandScopeUnion> = .None, language_code: Option<str> = .None) -> Vec<bloodgram.types.BotCommand> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let commands = d.commands()?
+    let _ = b.set_commands_scoped_of(commands.clone(), scope, language_code)?
+    commands
+}
+
+/// Publish this router's collected commands with setMyCommands and return the synced list.
+pub fn Router.sync_commands(r: Router, b: bloodgram.bot.Bot, scope: Option<bloodgram.types.BotCommandScopeUnion> = .None, language_code: Option<str> = .None) -> Vec<bloodgram.types.BotCommand> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    sync_commands(b, r.dispatcher.clone(), scope, language_code)
+}

@@ -63,7 +63,7 @@ priv fn rt_h_callback(_ctx: bloodgram.dispatcher.EventContext, _cq: bloodgram.ty
 }
 
 test "Router include flattens nested handlers in inclusion order" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${RT_TOKEN}/sendMessage", 200, RT_MSG_JSON)
         let grand = bloodgram.dispatcher.Router.new("grand")
         grand.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "grand" }, rt_h_grand)
@@ -102,7 +102,7 @@ test "Router include flattens nested handlers in inclusion order" {
 }
 
 test "Router middleware runs in inclusion order before root handlers" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${RT_TOKEN}/sendMessage", 200, RT_MSG_JSON)
         let root = bloodgram.dispatcher.Router.new("root")
         root.use_middleware(rt_mw_a)
@@ -144,7 +144,7 @@ test "Dispatcher.include_router copies handlers, middleware, error handlers and 
 }
 
 test "Router error handlers run in inclusion order" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${RT_TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#)
         http.ClientStubCtrl.on_post("/bot${RT_TOKEN}/sendChatAction", 200, r#"{"ok":true,"result":true}"#)
         let root = bloodgram.dispatcher.Router.new("root")
@@ -168,7 +168,7 @@ test "Router error handlers run in inclusion order" {
 }
 
 test "Router auto-answer callback flag propagates from child routers" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${RT_TOKEN}/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
         let child = bloodgram.dispatcher.Router.new("child")
         child.set_auto_answer_callbacks(true)

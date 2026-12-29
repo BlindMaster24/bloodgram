@@ -5,78 +5,91 @@ namespace bloodgram.dispatcher
 pub struct MessageHandler {
     pub filter: MessageFilter
     pub handler: fn(EventContext, bloodgram.types.Message) -> HandlerOutput
+    pub meta: HandlerMeta = HandlerMeta {}
 }
 
 /// Handler for callback updates.
 pub struct CallbackHandler {
     pub filter: CallbackFilter
     pub handler: fn(EventContext, bloodgram.types.CallbackQuery) -> HandlerOutput
+    pub meta: HandlerMeta = HandlerMeta {}
 }
 
 /// Handler for inline updates.
 pub struct InlineHandler {
     pub filter: InlineFilter
     pub handler: fn(EventContext, bloodgram.types.InlineQuery) -> HandlerOutput
+    pub meta: HandlerMeta = HandlerMeta {}
 }
 
 /// Handler for chosen updates.
 pub struct ChosenInlineHandler {
     pub filter: BasicFilter<bloodgram.types.ChosenInlineResult>
     pub handler: fn(EventContext, bloodgram.types.ChosenInlineResult) -> HandlerOutput
+    pub meta: HandlerMeta = HandlerMeta {}
 }
 
 /// Handler for poll updates.
 pub struct PollHandler {
     pub filter: BasicFilter<bloodgram.types.Poll>
     pub handler: fn(EventContext, bloodgram.types.Poll) -> HandlerOutput
+    pub meta: HandlerMeta = HandlerMeta {}
 }
 
 /// Handler for poll_answer updates.
 pub struct PollAnswerHandler {
     pub filter: BasicFilter<bloodgram.types.PollAnswer>
     pub handler: fn(EventContext, bloodgram.types.PollAnswer) -> HandlerOutput
+    pub meta: HandlerMeta = HandlerMeta {}
 }
 
 /// Handler for pre_checkout updates.
 pub struct PreCheckoutHandler {
     pub filter: BasicFilter<bloodgram.types.PreCheckoutQuery>
     pub handler: fn(EventContext, bloodgram.types.PreCheckoutQuery) -> HandlerOutput
+    pub meta: HandlerMeta = HandlerMeta {}
 }
 
 /// Handler for shipping updates.
 pub struct ShippingHandler {
     pub filter: BasicFilter<bloodgram.types.ShippingQuery>
     pub handler: fn(EventContext, bloodgram.types.ShippingQuery) -> HandlerOutput
+    pub meta: HandlerMeta = HandlerMeta {}
 }
 
 /// Handler for join_request updates.
 pub struct JoinRequestHandler {
     pub filter: BasicFilter<bloodgram.types.ChatJoinRequest>
     pub handler: fn(EventContext, bloodgram.types.ChatJoinRequest) -> HandlerOutput
+    pub meta: HandlerMeta = HandlerMeta {}
 }
 
 /// Handler for reaction updates.
 pub struct ReactionHandler {
     pub filter: BasicFilter<bloodgram.types.MessageReactionUpdated>
     pub handler: fn(EventContext, bloodgram.types.MessageReactionUpdated) -> HandlerOutput
+    pub meta: HandlerMeta = HandlerMeta {}
 }
 
 /// Handler for business_connection updates.
 pub struct BusinessConnectionHandler {
     pub filter: BasicFilter<bloodgram.types.BusinessConnection>
     pub handler: fn(EventContext, bloodgram.types.BusinessConnection) -> HandlerOutput
+    pub meta: HandlerMeta = HandlerMeta {}
 }
 
 /// Handler for chat member updates (my_chat_member and chat_member).
 pub struct ChatMemberHandler {
     pub filter: ChatMemberFilter
     pub handler: fn(EventContext, bloodgram.types.ChatMemberUpdated) -> HandlerOutput
+    pub meta: HandlerMeta = HandlerMeta {}
 }
 
 /// Generic handler that receives every update.
 pub struct UpdateHandler {
     pub filter: UpdateFilter
     pub handler: fn(EventContext, bloodgram.types.Update) -> HandlerOutput
+    pub meta: HandlerMeta = HandlerMeta {}
 }
 
 /// Handler invoked when a handler action fails with a BotError.
@@ -90,12 +103,16 @@ pub struct MiddlewareEntry {
 }
 
 /// Outcome summary of dispatching one update.
-@derive(std.Show, std.Eq, Copy)
+@derive(std.Show, std.Eq)
 pub struct DispatchReport {
     pub update_id: i64
     pub kind: bloodgram.events.UpdateKind
     pub handled: bool
     pub actions_run: u64
+    /// Name of the last matched handler's metadata (empty when unnamed or unmatched).
+    pub handler: str = ""
+    /// Whether a matched handler was skipped by its throttle metadata.
+    pub throttled: bool = false
 }
 
 /// Typed update dispatcher.
@@ -185,71 +202,136 @@ pub fn Dispatcher.use_middleware(mut d: Dispatcher, mw: fn(EventContext, bloodgr
 
 /// Register a message-like handler.
 pub fn Dispatcher.on_message(mut d: Dispatcher, filter: MessageFilter, handler: fn(EventContext, bloodgram.types.Message) -> HandlerOutput) {
-    d.message_handlers.push(MessageHandler { filter: filter.clone(), handler })
+    d.message_handlers.push(MessageHandler { filter: filter.clone(), handler, meta: HandlerMeta {} })
+}
+
+/// Register a handler with typed metadata (see `HandlerMeta`).
+pub fn Dispatcher.on_message_with_meta(mut d: Dispatcher, filter: MessageFilter, meta: HandlerMeta, handler: fn(EventContext, bloodgram.types.Message) -> HandlerOutput) {
+    d.message_handlers.push(MessageHandler { filter: filter.clone(), handler, meta: meta.clone() })
 }
 
 /// Register a callback handler.
 pub fn Dispatcher.on_callback_query(mut d: Dispatcher, filter: CallbackFilter, handler: fn(EventContext, bloodgram.types.CallbackQuery) -> HandlerOutput) {
-    d.callback_handlers.push(CallbackHandler { filter: filter.clone(), handler })
+    d.callback_handlers.push(CallbackHandler { filter: filter.clone(), handler, meta: HandlerMeta {} })
+}
+
+/// Register a handler with typed metadata (see `HandlerMeta`).
+pub fn Dispatcher.on_callback_query_with_meta(mut d: Dispatcher, filter: CallbackFilter, meta: HandlerMeta, handler: fn(EventContext, bloodgram.types.CallbackQuery) -> HandlerOutput) {
+    d.callback_handlers.push(CallbackHandler { filter: filter.clone(), handler, meta: meta.clone() })
 }
 
 /// Register a inline handler.
 pub fn Dispatcher.on_inline_query(mut d: Dispatcher, filter: InlineFilter, handler: fn(EventContext, bloodgram.types.InlineQuery) -> HandlerOutput) {
-    d.inline_handlers.push(InlineHandler { filter: filter.clone(), handler })
+    d.inline_handlers.push(InlineHandler { filter: filter.clone(), handler, meta: HandlerMeta {} })
+}
+
+/// Register a handler with typed metadata (see `HandlerMeta`).
+pub fn Dispatcher.on_inline_query_with_meta(mut d: Dispatcher, filter: InlineFilter, meta: HandlerMeta, handler: fn(EventContext, bloodgram.types.InlineQuery) -> HandlerOutput) {
+    d.inline_handlers.push(InlineHandler { filter: filter.clone(), handler, meta: meta.clone() })
 }
 
 /// Register a chosen handler.
 pub fn Dispatcher.on_chosen_inline_result(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.ChosenInlineResult>, handler: fn(EventContext, bloodgram.types.ChosenInlineResult) -> HandlerOutput) {
-    d.chosen_inline_handlers.push(ChosenInlineHandler { filter: filter.clone(), handler })
+    d.chosen_inline_handlers.push(ChosenInlineHandler { filter: filter.clone(), handler, meta: HandlerMeta {} })
+}
+
+/// Register a handler with typed metadata (see `HandlerMeta`).
+pub fn Dispatcher.on_chosen_inline_result_with_meta(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.ChosenInlineResult>, meta: HandlerMeta, handler: fn(EventContext, bloodgram.types.ChosenInlineResult) -> HandlerOutput) {
+    d.chosen_inline_handlers.push(ChosenInlineHandler { filter: filter.clone(), handler, meta: meta.clone() })
 }
 
 /// Register a poll handler.
 pub fn Dispatcher.on_poll(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.Poll>, handler: fn(EventContext, bloodgram.types.Poll) -> HandlerOutput) {
-    d.poll_handlers.push(PollHandler { filter: filter.clone(), handler })
+    d.poll_handlers.push(PollHandler { filter: filter.clone(), handler, meta: HandlerMeta {} })
+}
+
+/// Register a handler with typed metadata (see `HandlerMeta`).
+pub fn Dispatcher.on_poll_with_meta(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.Poll>, meta: HandlerMeta, handler: fn(EventContext, bloodgram.types.Poll) -> HandlerOutput) {
+    d.poll_handlers.push(PollHandler { filter: filter.clone(), handler, meta: meta.clone() })
 }
 
 /// Register a poll_answer handler.
 pub fn Dispatcher.on_poll_answer(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.PollAnswer>, handler: fn(EventContext, bloodgram.types.PollAnswer) -> HandlerOutput) {
-    d.poll_answer_handlers.push(PollAnswerHandler { filter: filter.clone(), handler })
+    d.poll_answer_handlers.push(PollAnswerHandler { filter: filter.clone(), handler, meta: HandlerMeta {} })
+}
+
+/// Register a handler with typed metadata (see `HandlerMeta`).
+pub fn Dispatcher.on_poll_answer_with_meta(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.PollAnswer>, meta: HandlerMeta, handler: fn(EventContext, bloodgram.types.PollAnswer) -> HandlerOutput) {
+    d.poll_answer_handlers.push(PollAnswerHandler { filter: filter.clone(), handler, meta: meta.clone() })
 }
 
 /// Register a pre_checkout handler.
 pub fn Dispatcher.on_pre_checkout_query(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.PreCheckoutQuery>, handler: fn(EventContext, bloodgram.types.PreCheckoutQuery) -> HandlerOutput) {
-    d.pre_checkout_handlers.push(PreCheckoutHandler { filter: filter.clone(), handler })
+    d.pre_checkout_handlers.push(PreCheckoutHandler { filter: filter.clone(), handler, meta: HandlerMeta {} })
+}
+
+/// Register a handler with typed metadata (see `HandlerMeta`).
+pub fn Dispatcher.on_pre_checkout_query_with_meta(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.PreCheckoutQuery>, meta: HandlerMeta, handler: fn(EventContext, bloodgram.types.PreCheckoutQuery) -> HandlerOutput) {
+    d.pre_checkout_handlers.push(PreCheckoutHandler { filter: filter.clone(), handler, meta: meta.clone() })
 }
 
 /// Register a shipping handler.
 pub fn Dispatcher.on_shipping_query(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.ShippingQuery>, handler: fn(EventContext, bloodgram.types.ShippingQuery) -> HandlerOutput) {
-    d.shipping_handlers.push(ShippingHandler { filter: filter.clone(), handler })
+    d.shipping_handlers.push(ShippingHandler { filter: filter.clone(), handler, meta: HandlerMeta {} })
+}
+
+/// Register a handler with typed metadata (see `HandlerMeta`).
+pub fn Dispatcher.on_shipping_query_with_meta(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.ShippingQuery>, meta: HandlerMeta, handler: fn(EventContext, bloodgram.types.ShippingQuery) -> HandlerOutput) {
+    d.shipping_handlers.push(ShippingHandler { filter: filter.clone(), handler, meta: meta.clone() })
 }
 
 /// Register a join_request handler.
 pub fn Dispatcher.on_chat_join_request(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.ChatJoinRequest>, handler: fn(EventContext, bloodgram.types.ChatJoinRequest) -> HandlerOutput) {
-    d.join_request_handlers.push(JoinRequestHandler { filter: filter.clone(), handler })
+    d.join_request_handlers.push(JoinRequestHandler { filter: filter.clone(), handler, meta: HandlerMeta {} })
+}
+
+/// Register a handler with typed metadata (see `HandlerMeta`).
+pub fn Dispatcher.on_chat_join_request_with_meta(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.ChatJoinRequest>, meta: HandlerMeta, handler: fn(EventContext, bloodgram.types.ChatJoinRequest) -> HandlerOutput) {
+    d.join_request_handlers.push(JoinRequestHandler { filter: filter.clone(), handler, meta: meta.clone() })
 }
 
 /// Register a reaction handler.
 pub fn Dispatcher.on_message_reaction(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.MessageReactionUpdated>, handler: fn(EventContext, bloodgram.types.MessageReactionUpdated) -> HandlerOutput) {
-    d.reaction_handlers.push(ReactionHandler { filter: filter.clone(), handler })
+    d.reaction_handlers.push(ReactionHandler { filter: filter.clone(), handler, meta: HandlerMeta {} })
+}
+
+/// Register a handler with typed metadata (see `HandlerMeta`).
+pub fn Dispatcher.on_message_reaction_with_meta(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.MessageReactionUpdated>, meta: HandlerMeta, handler: fn(EventContext, bloodgram.types.MessageReactionUpdated) -> HandlerOutput) {
+    d.reaction_handlers.push(ReactionHandler { filter: filter.clone(), handler, meta: meta.clone() })
 }
 
 /// Register a business_connection handler.
 pub fn Dispatcher.on_business_connection(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.BusinessConnection>, handler: fn(EventContext, bloodgram.types.BusinessConnection) -> HandlerOutput) {
-    d.business_connection_handlers.push(BusinessConnectionHandler { filter: filter.clone(), handler })
+    d.business_connection_handlers.push(BusinessConnectionHandler { filter: filter.clone(), handler, meta: HandlerMeta {} })
+}
+
+/// Register a handler with typed metadata (see `HandlerMeta`).
+pub fn Dispatcher.on_business_connection_with_meta(mut d: Dispatcher, filter: BasicFilter<bloodgram.types.BusinessConnection>, meta: HandlerMeta, handler: fn(EventContext, bloodgram.types.BusinessConnection) -> HandlerOutput) {
+    d.business_connection_handlers.push(BusinessConnectionHandler { filter: filter.clone(), handler, meta: meta.clone() })
 }
 
 /// Register a chat member handler for my_chat_member and chat_member.
 pub fn Dispatcher.on_chat_member(mut d: Dispatcher, filter: ChatMemberFilter, handler: fn(EventContext, bloodgram.types.ChatMemberUpdated) -> HandlerOutput) {
-    d.chat_member_handlers.push(ChatMemberHandler { filter: filter.clone(), handler })
+    d.chat_member_handlers.push(ChatMemberHandler { filter: filter.clone(), handler, meta: HandlerMeta {} })
+}
+
+/// Register a handler with typed metadata (see `HandlerMeta`).
+pub fn Dispatcher.on_chat_member_with_meta(mut d: Dispatcher, filter: ChatMemberFilter, meta: HandlerMeta, handler: fn(EventContext, bloodgram.types.ChatMemberUpdated) -> HandlerOutput) {
+    d.chat_member_handlers.push(ChatMemberHandler { filter: filter.clone(), handler, meta: meta.clone() })
 }
 
 /// Register a generic update handler.
 pub fn Dispatcher.on_update(mut d: Dispatcher, filter: UpdateFilter, handler: fn(EventContext, bloodgram.types.Update) -> HandlerOutput) {
-    d.update_handlers.push(UpdateHandler { filter: filter.clone(), handler })
+    d.update_handlers.push(UpdateHandler { filter: filter.clone(), handler, meta: HandlerMeta {} })
 }
 
-priv fn make_report(ctx: EventContext, handled: bool, actions_run: u64) -> DispatchReport {
-    DispatchReport { update_id: ctx.update_id, kind: ctx.update_kind, handled, actions_run }
+/// Register a handler with typed metadata (see `HandlerMeta`).
+pub fn Dispatcher.on_update_with_meta(mut d: Dispatcher, filter: UpdateFilter, meta: HandlerMeta, handler: fn(EventContext, bloodgram.types.Update) -> HandlerOutput) {
+    d.update_handlers.push(UpdateHandler { filter: filter.clone(), handler, meta: meta.clone() })
+}
+
+priv fn make_report(ctx: EventContext, handled: bool, actions_run: u64, meta: HandlerMeta, throttled: bool) -> DispatchReport {
+    DispatchReport { update_id: ctx.update_id, kind: ctx.update_kind, handled, actions_run, handler: meta.name.clone(), throttled }
 }
 
 priv fn answer_callback_matches(params_json: str, callback_id: str) -> bool {
@@ -317,6 +399,61 @@ priv fn auto_answer_callback(b: bloodgram.bot.Bot, enabled: bool, callback_id: s
     1u64
 }
 
+/// Answer a callback according to handler metadata, falling back to the global toggle.
+priv fn answer_for_meta(b: bloodgram.bot.Bot, global_enabled: bool, meta: HandlerMeta, callback_id: str) -> u64 needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    match meta.callback_answer.clone() {
+        .Some(policy) => match policy {
+            .Disabled => 0u64,
+            .Answer { text, show_alert } => {
+                let params = bloodgram.methods.AnswerCallbackQuery { callback_query_id: callback_id.clone(), text: text.clone(), show_alert: Option.Some(show_alert) }
+                let _ = b.answer_callback_query(params)?
+                1u64
+            }
+        },
+        .None => auto_answer_callback(b, global_enabled, callback_id),
+    }
+}
+
+priv fn throttle_key_for(meta: HandlerMeta, key: ThrottleKey, ctx: EventContext) -> str {
+    let user_id: i64 = match ctx.user { .Some(u) => u.id, .None => 0 }
+    let chat_id: i64 = match ctx.chat { .Some(c) => c.id, .None => 0 }
+    let scope = match key {
+        .User => bloodgram.util.user_rate_limit_key(user_id),
+        .Chat => bloodgram.util.chat_rate_limit_key(chat_id),
+        .UserChat => bloodgram.util.user_chat_rate_limit_key(chat_id, user_id),
+        .Custom { key: custom } => custom.clone(),
+    }
+    if meta.name.is_empty() { scope } else { "handler:${meta.name}:${scope}" }
+}
+
+/// Apply throttle and chat-action metadata before a matched handler runs.
+/// Returns (allowed, actions_run); a denied throttle skips the handler.
+priv fn run_meta_gate(b: bloodgram.bot.Bot, ctx: EventContext, meta: HandlerMeta) -> (bool, u64) needs { http.Client, std.sys.Clock, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
+    match meta.throttle.clone() {
+        .Some(throttle) => {
+            let decision = bloodgram.util.check_rate_limit(throttle_key_for(meta.clone(), throttle.key.clone(), ctx.clone()), throttle.rule)
+            if !decision.allowed { return (false, 0u64) }
+        }
+        .None => {}
+    }
+    match meta.chat_action.clone() {
+        .Some(action) => match ctx.chat.clone() {
+            .Some(chat) => {
+                let params = bloodgram.methods.SendChatAction {
+                    chat_id: bloodgram.types.ChatIdUnion.Integer(chat.id),
+                    action: action.clone(),
+                    message_thread_id: ctx.thread_id,
+                }
+                let _ = b.send_chat_action(params)?
+                return (true, 1u64)
+            }
+            .None => {}
+        },
+        .None => {}
+    }
+    (true, 0u64)
+}
+
 priv fn run_error_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgram.fsm.StorageKey, ctx: EventContext, err: bloodgram.errors.BotError, idx: u64, callback_id: str) -> (u64, bool, EventContext) needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } fails { bloodgram.errors.BotError } {
     if idx >= d.error_handlers.len() { fail err.clone() }
     let h = d.error_handlers[idx].handler
@@ -355,7 +492,7 @@ priv fn run_handler_actions(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodg
 }
 
 /// Dispatch one update through middleware, typed handlers and generic handlers.
-pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgram.types.Update) -> DispatchReport needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } fails { bloodgram.errors.BotError } {
+pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgram.types.Update) -> DispatchReport needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
     let uname: str = match b.cached_me.clone() {
         .Some(me) => match me.username {
             .Some(u) => u.clone(),
@@ -377,6 +514,8 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
         }
         .None => {}
     }
+    let last_meta = HandlerMeta {}
+    let was_throttled: bool = false
     for i in 0..d.middlewares.len() {
         let mw = d.middlewares[i].run
         let outcome = mw(cur_ctx.clone(), cur_update.clone())
@@ -386,7 +525,7 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                 cur_update = update.clone()
             }
             .Stop { .. } => {
-                return make_report(cur_ctx, false, 0)
+                return make_report(cur_ctx, false, 0, last_meta.clone(), was_throttled)
             }
         }
     }
@@ -399,6 +538,12 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                     let f = d.message_handlers[i].filter.clone()
                     let h = d.message_handlers[i].handler
                     if matches_message(f, cur_ctx, ev) {
+                        let meta = d.message_handlers[i].meta.clone()
+                        last_meta = meta.clone()
+                        cur_ctx.handler_meta = Option.Some(meta.clone())
+                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        total_actions += gate.1
+                        if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
@@ -406,8 +551,8 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         cur_ctx = run.2
                         match out.result {
                             .Skip => {}
-                            .Handled => { return make_report(cur_ctx, true, total_actions) }
-                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                            .Handled => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
                         }
                     }
                 }
@@ -422,6 +567,12 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                     let f = d.callback_handlers[i].filter.clone()
                     let h = d.callback_handlers[i].handler
                     if matches_callback(f, cur_ctx, ev) {
+                        let meta = d.callback_handlers[i].meta.clone()
+                        last_meta = meta.clone()
+                        cur_ctx.handler_meta = Option.Some(meta.clone())
+                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        total_actions += gate.1
+                        if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, ev.id)?
@@ -432,15 +583,15 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                             .Skip => {}
                             .Handled => {
                                 if !answered {
-                                    total_actions += auto_answer_callback(b, d.auto_answer_callbacks, ev.id.clone())?
+                                    total_actions += answer_for_meta(b, d.auto_answer_callbacks, last_meta.clone(), ev.id.clone())?
                                 }
-                                return make_report(cur_ctx, true, total_actions)
+                                return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled)
                             }
                             .Stop => {
                                 if !answered {
-                                    total_actions += auto_answer_callback(b, d.auto_answer_callbacks, ev.id.clone())?
+                                    total_actions += answer_for_meta(b, d.auto_answer_callbacks, last_meta.clone(), ev.id.clone())?
                                 }
-                                return make_report(cur_ctx, true, total_actions)
+                                return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled)
                             }
                         }
                     }
@@ -456,6 +607,12 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                     let f = d.inline_handlers[i].filter.clone()
                     let h = d.inline_handlers[i].handler
                     if matches_inline(f, cur_ctx, ev) {
+                        let meta = d.inline_handlers[i].meta.clone()
+                        last_meta = meta.clone()
+                        cur_ctx.handler_meta = Option.Some(meta.clone())
+                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        total_actions += gate.1
+                        if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
@@ -463,8 +620,8 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         cur_ctx = run.2
                         match out.result {
                             .Skip => {}
-                            .Handled => { return make_report(cur_ctx, true, total_actions) }
-                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                            .Handled => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
                         }
                     }
                 }
@@ -479,6 +636,12 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                     let f = d.chosen_inline_handlers[i].filter.clone()
                     let h = d.chosen_inline_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
+                        let meta = d.chosen_inline_handlers[i].meta.clone()
+                        last_meta = meta.clone()
+                        cur_ctx.handler_meta = Option.Some(meta.clone())
+                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        total_actions += gate.1
+                        if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
@@ -486,8 +649,8 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         cur_ctx = run.2
                         match out.result {
                             .Skip => {}
-                            .Handled => { return make_report(cur_ctx, true, total_actions) }
-                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                            .Handled => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
                         }
                     }
                 }
@@ -502,6 +665,12 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                     let f = d.poll_handlers[i].filter.clone()
                     let h = d.poll_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
+                        let meta = d.poll_handlers[i].meta.clone()
+                        last_meta = meta.clone()
+                        cur_ctx.handler_meta = Option.Some(meta.clone())
+                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        total_actions += gate.1
+                        if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
@@ -509,8 +678,8 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         cur_ctx = run.2
                         match out.result {
                             .Skip => {}
-                            .Handled => { return make_report(cur_ctx, true, total_actions) }
-                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                            .Handled => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
                         }
                     }
                 }
@@ -525,6 +694,12 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                     let f = d.poll_answer_handlers[i].filter.clone()
                     let h = d.poll_answer_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
+                        let meta = d.poll_answer_handlers[i].meta.clone()
+                        last_meta = meta.clone()
+                        cur_ctx.handler_meta = Option.Some(meta.clone())
+                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        total_actions += gate.1
+                        if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
@@ -532,8 +707,8 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         cur_ctx = run.2
                         match out.result {
                             .Skip => {}
-                            .Handled => { return make_report(cur_ctx, true, total_actions) }
-                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                            .Handled => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
                         }
                     }
                 }
@@ -548,6 +723,12 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                     let f = d.pre_checkout_handlers[i].filter.clone()
                     let h = d.pre_checkout_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
+                        let meta = d.pre_checkout_handlers[i].meta.clone()
+                        last_meta = meta.clone()
+                        cur_ctx.handler_meta = Option.Some(meta.clone())
+                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        total_actions += gate.1
+                        if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
@@ -555,8 +736,8 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         cur_ctx = run.2
                         match out.result {
                             .Skip => {}
-                            .Handled => { return make_report(cur_ctx, true, total_actions) }
-                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                            .Handled => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
                         }
                     }
                 }
@@ -571,6 +752,12 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                     let f = d.shipping_handlers[i].filter.clone()
                     let h = d.shipping_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
+                        let meta = d.shipping_handlers[i].meta.clone()
+                        last_meta = meta.clone()
+                        cur_ctx.handler_meta = Option.Some(meta.clone())
+                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        total_actions += gate.1
+                        if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
@@ -578,8 +765,8 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         cur_ctx = run.2
                         match out.result {
                             .Skip => {}
-                            .Handled => { return make_report(cur_ctx, true, total_actions) }
-                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                            .Handled => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
                         }
                     }
                 }
@@ -594,6 +781,12 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                     let f = d.join_request_handlers[i].filter.clone()
                     let h = d.join_request_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
+                        let meta = d.join_request_handlers[i].meta.clone()
+                        last_meta = meta.clone()
+                        cur_ctx.handler_meta = Option.Some(meta.clone())
+                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        total_actions += gate.1
+                        if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
@@ -601,8 +794,8 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         cur_ctx = run.2
                         match out.result {
                             .Skip => {}
-                            .Handled => { return make_report(cur_ctx, true, total_actions) }
-                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                            .Handled => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
                         }
                     }
                 }
@@ -617,6 +810,12 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                     let f = d.reaction_handlers[i].filter.clone()
                     let h = d.reaction_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
+                        let meta = d.reaction_handlers[i].meta.clone()
+                        last_meta = meta.clone()
+                        cur_ctx.handler_meta = Option.Some(meta.clone())
+                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        total_actions += gate.1
+                        if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
@@ -624,8 +823,8 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         cur_ctx = run.2
                         match out.result {
                             .Skip => {}
-                            .Handled => { return make_report(cur_ctx, true, total_actions) }
-                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                            .Handled => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
                         }
                     }
                 }
@@ -640,6 +839,12 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                     let f = d.business_connection_handlers[i].filter.clone()
                     let h = d.business_connection_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
+                        let meta = d.business_connection_handlers[i].meta.clone()
+                        last_meta = meta.clone()
+                        cur_ctx.handler_meta = Option.Some(meta.clone())
+                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        total_actions += gate.1
+                        if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
@@ -647,8 +852,8 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         cur_ctx = run.2
                         match out.result {
                             .Skip => {}
-                            .Handled => { return make_report(cur_ctx, true, total_actions) }
-                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                            .Handled => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
                         }
                     }
                 }
@@ -664,6 +869,12 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                     let f = d.chat_member_handlers[i].filter.clone()
                     let h = d.chat_member_handlers[i].handler
                     if matches_chat_member(f, cur_ctx, ev) {
+                        let meta = d.chat_member_handlers[i].meta.clone()
+                        last_meta = meta.clone()
+                        cur_ctx.handler_meta = Option.Some(meta.clone())
+                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        total_actions += gate.1
+                        if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
@@ -671,8 +882,8 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                         cur_ctx = run.2
                         match out.result {
                             .Skip => {}
-                            .Handled => { return make_report(cur_ctx, true, total_actions) }
-                            .Stop => { return make_report(cur_ctx, true, total_actions) }
+                            .Handled => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
+                            .Stop => { return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled) }
                         }
                     }
                 }
@@ -684,6 +895,12 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
         let f = d.update_handlers[i].filter.clone()
         let h = d.update_handlers[i].handler
         if matches_update(f, cur_ctx, cur_update) {
+            let meta = d.update_handlers[i].meta.clone()
+            last_meta = meta.clone()
+            cur_ctx.handler_meta = Option.Some(meta.clone())
+            let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+            total_actions += gate.1
+            if !gate.0 { was_throttled = true; continue }
             let out = h(cur_ctx.clone(), cur_update.clone())
             apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
             let cb_id: Option<str> = match cur_update.callback_query.clone() {
@@ -702,20 +919,20 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
                 .Skip => {}
                 .Handled => {
                     match cb_id {
-                        .Some(id) => if !answered { total_actions += auto_answer_callback(b, d.auto_answer_callbacks, id)? },
+                        .Some(id) => if !answered { total_actions += answer_for_meta(b, d.auto_answer_callbacks, last_meta.clone(), id)? },
                         .None => {}
                     }
-                    return make_report(cur_ctx, true, total_actions)
+                    return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled)
                 }
                 .Stop => {
                     match cb_id {
-                        .Some(id) => if !answered { total_actions += auto_answer_callback(b, d.auto_answer_callbacks, id)? },
+                        .Some(id) => if !answered { total_actions += answer_for_meta(b, d.auto_answer_callbacks, last_meta.clone(), id)? },
                         .None => {}
                     }
-                    return make_report(cur_ctx, true, total_actions)
+                    return make_report(cur_ctx, true, total_actions, last_meta.clone(), was_throttled)
                 }
             }
         }
     }
-    make_report(cur_ctx, false, total_actions)
+    make_report(cur_ctx, false, total_actions, last_meta.clone(), was_throttled)
 }

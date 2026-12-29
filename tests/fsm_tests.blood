@@ -57,7 +57,7 @@ test "key_for implements all FSM strategies" {
 }
 
 test "MemoryStorage stores state and data fields independently" {
-    provide { bloodgram.fsm.MemoryStorage } {
+    provide { bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let key = fsm_key()
         assert bloodgram.fsm.FsmStorage.load(key)? is .None
         bloodgram.fsm.FsmStorage.set_state(key, .Some("waiting"))?
@@ -76,7 +76,7 @@ test "MemoryStorage stores state and data fields independently" {
 }
 
 test "MemoryStorage save and set_state preserve the other half of the record" {
-    provide { bloodgram.fsm.MemoryStorage } {
+    provide { bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let key = fsm_key()
         let rec = bloodgram.fsm.FsmRecord { state: .Some("s1"), data: Map.new<str, std.json.Value>() }
         rec.data.insert("k", std.json.Value.from_i64(5))
@@ -89,7 +89,7 @@ test "MemoryStorage save and set_state preserve the other half of the record" {
 }
 
 test "dispatcher stores a state set by a handler" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let bot = bloodgram.bot.Bot.new(FSM_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "start" }, fsm_h_start)
@@ -101,7 +101,7 @@ test "dispatcher stores a state set by a handler" {
 }
 
 test "dispatcher loads state and data into the handler context" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${FSM_TOKEN}/sendMessage", 200, FSM_SEND_JSON)
         let key = fsm_key()
         bloodgram.fsm.FsmStorage.set_state(key, .Some("waiting_name"))?
@@ -118,7 +118,7 @@ test "dispatcher loads state and data into the handler context" {
 }
 
 test "dispatcher persists SetData and ClearState changes" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let bot = bloodgram.bot.Bot.new(FSM_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "set" }, fsm_h_set_data)
@@ -134,7 +134,7 @@ test "dispatcher persists SetData and ClearState changes" {
 }
 
 test "dispatcher applies FSM changes from a skipping handler" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let bot = bloodgram.bot.Bot.new(FSM_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.on_message(bloodgram.dispatcher.MessageFilter.Any, fsm_h_skip_set)
@@ -147,7 +147,7 @@ test "dispatcher applies FSM changes from a skipping handler" {
 }
 
 test "dispatcher uses the configured FSM isolation strategy" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let bot = bloodgram.bot.Bot.new(FSM_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.set_fsm_strategy(.Chat)

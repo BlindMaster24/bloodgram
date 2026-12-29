@@ -5,7 +5,7 @@ priv fn tc_key() -> bloodgram.fsm.StorageKey {
 }
 
 test "FsmContext typed string and integer helpers persist" {
-    provide { bloodgram.fsm.MemoryStorage } {
+    provide { bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let c = bloodgram.fsm.open_context(tc_key())?
         c.set_str("name", "Ann")?
         c.set_i64("age", 30i64)?

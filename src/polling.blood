@@ -27,7 +27,7 @@ pub fn poll_once(
     b: bloodgram.bot.Bot,
     cfg: PollingConfig,
     offset: i64,
-) -> PollOutcome needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } fails { bloodgram.errors.BotError } {
+) -> PollOutcome needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
     let params = bloodgram.methods.GetUpdates {
         offset: .Some(offset),
         timeout: .Some(cfg.timeout_secs),
@@ -59,7 +59,7 @@ pub fn run_polling(
     b: bloodgram.bot.Bot,
     cfg: PollingConfig,
     max_batches: u64,
-) -> Vec<bloodgram.dispatcher.DispatchReport> needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } fails { bloodgram.errors.BotError } {
+) -> Vec<bloodgram.dispatcher.DispatchReport> needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
     let all: Vec<bloodgram.dispatcher.DispatchReport> = []
     let offset: i64 = 0
     let batches: u64 = 0

@@ -47,7 +47,7 @@ priv fn cmf_handler(_ctx: bloodgram.dispatcher.EventContext, _u: bloodgram.types
 
 test "dispatcher routes chat member updates through ChatMemberFilter" {
     let json = r#"{"ok":true,"result":{"message_id":1,"date":1700000000,"chat":{"id":10,"type":"private"}}}"#
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/sendMessage", 200, json)
         let bot = bloodgram.bot.Bot.new("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z")
         let d = bloodgram.dispatcher.Dispatcher.new()

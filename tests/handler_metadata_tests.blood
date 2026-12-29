@@ -1,0 +1,166 @@
+namespace bloodgram.tests
+
+const META_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+
+priv fn meta_bot() -> bloodgram.bot.Bot {
+    bloodgram.bot.Bot.new(META_TOKEN)
+}
+
+priv fn meta_callback_update() -> bloodgram.types.Update {
+    let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "A" }
+    let cq = bloodgram.types.CallbackQuery { id: "cb1", from: user, chat_instance: "ci" }
+    bloodgram.types.Update { update_id: 1, callback_query: Option.Some(cq) }
+}
+
+priv fn meta_message_update(text: str) -> bloodgram.types.Update {
+    let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "A" }
+    let chat = bloodgram.types.Chat { id: 10, type: "private" }
+    let msg = bloodgram.types.Message { message_id: 5, date: 1, chat, from: Option.Some(user), text: Option.Some(text.clone()) }
+    bloodgram.types.Update { update_id: 2, message: Option.Some(msg) }
+}
+
+priv fn meta_h_handled(_ctx: bloodgram.dispatcher.EventContext, _cq: bloodgram.types.CallbackQuery) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn meta_h_pong(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(10), "pong")
+}
+
+priv fn meta_h_name(ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let name = match ctx.handler_meta.clone() {
+        .Some(meta) => meta.name.clone(),
+        .None => "none",
+    }
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(10), name)
+}
+
+test "handler metadata builders record name chat action throttle and commands" {
+    let meta = bloodgram.dispatcher.HandlerMeta.new("start")
+        .with_chat_action("typing")
+        .with_throttle(bloodgram.util.RateLimitRule { limit: 3u64, window_ms: 1000u64 }, bloodgram.dispatcher.ThrottleKey.User)
+        .with_command("start", "Start the bot")
+    assert meta.name == "start"
+    assert meta.chat_action == Option.Some("typing")
+    assert meta.commands.len() == 1u64
+    assert meta.commands[0u64].description == "Start the bot"
+}
+
+test "per-handler callback answer text applies without the global toggle" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${META_TOKEN}/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let meta = bloodgram.dispatcher.HandlerMeta.new("pay").with_callback_answer(Option.Some("Done"), true)
+        d.on_callback_query_with_meta(bloodgram.dispatcher.CallbackFilter.Any, meta, meta_h_handled)
+        let report = d.dispatch(meta_bot(), meta_callback_update())?
+        assert report.handled && report.handler == "pay"
+        let reqs = http.ClientStubCtrl.requests()
+        assert reqs.len() == 1u64
+        let okb = match reqs[0u64].body { .Json { data } => data.contains("Done") && data.contains("show_alert"), _ => false }
+        assert okb
+    }
+}
+
+test "per-handler disabled callback answer overrides the global toggle" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.set_auto_answer_callbacks(true)
+        let meta = bloodgram.dispatcher.HandlerMeta.new("quiet").without_callback_answer()
+        d.on_callback_query_with_meta(bloodgram.dispatcher.CallbackFilter.Any, meta, meta_h_handled)
+        let report = d.dispatch(meta_bot(), meta_callback_update())?
+        assert report.handled
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "chat action metadata is sent before handler actions" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${META_TOKEN}/sendChatAction", 200, r#"{"ok":true,"result":true}"#)
+        http.ClientStubCtrl.on_post("/bot${META_TOKEN}/sendMessage", 200, r#"{"ok":true,"result":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"},"text":"pong"}}"#)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let meta = bloodgram.dispatcher.HandlerMeta.new("ping").with_chat_action("typing")
+        d.on_message_with_meta(bloodgram.dispatcher.MessageFilter.Any, meta, meta_h_pong)
+        let report = d.dispatch(meta_bot(), meta_message_update("ping"))?
+        assert report.handled && report.actions_run == 2u64
+        let reqs = http.ClientStubCtrl.requests()
+        assert reqs[0u64].path.contains("sendChatAction")
+        assert reqs[1u64].path.contains("sendMessage")
+    }
+}
+
+test "throttle metadata stops the second update for the same user" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${META_TOKEN}/sendMessage", 200, r#"{"ok":true,"result":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"},"text":"pong"}}"#)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let rule = bloodgram.util.RateLimitRule { limit: 1u64, window_ms: 60000u64 }
+        let meta = bloodgram.dispatcher.HandlerMeta.new("ping").with_throttle(rule, bloodgram.dispatcher.ThrottleKey.User)
+        d.on_message_with_meta(bloodgram.dispatcher.MessageFilter.Any, meta, meta_h_pong)
+        let first = d.dispatch(meta_bot(), meta_message_update("ping"))?
+        assert first.handled && !first.throttled
+        let second = d.dispatch(meta_bot(), meta_message_update("ping"))?
+        assert !second.handled && second.throttled
+        assert http.ClientStubCtrl.request_count() == 1u64
+    }
+}
+
+test "handler metadata is visible to the handler through the context" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${META_TOKEN}/sendMessage", 200, r#"{"ok":true,"result":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"},"text":"whoami"}}"#)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message_with_meta(bloodgram.dispatcher.MessageFilter.Any, bloodgram.dispatcher.HandlerMeta.new("whoami"), meta_h_name)
+        let report = d.dispatch(meta_bot(), meta_message_update("who"))?
+        assert report.handled
+        let reqs = http.ClientStubCtrl.requests()
+        let okb = match reqs[0u64].body { .Json { data } => data.contains("whoami"), _ => false }
+        assert okb
+    }
+}
+
+test "sync_commands collects metadata commands and command filters" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${META_TOKEN}/setMyCommands", 200, r#"{"ok":true,"result":true}"#)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let start_meta = bloodgram.dispatcher.HandlerMeta.new("start").with_command("start", "Start the bot")
+        d.on_message_with_meta(bloodgram.dispatcher.MessageFilter.CommandStart, start_meta, meta_h_pong)
+        let help_meta = bloodgram.dispatcher.HandlerMeta.new("help").with_command("help", "Show help")
+        d.on_message_with_meta(bloodgram.dispatcher.MessageFilter.Command { name: "help" }, help_meta, meta_h_pong)
+        let synced = bloodgram.dispatcher.sync_commands(meta_bot(), d)?
+        assert synced.len() == 2u64
+        assert synced[0u64].command == "start"
+        assert synced[1u64].command == "help"
+        let reqs = http.ClientStubCtrl.requests()
+        let okb = match reqs[0u64].body { .Json { data } => data.contains("Start the bot") && data.contains("Show help"), _ => false }
+        assert okb
+    }
+}
+
+test "sync_commands rejects a command filter without a description" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "help" }, meta_h_pong)
+        let outcome: Result<Vec<bloodgram.types.BotCommand>, bloodgram.errors.BotError> = try {
+            Result.Ok(bloodgram.dispatcher.sync_commands(meta_bot(), d)?)
+        } catch { e => Result.Err(e) }
+        let invalid = match outcome {
+            .Err(e) => match e { .InvalidInput(_) => true, _ => false },
+            .Ok(_) => false,
+        }
+        assert invalid
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "router include preserves handler metadata" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${META_TOKEN}/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
+        let child = bloodgram.dispatcher.Router.new("child")
+        let meta = bloodgram.dispatcher.HandlerMeta.new("child-pay").with_callback_answer(Option.Some("Child"), false)
+        child.on_callback_query_with_meta(bloodgram.dispatcher.CallbackFilter.Any, meta, meta_h_handled)
+        let root = bloodgram.dispatcher.Router.new("root")
+        root.include(child)
+        let d = root.to_dispatcher()
+        let report = d.dispatch(meta_bot(), meta_callback_update())?
+        assert report.handled && report.handler == "child-pay"
+        assert http.ClientStubCtrl.request_count() == 1u64
+    }
+}

@@ -1,6 +1,7 @@
 # bloodgram development plan
 
 Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **398 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 398.
+Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **395 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 395.
 
 ## Done
 
@@ -47,6 +48,7 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 - [x] Rate limiting batch: fixed-window `bloodgram.util.RateLimiter` service, thread-safe `MemoryRateLimiter`, rule/decision structs, user/chat/pair key helpers and `check_rate_limit` Clock helper with `std.sys.Clock.Test` boundary tests and PoolTasks concurrency test; documented Dispatcher middleware service-capture constraint (382 tests).
 - [x] Deterministic audit batch: seeded 300-step fixed-window throttle oracle, generated nested attachment extraction checks, repeated concurrent download order checks and exhaustive story active-period boundaries (386 tests).
 - [x] Local Bot API server + TEST preset batch: `ApiServer` production/test/from_base/local presets, local-mode absolute `file_path` downloads from disk under a root guard, 2 GiB local download cap, `file://` local-path sending helper (398 tests).
+- [x] Handler metadata batch: typed `HandlerMeta` (name/chat action/callback-answer policy/throttle/commands) via `on_<kind>_with_meta`, dispatcher-interpreted chat action, per-handler callback answer over the global toggle, throttling with `DispatchReport.handler`/`throttled`, and `sync_commands` collecting metadata + command-filter names into validated `setMyCommands` (395 tests).
 
 Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` method; ephemeral sends go through `sendMessage` with `ephemeral_message_parameters`.
 
@@ -59,7 +61,7 @@ Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` meth
 - [x] FSM/scenes completeness batch: `UserInTopic` strategy, destiny namespaces with back-compatible key text, scene history cap (10), wizard goto/retake/back/exit transitions, enter reset options, validating `SceneRegistry`, state-group helpers and filters (7 tests). Still deferred: business_connection_id/is_guest/sender_chat key dimensions and scene lifecycle hook dispatch (needs EventContext/dispatcher design).
 
 - [ ] Nested `attach://` strings in other generated unions/types (`InputMedia*`, `InputSticker`, paid media) still use plain `str` fields; cleanup requires a broader generator/type migration so nested file attachments are extracted like story/profile uploads.
-- [ ] Dispatcher `fn` middleware cannot access `RateLimiter`/`Clock` services, so throttling is applied at effectful call sites around dispatch; revisit only if Blood gains effectful/capturing middleware callbacks or a service-aware dispatcher hook is designed.
+- [ ] Dispatcher `fn` middleware cannot access `RateLimiter`/`Clock` services; per-handler throttling is covered by `HandlerMeta`, but arbitrary service-aware middleware still needs effectful/capturing callbacks or a scoped two-phase middleware design.
 
 ## Gate for every batch
 

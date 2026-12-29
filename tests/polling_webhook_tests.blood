@@ -11,7 +11,7 @@ priv fn pw_on_msg(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.
 }
 
 test "poll_once dispatches updates and advances the offset" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/getUpdates", 200, PW_GET_ONE_JSON)
         http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/sendMessage", 200, PW_SEND_JSON)
         let bot = bloodgram.bot.Bot.new(PW_TOKEN)
@@ -30,7 +30,7 @@ test "poll_once dispatches updates and advances the offset" {
 }
 
 test "poll_once advances the offset past the largest update id" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/getUpdates", 200, PW_GET_TWO_JSON)
         http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/sendMessage", 200, PW_SEND_JSON)
         let bot = bloodgram.bot.Bot.new(PW_TOKEN)
@@ -43,7 +43,7 @@ test "poll_once advances the offset past the largest update id" {
 }
 
 test "poll_once counts dispatch failures without stopping" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/getUpdates", 200, PW_GET_ONE_JSON)
         http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#)
         let bot = bloodgram.bot.Bot.new(PW_TOKEN)
@@ -58,7 +58,7 @@ test "poll_once counts dispatch failures without stopping" {
 }
 
 test "run_polling respects max_batches" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/getUpdates", 200, r#"{"ok":true,"result":[]}"#)
         let bot = bloodgram.bot.Bot.new(PW_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
@@ -69,7 +69,7 @@ test "run_polling respects max_batches" {
 }
 
 test "handle_webhook dispatches a valid update with the right secret" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/sendMessage", 200, PW_SEND_JSON)
         let bot = bloodgram.bot.Bot.new(PW_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
@@ -82,7 +82,7 @@ test "handle_webhook dispatches a valid update with the right secret" {
 }
 
 test "handle_webhook rejects a wrong secret" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let bot = bloodgram.bot.Bot.new(PW_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
         let reply = bloodgram.webhook.handle_webhook(d, bot, "s3cret", "wrong", PW_UPDATE_BODY)
@@ -92,7 +92,7 @@ test "handle_webhook rejects a wrong secret" {
 }
 
 test "handle_webhook rejects a malformed update body" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let bot = bloodgram.bot.Bot.new(PW_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
         let reply = bloodgram.webhook.handle_webhook(d, bot, "s3cret", "s3cret", "not json")
@@ -102,7 +102,7 @@ test "handle_webhook rejects a malformed update body" {
 }
 
 test "handle_webhook reports 500 when an action fails" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#)
         let bot = bloodgram.bot.Bot.new(PW_TOKEN)
         bot.max_retries = 0
@@ -114,7 +114,7 @@ test "handle_webhook reports 500 when an action fails" {
 }
 
 test "handle_webhook skips the secret check when secret is empty" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${PW_TOKEN}/sendMessage", 200, PW_SEND_JSON)
         let bot = bloodgram.bot.Bot.new(PW_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()

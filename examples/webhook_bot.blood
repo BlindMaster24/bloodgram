@@ -29,7 +29,7 @@ pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloo
     }
     let secret = std.sys.Env.var_non_empty("TELEGRAM_WEBHOOK_SECRET") ?? ""
     let bot = bloodgram.bot.Bot.new(token)
-    provide { http.Client.Host, bloodgram.fsm.MemoryStorage, EchoRouter, bloodgram.webhook.WebhookApp(bot, secret) } {
+    provide { http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter, EchoRouter, bloodgram.webhook.WebhookApp(bot, secret) } {
         std.sys.Stdio.eprintln("listening on http://127.0.0.1:8080/webhook")
         http.serve(8080)?
     }

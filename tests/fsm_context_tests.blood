@@ -27,7 +27,7 @@ priv fn fc_h_report(ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.type
 }
 
 test "FsmContext persists state and data and stays in sync" {
-    provide { bloodgram.fsm.MemoryStorage } {
+    provide { bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let ctx = bloodgram.fsm.open_context(fc_key())?
         assert ctx.state is .None
         ctx.set_state(.Some("s1"))?
@@ -53,7 +53,7 @@ test "FsmContext persists state and data and stays in sync" {
 }
 
 test "FsmContext reload picks up external changes" {
-    provide { bloodgram.fsm.MemoryStorage } {
+    provide { bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let ctx = bloodgram.fsm.open_context(fc_key())?
         bloodgram.fsm.FsmStorage.set_state(fc_key(), .Some("external"))?
         ctx.reload()?
@@ -90,7 +90,7 @@ test "scene_enter and scene_leave build FsmChange values" {
 }
 
 test "dispatcher stores scene state and exposes it to the next handler" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${FC_TOKEN}/sendMessage", 200, FC_SEND_JSON)
         let bot = bloodgram.bot.Bot.new(FC_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()

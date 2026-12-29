@@ -25,6 +25,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 #### Examples coverage
 - Added `payments_bot` (Telegram Stars invoice, pre-checkout answer, successful-payment confirmation), `inline_bot` (inline article results) and `media_bot` (photo by URL and two-photo media group) examples with inline tests for their pure builders; CI now builds every example instead of only `echo`.
 
+#### Handler metadata and command sync
+- Added typed `HandlerMeta` per-handler metadata (name, chat action, callback-answer policy, throttle rule/key, bot commands) declared via `on_<kind>_with_meta` on `Dispatcher` and `Router`, replacing aiogram-style flags. The dispatcher sends the chat action before the handler, applies per-handler callback answers over the global toggle in both directions, skips throttled handlers, and exposes `ctx.handler_meta`; `DispatchReport` gains `handler` and `throttled`. `dispatch`/polling/webhook now need `bloodgram.util.RateLimiter` (provide `MemoryRateLimiter`).
+- Added `sync_commands(bot, dispatcher)` / `Router.sync_commands(bot)` collecting metadata commands and `Command`/`CommandStart` filter names, deduplicated, published via validated `setMyCommands`; a filter command without a metadata description fails with `InvalidInput` before HTTP.
+- Added 9 handler-metadata tests (builders, per-handler answer on/off, chat-action ordering, throttling, context visibility, command sync, missing-description rejection, router include).
 #### Deterministic audit tests
 - Added 4 deterministic audit tests: seeded 300-step fixed-window throttle oracle with clock rollback and invalid rules, nested generated attachment extraction for story/profile unions, repeated concurrent download order/request-count checks under `Tasks.Deterministic`, and exhaustive story active-period boundary validation.
 

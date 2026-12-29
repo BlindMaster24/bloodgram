@@ -23,6 +23,8 @@ pub struct EventContext {
     pub fsm_data: Map<str, std.json.Value> = Map.new<str, std.json.Value>()
     /// Free-form workflow data shared across middleware and handlers.
     pub data: Map<str, str> = Map.new<str, str>()
+    /// Metadata of the matched handler, set by the dispatcher before it runs.
+    pub handler_meta: Option<HandlerMeta> = .None
 }
 
 priv fn boost_source_user(source: bloodgram.types.ChatBoostSourceUnion) -> Option<bloodgram.types.User> {

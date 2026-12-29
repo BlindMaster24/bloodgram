@@ -17,7 +17,7 @@ priv layer WhaRouter: bloodgram.webhook.WebhookRouter {
 }
 
 test "WebhookApp layer dispatches a signed update and returns ok" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, WhaRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(WHA_TOKEN), "s3cret") } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter, WhaRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(WHA_TOKEN), "s3cret") } {
         http.ClientStubCtrl.on_post("/bot${WHA_TOKEN}/sendMessage", 200, WHA_SEND_JSON)
         let resp = http.call(http.Method.Post, "/webhook", "X-Telegram-Bot-Api-Secret-Token: s3cret", WHA_BODY)
         assert resp.status == 200u16
@@ -30,7 +30,7 @@ test "WebhookApp layer dispatches a signed update and returns ok" {
 }
 
 test "WebhookApp layer rejects a wrong secret header" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, WhaRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(WHA_TOKEN), "s3cret") } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter, WhaRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(WHA_TOKEN), "s3cret") } {
         let resp = http.call(http.Method.Post, "/webhook", "X-Telegram-Bot-Api-Secret-Token: wrong", WHA_BODY)
         assert resp.status == 403u16
         assert http.ClientStubCtrl.request_count() == 0
@@ -38,7 +38,7 @@ test "WebhookApp layer rejects a wrong secret header" {
 }
 
 test "WebhookApp layer returns 400 for malformed body and 404 for other routes" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, WhaRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(WHA_TOKEN), "s3cret") } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter, WhaRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(WHA_TOKEN), "s3cret") } {
         let bad = http.call(http.Method.Post, "/webhook", "X-Telegram-Bot-Api-Secret-Token: s3cret", "not json")
         assert bad.status == 400u16
         let missing = http.call(http.Method.Post, "/other", "X-Telegram-Bot-Api-Secret-Token: s3cret", WHA_BODY)
@@ -47,7 +47,7 @@ test "WebhookApp layer returns 400 for malformed body and 404 for other routes" 
 }
 
 test "WebhookApp layer treats the secret header name case-insensitively" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, WhaRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(WHA_TOKEN), "s3cret") } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter, WhaRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(WHA_TOKEN), "s3cret") } {
         http.ClientStubCtrl.on_post("/bot${WHA_TOKEN}/sendMessage", 200, WHA_SEND_JSON)
         let resp = http.call(http.Method.Post, "/webhook", "x-telegram-bot-api-secret-token: s3cret", WHA_BODY)
         assert resp.status == 200u16

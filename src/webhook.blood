@@ -25,7 +25,7 @@ pub fn handle_webhook(
     secret: str,
     header_secret: str,
     body: str,
-) -> WebhookReply needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } {
+) -> WebhookReply needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } {
     if secret.len() > 0 && !secret_eq(secret, header_secret) {
         return WebhookReply { status: 403, body: "forbidden" }
     }

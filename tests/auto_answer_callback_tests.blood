@@ -9,7 +9,7 @@ priv fn ac_update_handled(_ctx: bloodgram.dispatcher.EventContext, _upd: bloodgr
 }
 
 test "dispatcher auto-answers callbacks handled by generic update handlers" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
         let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "A" }
         let cq = bloodgram.types.CallbackQuery { id: "cb1", from: user, chat_instance: "ci" }
@@ -29,7 +29,7 @@ test "dispatcher auto-answers callbacks handled by generic update handlers" {
 
 
 test "dispatcher auto-answers handled callback queries" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
         let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "A" }
         let cq = bloodgram.types.CallbackQuery { id: "cb1", from: user, chat_instance: "ci" }
@@ -51,7 +51,7 @@ priv fn ac_h_answered(_ctx: bloodgram.dispatcher.EventContext, cq: bloodgram.typ
 }
 
 test "dispatcher does not auto-answer when the handler already answered" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
         let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "A" }
         let cq = bloodgram.types.CallbackQuery { id: "cb1", from: user, chat_instance: "ci" }
@@ -81,7 +81,7 @@ priv fn ac_err_answers(_ctx: bloodgram.dispatcher.EventContext, _err: bloodgram.
 }
 
 test "dispatcher does not auto-answer when an error handler already answered" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#)
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
         let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "A" }
@@ -116,7 +116,7 @@ priv fn ac_err_noop(_ctx: bloodgram.dispatcher.EventContext, _err: bloodgram.err
 }
 
 test "dispatcher keeps an answer when a later action fails" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#)
         let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "A" }
@@ -138,7 +138,7 @@ priv fn ac_h_other_answer(_ctx: bloodgram.dispatcher.EventContext, _cq: bloodgra
 }
 
 test "dispatcher auto-answers after a handler answered a different callback" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
         let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "A" }
         let cq = bloodgram.types.CallbackQuery { id: "cb1", from: user, chat_instance: "ci" }
@@ -167,7 +167,7 @@ priv fn ac_h_after_skip(_ctx: bloodgram.dispatcher.EventContext, _cq: bloodgram.
 }
 
 test "dispatcher does not auto-answer after a skipped handler answered" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
         let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "A" }
         let cq = bloodgram.types.CallbackQuery { id: "cb1", from: user, chat_instance: "ci" }
@@ -194,7 +194,7 @@ priv fn ac_err_typing(_ctx: bloodgram.dispatcher.EventContext, _err: bloodgram.e
 }
 
 test "dispatcher counts completed actions across an error handler" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#)
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/sendChatAction", 200, r#"{"ok":true,"result":true}"#)
@@ -220,7 +220,7 @@ priv fn ac_h_answer_stop(_ctx: bloodgram.dispatcher.EventContext, cq: bloodgram.
 }
 
 test "dispatcher does not auto-answer a stopped handler that answered" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
         let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "A" }
         let cq = bloodgram.types.CallbackQuery { id: "cb1", from: user, chat_instance: "ci" }
@@ -247,7 +247,7 @@ priv fn ac_update_answer_skip(_ctx: bloodgram.dispatcher.EventContext, upd: bloo
 }
 
 test "dispatcher does not auto-answer when a skipped callback handler answered before an update handler" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
         let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "A" }
         let cq = bloodgram.types.CallbackQuery { id: "cb1", from: user, chat_instance: "ci" }
@@ -265,7 +265,7 @@ test "dispatcher does not auto-answer when a skipped callback handler answered b
 }
 
 test "dispatcher does not auto-answer when a skipped update handler answered before another update handler" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/answerCallbackQuery", 200, r#"{"ok":true,"result":true}"#)
         let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "A" }
         let cq = bloodgram.types.CallbackQuery { id: "cb1", from: user, chat_instance: "ci" }

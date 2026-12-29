@@ -11,7 +11,7 @@ priv fn mrg_other(_ctx: bloodgram.dispatcher.EventContext, _m: bloodgram.types.M
 }
 
 test "Dispatcher.merge includes router handlers" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), bloodgram.fsm.MemoryStorage, std.sys.Clock.Fixed } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter, std.sys.Clock.Fixed } {
         let router = bloodgram.dispatcher.Dispatcher.new()
         router.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "start" }, mrg_pong)
         router.on_message(bloodgram.dispatcher.MessageFilter.Any, mrg_other)
