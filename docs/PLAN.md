@@ -1,11 +1,6 @@
 # bloodgram development plan
 
-Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **398 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 398.
-Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **395 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 395.
-Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **392 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 392.
->>>>>>> batch/keyboard
 Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **428 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 428.
-Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **396 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 396.
 
 ## Done
 
@@ -53,10 +48,8 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 - [x] Nested attach:// typed uploads: generator maps InputMedia*/InputPaidMedia*/InputSticker attach fields to InputFileUnion, collect_files walkers feed generated attachments() for media-group/edit-media/paid-media/sticker/poll/rich-message methods, deterministic regeneration (392 tests).
 - [x] Formatted-text tree batch: `TextNode` tree with `render_text` computing UTF-16 entity offsets into `ParsedText`, `text_from_parsed` inverse for nested entities, layout helpers, 10 tests incl. seeded generated-tree property test (396 tests).
 - [x] Deterministic audit batch: seeded 300-step fixed-window throttle oracle, generated nested attachment extraction checks, repeated concurrent download order checks and exhaustive story active-period boundaries (386 tests).
-<<<<<<< HEAD
 - [x] Local Bot API server + TEST preset batch: `ApiServer` production/test/from_base/local presets, local-mode absolute `file_path` downloads from disk under a root guard, 2 GiB local download cap, `file://` local-path sending helper (398 tests).
 - [x] Handler metadata batch: typed `HandlerMeta` (name/chat action/callback-answer policy/throttle/commands) via `on_<kind>_with_meta`, dispatcher-interpreted chat action, per-handler callback answer over the global toggle, throttling with `DispatchReport.handler`/`throttled`, and `sync_commands` collecting metadata + command-filter names into validated `setMyCommands` (395 tests).
-=======
 - [x] Keyboard builder batch: Inline/ReplyKeyboardBuilder with add/row/attach/adjust/from_markup, validating build() and missing button constructors (428 tests).
 
 Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` method; ephemeral sends go through `sendMessage` with `ephemeral_message_parameters`.
