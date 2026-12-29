@@ -168,7 +168,7 @@ pub fn redact_transport_error(e: http.ClientError, token: str) -> http.ClientErr
             method,
             url: bloodgram.redact_token(url, token),
             status,
-            headers: headers.clone(),
+            headers,
             body: redact_body(body, token),
             kind: redact_response_error(kind, token),
         }
@@ -186,7 +186,7 @@ priv fn redact_request_error(kind: http.RequestError, token: str) -> http.Reques
         .Tls { kind, detail } => http.RequestError.Tls { kind, detail: bloodgram.redact_token(detail, token) }
         .Transport { detail } => http.RequestError.Transport { detail: bloodgram.redact_token(detail, token) }
         .BodyRead { detail } => http.RequestError.BodyRead { detail: bloodgram.redact_token(detail, token) }
-        other => other.clone()
+        other => other
     }
 }
 
@@ -194,12 +194,12 @@ priv fn redact_response_error(kind: http.ResponseError, token: str) -> http.Resp
     match kind {
         .Decode { detail } => http.ResponseError.Decode { detail: bloodgram.redact_token(detail, token) }
         .Malformed { detail } => http.ResponseError.Malformed { detail: bloodgram.redact_token(detail, token) }
-        other => other.clone()
+        other => other
     }
 }
 
 priv fn redact_body(body: Vec<u8>, token: str) -> Vec<u8> {
-    let text = try { std.text.from_utf8_slice(body)? } catch { std.Malformed { .. } => return body.clone() }
+    let text = try { std.text.from_utf8_slice(body)? } catch { _ => return body.clone() }
     if !text.contains(token) { return body.clone() }
     std.bytes.of_str(bloodgram.redact_token(text, token))
 }

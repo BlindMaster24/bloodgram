@@ -15,11 +15,11 @@ pub enum FsmStrategy {
     /// One shared state for the whole bot.
     Global
     /// Separate state per user inside each forum topic, falling back to user-in-chat.
-    UserInTopic,
+    UserInTopic
 }
 
 /// Storage key identifying one FSM record.
-@derive(std.Eq, std.Show)
+@derive(std.Eq, Copy, std.Show)
 pub struct StorageKey {
     pub bot_id: i64
     pub chat_id: i64

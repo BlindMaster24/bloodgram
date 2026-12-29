@@ -120,7 +120,7 @@ priv fn normalize_segments(path: str) -> Option<Vec<str>> {
         }
         if segment == ".." {
             if parts.len() == 0u64 { return .None }
-            let _ = parts.pop() ?? ""
+            let _ = parts.pop()
             continue
         }
         parts.push(segment.clone())
@@ -326,7 +326,7 @@ priv fn with_method(e: bloodgram.errors.BotError, method: str) -> bloodgram.erro
             migrate_to_chat_id: t.migrate_to_chat_id,
             method: method.clone(),
         })
-        other => other.clone()
+        other => other
     }
 }
 

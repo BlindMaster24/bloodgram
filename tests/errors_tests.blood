@@ -96,5 +96,5 @@ test "redact_transport_error removes the token from url and details" {
 }
 
 priv fn mk_error(code: i64, description: str) -> bloodgram.errors.TelegramError {
-    bloodgram.errors.TelegramError { code, description: description.clone() }
+    bloodgram.errors.TelegramError { code, description }
 }
