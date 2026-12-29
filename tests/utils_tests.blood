@@ -135,3 +135,38 @@ test "verify_webapp_init_data rejects tampered data, wrong token and bad input" 
     assert bloodgram.util.verify_webapp_init_data("a=%ZZ&hash=abc", WEBAPP_TOKEN.clone()) is .None
     assert bloodgram.util.verify_webapp_init_data(WEBAPP_INIT_DATA.replace("9138", "zzzz"), WEBAPP_TOKEN.clone()) is .None
 }
+
+test "escape_html handles specials at both ends and empty input" {
+    assert bloodgram.util.escape_html("&<>") == "&amp;&lt;&gt;"
+    assert bloodgram.util.escape_html("") == ""
+    assert bloodgram.util.escape_html("plain text") == "plain text"
+    assert bloodgram.util.escape_html("&amp;") == "&amp;amp;"
+}
+
+test "escape_markdown_v2 handles specials at both ends and empty input" {
+    assert bloodgram.util.escape_markdown_v2(".a.") == "\\.a\\."
+    assert bloodgram.util.escape_markdown_v2("") == ""
+    assert bloodgram.util.escape_markdown_v2("plain") == "plain"
+}
+
+test "utf16_slice handles zero length and end boundaries" {
+    assert bloodgram.util.utf16_slice("a😀b", 1, 0) == .Some("")
+    assert bloodgram.util.utf16_slice("a😀b", 4, 0) == .Some("")
+    assert bloodgram.util.utf16_slice("a😀b", 2, 0) is .None
+    assert bloodgram.util.utf16_slice("a😀b", 5, 0) is .None
+    assert bloodgram.util.utf16_slice("", 0, 0) == .Some("")
+}
+
+test "text_from_parsed orders many reversed entities by offset" {
+    let entities: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    entities.push(bloodgram.types.MessageEntity { type: "bold", offset: 6i64, length: 1i64 })
+    entities.push(bloodgram.types.MessageEntity { type: "italic", offset: 3i64, length: 1i64 })
+    entities.push(bloodgram.types.MessageEntity { type: "bold", offset: 0i64, length: 1i64 })
+    let parsed = bloodgram.util.ParsedText { text: "a b c d", entities }
+    let rendered = bloodgram.util.render_text(bloodgram.util.text_from_parsed(parsed))
+    assert rendered.text == "a b c d"
+    assert rendered.entities.len() == 3
+    assert rendered.entities[0].offset == 0i64
+    assert rendered.entities[1].offset == 3i64
+    assert rendered.entities[2].offset == 6i64
+}

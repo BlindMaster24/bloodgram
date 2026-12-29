@@ -136,3 +136,6 @@ Chronological record of changes, the reason for each, and how it was verified. N
 
 ## 2026-12-29 — dispatch routing test coverage
 - Test-engineer audit: dispatcher typed registration for most update kinds, test builders, `all_update_types`, `is_message_kind` and `error_from_value` had no direct tests. Added `tests/dispatch_routing_tests.blood` (12 tests) covering routing of all 29 kinds + Other, filter rejection, meta names, Skip fall-through, router include and allowed_updates order. No bugs found. Verified full gate BLOOD_JOBS=1: check ok, test 621 passed, lint exit 0 (pre-existing advice only, none in new file), echo example build.
+
+## 2026-12-29 — performance pass on text hot paths
+- Profiled escaping, UTF-16 slicing and formatted-text render/rebuild. Found cubic entity handling: bubble sort rebuilt the whole entity vector on every swap and span placement copied it per entity. Replaced with stable in-place insertion sort and index assignment; `escape_html`/`escape_markdown_v2` single-pass bulk copies; `utf16_slice` one scan. Bench (50 reversed entities, 20k `text_from_parsed` + 3M escapes): old code did not finish the entity section within 4 minutes under load, new code completes the whole bench in ~9s user time. 4 regression tests added.

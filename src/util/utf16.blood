@@ -77,20 +77,38 @@ pub fn utf16_to_byte(text: str, offset: u64) -> Option<u64> {
 }
 
 /// Slice text by UTF-16 offset and length; None when boundaries split code points.
+/// Single scan: both boundaries are located in one pass instead of rescanning
+/// from the start for the end offset.
 pub fn utf16_slice(text: str, offset: u64, length: u64) -> Option<str> {
     if length > std.u64.MAX - offset { return Option<str>.None }
     let end = offset + length
-    match utf16_to_byte(text, offset) {
-        .Some(start_byte) => match utf16_to_byte(text, end) {
-            .Some(end_byte) => {
-                if start_byte <= end_byte && end_byte <= text.len() {
-                    .Some(text[start_byte..end_byte].clone())
-                } else {
-                    Option<str>.None
-                }
+    let units: u64 = 0
+    let i: u64 = 0
+    let n = text.len()
+    let start_byte: Option<u64> = Option<u64>.None
+    while i < n {
+        if units == offset && start_byte.is_none() { start_byte = .Some(i) }
+        if units == end {
+            match start_byte {
+                .Some(s) => return .Some(text[s..i].clone()),
+                .None => return Option<str>.None,
             }
-            .None => Option<str>.None
-        },
-        .None => Option<str>.None,
+        }
+        if units > end { return Option<str>.None }
+        match scan_char(text, i) {
+            .Some(ch) => {
+                units += ch.1
+                i += ch.0
+            }
+            .None => return Option<str>.None,
+        }
     }
+    if units == offset && start_byte.is_none() { start_byte = .Some(i) }
+    if units == end {
+        match start_byte {
+            .Some(s) => return .Some(text[s..i].clone()),
+            .None => return Option<str>.None,
+        }
+    }
+    Option<str>.None
 }

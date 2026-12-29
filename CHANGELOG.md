@@ -17,6 +17,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Redis TCP replies are capped at 16 MiB instead of buffering unboundedly.
 - Added 4 security regression tests.
 
+### Performance
+- `escape_html` / `escape_markdown_v2` are single-pass with bulk run copies (was three full `replace` scans / byte-by-byte pushes); `utf16_slice` locates both boundaries in one scan; formatted-text entity sort is a stable in-place insertion sort and span placement writes by index instead of rebuilding the entity vector per swap/placement (was cubic in entity count).
 
 ### Fixed
 #### Transport security audit

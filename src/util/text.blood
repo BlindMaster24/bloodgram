@@ -1,9 +1,25 @@
 /// Telegram text formatting helpers: HTML and MarkdownV2 escaping.
 namespace bloodgram.util
 
-/// Escape &, < and > for Telegram HTML parse mode.
+/// Escape &, < and > for Telegram HTML parse mode in a single pass,
+/// copying unescaped runs in bulk instead of three full replace scans.
 pub fn escape_html(text: str) -> str {
-    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    let out = std.bytes.Bytes.new()
+    let n = text.len()
+    let run_start: u64 = 0
+    for i in 0..n {
+        let b = text.byte(i)
+        if b == '&' || b == '<' || b == '>' {
+            if i > run_start { out.push_str(text[run_start..i]) }
+            if b == '&' { out.push_str("&amp;") }
+            if b == '<' { out.push_str("&lt;") }
+            if b == '>' { out.push_str("&gt;") }
+            run_start = i + 1
+        }
+    }
+    if run_start == 0u64 { return text.clone() }
+    if run_start < n { out.push_str(text[run_start..n]) }
+    out.to_str() ?? text.clone()
 }
 
 /// Whether b is a MarkdownV2 character that must be escaped.
@@ -14,15 +30,22 @@ priv fn md_special(b: u8) -> bool {
     false
 }
 
-/// Escape all MarkdownV2 reserved characters in text.
+/// Escape all MarkdownV2 reserved characters in text, copying
+/// unescaped runs in bulk instead of pushing byte by byte.
 pub fn escape_markdown_v2(text: str) -> str {
     let out = std.bytes.Bytes.new()
     let n = text.len()
+    let run_start: u64 = 0
     for i in 0..n {
-        let b = text.byte(i)
-        if md_special(b) { out.push_byte('\\') }
-        out.push_byte(b)
+        if md_special(text.byte(i)) {
+            if i > run_start { out.push_str(text[run_start..i]) }
+            out.push_byte('\\')
+            out.push_byte(text.byte(i))
+            run_start = i + 1
+        }
     }
+    if run_start == 0u64 { return text.clone() }
+    if run_start < n { out.push_str(text[run_start..n]) }
     out.to_str() ?? text.clone()
 }
 

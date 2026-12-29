@@ -141,7 +141,7 @@ priv fn render_wrapped(mut state: RenderState, entity: bloodgram.types.MessageEn
             let placed = entity.clone()
             placed.offset = start.to_i64()
             placed.length = length.to_i64()
-            state.entities = replace_at(state.entities.clone(), slot, placed)
+            state.entities[slot] = placed
         }
     }
 }
@@ -150,14 +150,6 @@ priv fn remove_at(items: Vec<bloodgram.types.MessageEntity>, index: u64) -> Vec<
     let out: Vec<bloodgram.types.MessageEntity> = Vec.new()
     for i in 0..items.len() {
         if i != index { out.push(items[i].clone()) }
-    }
-    out
-}
-
-priv fn replace_at(items: Vec<bloodgram.types.MessageEntity>, index: u64, value: bloodgram.types.MessageEntity) -> Vec<bloodgram.types.MessageEntity> {
-    let out: Vec<bloodgram.types.MessageEntity> = Vec.new()
-    for i in 0..items.len() {
-        if i == index { out.push(value.clone()) } else { out.push(items[i].clone()) }
     }
     out
 }
@@ -221,7 +213,7 @@ priv fn finish_span(mut state: RenderState, slot: u64, start: u64, entity: blood
         let placed = entity.clone()
         placed.offset = start.to_i64()
         placed.length = length.to_i64()
-        state.entities = replace_at(state.entities.clone(), slot, placed)
+        state.entities[slot] = placed
     }
 }
 
@@ -254,21 +246,22 @@ priv fn spans_cross(a: bloodgram.types.MessageEntity, b: bloodgram.types.Message
     false
 }
 
+/// Stable insertion sort by offset ascending, longer span first on ties.
+/// In-place: the previous bubble sort rebuilt the whole vector per swap.
 priv fn sort_entities(items: Vec<bloodgram.types.MessageEntity>) -> Vec<bloodgram.types.MessageEntity> {
     let sorted = items.clone()
     let n = sorted.len()
-    for i in 0..n {
-        for j in 0..n {
-            if j + 1u64 < n {
-                let a = sorted[j].clone()
-                let b = sorted[j + 1u64].clone()
-                let swap = a.offset > b.offset || (a.offset == b.offset && a.length < b.length)
-                if swap {
-                    sorted = replace_at(sorted.clone(), j, b)
-                    sorted = replace_at(sorted.clone(), j + 1u64, a)
-                }
-            }
+    for i in 1..n {
+        let key = sorted[i].clone()
+        let j = i
+        while j > 0u64 {
+            let prev = sorted[j - 1u64].clone()
+            let prev_after = prev.offset > key.offset || (prev.offset == key.offset && prev.length < key.length)
+            if !prev_after { break }
+            sorted[j] = prev
+            j -= 1u64
         }
+        sorted[j] = key
     }
     sorted
 }
