@@ -436,14 +436,22 @@ let _ = bot.send_rich_message_of(chat_id.clone(), rich.clone(), Option.Some(true
 let _ = bot.send_rich_message_draft_of(chat_id_int, 1i64, rich, Option.None, Option.Some(true), Option.None)?
 let _ = bot.send_message_draft_of(chat_id_int, 2i64, Option.Some("Thinking..."), Option.None, Option.None, Option.Some(true), Option.None)?
 
-// Interactive widgets
+// Interactive widgets. Warning: Telegram blocks sendWidget in production
+// for general bots (INPUT_MEDIA_WIDGET_NOT_ALLOWED, even in private chats);
+// widgets currently work only on the test server. For real users send with
+// a caption-and-inline-buttons fallback and check used_fallback:
 let opts = bloodgram.bot.WidgetOptions {
     width: Option.Some(400i64),
     height: Option.Some(200i64),
     public_data: Option.Some("state"),
+    caption: Option.Some("Tap Go to continue"),
     allow_queries: true,
 }
-let _ = bot.send_widget_of(chat_id.clone(), "<button id='go'>Go</button>", opts)?
+let fallback = bloodgram.bot.WidgetFallback {
+    reply_markup: Option.Some(bloodgram.util.inline_keyboard([[bloodgram.util.inline_button("Go", "go")]])),
+}
+let outcome = bot.send_widget_with_fallback(chat_id.clone(), "<button id='go'>Go</button>", opts, fallback)?
+let _ = outcome.used_fallback
 let _ = bot.answer_widget_query_of(query_id, Option.Some("result"))?
 let _ = bot.edit_shared_widget_data_of(widget_id, "new-state", Option.Some(30i64))?
 

@@ -110,6 +110,26 @@ pub fn BotError.kind(e: BotError) -> Option<ApiErrorKind> {
     }
 }
 
+/// Description marker Telegram returns when widget sends are not allowed
+/// for the bot. As of Bot API 10.5, `sendWidget` is blocked in production
+/// for general bots (even in private chats); it works only on the test
+/// server. Match on this marker, not on the numeric code alone.
+pub const WIDGET_NOT_ALLOWED: str = "INPUT_MEDIA_WIDGET_NOT_ALLOWED"
+
+/// True when Telegram rejected a widget send as not allowed in production.
+pub fn TelegramError.is_widget_not_allowed(e: TelegramError) -> bool {
+    e.description.contains(WIDGET_NOT_ALLOWED)
+}
+
+/// True when this failure is Telegram rejecting a widget send as not
+/// allowed in production (`INPUT_MEDIA_WIDGET_NOT_ALLOWED`).
+pub fn BotError.is_widget_not_allowed(e: BotError) -> bool {
+    match e {
+        .Api(t) => t.is_widget_not_allowed()
+        _ => false
+    }
+}
+
 /// Read an object key without failing when it is absent.
 priv fn field(v: std.json.Value, key: str) -> Option<std.json.Value> {
     try { .Some(v.get(key)?) } catch { NotFound {} => .None }

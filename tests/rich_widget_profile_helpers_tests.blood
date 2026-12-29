@@ -310,3 +310,84 @@ test "menu button helpers validate button types and serialize chat/default targe
         assert http.ClientStubCtrl.request_count() == 5u64
     }
 }
+const RW_WIDGET_BLOCKED_JSON: str = r#"{"ok":false,"error_code":400,"description":"Bad Request: INPUT_MEDIA_WIDGET_NOT_ALLOWED"}"#
+
+test "widget send falls back to caption and inline buttons when production blocks it" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/sendWidget", 400, RW_WIDGET_BLOCKED_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/sendMessage", 200, RW_MSG_JSON)
+        let bot = bloodgram.bot.Bot.new(RW_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let opts = bloodgram.bot.WidgetOptions { caption: Option.Some("cap"), parse_mode: Option.Some("HTML"), message_thread_id: Option.Some(5i64), disable_notification: Option.Some(true) }
+        let markup = bloodgram.util.inline_keyboard([[bloodgram.util.inline_button("Go", "go")]])
+        let fallback = bloodgram.bot.WidgetFallback { reply_markup: Option.Some(markup) }
+        let outcome = bot.send_widget_with_fallback(chat, "<div>hi</div>", opts, fallback)?
+        assert outcome.used_fallback
+        assert outcome.message.message_id == 7i64
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 2u64
+        let fallback_ok = match reqs[1u64].body { .Json { data } => data.contains("\"text\":\"cap\"") && data.contains("\"parse_mode\":\"HTML\"") && data.contains("\"message_thread_id\":5") && data.contains("\"disable_notification\":true") && data.contains("\"inline_keyboard\"") && data.contains("\"callback_data\":\"go\""), _ => false }
+        assert fallback_ok
+    }
+}
+
+test "shared widget send falls back to explicit text when production blocks it" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/sendSharedWidget", 400, RW_WIDGET_BLOCKED_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/sendMessage", 200, RW_MSG_JSON)
+        let bot = bloodgram.bot.Bot.new(RW_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let fallback = bloodgram.bot.WidgetFallback { text: "Widget unavailable" }
+        let outcome = bot.send_shared_widget_with_fallback(chat, "widget-id", bloodgram.bot.SharedWidgetOptions {}, fallback)?
+        assert outcome.used_fallback
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 2u64
+        let fallback_ok = match reqs[1u64].body { .Json { data } => data.contains("\"text\":\"Widget unavailable\"") && !data.contains("inline_keyboard"), _ => false }
+        assert fallback_ok
+    }
+}
+
+test "widget send reports no fallback when Telegram accepts it" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/sendWidget", 200, RW_MSG_JSON)
+        let bot = bloodgram.bot.Bot.new(RW_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let fallback = bloodgram.bot.WidgetFallback { text: "unused" }
+        let outcome = bot.send_widget_with_fallback(chat, "<div>hi</div>", bloodgram.bot.WidgetOptions {}, fallback)?
+        assert !outcome.used_fallback
+        assert http.ClientStubCtrl.request_count() == 1u64
+    }
+}
+
+test "widget fallback does not swallow other API errors" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/sendWidget", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}"#)
+        let bot = bloodgram.bot.Bot.new(RW_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let fallback = bloodgram.bot.WidgetFallback { text: "unused" }
+        let propagated = try { let _ = bot.send_widget_with_fallback(chat, "<div>hi</div>", bloodgram.bot.WidgetOptions {}, fallback)?; false } catch { e => !e.is_widget_not_allowed() && !rw_invalid(e) }
+        assert propagated
+        assert http.ClientStubCtrl.request_count() == 1u64
+    }
+}
+
+test "widget fallback validates before sending anything" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let bot = bloodgram.bot.Bot.new(RW_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let empty = try { let _ = bot.send_widget_with_fallback(chat.clone(), "<div>hi</div>", bloodgram.bot.WidgetOptions {}, bloodgram.bot.WidgetFallback {})?; false } catch { e => rw_invalid(e) }
+        assert empty
+        let long = try { let _ = bot.send_widget_with_fallback(chat, "<div>hi</div>", bloodgram.bot.WidgetOptions {}, bloodgram.bot.WidgetFallback { text: rw_repeat('t', 4097u64) })?; false } catch { e => rw_invalid(e) }
+        assert long
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "widget not allowed predicate matches only the production block marker" {
+    let blocked = bloodgram.errors.parse_error_body(RW_WIDGET_BLOCKED_JSON) ?? bloodgram.errors.TelegramError { code: 0, description: "" }
+    assert blocked.is_widget_not_allowed()
+    let other = bloodgram.errors.TelegramError { code: 400, description: "Bad Request: chat not found" }
+    assert !other.is_widget_not_allowed()
+    assert bloodgram.errors.BotError.Api(blocked).is_widget_not_allowed()
+    assert !bloodgram.errors.BotError.InvalidInput("x").is_widget_not_allowed()
+}

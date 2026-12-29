@@ -2187,6 +2187,11 @@ priv fn validate_widget_dimensions(width: Option<i64>, height: Option<i64>) fail
 }
 
 /// Send an interactive HTML widget with validated size, data, caption and options.
+///
+/// Production warning: as of Bot API 10.5 Telegram blocks `sendWidget` in
+/// production for general bots (`INPUT_MEDIA_WIDGET_NOT_ALLOWED`, even in
+/// private chats, no return date announced); it works on the test server.
+/// Prefer `Bot.send_widget_with_fallback` for user-facing sends.
 pub fn Bot.send_widget_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, html: str, options: WidgetOptions = WidgetOptions {}) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_chat_id(chat_id.clone())?
     validate_widget_html(html)?
@@ -2216,6 +2221,10 @@ pub fn Bot.send_widget_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, html: st
 }
 
 /// Send a shared widget by id with validated options and caption.
+///
+/// Same production warning as `Bot.send_widget_of`: widget sends are
+/// blocked in production for general bots. Prefer
+/// `Bot.send_shared_widget_with_fallback` for user-facing sends.
 pub fn Bot.send_shared_widget_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, widget_id: str, options: SharedWidgetOptions = SharedWidgetOptions {}) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_chat_id(chat_id.clone())?
     validate_not_empty(widget_id, "widget_id")?
@@ -2235,6 +2244,100 @@ pub fn Bot.send_shared_widget_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, w
         protect_content: options.protect_content,
     }
     b.send_shared_widget(params)?
+}
+
+/// Fallback content sent as a plain message when Telegram rejects a widget
+/// send in production (`INPUT_MEDIA_WIDGET_NOT_ALLOWED`).
+pub struct WidgetFallback {
+    /// Message text (1-4096 UTF-16 chars). Empty reuses the widget caption;
+    /// one of the two must be non-empty.
+    pub text: str = ""
+    /// Parse mode for `text`; empty text inherits the widget parse mode.
+    pub parse_mode: Option<str> = .None
+    /// Inline buttons replacing the widget's interactive surface.
+    pub reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None
+}
+
+/// Result of a widget send that may have fallen back to a plain message.
+pub struct WidgetSendOutcome {
+    /// The message Telegram accepted (widget or fallback).
+    pub message: bloodgram.types.Message
+    /// True when the widget was rejected as not allowed and the fallback
+    /// caption-and-buttons message was sent instead.
+    pub used_fallback: bool
+}
+
+priv fn validate_widget_fallback(fallback: WidgetFallback, caption: Option<str>, caption_parse_mode: Option<str>) -> str fails { bloodgram.errors.BotError } {
+    let text = if fallback.text.len() != 0u64 {
+        fallback.text.clone()
+    } else {
+        match caption {
+            .Some(value) => value.clone()
+            .None => ""
+        }
+    }
+    validate_required_text(text, 4096u64, "fallback text")?
+    let parse_mode = match fallback.parse_mode {
+        .Some(_) => fallback.parse_mode.clone()
+        .None => caption_parse_mode.clone()
+    }
+    validate_text_parse_mode(Option.Some(text.clone()), parse_mode)?
+    text
+}
+
+priv fn Bot.send_widget_fallback_message(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_thread_id: Option<i64>, disable_notification: Option<bool>, protect_content: Option<bool>, caption: Option<str>, caption_parse_mode: Option<str>, fallback: WidgetFallback) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let text = validate_widget_fallback(fallback.clone(), caption, caption_parse_mode)?
+    let parse_mode = match fallback.parse_mode {
+        .Some(_) => fallback.parse_mode.clone()
+        .None => caption_parse_mode.clone()
+    }
+    let reply_markup = match fallback.reply_markup {
+        .Some(markup) => Option.Some(bloodgram.types.ReplyMarkupUnion.InlineKeyboardMarkup(markup.clone()))
+        .None => Option<bloodgram.types.ReplyMarkupUnion>.None
+    }
+    let params = bloodgram.methods.SendMessage {
+        chat_id: Option.Some(chat_id.clone()),
+        message_thread_id: message_thread_id,
+        text: text.clone(),
+        parse_mode: parse_mode.clone(),
+        disable_notification: disable_notification,
+        protect_content: protect_content,
+        reply_markup: reply_markup,
+    }
+    b.send_message(params)?
+}
+
+/// Send a widget, falling back to a caption-and-inline-buttons message when
+/// Telegram rejects it as not allowed in production
+/// (`INPUT_MEDIA_WIDGET_NOT_ALLOWED`). Any other error propagates unchanged.
+/// The fallback is validated before the widget attempt, so a bad fallback
+/// fails fast with `InvalidInput` and sends nothing.
+pub fn Bot.send_widget_with_fallback(b: Bot, chat_id: bloodgram.types.ChatIdUnion, html: str, options: WidgetOptions, fallback: WidgetFallback) -> WidgetSendOutcome needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let _ = validate_widget_fallback(fallback.clone(), options.caption.clone(), options.parse_mode.clone())?
+    let attempt: std.Result<bloodgram.types.Message, bloodgram.errors.BotError> = try { .Ok(b.send_widget_of(chat_id.clone(), html.clone(), options.clone())?) } catch { e => .Err(e) }
+    match attempt {
+        .Ok(message) => WidgetSendOutcome { message, used_fallback: false }
+        .Err(err) => {
+            if !err.is_widget_not_allowed() { fail err }
+            let message = b.send_widget_fallback_message(chat_id.clone(), options.message_thread_id, options.disable_notification, options.protect_content, options.caption.clone(), options.parse_mode.clone(), fallback.clone())?
+            WidgetSendOutcome { message, used_fallback: true }
+        }
+    }
+}
+
+/// Send a shared widget with the same production fallback as
+/// `Bot.send_widget_with_fallback`.
+pub fn Bot.send_shared_widget_with_fallback(b: Bot, chat_id: bloodgram.types.ChatIdUnion, widget_id: str, options: SharedWidgetOptions, fallback: WidgetFallback) -> WidgetSendOutcome needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    let _ = validate_widget_fallback(fallback.clone(), options.caption.clone(), options.parse_mode.clone())?
+    let attempt: std.Result<bloodgram.types.Message, bloodgram.errors.BotError> = try { .Ok(b.send_shared_widget_of(chat_id.clone(), widget_id.clone(), options.clone())?) } catch { e => .Err(e) }
+    match attempt {
+        .Ok(message) => WidgetSendOutcome { message, used_fallback: false }
+        .Err(err) => {
+            if !err.is_widget_not_allowed() { fail err }
+            let message = b.send_widget_fallback_message(chat_id.clone(), options.message_thread_id, options.disable_notification, options.protect_content, options.caption.clone(), options.parse_mode.clone(), fallback.clone())?
+            WidgetSendOutcome { message, used_fallback: true }
+        }
+    }
 }
 
 /// Answer a widget query with optional data (0-1024 bytes).
