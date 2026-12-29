@@ -1,0 +1,159 @@
+namespace bloodgram.tests
+
+const MW_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const MW_MSG_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1700000000,"chat":{"id":10,"type":"private"},"text":"ok"}}"#
+
+priv fn mw_text_out(text: str) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(10), text)
+}
+
+priv fn mw_append(ctx: bloodgram.dispatcher.EventContext, mark: str) -> bloodgram.dispatcher.EventContext {
+    let next = ctx.clone()
+    let prev = next.data.lookup("order") ?? ""
+    next.data.insert("order", "${prev}${mark}")
+    next
+}
+
+priv fn mw_before_a(ctx: bloodgram.dispatcher.EventContext, update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareDecision {
+    bloodgram.dispatcher.MiddlewareDecision.Continue { ctx: mw_append(ctx, "A"), update: update.clone() }
+}
+
+priv fn mw_before_b(ctx: bloodgram.dispatcher.EventContext, update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareDecision {
+    bloodgram.dispatcher.MiddlewareDecision.Continue { ctx: mw_append(ctx, "B"), update: update.clone() }
+}
+
+priv fn mw_before_x(ctx: bloodgram.dispatcher.EventContext, update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareDecision {
+    bloodgram.dispatcher.MiddlewareDecision.Continue { ctx: mw_append(ctx, "X"), update: update.clone() }
+}
+
+priv fn mw_after_a(ctx: bloodgram.dispatcher.EventContext, info: bloodgram.dispatcher.MiddlewareOutcomeInfo) -> bloodgram.dispatcher.HandlerOutput {
+    let _ = info
+    let next = mw_append(ctx, "a")
+    mw_text_out(next.data.lookup("order") ?? "none")
+}
+
+priv fn mw_after_b(ctx: bloodgram.dispatcher.EventContext, info: bloodgram.dispatcher.MiddlewareOutcomeInfo) -> bloodgram.dispatcher.HandlerOutput {
+    let _ = info
+    let next = mw_append(ctx, "b")
+    mw_text_out(next.data.lookup("order") ?? "none")
+}
+
+priv fn mw_h_order(ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let next = mw_append(ctx, "H")
+    mw_text_out(next.data.lookup("order") ?? "none")
+}
+
+priv fn mw_h_pong(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    mw_text_out("pong")
+}
+
+priv fn mw_throttle_user(ctx: bloodgram.dispatcher.EventContext, update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareDecision {
+    let user_id = match ctx.user.clone() { .Some(u) => u.id, .None => 0 }
+    bloodgram.dispatcher.MiddlewareDecision.Throttle {
+        ctx: ctx.clone(),
+        update: update.clone(),
+        key: bloodgram.util.user_rate_limit_key(user_id),
+        rule: bloodgram.util.RateLimitRule { limit: 1u64, window_ms: 1000u64 },
+        on_limit: [bloodgram.dispatcher.Action.call("sendMessage", bloodgram.methods.SendMessage { chat_id: .Some(bloodgram.types.ChatIdUnion.Integer(10)), text: "slow down" })],
+    }
+}
+
+priv fn mw_stop_with_action(ctx: bloodgram.dispatcher.EventContext, _update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareDecision {
+    bloodgram.dispatcher.MiddlewareDecision.Stop {
+        ctx: ctx.clone(),
+        actions: [bloodgram.dispatcher.Action.call("sendMessage", bloodgram.methods.SendMessage { chat_id: .Some(bloodgram.types.ChatIdUnion.Integer(10)), text: "stopped" })],
+    }
+}
+
+priv fn mw_body_contains(idx: u64, needle: str) -> bool needs { http.ClientStubCtrl } {
+    let reqs = http.ClientStubCtrl.requests()
+    match reqs[idx].body { .Json { data } => data.contains(needle), _ => false }
+}
+
+test "throttle middleware stops the second update and runs on_limit actions" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Test, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${MW_TOKEN}/sendMessage", 200, MW_MSG_JSON)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.outer("throttle", bloodgram.dispatcher.MiddlewareScope.All, mw_throttle_user))
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, mw_h_pong)
+        let bot = bloodgram.bot.Bot.new(MW_TOKEN.clone())
+        let r1 = d.dispatch(bot, bloodgram.test.message_update(1i64, 10i64, 42i64, "hi"))?
+        assert r1.handled
+        assert mw_body_contains(0u64, "\"text\":\"pong\"")
+        let r2 = d.dispatch(bot, bloodgram.test.message_update(2i64, 10i64, 42i64, "hi again"))?
+        assert r2.handled
+        assert mw_body_contains(1u64, "\"text\":\"slow down\"")
+        assert http.ClientStubCtrl.request_count() == 2u64
+        std.sys.Clock.Test.advance(std.time.millis(1000i64))
+        let r3 = d.dispatch(bot, bloodgram.test.message_update(3i64, 10i64, 42i64, "later"))?
+        assert r3.handled
+        assert mw_body_contains(2u64, "\"text\":\"pong\"")
+    }
+}
+
+test "outer and inner middleware wrap the handler and unwind in reverse order" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${MW_TOKEN}/sendMessage", 200, MW_MSG_JSON)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.outer("a", bloodgram.dispatcher.MiddlewareScope.Kind { kind: .Message }, mw_before_a).with_after(mw_after_a))
+        d.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.inner("b", bloodgram.dispatcher.MiddlewareScope.All, mw_before_b).with_after(mw_after_b))
+        d.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.inner("x", bloodgram.dispatcher.MiddlewareScope.Kind { kind: .CallbackQuery }, mw_before_x))
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, mw_h_order)
+        let bot = bloodgram.bot.Bot.new(MW_TOKEN.clone())
+        let report = d.dispatch(bot, bloodgram.test.message_update(1i64, 10i64, 42i64, "hi"))?
+        assert report.handled
+        assert report.actions_run == 3u64
+        assert mw_body_contains(0u64, "\"text\":\"ABH\"")
+        assert mw_body_contains(1u64, "\"text\":\"ABb\"")
+        assert mw_body_contains(2u64, "\"text\":\"ABa\"")
+    }
+}
+
+test "inner middleware does not run when no handler matches but outer after still runs" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${MW_TOKEN}/sendMessage", 200, MW_MSG_JSON)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.outer("a", bloodgram.dispatcher.MiddlewareScope.All, mw_before_a).with_after(mw_after_a))
+        d.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.inner("b", bloodgram.dispatcher.MiddlewareScope.All, mw_before_b).with_after(mw_after_b))
+        d.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "never" }, mw_h_order)
+        let bot = bloodgram.bot.Bot.new(MW_TOKEN.clone())
+        let report = d.dispatch(bot, bloodgram.test.message_update(1i64, 10i64, 42i64, "hi"))?
+        assert !report.handled
+        assert http.ClientStubCtrl.request_count() == 1u64
+        assert mw_body_contains(0u64, "\"text\":\"Aa\"")
+    }
+}
+
+test "router scoped inner middleware only wraps handlers from that router" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${MW_TOKEN}/sendMessage", 200, MW_MSG_JSON)
+        let child = bloodgram.dispatcher.Router.new("child")
+        child.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.inner("b", bloodgram.dispatcher.MiddlewareScope.Router { name: "" }, mw_before_b))
+        child.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "child" }, mw_h_order)
+        let root = bloodgram.dispatcher.Router.new("root")
+        root.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "root" }, mw_h_order)
+        root.include(child)
+        let d = root.to_dispatcher()
+        let bot = bloodgram.bot.Bot.new(MW_TOKEN.clone())
+        let r_root = d.dispatch(bot, bloodgram.test.message_update(1i64, 10i64, 42i64, "root"))?
+        assert r_root.handled
+        assert mw_body_contains(0u64, "\"text\":\"H\"")
+        let r_child = d.dispatch(bot, bloodgram.test.message_update(2i64, 10i64, 42i64, "child"))?
+        assert r_child.handled
+        assert mw_body_contains(1u64, "\"text\":\"BH\"")
+    }
+}
+
+test "middleware stop decision executes its actions and consumes the update" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${MW_TOKEN}/sendMessage", 200, MW_MSG_JSON)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.outer("stop", bloodgram.dispatcher.MiddlewareScope.All, mw_stop_with_action))
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, mw_h_pong)
+        let bot = bloodgram.bot.Bot.new(MW_TOKEN.clone())
+        let report = d.dispatch(bot, bloodgram.test.message_update(1i64, 10i64, 42i64, "hi"))?
+        assert report.handled
+        assert report.actions_run == 1u64
+        assert mw_body_contains(0u64, "\"text\":\"stopped\"")
+    }
+}

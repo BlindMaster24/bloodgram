@@ -511,7 +511,28 @@ Use `std.tasks.Tasks.Deterministic` in tests for deterministic scheduling; use `
 
 ## Per-chat and per-user throttling
 
-Use `MemoryRateLimiter` with `check_rate_limit` before dispatching updates in your effectful loop (or custom webhook layer). Tests can provide `std.sys.Clock.Test` and advance it deterministically:
+Register a throttle middleware entry and let the dispatcher interpret the declarative decision with its `RateLimiter`/`Clock` services:
+
+```blood
+priv fn throttle_user(ctx: bloodgram.dispatcher.EventContext, update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareDecision {
+    let user_id = match ctx.user.clone() { .Some(u) => u.id, .None => 0 }
+    bloodgram.dispatcher.MiddlewareDecision.Throttle {
+        ctx: ctx.clone(),
+        update: update.clone(),
+        key: bloodgram.util.user_rate_limit_key(user_id),
+        rule: bloodgram.util.RateLimitRule { limit: 3u64, window_ms: 5_000u64 },
+        on_limit: [],
+    }
+}
+
+d.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.outer("throttle", bloodgram.dispatcher.MiddlewareScope.All, throttle_user))
+// dispatch needs bloodgram.util.RateLimiter; provide MemoryRateLimiter:
+provide { http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+    let _ = d.dispatch(bot, update)?
+}
+```
+
+Denied updates run the `on_limit` actions (empty above drops silently) and never reach handlers. `check_rate_limit` is still available before dispatching in your own effectful loop. Tests can provide `std.sys.Clock.Test` and advance it deterministically:
 
 ```blood
 provide { bloodgram.util.MemoryRateLimiter } {

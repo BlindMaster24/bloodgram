@@ -97,12 +97,69 @@ pub fn Action.delete_message(chat_id: bloodgram.types.ChatIdUnion, message_id: i
     Action.call("deleteMessage", params)
 }
 
-/// Outcome of an update middleware.
+/// Outcome of a legacy single-phase update middleware.
 pub enum MiddlewareOutcome {
     /// Continue dispatch with the (possibly updated) context and update.
     Continue { ctx: EventContext, update: bloodgram.types.Update }
     /// Stop dispatch for this update.
     Stop { ctx: EventContext }
+}
+
+/// Which dispatch phase a middleware entry wraps.
+@derive(std.Eq, Copy, std.Show)
+pub enum MiddlewarePhase {
+    /// Runs before handler matching, even when no handler matches.
+    Outer
+    /// Runs only when at least one handler filter matches, wrapping handler execution.
+    Inner
+}
+
+/// Which updates a middleware entry applies to.
+@derive(std.Eq, std.Show)
+pub enum MiddlewareScope {
+    /// Every update.
+    All
+    /// Only updates of one payload kind.
+    Kind { kind: bloodgram.events.UpdateKind }
+    /// Only handlers registered on the named router. An empty name passed to
+    /// `Router.use_middleware_entry` is filled with that router's name.
+    /// Outer entries apply when the router has a handler for the update kind;
+    /// inner entries apply when a matching handler came from that router.
+    Router { name: str }
+}
+
+/// Declarative decision returned by a middleware before-function. The
+/// dispatcher interprets effect requests (such as throttling) with the
+/// services it holds, so pure middleware functions need no captured state.
+pub enum MiddlewareDecision {
+    /// Continue dispatch with the (possibly updated) context and update.
+    Continue { ctx: EventContext, update: bloodgram.types.Update }
+    /// Stop dispatch, execute `actions`, and consume the update.
+    Stop { ctx: EventContext, actions: Vec<Action> }
+    /// Ask the dispatcher to acquire one rate-limit permit for `key` under
+    /// `rule` via the `bloodgram.util.RateLimiter` service and `std.sys.Clock`.
+    /// When allowed, dispatch continues; when denied (including an invalid
+    /// rule), `on_limit` actions run and the update is consumed.
+    Throttle {
+        ctx: EventContext
+        update: bloodgram.types.Update
+        key: str
+        rule: bloodgram.util.RateLimitRule
+        on_limit: Vec<Action>
+    }
+}
+
+/// Summary handed to middleware after-functions.
+@derive(std.Eq, Copy, std.Show)
+pub struct MiddlewareOutcomeInfo {
+    /// Whether a handler or a consuming middleware decision handled the update.
+    pub handled: bool
+    /// Actions executed before the after phase.
+    pub actions_run: u64
+    /// Whether a throttle decision denied the update.
+    pub throttled: bool
+    /// Whether a middleware stop decision ended dispatch.
+    pub stopped: bool
 }
 
 /// Action that answers a callback query by opening a URL.
