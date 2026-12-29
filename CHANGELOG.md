@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Added 5 nested-attach runtime tests and 1 generator audit test (392 total).
 
 ### Added
+<<<<<<< HEAD
 #### FSM/scenes completeness
 - Added `FsmStrategy.UserInTopic` (per user inside a forum topic) and destiny namespaces: `StorageKey.destiny` (default keeps historical key text), `StorageKey.with_destiny`, `open_context_destiny`; destiny isolation works identically in Memory, SQLite and Redis backends.
 - Scene history is capped at 10 entries (`bloodgram.scenes.HISTORY_CAP`, oldest dropped first). Added wizard transitions `goto_changes`, `retake_changes`, `back_changes`, `exit_changes`, reset options via `SceneEnterOptions`/`enter_with_options`, and a validating `SceneRegistry`/`SceneDef` (duplicate, empty and colon names rejected).
@@ -36,6 +37,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Added typed `HandlerMeta` per-handler metadata (name, chat action, callback-answer policy, throttle rule/key, bot commands) declared via `on_<kind>_with_meta` on `Dispatcher` and `Router`, replacing aiogram-style flags. The dispatcher sends the chat action before the handler, applies per-handler callback answers over the global toggle in both directions, skips throttled handlers, and exposes `ctx.handler_meta`; `DispatchReport` gains `handler` and `throttled`. `dispatch`/polling/webhook now need `bloodgram.util.RateLimiter` (provide `MemoryRateLimiter`).
 - Added `sync_commands(bot, dispatcher)` / `Router.sync_commands(bot)` collecting metadata commands and `Command`/`CommandStart` filter names, deduplicated, published via validated `setMyCommands`; a filter command without a metadata description fails with `InvalidInput` before HTTP.
 - Added 9 handler-metadata tests (builders, per-handler answer on/off, chat-action ordering, throttling, context visibility, command sync, missing-description rejection, router include).
+=======
+>>>>>>> batch/keyboard
 #### Keyboard builders with adjust and validation
 - Added `bloodgram.util.InlineKeyboardBuilder` and `ReplyKeyboardBuilder` with `add` (tops up the last row), `row`, `attach`, `adjust(sizes, repeat)` row re-chunking, `from_markup` option-preserving seeding, `button_count`, and validating `build()` (`BotError.InvalidInput` on row/total limits, empty text/rows, `callback_data` outside 1-64 bytes, wrong action-field count, bad URL schemes, copy-text/placeholder lengths, unknown style, misplaced pay/callback-game buttons, out-of-range request ids/quantities and poll types).
 - Added missing button constructors: pay, login URL, copy text, switch-inline current/chosen chat, callback game, disabled, packed `inline_callback_button`, style/icon helpers, and request users/chat/managed bot/poll plus Web App reply buttons. Existing plain constructors are unchanged.
