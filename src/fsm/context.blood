@@ -19,6 +19,11 @@ pub fn open_context_destiny(key: StorageKey, destiny: str) -> FsmContext needs {
     open_context(key.with_destiny(destiny))?
 }
 
+/// Open the FSM context for a destiny namespace under key.
+pub fn open_context_destiny(key: StorageKey, destiny: str) -> FsmContext needs { FsmStorage } fails { StorageError } {
+    open_context(key.with_destiny(destiny))?
+}
+
 /// Reload state and data from storage.
 pub fn FsmContext.reload(mut c: FsmContext) needs { FsmStorage } fails { StorageError } {
     let rec = load_record(c.key)?
