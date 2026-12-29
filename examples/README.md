@@ -18,6 +18,18 @@ Each example is a runnable Blood program under the `bloodgram.examples` package.
 | `i18n_bot` | `blood build bloodgram.examples.i18n_bot.main -o i18n_bot` | Localized polling bot on the catalog: answers in the sender's `language_code`, `/language` inline keyboard switches locale via `lang:<code>` callbacks. Requires `TELEGRAM_BOT_TOKEN`. |
 
 `doc_snippets.blood` is not a runnable bot: it mirrors every GUIDE/COOKBOOK snippet so `blood check` proves the documented code compiles against the API. Keep it in sync when editing those docs.
+Build any example with `blood build bloodgram.examples.<name>.main -o <name>`, replacing `<name>` with the example name from the table.
+
+| Example | Description |
+|---|---|
+| `echo` | Smoke build that prints the pinned Bot API version. |
+| `echo_bot` | Long polling bot replying with `echo: <text>`. Requires `TELEGRAM_BOT_TOKEN`. |
+| `fsm_form` | Scene-based name/age form using FSM state and data. Requires `TELEGRAM_BOT_TOKEN`. |
+| `webhook_bot` | `WebhookApp` + `WebhookRouter` serving `POST /webhook` on port 8080; optional `TELEGRAM_WEBHOOK_SECRET`. |
+| `payments_bot` | Telegram Stars invoice on `/buy`, pre-checkout answer and successful-payment confirmation. Requires `TELEGRAM_BOT_TOKEN`. |
+| `inline_bot` | Inline mode article results echoing the query. Enable inline mode in BotFather; requires `TELEGRAM_BOT_TOKEN`. |
+| `media_bot` | `/photo` sends one photo by URL, `/album` sends a two-photo media group. Requires `TELEGRAM_BOT_TOKEN`. |
+| `i18n_catalog` | Exhaustive English/Russian message catalog: missing translations are compile errors, CLDR plurals, `language_code` resolution. No token needed. |
 
 The `echo` example needs no token and is used by CI as a smoke test. CI builds
 every example so the whole set stays compilable; the token-requiring examples

@@ -1,6 +1,6 @@
 # bloodgram
 
-[![BloodPkg](https://bloodpkg.org/badge/blindmaster24/bloodgram.svg)](https://bloodpkg.org/pkg/blindmaster24/bloodgram/)
+[![bloodgram on BloodPkg](https://bloodpkg.org/badge/blindmaster24/bloodgram.svg)](https://bloodpkg.org/pkg/blindmaster24/bloodgram/)
 
 Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) programming language, pinned to **Bot API 10.5** and built on **Blood 0.0.26**.
 
@@ -9,8 +9,11 @@ Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) p
 ## Status
 
 `v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property/fuzz corpus tests, multipart boundary hardening, nested router composition, PR #3 audit fixes, PR #4 follow-ups, EventContext/generated-surface audits, transport/multipart hardening, end-to-end integration tests, PR #11 audit fixes, PR #12 BloodPkg badge, moderation/topic, media/sticker, business/Stars/checklist/managed-bot/verification and rich-message/widget/profile helper batches, nested story/profile uploads, remaining 10.5 helper gaps and bounded concurrent downloads, keyed rate limiting, deterministic audit tests and local Bot API server / test-environment presets with **548 tests** passing on Blood `0.0.26` with a pinned Bot API `10.5` schema and reproducible generator.
+- Latest release: `v1.1.0`, stable core, **196 tests** at release.
+- Current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game, inline/WebApp, Stars/gift and rich-message helpers, moderation/topic and media/sticker batches, nested uploads, bounded concurrent downloads, keyed rate limiting, and local Bot API server / test-environment presets.
+- Current `main`: **398 tests** passing on Blood `0.0.26`, pinned Bot API `10.5` schema, reproducible generator.
 
-The public API follows Semantic Versioning (see [docs/ROADMAP.md](docs/ROADMAP.md)); the Awesome Blood catalog still lists maturity as `beta` because the library depends on Blood's pre-alpha HTTP/TLS packages, whose cryptography is unaudited; review [SECURITY.md](SECURITY.md) before deploying to production.
+The public API follows Semantic Versioning (see [the roadmap](docs/ROADMAP.md)); the Awesome Blood catalog still lists maturity as `beta` because the library depends on Blood's pre-alpha HTTP/TLS packages, whose cryptography is unaudited; review [the security policy](SECURITY.md) before deploying to production.
 
 ## Features
 
@@ -176,16 +179,16 @@ blood build bloodgram.examples.echo_bot.main -o echo_bot
 
 | Document | Contents |
 |---|---|
-| [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) | Installation, environment, first bot, polling vs webhook, troubleshooting |
-| [docs/GUIDE.md](docs/GUIDE.md) | Complete public API walkthrough |
-| [docs/COOKBOOK.md](docs/COOKBOOK.md) | Task-oriented recipes for common bot features and production webhook deployment |
-| [docs/TESTING.md](docs/TESTING.md) | Offline testing with stubs, fake updates, temp SQLite and CI gates |
-| [docs/DESIGN.md](docs/DESIGN.md) | Architecture, data model and design decisions |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Release scope, semantic versioning policy and post-1.1 backlog |
-| [docs/PLAN.md](docs/PLAN.md) | Current development status and checklist |
-| [docs/DEVLOG.md](docs/DEVLOG.md) | Chronological development log |
-| [CHANGELOG.md](CHANGELOG.md) | Release notes in Keep a Changelog format |
-| [SECURITY.md](SECURITY.md) | Security policy and caveats |
+| [Getting started](docs/GETTING_STARTED.md) | Installation, environment, first bot, polling vs webhook, troubleshooting |
+| [Guide](docs/GUIDE.md) | Complete public API walkthrough |
+| [Cookbook](docs/COOKBOOK.md) | Task-oriented recipes for common bot features and production webhook deployment |
+| [Testing](docs/TESTING.md) | Offline testing with stubs, fake updates, temp SQLite and CI gates |
+| [Design](docs/DESIGN.md) | Architecture, data model and design decisions |
+| [Roadmap](docs/ROADMAP.md) | Release scope, semantic versioning policy and post-1.1 backlog |
+| [Plan](docs/PLAN.md) | Current development status and checklist |
+| [Development log](docs/DEVLOG.md) | Chronological development log |
+| [Changelog](CHANGELOG.md) | Release notes in Keep a Changelog format |
+| [Security](SECURITY.md) | Security policy and caveats |
 
 ## Development
 
@@ -203,7 +206,7 @@ Regeneration is deterministic: running the generator on the pinned schema reprod
 
 ## Inspiration and design
 
-API design is inspired by [aiogram](https://github.com/aiogram/aiogram) (Telegram Bot API framework for Python). The implementation is idiomatic Blood with compile-time typing and no runtime introspection; intentional deviations are recorded in [docs/DESIGN.md](docs/DESIGN.md).
+API design is inspired by [aiogram](https://github.com/aiogram/aiogram) (Telegram Bot API framework for Python). The implementation is idiomatic Blood with compile-time typing and no runtime introspection; intentional deviations are recorded in [Design](docs/DESIGN.md).
 
 ## License
 
