@@ -2,19 +2,39 @@
 namespace bloodgram.util
 
 pub fn media_photo(media: str, caption: Option<str> = .None) -> bloodgram.types.MediaUnion {
-    bloodgram.types.MediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: media.clone(), caption: caption.clone() })
+    bloodgram.types.MediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: bloodgram.types.InputFileUnion.String(media.clone()), caption: caption.clone() })
 }
 
 pub fn media_video(media: str, caption: Option<str> = .None) -> bloodgram.types.MediaUnion {
-    bloodgram.types.MediaUnion.InputMediaVideo(bloodgram.types.InputMediaVideo { type: "video", media: media.clone(), caption: caption.clone() })
+    bloodgram.types.MediaUnion.InputMediaVideo(bloodgram.types.InputMediaVideo { type: "video", media: bloodgram.types.InputFileUnion.String(media.clone()), caption: caption.clone() })
 }
 
 pub fn media_document(media: str, caption: Option<str> = .None) -> bloodgram.types.MediaUnion {
-    bloodgram.types.MediaUnion.InputMediaDocument(bloodgram.types.InputMediaDocument { type: "document", media: media.clone(), caption: caption.clone() })
+    bloodgram.types.MediaUnion.InputMediaDocument(bloodgram.types.InputMediaDocument { type: "document", media: bloodgram.types.InputFileUnion.String(media.clone()), caption: caption.clone() })
 }
 
 pub fn media_audio(media: str, caption: Option<str> = .None) -> bloodgram.types.MediaUnion {
-    bloodgram.types.MediaUnion.InputMediaAudio(bloodgram.types.InputMediaAudio { type: "audio", media: media.clone(), caption: caption.clone() })
+    bloodgram.types.MediaUnion.InputMediaAudio(bloodgram.types.InputMediaAudio { type: "audio", media: bloodgram.types.InputFileUnion.String(media.clone()), caption: caption.clone() })
+}
+
+/// Build a photo media-group item uploading a new file via attach://.
+pub fn media_photo_file(file: bloodgram.types.InputFile, caption: Option<str> = .None) -> bloodgram.types.MediaUnion {
+    bloodgram.types.MediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: bloodgram.types.InputFileUnion.File(file.clone()), caption: caption.clone() })
+}
+
+/// Build a video media-group item uploading a new file via attach://.
+pub fn media_video_file(file: bloodgram.types.InputFile, caption: Option<str> = .None) -> bloodgram.types.MediaUnion {
+    bloodgram.types.MediaUnion.InputMediaVideo(bloodgram.types.InputMediaVideo { type: "video", media: bloodgram.types.InputFileUnion.File(file.clone()), caption: caption.clone() })
+}
+
+/// Build a document media-group item uploading a new file via attach://.
+pub fn media_document_file(file: bloodgram.types.InputFile, caption: Option<str> = .None) -> bloodgram.types.MediaUnion {
+    bloodgram.types.MediaUnion.InputMediaDocument(bloodgram.types.InputMediaDocument { type: "document", media: bloodgram.types.InputFileUnion.File(file.clone()), caption: caption.clone() })
+}
+
+/// Build an audio media-group item uploading a new file via attach://.
+pub fn media_audio_file(file: bloodgram.types.InputFile, caption: Option<str> = .None) -> bloodgram.types.MediaUnion {
+    bloodgram.types.MediaUnion.InputMediaAudio(bloodgram.types.InputMediaAudio { type: "audio", media: bloodgram.types.InputFileUnion.File(file.clone()), caption: caption.clone() })
 }
 
 /// Convert a send-media item to InputMediaUnion for editMessageMedia requests.

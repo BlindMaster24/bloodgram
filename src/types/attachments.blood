@@ -1,0 +1,236 @@
+/// Collect nested `attach://` file uploads from generated input types.
+///
+/// Generated method `attachments()` helpers delegate here so every nested
+/// `InputFileUnion.File` (media, thumbnails, covers, stickers, poll and
+/// rich-message media) becomes a multipart part exactly once, in field
+/// order. `InputFileUnion.String` values (file_id or URL) collect nothing.
+namespace bloodgram.types
+
+/// Collect the file behind one attach-capable field, if it is an upload.
+pub fn InputFileUnion.collect_files(u: InputFileUnion, mut files: Vec<InputFile>) {
+    match u {
+        .File(f) => files.push(f.clone())
+        .String(_) => {}
+    }
+}
+
+/// Collect files from an optional attach-capable field.
+priv fn collect_optional(u: Option<InputFileUnion>, mut files: Vec<InputFile>) {
+    match u {
+        .Some(v) => v.collect_files(mut files)
+        .None => {}
+    }
+}
+
+/// Collect nested files from an animation input.
+pub fn InputMediaAnimation.collect_files(v: InputMediaAnimation, mut files: Vec<InputFile>) {
+    v.media.collect_files(mut files)
+    collect_optional(v.thumbnail, mut files)
+}
+
+/// Collect nested files from an audio input.
+pub fn InputMediaAudio.collect_files(v: InputMediaAudio, mut files: Vec<InputFile>) {
+    v.media.collect_files(mut files)
+    collect_optional(v.thumbnail, mut files)
+}
+
+/// Collect nested files from a document input.
+pub fn InputMediaDocument.collect_files(v: InputMediaDocument, mut files: Vec<InputFile>) {
+    v.media.collect_files(mut files)
+    collect_optional(v.thumbnail, mut files)
+}
+
+/// Collect nested files from a live photo input.
+pub fn InputMediaLivePhoto.collect_files(v: InputMediaLivePhoto, mut files: Vec<InputFile>) {
+    v.media.collect_files(mut files)
+    v.photo.collect_files(mut files)
+}
+
+/// Collect nested files from a photo input.
+pub fn InputMediaPhoto.collect_files(v: InputMediaPhoto, mut files: Vec<InputFile>) {
+    v.media.collect_files(mut files)
+}
+
+/// Collect nested files from a sticker media input.
+pub fn InputMediaSticker.collect_files(v: InputMediaSticker, mut files: Vec<InputFile>) {
+    v.media.collect_files(mut files)
+}
+
+/// Collect nested files from a video input.
+pub fn InputMediaVideo.collect_files(v: InputMediaVideo, mut files: Vec<InputFile>) {
+    v.media.collect_files(mut files)
+    collect_optional(v.thumbnail, mut files)
+    collect_optional(v.cover, mut files)
+}
+
+/// Collect nested files from a voice note input.
+pub fn InputMediaVoiceNote.collect_files(v: InputMediaVoiceNote, mut files: Vec<InputFile>) {
+    v.media.collect_files(mut files)
+}
+
+/// Collect nested files from a media-group item.
+pub fn MediaUnion.collect_files(v: MediaUnion, mut files: Vec<InputFile>) {
+    match v {
+        .InputMediaAudio(x) => x.collect_files(mut files)
+        .InputMediaDocument(x) => x.collect_files(mut files)
+        .InputMediaLivePhoto(x) => x.collect_files(mut files)
+        .InputMediaPhoto(x) => x.collect_files(mut files)
+        .InputMediaVideo(x) => x.collect_files(mut files)
+    }
+}
+
+/// Collect nested files from an edit-media input.
+pub fn InputMediaUnion.collect_files(v: InputMediaUnion, mut files: Vec<InputFile>) {
+    match v {
+        .InputMediaAnimation(x) => x.collect_files(mut files)
+        .InputMediaAudio(x) => x.collect_files(mut files)
+        .InputMediaDocument(x) => x.collect_files(mut files)
+        .InputMediaLivePhoto(x) => x.collect_files(mut files)
+        .InputMediaPhoto(x) => x.collect_files(mut files)
+        .InputMediaVideo(x) => x.collect_files(mut files)
+    }
+}
+
+/// Collect nested files from a paid live photo input.
+pub fn InputPaidMediaLivePhoto.collect_files(v: InputPaidMediaLivePhoto, mut files: Vec<InputFile>) {
+    v.media.collect_files(mut files)
+    v.photo.collect_files(mut files)
+}
+
+/// Collect nested files from a paid photo input.
+pub fn InputPaidMediaPhoto.collect_files(v: InputPaidMediaPhoto, mut files: Vec<InputFile>) {
+    v.media.collect_files(mut files)
+}
+
+/// Collect nested files from a paid video input.
+pub fn InputPaidMediaVideo.collect_files(v: InputPaidMediaVideo, mut files: Vec<InputFile>) {
+    v.media.collect_files(mut files)
+    collect_optional(v.thumbnail, mut files)
+    collect_optional(v.cover, mut files)
+}
+
+/// Collect nested files from a paid media item.
+pub fn InputPaidMediaUnion.collect_files(v: InputPaidMediaUnion, mut files: Vec<InputFile>) {
+    match v {
+        .InputPaidMediaLivePhoto(x) => x.collect_files(mut files)
+        .InputPaidMediaPhoto(x) => x.collect_files(mut files)
+        .InputPaidMediaVideo(x) => x.collect_files(mut files)
+    }
+}
+
+/// Collect the nested file from a sticker input.
+pub fn InputSticker.collect_files(v: InputSticker, mut files: Vec<InputFile>) {
+    v.sticker.collect_files(mut files)
+}
+
+/// Collect nested files from a poll media input.
+pub fn InputPollMediaUnion.collect_files(v: InputPollMediaUnion, mut files: Vec<InputFile>) {
+    match v {
+        .InputMediaAnimation(x) => x.collect_files(mut files)
+        .InputMediaAudio(x) => x.collect_files(mut files)
+        .InputMediaDocument(x) => x.collect_files(mut files)
+        .InputMediaLivePhoto(x) => x.collect_files(mut files)
+        .InputMediaLocation(_) => {}
+        .InputMediaPhoto(x) => x.collect_files(mut files)
+        .InputMediaVenue(_) => {}
+        .InputMediaVideo(x) => x.collect_files(mut files)
+    }
+}
+
+/// Collect nested files from a poll option media input.
+pub fn InputPollOptionMediaUnion.collect_files(v: InputPollOptionMediaUnion, mut files: Vec<InputFile>) {
+    match v {
+        .InputMediaAnimation(x) => x.collect_files(mut files)
+        .InputMediaLink(_) => {}
+        .InputMediaLivePhoto(x) => x.collect_files(mut files)
+        .InputMediaLocation(_) => {}
+        .InputMediaPhoto(x) => x.collect_files(mut files)
+        .InputMediaSticker(x) => x.collect_files(mut files)
+        .InputMediaVenue(_) => {}
+        .InputMediaVideo(x) => x.collect_files(mut files)
+    }
+}
+
+/// Collect nested files from a poll option.
+pub fn InputPollOption.collect_files(v: InputPollOption, mut files: Vec<InputFile>) {
+    match v.media {
+        .Some(x) => x.collect_files(mut files)
+        .None => {}
+    }
+}
+
+/// Collect nested files from a rich-message media item.
+pub fn InputRichMessageMediaUnion.collect_files(v: InputRichMessageMediaUnion, mut files: Vec<InputFile>) {
+    match v {
+        .InputMediaAnimation(x) => x.collect_files(mut files)
+        .InputMediaAudio(x) => x.collect_files(mut files)
+        .InputMediaDocument(x) => x.collect_files(mut files)
+        .InputMediaPhoto(x) => x.collect_files(mut files)
+        .InputMediaVideo(x) => x.collect_files(mut files)
+        .InputMediaVoiceNote(x) => x.collect_files(mut files)
+    }
+}
+
+/// Collect nested files from a rich-message block, recursing into containers.
+pub fn InputRichBlockUnion.collect_files(v: InputRichBlockUnion, mut files: Vec<InputFile>) {
+    match v {
+        .InputRichBlockList(x) => {
+            for i in 0..x.items.len() {
+                let item = x.items[i].clone()
+                for j in 0..item.blocks.len() {
+                    item.blocks[j].clone().collect_files(mut files)
+                }
+            }
+        }
+        .InputRichBlockBlockQuotation(x) => collect_blocks(x.blocks, mut files)
+        .InputRichBlockExpandableBlockQuotation(x) => collect_blocks(x.blocks, mut files)
+        .InputRichBlockCollage(x) => collect_blocks(x.blocks, mut files)
+        .InputRichBlockSlideshow(x) => collect_blocks(x.blocks, mut files)
+        .InputRichBlockDetails(x) => collect_blocks(x.blocks, mut files)
+        .InputRichBlockAnimation(x) => x.animation.collect_files(mut files)
+        .InputRichBlockAudio(x) => x.audio.collect_files(mut files)
+        .InputRichBlockDocument(x) => x.document.collect_files(mut files)
+        .InputRichBlockPhoto(x) => x.photo.collect_files(mut files)
+        .InputRichBlockVideo(x) => x.video.collect_files(mut files)
+        .InputRichBlockVoiceNote(x) => x.voice_note.collect_files(mut files)
+        _ => {}
+    }
+}
+
+priv fn collect_blocks(blocks: Vec<InputRichBlockUnion>, mut files: Vec<InputFile>) {
+    for i in 0..blocks.len() {
+        blocks[i].clone().collect_files(mut files)
+    }
+}
+
+/// Collect nested files from a rich message (media list and blocks).
+pub fn InputRichMessage.collect_files(v: InputRichMessage, mut files: Vec<InputFile>) {
+    match v.media {
+        .Some(items) => {
+            for i in 0..items.len() {
+                items[i].clone().collect_files(mut files)
+            }
+        }
+        .None => {}
+    }
+    match v.blocks {
+        .Some(blocks) => collect_blocks(blocks, mut files)
+        .None => {}
+    }
+}
+
+/// Collect nested files from a story content input.
+pub fn InputStoryContentUnion.collect_files(v: InputStoryContentUnion, mut files: Vec<InputFile>) {
+    match v {
+        .InputStoryContentPhoto(x) => x.photo.collect_files(mut files)
+        .InputStoryContentVideo(x) => x.video.collect_files(mut files)
+    }
+}
+
+/// Collect nested files from a profile photo input.
+pub fn InputProfilePhotoUnion.collect_files(v: InputProfilePhotoUnion, mut files: Vec<InputFile>) {
+    match v {
+        .InputProfilePhotoStatic(x) => x.photo.collect_files(mut files)
+        .InputProfilePhotoAnimated(x) => x.animation.collect_files(mut files)
+    }
+}

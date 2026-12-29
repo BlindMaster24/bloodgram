@@ -17,3 +17,10 @@ pub struct SendRichMessage {
     @std.Json(omit_empty: true) reply_parameters: Option<bloodgram.types.ReplyParameters> = .None
     @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.ReplyMarkupUnion> = .None
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn SendRichMessage.attachments(p: SendRichMessage) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    p.rich_message.clone().collect_files(mut files)
+    files
+}

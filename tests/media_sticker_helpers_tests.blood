@@ -18,7 +18,7 @@ priv fn ms_repeat(byte: u8, count: u64) -> str {
 
 priv fn ms_sticker() -> bloodgram.types.InputSticker {
     bloodgram.types.InputSticker {
-        sticker: "https://x/st.webp",
+        sticker: .String("https://x/st.webp"),
         format: "static",
         emoji_list: ["😀"],
     }
@@ -188,10 +188,10 @@ test "sticker helpers validate names, formats, emoji, keywords and mask position
         assert many_custom
         let empty_custom = try { let _ = bot.get_custom_emoji_stickers_of(empty_id)?; false } catch { e => ms_invalid(e) }
         assert empty_custom
-        let bad_emoji = bloodgram.types.InputSticker { sticker: "file", format: "static", emoji_list: many_emoji }
+        let bad_emoji = bloodgram.types.InputSticker { sticker: .String("file"), format: "static", emoji_list: many_emoji }
         let emoji_bad = try { let _ = bot.add_sticker_to_set_of(7i64, "my_set_by_testbot", bad_emoji)?; false } catch { e => ms_invalid(e) }
         assert emoji_bad
-        let bad_point = bloodgram.types.InputSticker { sticker: "file", format: "static", emoji_list: ["😀"], mask_position: Option.Some(bloodgram.types.MaskPosition { point: "nose", x_shift: 0.0, y_shift: 0.0, scale: 1.0 }) }
+        let bad_point = bloodgram.types.InputSticker { sticker: .String("file"), format: "static", emoji_list: ["😀"], mask_position: Option.Some(bloodgram.types.MaskPosition { point: "nose", x_shift: 0.0, y_shift: 0.0, scale: 1.0 }) }
         let point_bad = try { let _ = bot.add_sticker_to_set_of(7i64, "my_set_by_testbot", bad_point)?; false } catch { e => ms_invalid(e) }
         assert point_bad
         let keyword_long: Vec<str> = [ms_repeat('k', 64u64), "x"]
@@ -281,7 +281,7 @@ test "sticker helpers accept documented boundary sizes" {
         let name64 = "${name64_prefix}_by_bot"
         let title64 = ms_repeat('t', 64u64)
         let emojis: Vec<str> = Vec.filled(20u64, "😀")
-        let sticker = bloodgram.types.InputSticker { sticker: "file-id", format: "video", emoji_list: emojis }
+        let sticker = bloodgram.types.InputSticker { sticker: .String("file-id"), format: "video", emoji_list: emojis }
         let stickers: Vec<bloodgram.types.InputSticker> = [sticker]
         assert bot.create_new_sticker_set_of(7i64, name64, title64, stickers, Option.Some("mask"), Option.None)?
         let long_keywords: Vec<str> = [ms_repeat('k', 64u64)]

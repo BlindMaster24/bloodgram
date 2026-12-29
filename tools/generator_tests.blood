@@ -15,15 +15,27 @@ test "is_file_param recognizes InputFile parameter types" {
     assert !is_file_param("String")
 }
 
-test "nested story content fields map to InputFileUnion branches" {
+test "nested attach fields map to InputFileUnion branches" {
     assert is_nested_file_field("InputStoryContentPhoto", "photo")
     assert is_nested_file_field("InputStoryContentVideo", "video")
-    assert !is_nested_file_field("InputSticker", "sticker")
+    assert is_nested_file_field("InputSticker", "sticker")
+    assert is_nested_file_field("InputMediaPhoto", "media")
+    assert is_nested_file_field("InputMediaVideo", "media")
+    assert is_nested_file_field("InputMediaVideo", "thumbnail")
+    assert is_nested_file_field("InputMediaVideo", "cover")
+    assert is_nested_file_field("InputMediaLivePhoto", "photo")
+    assert is_nested_file_field("InputPaidMediaPhoto", "media")
+    assert is_nested_file_field("InputPaidMediaVideo", "thumbnail")
+    assert is_nested_file_field("InputPaidMediaLivePhoto", "photo")
+    assert !is_nested_file_field("InputMediaPhoto", "caption")
+    assert !is_nested_file_field("InputMediaLink", "url")
     assert !is_nested_file_field("InputStoryContentPhoto", "type")
-    assert nested_file_branches("InputStoryContent") == 2u64
-    assert nested_file_branches("InputStoryContentUnion") == 2u64
-    assert nested_file_branches("InputProfilePhoto") == 2u64
-    assert nested_file_branches("InputProfilePhotoUnion") == 2u64
+    assert nested_file_branches("InputStoryContent") == 1u64
+    assert nested_file_branches("InputProfilePhoto") == 1u64
+    assert nested_file_branches("InputMedia") == 1u64
+    assert nested_file_branches("Array of InputPaidMedia") == 1u64
+    assert nested_file_branches("Array of InputSticker") == 1u64
+    assert nested_file_branches("InputRichMessage") == 1u64
     assert nested_file_branches("String") == 0u64
     assert nested_file_branches("InputFile or String") == 0u64
     assert is_nested_file_field("InputProfilePhotoStatic", "photo")
@@ -152,7 +164,7 @@ test "generated method files and wrappers match the pinned schema" {
                 let has_attachments = struct_text.contains("pub fn ${struct_name}.attachments(p: ${struct_name})")
                 if file_count > 0u64 {
                     assert has_attachments
-                    assert count_text(struct_text, ".File(f) => files.push(f.clone())") == file_count
+                    assert count_text(struct_text, ".File(f) => files.push(f.clone())") + count_text(struct_text, ".collect_files(mut files)") == file_count
                 } else {
                     assert !has_attachments
                 }
@@ -243,14 +255,43 @@ test "generated nested story and profile content attachments map to InputFileUni
         let set_my = std.sys.Fs.read_text("src/generated/methods/set_my_profile_photo.blood")?
         let set_biz = std.sys.Fs.read_text("src/generated/methods/set_business_account_profile_photo.blood")?
         assert post.contains("pub fn PostStory.attachments")
-        assert count_text(post, ".File(f) => files.push(f.clone())") == 2u64
-        assert count_text(edit, ".File(f) => files.push(f.clone())") == 2u64
-        assert count_text(set_my, ".File(f) => files.push(f.clone())") == 2u64
-        assert count_text(set_biz, ".File(f) => files.push(f.clone())") == 2u64
+        assert count_text(post, ".collect_files(mut files)") == 1u64
+        assert count_text(edit, ".collect_files(mut files)") == 1u64
+        assert count_text(set_my, ".collect_files(mut files)") == 1u64
+        assert count_text(set_biz, ".collect_files(mut files)") == 1u64
         let wrappers = std.sys.Fs.read_text("src/generated/methods/bot_methods.blood")?
         assert wrappers.contains("b.call_with_files<bloodgram.methods.PostStory, bloodgram.types.Story>(\"postStory\", p, files)?")
         assert wrappers.contains("b.call_with_files<bloodgram.methods.EditStory, bloodgram.types.Story>(\"editStory\", p, files)?")
         assert wrappers.contains("b.call_with_files<bloodgram.methods.SetMyProfilePhoto, bool>(\"setMyProfilePhoto\", p, files)?")
         assert wrappers.contains("b.call_with_files<bloodgram.methods.SetBusinessAccountProfilePhoto, bool>(\"setBusinessAccountProfilePhoto\", p, files)?")
+    }
+}
+
+test "generated nested media sticker and paid fields map to InputFileUnion" {
+    provide { std.sys.SystemFs } {
+        let photo = std.sys.Fs.read_text("src/generated/types/input_media_photo.blood")?
+        assert photo.contains("media: InputFileUnion")
+        let video = std.sys.Fs.read_text("src/generated/types/input_media_video.blood")?
+        assert video.contains("media: InputFileUnion")
+        assert video.contains("thumbnail: Option<InputFileUnion>")
+        assert video.contains("cover: Option<InputFileUnion>")
+        let live = std.sys.Fs.read_text("src/generated/types/input_media_live_photo.blood")?
+        assert live.contains("photo: InputFileUnion")
+        let paid = std.sys.Fs.read_text("src/generated/types/input_paid_media_video.blood")?
+        assert paid.contains("media: InputFileUnion")
+        assert paid.contains("thumbnail: Option<InputFileUnion>")
+        let sticker = std.sys.Fs.read_text("src/generated/types/input_sticker.blood")?
+        assert sticker.contains("sticker: InputFileUnion")
+        let group = std.sys.Fs.read_text("src/generated/methods/send_media_group.blood")?
+        assert group.contains("pub fn SendMediaGroup.attachments")
+        assert count_text(group, ".collect_files(mut files)") == 1u64
+        let paid_method = std.sys.Fs.read_text("src/generated/methods/send_paid_media.blood")?
+        assert paid_method.contains("pub fn SendPaidMedia.attachments")
+        let create = std.sys.Fs.read_text("src/generated/methods/create_new_sticker_set.blood")?
+        assert create.contains("pub fn CreateNewStickerSet.attachments")
+        let wrappers = std.sys.Fs.read_text("src/generated/methods/bot_methods.blood")?
+        assert wrappers.contains("b.call_with_files<bloodgram.methods.SendMediaGroup, Vec<bloodgram.types.Message>>(\"sendMediaGroup\", p, files)?")
+        assert wrappers.contains("b.call_with_files<bloodgram.methods.SendPaidMedia, bloodgram.types.Message>(\"sendPaidMedia\", p, files)?")
+        assert wrappers.contains("b.call_with_files<bloodgram.methods.CreateNewStickerSet, bool>(\"createNewStickerSet\", p, files)?")
     }
 }

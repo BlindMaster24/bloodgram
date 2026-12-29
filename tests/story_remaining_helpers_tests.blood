@@ -167,7 +167,7 @@ test "ephemeral, guest query and suggested post helpers serialize payloads" {
         let rich = bloodgram.types.InputRichMessage { html: Option.Some("<b>x</b>") }
         assert bot.edit_ephemeral_message_text_of(chat.clone(), 42i64, 7i64, Option.None, Option.Some(rich), Option.None, Option.None)?
         assert bot.edit_ephemeral_message_caption_of(chat.clone(), 42i64, 7i64, Option.Some("cap"), Option.Some("HTML"), Option.None, Option.Some(true))?
-        let photo = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: "https://x/e.jpg" })
+        let photo = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: .String("https://x/e.jpg") })
         assert bot.edit_ephemeral_message_media_of(chat.clone(), 42i64, 7i64, photo, Option.None)?
         let kb = bloodgram.util.inline_keyboard([[bloodgram.util.inline_button("ok", "d")]])
         assert bot.edit_ephemeral_message_reply_markup_of(chat.clone(), 42i64, 7i64, Option.Some(kb))?
@@ -200,7 +200,7 @@ test "ephemeral, guest and suggested post helpers reject invalid inputs locally"
         let chat = bloodgram.types.ChatIdUnion.Integer(10)
         let empty_rich = bloodgram.types.InputRichMessage {}
         let valid_rich = bloodgram.types.InputRichMessage { html: Option.Some("<b>x</b>") }
-        let photo = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: "x" })
+        let photo = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: .String("x") })
         let bad1 = try { let _ = bot.send_ephemeral_text_to(bloodgram.types.ChatIdUnion.Integer(0), 42i64, "x")?; false } catch { e => rem_invalid(e) }
         assert bad1
         let bad2 = try { let _ = bot.send_ephemeral_text_to(chat.clone(), 0i64, "x")?; false } catch { e => rem_invalid(e) }

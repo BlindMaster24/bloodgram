@@ -10,3 +10,10 @@ pub struct SendRichMessageDraft {
     @std.Json(omit_empty: true) can_stop: Option<bool> = .None
     @std.Json(omit_empty: true) keep_on_stop: Option<bool> = .None
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn SendRichMessageDraft.attachments(p: SendRichMessageDraft) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    p.rich_message.clone().collect_files(mut files)
+    files
+}

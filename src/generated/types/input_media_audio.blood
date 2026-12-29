@@ -4,8 +4,8 @@ namespace bloodgram.types
 @derive(std.Json)
 pub struct InputMediaAudio {
     type: str
-    media: str
-    @std.Json(omit_empty: true) thumbnail: Option<str> = .None
+    media: InputFileUnion
+    @std.Json(omit_empty: true) thumbnail: Option<InputFileUnion> = .None
     @std.Json(omit_empty: true) caption: Option<str> = .None
     @std.Json(omit_empty: true) parse_mode: Option<str> = .None
     @std.Json(omit_empty: true) caption_entities: Option<Vec<MessageEntity>> = .None

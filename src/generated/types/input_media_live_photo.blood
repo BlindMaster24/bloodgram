@@ -4,8 +4,8 @@ namespace bloodgram.types
 @derive(std.Json)
 pub struct InputMediaLivePhoto {
     type: str
-    media: str
-    photo: str
+    media: InputFileUnion
+    photo: InputFileUnion
     @std.Json(omit_empty: true) caption: Option<str> = .None
     @std.Json(omit_empty: true) parse_mode: Option<str> = .None
     @std.Json(omit_empty: true) caption_entities: Option<Vec<MessageEntity>> = .None

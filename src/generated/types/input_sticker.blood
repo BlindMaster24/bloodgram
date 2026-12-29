@@ -3,7 +3,7 @@ namespace bloodgram.types
 
 @derive(std.Json)
 pub struct InputSticker {
-    sticker: str
+    sticker: InputFileUnion
     format: str
     emoji_list: Vec<str>
     @std.Json(omit_empty: true) mask_position: Option<MaskPosition> = .None

@@ -4,9 +4,9 @@ namespace bloodgram.types
 @derive(std.Json)
 pub struct InputPaidMediaVideo {
     type: str
-    media: str
-    @std.Json(omit_empty: true) thumbnail: Option<str> = .None
-    @std.Json(omit_empty: true) cover: Option<str> = .None
+    media: InputFileUnion
+    @std.Json(omit_empty: true) thumbnail: Option<InputFileUnion> = .None
+    @std.Json(omit_empty: true) cover: Option<InputFileUnion> = .None
     @std.Json(omit_empty: true) start_timestamp: Option<i64> = .None
     @std.Json(omit_empty: true) width: Option<i64> = .None
     @std.Json(omit_empty: true) height: Option<i64> = .None

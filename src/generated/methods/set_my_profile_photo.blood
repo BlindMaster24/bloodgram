@@ -9,15 +9,6 @@ pub struct SetMyProfilePhoto {
 /// File attachments referenced by this method's parameters.
 pub fn SetMyProfilePhoto.attachments(p: SetMyProfilePhoto) -> Vec<bloodgram.types.InputFile> {
     let files: Vec<bloodgram.types.InputFile> = []
-    match p.photo {
-        .InputProfilePhotoStatic(v) => match v.photo {
-            .File(f) => files.push(f.clone())
-            .String(_) => {}
-        }
-        .InputProfilePhotoAnimated(v) => match v.animation {
-            .File(f) => files.push(f.clone())
-            .String(_) => {}
-        }
-    }
+    p.photo.clone().collect_files(mut files)
     files
 }

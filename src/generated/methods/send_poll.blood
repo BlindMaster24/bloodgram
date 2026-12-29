@@ -38,3 +38,20 @@ pub struct SendPoll {
     @std.Json(omit_empty: true) reply_parameters: Option<bloodgram.types.ReplyParameters> = .None
     @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.ReplyMarkupUnion> = .None
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn SendPoll.attachments(p: SendPoll) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    for i in 0..p.options.len() {
+        p.options[i].clone().collect_files(mut files)
+    }
+    match p.explanation_media {
+        .Some(v) => v.clone().collect_files(mut files)
+        .None => {}
+    }
+    match p.media {
+        .Some(v) => v.clone().collect_files(mut files)
+        .None => {}
+    }
+    files
+}

@@ -9,3 +9,10 @@ pub struct EditEphemeralMessageMedia {
     media: bloodgram.types.InputMediaUnion
     @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn EditEphemeralMessageMedia.attachments(p: EditEphemeralMessageMedia) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    p.media.clone().collect_files(mut files)
+    files
+}

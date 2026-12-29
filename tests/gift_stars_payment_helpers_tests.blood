@@ -11,7 +11,7 @@ priv fn gsp_long_text(byte: u8, count: u64) -> str {
 }
 
 priv fn gsp_photo(media: str) -> bloodgram.types.InputPaidMediaUnion {
-    bloodgram.types.InputPaidMediaUnion.InputPaidMediaPhoto(bloodgram.types.InputPaidMediaPhoto { type: "photo", media: media.clone() })
+    bloodgram.types.InputPaidMediaUnion.InputPaidMediaPhoto(bloodgram.types.InputPaidMediaPhoto { type: "photo", media: .String(media.clone()) })
 }
 
 priv fn gsp_prices(label: str, amount: i64) -> Vec<bloodgram.types.LabeledPrice> {

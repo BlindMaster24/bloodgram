@@ -5,10 +5,10 @@ test "media helpers build InputMediaUnion JSON" {
     let j = std.json.encode(p.clone())
     assert j.contains("\"type\":\"photo\"") && j.contains("\"media\":\"file123\"") && j.contains("\"caption\":\"cap\"")
     let round = std.json.decode<bloodgram.types.MediaUnion>(j)?
-    let ok = match round { .InputMediaPhoto(v) => v.media == "file123" && v.caption is .Some("cap"), _ => false }
+    let ok = match round { .InputMediaPhoto(v) => (match v.media { .String(s) => s == "file123", .File(_) => false }) && v.caption is .Some("cap"), _ => false }
     assert ok
     let conv = bloodgram.util.as_input_media(round) ?? return
-    let cok = match conv { .InputMediaPhoto(v) => v.media == "file123", _ => false }
+    let cok = match conv { .InputMediaPhoto(v) => match v.media { .String(s) => s == "file123", .File(_) => false }, _ => false }
     assert cok
     let v = std.json.encode(bloodgram.util.media_video("vid1"))
     let d = std.json.encode(bloodgram.util.media_document("doc1"))
@@ -26,10 +26,10 @@ test "media group request encodes multiple InputMedia items" {
 }
 
 test "as_input_media converts a live photo" {
-    let m = bloodgram.types.MediaUnion.InputMediaLivePhoto(bloodgram.types.InputMediaLivePhoto { type: "live_photo", media: "l1", photo: "p1" })
+    let m = bloodgram.types.MediaUnion.InputMediaLivePhoto(bloodgram.types.InputMediaLivePhoto { type: "live_photo", media: .String("l1"), photo: .String("p1") })
     let conv = bloodgram.util.as_input_media(m)
     let ok = match conv {
-        .Some(x) => match x { .InputMediaLivePhoto(v) => v.media == "l1" && v.photo == "p1", _ => false }
+        .Some(x) => match x { .InputMediaLivePhoto(v) => (match v.media { .String(s) => s == "l1", .File(_) => false }) && (match v.photo { .String(s) => s == "p1", .File(_) => false }), _ => false }
         .None => false
     }
     assert ok

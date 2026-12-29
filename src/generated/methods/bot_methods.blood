@@ -180,7 +180,8 @@ pub fn Bot.send_paid_media(b: Bot, params: bloodgram.methods.SendPaidMedia) -> b
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
-    b.call<bloodgram.methods.SendPaidMedia, bloodgram.types.Message>("sendPaidMedia", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SendPaidMedia, bloodgram.types.Message>("sendPaidMedia", p, files)?
 }
 
 /// Typed wrapper for Bot API method `sendMediaGroup`.
@@ -188,7 +189,8 @@ pub fn Bot.send_media_group(b: Bot, params: bloodgram.methods.SendMediaGroup) ->
     let p = params.clone()
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
-    b.call<bloodgram.methods.SendMediaGroup, Vec<bloodgram.types.Message>>("sendMediaGroup", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SendMediaGroup, Vec<bloodgram.types.Message>>("sendMediaGroup", p, files)?
 }
 
 /// Typed wrapper for Bot API method `sendLocation`.
@@ -220,7 +222,8 @@ pub fn Bot.send_poll(b: Bot, params: bloodgram.methods.SendPoll) -> bloodgram.ty
     let p = params.clone()
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
-    b.call<bloodgram.methods.SendPoll, bloodgram.types.Message>("sendPoll", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SendPoll, bloodgram.types.Message>("sendPoll", p, files)?
 }
 
 /// Typed wrapper for Bot API method `sendChecklist`.
@@ -922,7 +925,8 @@ pub fn Bot.save_prepared_keyboard_button(b: Bot, params: bloodgram.methods.SaveP
 pub fn Bot.edit_message_text(b: Bot, params: bloodgram.methods.EditMessageText) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
-    b.call<bloodgram.methods.EditMessageText, bloodgram.types.MessageOrBoolUnion>("editMessageText", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.EditMessageText, bloodgram.types.MessageOrBoolUnion>("editMessageText", p, files)?
 }
 
 /// Typed wrapper for Bot API method `editMessageCaption`.
@@ -935,7 +939,8 @@ pub fn Bot.edit_message_caption(b: Bot, params: bloodgram.methods.EditMessageCap
 /// Typed wrapper for Bot API method `editMessageMedia`.
 pub fn Bot.edit_message_media(b: Bot, params: bloodgram.methods.EditMessageMedia) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
-    b.call<bloodgram.methods.EditMessageMedia, bloodgram.types.MessageOrBoolUnion>("editMessageMedia", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.EditMessageMedia, bloodgram.types.MessageOrBoolUnion>("editMessageMedia", p, files)?
 }
 
 /// Typed wrapper for Bot API method `editMessageLiveLocation`.
@@ -984,13 +989,15 @@ pub fn Bot.stop_poll(b: Bot, params: bloodgram.methods.StopPoll) -> bloodgram.ty
 pub fn Bot.edit_ephemeral_message_text(b: Bot, params: bloodgram.methods.EditEphemeralMessageText) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
-    b.call<bloodgram.methods.EditEphemeralMessageText, bool>("editEphemeralMessageText", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.EditEphemeralMessageText, bool>("editEphemeralMessageText", p, files)?
 }
 
 /// Typed wrapper for Bot API method `editEphemeralMessageMedia`.
 pub fn Bot.edit_ephemeral_message_media(b: Bot, params: bloodgram.methods.EditEphemeralMessageMedia) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
-    b.call<bloodgram.methods.EditEphemeralMessageMedia, bool>("editEphemeralMessageMedia", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.EditEphemeralMessageMedia, bool>("editEphemeralMessageMedia", p, files)?
 }
 
 /// Typed wrapper for Bot API method `editEphemeralMessageCaption`.
@@ -1079,13 +1086,15 @@ pub fn Bot.upload_sticker_file(b: Bot, params: bloodgram.methods.UploadStickerFi
 /// Typed wrapper for Bot API method `createNewStickerSet`.
 pub fn Bot.create_new_sticker_set(b: Bot, params: bloodgram.methods.CreateNewStickerSet) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
-    b.call<bloodgram.methods.CreateNewStickerSet, bool>("createNewStickerSet", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.CreateNewStickerSet, bool>("createNewStickerSet", p, files)?
 }
 
 /// Typed wrapper for Bot API method `addStickerToSet`.
 pub fn Bot.add_sticker_to_set(b: Bot, params: bloodgram.methods.AddStickerToSet) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
-    b.call<bloodgram.methods.AddStickerToSet, bool>("addStickerToSet", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.AddStickerToSet, bool>("addStickerToSet", p, files)?
 }
 
 /// Typed wrapper for Bot API method `setStickerPositionInSet`.
@@ -1103,7 +1112,8 @@ pub fn Bot.delete_sticker_from_set(b: Bot, params: bloodgram.methods.DeleteStick
 /// Typed wrapper for Bot API method `replaceStickerInSet`.
 pub fn Bot.replace_sticker_in_set(b: Bot, params: bloodgram.methods.ReplaceStickerInSet) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
-    b.call<bloodgram.methods.ReplaceStickerInSet, bool>("replaceStickerInSet", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.ReplaceStickerInSet, bool>("replaceStickerInSet", p, files)?
 }
 
 /// Typed wrapper for Bot API method `setStickerEmojiList`.
@@ -1154,13 +1164,15 @@ pub fn Bot.send_rich_message(b: Bot, params: bloodgram.methods.SendRichMessage) 
     let p = params.clone()
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
-    b.call<bloodgram.methods.SendRichMessage, bloodgram.types.Message>("sendRichMessage", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SendRichMessage, bloodgram.types.Message>("sendRichMessage", p, files)?
 }
 
 /// Typed wrapper for Bot API method `sendRichMessageDraft`.
 pub fn Bot.send_rich_message_draft(b: Bot, params: bloodgram.methods.SendRichMessageDraft) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
-    b.call<bloodgram.methods.SendRichMessageDraft, bool>("sendRichMessageDraft", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SendRichMessageDraft, bool>("sendRichMessageDraft", p, files)?
 }
 
 /// Typed wrapper for Bot API method `answerInlineQuery`.

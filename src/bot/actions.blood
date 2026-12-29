@@ -1359,7 +1359,10 @@ priv fn validate_mask_position(position: bloodgram.types.MaskPosition) fails { b
 }
 
 priv fn validate_input_sticker(sticker: bloodgram.types.InputSticker) fails { bloodgram.errors.BotError } {
-    if sticker.sticker.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("sticker must not be empty") }
+    match sticker.sticker.clone() {
+        .String(value) => if value.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("sticker must not be empty") }
+        .File(_) => {}
+    }
     validate_sticker_format(sticker.format)?
     validate_sticker_emoji_list(sticker.emoji_list.clone())?
     match sticker.mask_position.clone() {

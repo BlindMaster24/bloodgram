@@ -10,3 +10,12 @@ pub struct CreateNewStickerSet {
     @std.Json(omit_empty: true) sticker_type: Option<str> = .None
     @std.Json(omit_empty: true) needs_repainting: Option<bool> = .None
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn CreateNewStickerSet.attachments(p: CreateNewStickerSet) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    for i in 0..p.stickers.len() {
+        p.stickers[i].clone().collect_files(mut files)
+    }
+    files
+}

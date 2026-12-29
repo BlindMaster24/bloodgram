@@ -21,3 +21,12 @@ pub struct SendPaidMedia {
     @std.Json(omit_empty: true) reply_parameters: Option<bloodgram.types.ReplyParameters> = .None
     @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.ReplyMarkupUnion> = .None
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn SendPaidMedia.attachments(p: SendPaidMedia) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    for i in 0..p.media.len() {
+        p.media[i].clone().collect_files(mut files)
+    }
+    files
+}

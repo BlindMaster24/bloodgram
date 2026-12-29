@@ -7,73 +7,55 @@ pub fn is_file_param(expr: str) -> bool {
     expr == "InputFile or String" || expr == "InputFile"
 }
 
-/// Number of InputFile extraction branches nested in a parameter type expression.
+/// Collector type for a parameter expression carrying nested uploads, or empty.
+///
+/// The generated `attachments()` helper delegates to the handwritten
+/// `collect_files` for this type in `bloodgram.types`, which walks every
+/// nested `InputFileUnion.File` (media, thumbnail, cover, sticker, poll
+/// and rich-message media) in field order.
+pub fn nested_collector(expr: str) -> str {
+    if expr == "InputStoryContent" || expr == "InputStoryContentUnion" { return "InputStoryContentUnion" }
+    if expr == "InputProfilePhoto" || expr == "InputProfilePhotoUnion" { return "InputProfilePhotoUnion" }
+    if expr == "Array of InputMediaAudio, InputMediaDocument, InputMediaLivePhoto, InputMediaPhoto and InputMediaVideo" { return "MediaUnion" }
+    if expr == "InputMedia" || expr == "InputMediaUnion" { return "InputMediaUnion" }
+    if expr == "Array of InputPaidMedia" || expr == "InputPaidMedia" { return "InputPaidMediaUnion" }
+    if expr == "InputSticker" || expr == "Array of InputSticker" { return "InputSticker" }
+    if expr == "InputPollMedia" { return "InputPollMediaUnion" }
+    if expr == "Array of InputPollOption" { return "InputPollOption" }
+    if expr == "InputRichMessage" { return "InputRichMessage" }
+    ""
+}
+
+/// Whether a parameter expression carries nested uploads collected via a collector.
 pub fn nested_file_branches(expr: str) -> u64 {
-    if expr == "InputStoryContent" || expr == "InputStoryContentUnion" { return 2u64 }
-    if expr == "InputProfilePhoto" || expr == "InputProfilePhotoUnion" { return 2u64 }
+    if nested_collector(expr).len() > 0u64 { return 1u64 }
     0u64
 }
 
-priv fn emit_story_content_extraction(mut att: std.bytes.Bytes, indent: str) {
-    att.push_str(indent)
-    att.push_str(".InputStoryContentPhoto(v) => match v.photo {\n")
-    att.push_str(indent)
-    att.push_str("    .File(f) => files.push(f.clone())\n")
-    att.push_str(indent)
-    att.push_str("    .String(_) => {}\n")
-    att.push_str(indent)
-    att.push_str("}\n")
-    att.push_str(indent)
-    att.push_str(".InputStoryContentVideo(v) => match v.video {\n")
-    att.push_str(indent)
-    att.push_str("    .File(f) => files.push(f.clone())\n")
-    att.push_str(indent)
-    att.push_str("    .String(_) => {}\n")
-    att.push_str(indent)
-    att.push_str("}\n")
-}
-
-priv fn emit_profile_photo_extraction(mut att: std.bytes.Bytes, indent: str) {
-    att.push_str(indent)
-    att.push_str(".InputProfilePhotoStatic(v) => match v.photo {\n")
-    att.push_str(indent)
-    att.push_str("    .File(f) => files.push(f.clone())\n")
-    att.push_str(indent)
-    att.push_str("    .String(_) => {}\n")
-    att.push_str(indent)
-    att.push_str("}\n")
-    att.push_str(indent)
-    att.push_str(".InputProfilePhotoAnimated(v) => match v.animation {\n")
-    att.push_str(indent)
-    att.push_str("    .File(f) => files.push(f.clone())\n")
-    att.push_str(indent)
-    att.push_str("    .String(_) => {}\n")
-    att.push_str(indent)
-    att.push_str("}\n")
-}
-
 priv fn emit_nested_file_extraction(mut att: std.bytes.Bytes, fname: str, expr: str, required: bool) {
-    if nested_file_branches(expr) == 0u64 { return }
+    let collector = nested_collector(expr)
+    if collector.len() == 0u64 { return }
+    let is_array = expr.starts_with("Array of ")
     if required {
+        if is_array {
+            att.push_str("    for i in 0..p.")
+            att.push_str(fname)
+            att.push_str(".len() {\n        p.")
+            att.push_str(fname)
+            att.push_str("[i].clone().collect_files(mut files)\n    }\n")
+        } else {
+            att.push_str("    p.")
+            att.push_str(fname)
+            att.push_str(".clone().collect_files(mut files)\n")
+        }
+    } else if is_array {
         att.push_str("    match p.")
         att.push_str(fname)
-        att.push_str(" {\n")
-        if expr == "InputStoryContent" || expr == "InputStoryContentUnion" {
-            emit_story_content_extraction(mut att, "        ")
-        } else {
-            emit_profile_photo_extraction(mut att, "        ")
-        }
-        att.push_str("    }\n")
+        att.push_str(" {\n        .Some(v) => {\n            for i in 0..v.len() {\n                v[i].clone().collect_files(mut files)\n            }\n        }\n        .None => {}\n    }\n")
     } else {
         att.push_str("    match p.")
         att.push_str(fname)
-        att.push_str(" {\n        .Some(v) => match v {\n")
-        if expr == "InputStoryContent" || expr == "InputStoryContentUnion" {
-            emit_story_content_extraction(mut att, "            ")
-        } else {
-            emit_profile_photo_extraction(mut att, "            ")
-        }
-        att.push_str("        }\n        .None => {}\n    }\n")
+        att.push_str(" {\n        .Some(v) => v.clone().collect_files(mut files)\n        .None => {}\n    }\n")
     }
 }
 

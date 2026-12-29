@@ -281,7 +281,7 @@ Paid media accepts 1-10 `InputPaidMediaUnion` items and 1-25000 stars:
 
 ```blood
 let photo = bloodgram.types.InputPaidMediaUnion.InputPaidMediaPhoto(
-    bloodgram.types.InputPaidMediaPhoto { type: "photo", media: "https://example.com/paid.jpg" },
+    bloodgram.types.InputPaidMediaPhoto { type: "photo", media: .String("https://example.com/paid.jpg") },
 )
 let message = bot.send_paid_media_of(
     bloodgram.types.ChatIdUnion.Integer(10),
@@ -348,7 +348,7 @@ let n = bot.download_by_id_to("file-id", "downloads/photo.jpg")?
 
 // Sticker set workflow
 let sticker = bloodgram.types.InputSticker {
-    sticker: "https://example.com/sticker.webp",
+    sticker: .String("https://example.com/sticker.webp"),
     format: bloodgram.util.STICKER_FORMAT_STATIC,
     emoji_list: ["😀"],
 }

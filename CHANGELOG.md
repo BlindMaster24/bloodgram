@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+#### Nested attach:// typed uploads
+- Breaking (unreleased main): every schema `String` field documenting `attach://` uploads is now generated as `InputFileUnion` instead of plain `str`: `InputMedia*` media/thumbnail/cover/live-photo photo, `InputPaidMedia*` media/thumbnail/cover/photo and `InputSticker.sticker` (story/profile fields already were). Use `.String(file_id_or_url)` for existing files/URLs and `.File(InputFile { ... })` to upload; JSON encoding is unchanged (`attach://<name>` for files).
+- Generated `attachments()` helpers now collect nested files for `sendMediaGroup`, `editMessageMedia`, `editEphemeralMessageMedia`, `sendPaidMedia`, sticker-set methods, `sendPoll` media/options and rich-message methods, so wrappers upload them as multipart parts automatically. Added `media_photo_file`/`media_video_file`/`media_document_file`/`media_audio_file` builders; existing `media_*` string helpers keep their signatures.
+- Added 5 nested-attach runtime tests and 1 generator audit test (392 total).
+
 ### Added
 #### FSM/scenes completeness
 - Added `FsmStrategy.UserInTopic` (per user inside a forum topic) and destiny namespaces: `StorageKey.destiny` (default keeps historical key text), `StorageKey.with_destiny`, `open_context_destiny`; destiny isolation works identically in Memory, SQLite and Redis backends.
@@ -42,7 +48,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Added 4 concurrency tests and documented thread-safety/capability constraints (sequential handler dispatch intentionally not made concurrent).
 
 #### Story/profile nested uploads and remaining 10.5 helpers
-- Generator now maps `InputStoryContentPhoto.photo`, `InputStoryContentVideo.video`, `InputProfilePhotoStatic.photo` and `InputProfilePhotoAnimated.animation` to `InputFileUnion`, extracts nested `.File` attachments for `postStory`, `editStory`, `setMyProfilePhoto` and `setBusinessAccountProfilePhoto`, and regenerated deterministic output; `InputSticker`/`InputMedia*` string fields remain unchanged.
+- Generator now maps `InputStoryContentPhoto.photo`, `InputStoryContentVideo.video`, `InputProfilePhotoStatic.photo` and `InputProfilePhotoAnimated.animation` to `InputFileUnion`, extracts nested `.File` attachments for `postStory`, `editStory`, `setMyProfilePhoto` and `setBusinessAccountProfilePhoto`, and regenerated deterministic output; `InputSticker`/`InputMedia*` string fields were migrated later (see Nested attach:// typed uploads).
 - Added validated story helpers `post_story_of`, `edit_story_of`, `repost_story_of`, `delete_story_of` (active periods 6/12/24/48 hours, video duration/cover checks, 0-2048 captions, nested multipart uploads).
 - Added ephemeral helpers `send_ephemeral_text_to`, `send_ephemeral_callback_text_to`, `edit_ephemeral_message_text_of`, `edit_ephemeral_message_caption_of`, `edit_ephemeral_message_media_of`, `edit_ephemeral_message_reply_markup_of`, `delete_ephemeral_message_of` (ephemeral sending uses `sendMessage` with `ephemeral_message_parameters`; no `sendEphemeralMessage` exists in pinned schema).
 - Added `answer_guest_query_of`, `approve_suggested_post_of`, `decline_suggested_post_of`, `set_commands_scoped_of`, `get_my_default_administrator_rights_of`, `set_my_default_administrator_rights_of`, `set_my_profile_photo_of`, `remove_my_profile_photo_of` with pre-flight validation and 7 runtime tests plus generator coverage.

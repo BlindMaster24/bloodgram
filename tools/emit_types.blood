@@ -25,11 +25,44 @@ pub fn map_type(expr: str, schema_unions: Map<str, str>) -> str {
 }
 
 /// Whether a nested schema type field is an attach:// capable string that should map to InputFileUnion.
+///
+/// This is every `String` field in the pinned schema whose description
+/// documents `attach://<file_attach_name>` uploads: InputMedia* media,
+/// thumbnail, cover and live-photo photo fields, InputPaidMedia* fields,
+/// InputSticker.sticker, and the story/profile fields.
 pub fn is_nested_file_field(type_name: str, field_name: str) -> bool {
-    (type_name == "InputStoryContentPhoto" && field_name == "photo")
-        || (type_name == "InputStoryContentVideo" && field_name == "video")
-        || (type_name == "InputProfilePhotoStatic" && field_name == "photo")
+    if field_name == "media" {
+        return type_name == "InputMediaAnimation"
+            || type_name == "InputMediaAudio"
+            || type_name == "InputMediaDocument"
+            || type_name == "InputMediaLivePhoto"
+            || type_name == "InputMediaPhoto"
+            || type_name == "InputMediaSticker"
+            || type_name == "InputMediaVideo"
+            || type_name == "InputMediaVoiceNote"
+            || type_name == "InputPaidMediaLivePhoto"
+            || type_name == "InputPaidMediaPhoto"
+            || type_name == "InputPaidMediaVideo"
+    }
+    if field_name == "thumbnail" {
+        return type_name == "InputMediaAnimation"
+            || type_name == "InputMediaAudio"
+            || type_name == "InputMediaDocument"
+            || type_name == "InputMediaVideo"
+            || type_name == "InputPaidMediaVideo"
+    }
+    if field_name == "cover" {
+        return type_name == "InputMediaVideo" || type_name == "InputPaidMediaVideo"
+    }
+    if field_name == "photo" {
+        return type_name == "InputMediaLivePhoto"
+            || type_name == "InputPaidMediaLivePhoto"
+            || type_name == "InputStoryContentPhoto"
+            || type_name == "InputProfilePhotoStatic"
+    }
+    (type_name == "InputStoryContentVideo" && field_name == "video")
         || (type_name == "InputProfilePhotoAnimated" && field_name == "animation")
+        || (type_name == "InputSticker" && field_name == "sticker")
 }
 
 /// Parse schema_type_to_union from schema/unions.json.

@@ -1,0 +1,95 @@
+namespace bloodgram.tests
+
+priv const NA_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+priv const NA_MESSAGE_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"}}}"#
+
+priv fn na_file(name: str) -> bloodgram.types.InputFile {
+    bloodgram.types.InputFile { attach_name: name.clone(), filename: "${name}.bin", data: std.bytes.of_str("DATA-${name}"), mime_type: .Some("application/octet-stream") }
+}
+
+priv fn na_names(files: Vec<bloodgram.types.InputFile>) -> str {
+    let names: Vec<str> = []
+    for i in 0..files.len() {
+        names.push(files[i].attach_name.clone())
+    }
+    std.text.join(names, ",")
+}
+
+test "media group attachments collect nested media thumbnail and cover files" {
+    let media: Vec<bloodgram.types.MediaUnion> = [
+        bloodgram.types.MediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: .File(na_file("pic")) }),
+        bloodgram.types.MediaUnion.InputMediaVideo(bloodgram.types.InputMediaVideo { type: "video", media: .File(na_file("vid")), thumbnail: .Some(.File(na_file("thumb"))), cover: .Some(.File(na_file("cover"))) }),
+        bloodgram.types.MediaUnion.InputMediaDocument(bloodgram.types.InputMediaDocument { type: "document", media: .String("file-id") }),
+    ]
+    let params = bloodgram.methods.SendMediaGroup { chat_id: .Integer(10), media }
+    assert na_names(params.attachments()) == "pic,vid,thumb,cover"
+}
+
+test "paid media and sticker attachments collect nested files" {
+    let paid = bloodgram.methods.SendPaidMedia {
+        chat_id: .Integer(10),
+        star_count: 5,
+        media: [
+            bloodgram.types.InputPaidMediaUnion.InputPaidMediaLivePhoto(bloodgram.types.InputPaidMediaLivePhoto { type: "live_photo", media: .File(na_file("live")), photo: .File(na_file("still")) }),
+            bloodgram.types.InputPaidMediaUnion.InputPaidMediaPhoto(bloodgram.types.InputPaidMediaPhoto { type: "photo", media: .String("file-id") }),
+        ],
+    }
+    assert na_names(paid.attachments()) == "live,still"
+    let sticker = bloodgram.types.InputSticker { sticker: .File(na_file("stk")), format: "static", emoji_list: ["😀"] }
+    let create = bloodgram.methods.CreateNewStickerSet { user_id: 1, name: "set_by_bot", title: "Set", stickers: [sticker.clone()] }
+    assert na_names(create.attachments()) == "stk"
+    let add = bloodgram.methods.AddStickerToSet { user_id: 1, name: "set_by_bot", sticker }
+    assert na_names(add.attachments()) == "stk"
+}
+
+test "nested media string fields round trip through JSON" {
+    let media = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: .String("file-id") })
+    let encoded = std.json.encode(media.clone())
+    assert encoded.contains("\"media\":\"file-id\"")
+    let decoded = std.json.decode<bloodgram.types.InputMediaUnion>(encoded)?
+    let ok = match decoded { .InputMediaPhoto(v) => match v.media { .String(s) => s == "file-id", .File(_) => false }, _ => false }
+    assert ok
+}
+
+test "send media group uploads nested files as multipart parts" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${NA_TOKEN}/sendMediaGroup", 200, r#"{"ok":true,"result":[{"message_id":1,"date":1,"chat":{"id":10,"type":"private"}},{"message_id":2,"date":1,"chat":{"id":10,"type":"private"}}]}"#)
+        let b = bloodgram.bot.Bot.new(NA_TOKEN)
+        let media: Vec<bloodgram.types.MediaUnion> = [
+            bloodgram.types.MediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: .File(na_file("pic")) }),
+            bloodgram.types.MediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: .String("file-id") }),
+        ]
+        let sent = b.send_media_group(bloodgram.methods.SendMediaGroup { chat_id: .Integer(10), media })?
+        assert sent.len() == 2u64
+        let reqs = http.ClientStubCtrl.requests()
+        let body = match reqs[0].body { .Bytes { data } => std.text.from_utf8_slice(data)?, _ => "" }
+        assert body.contains("\"media\":\"attach://pic\"")
+        assert body.contains("name=\"pic\"; filename=\"pic.bin\"")
+        assert body.contains("DATA-pic")
+    }
+}
+
+test "send paid media and create sticker set upload nested files as multipart parts" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${NA_TOKEN}/sendPaidMedia", 200, NA_MESSAGE_JSON)
+        http.ClientStubCtrl.on_post("/bot${NA_TOKEN}/createNewStickerSet", 200, r#"{"ok":true,"result":true}"#)
+        let b = bloodgram.bot.Bot.new(NA_TOKEN)
+        let paid = bloodgram.methods.SendPaidMedia {
+            chat_id: .Integer(10),
+            star_count: 5,
+            media: [bloodgram.types.InputPaidMediaUnion.InputPaidMediaVideo(bloodgram.types.InputPaidMediaVideo { type: "video", media: .File(na_file("paid")), thumbnail: .Some(.File(na_file("paid-thumb"))) })],
+        }
+        let msg = b.send_paid_media(paid)?
+        assert msg.message_id == 7
+        let sticker = bloodgram.types.InputSticker { sticker: .File(na_file("stk")), format: "static", emoji_list: ["😀"] }
+        let ok = b.create_new_sticker_set(bloodgram.methods.CreateNewStickerSet { user_id: 1, name: "set_by_bot", title: "Set", stickers: [sticker] })?
+        assert ok
+        let reqs = http.ClientStubCtrl.requests()
+        let paid_body = match reqs[0].body { .Bytes { data } => std.text.from_utf8_slice(data)?, _ => "" }
+        assert paid_body.contains("\"media\":\"attach://paid\"")
+        assert paid_body.contains("name=\"paid-thumb\"; filename=\"paid-thumb.bin\"")
+        let sticker_body = match reqs[1].body { .Bytes { data } => std.text.from_utf8_slice(data)?, _ => "" }
+        assert sticker_body.contains("\"sticker\":\"attach://stk\"")
+        assert sticker_body.contains("name=\"stk\"; filename=\"stk.bin\"")
+    }
+}

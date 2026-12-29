@@ -14,3 +14,13 @@ pub struct EditMessageText {
     @std.Json(omit_empty: true) rich_message: Option<bloodgram.types.InputRichMessage> = .None
     @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn EditMessageText.attachments(p: EditMessageText) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    match p.rich_message {
+        .Some(v) => v.clone().collect_files(mut files)
+        .None => {}
+    }
+    files
+}

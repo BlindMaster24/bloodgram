@@ -8,3 +8,10 @@ pub struct ReplaceStickerInSet {
     old_sticker: str
     sticker: bloodgram.types.InputSticker
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn ReplaceStickerInSet.attachments(p: ReplaceStickerInSet) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    p.sticker.clone().collect_files(mut files)
+    files
+}

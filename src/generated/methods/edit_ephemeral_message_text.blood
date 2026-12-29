@@ -13,3 +13,13 @@ pub struct EditEphemeralMessageText {
     @std.Json(omit_empty: true) link_preview_options: Option<bloodgram.types.LinkPreviewOptions> = .None
     @std.Json(omit_empty: true) reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn EditEphemeralMessageText.attachments(p: EditEphemeralMessageText) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    match p.rich_message {
+        .Some(v) => v.clone().collect_files(mut files)
+        .None => {}
+    }
+    files
+}

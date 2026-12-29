@@ -4,6 +4,6 @@ namespace bloodgram.types
 @derive(std.Json)
 pub struct InputMediaSticker {
     type: str
-    media: str
+    media: InputFileUnion
     @std.Json(omit_empty: true) emoji: Option<str> = .None
 }

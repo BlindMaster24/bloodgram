@@ -149,7 +149,7 @@ test "message administration helpers serialize bulk ids, edits and inside conten
         assert adm_message_id(caption_result) == 7i64
         let markup_result = bot.edit_message_reply_markup_of(chat.clone(), 5i64, kb.clone())?
         assert adm_message_id(markup_result) == 7i64
-        let photo = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: "https://x/new.jpg" })
+        let photo = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: .String("https://x/new.jpg") })
         let media_result = bot.edit_message_media_of(chat.clone(), 5i64, photo, Option.Some(kb))?
         assert adm_message_id(media_result) == 7i64
         let reqs = http.ClientStubCtrl.requests()
@@ -196,7 +196,7 @@ test "message administration helpers reject invalid ids, ordering and caption li
         assert emoji_bad
         let parse_bad = try { let _ = bot.edit_message_caption_of(chat.clone(), 5i64, Option.None, Option.Some("HTML"))?; false } catch { e => adm_invalid(e) }
         assert parse_bad
-        let msg_bad = try { let _ = bot.edit_message_media_of(chat.clone(), 0i64, bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: "https://x/a.jpg" }))?; false } catch { e => adm_invalid(e) }
+        let msg_bad = try { let _ = bot.edit_message_media_of(chat.clone(), 0i64, bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: .String("https://x/a.jpg") }))?; false } catch { e => adm_invalid(e) }
         assert msg_bad
         assert http.ClientStubCtrl.request_count() == 0u64
     }

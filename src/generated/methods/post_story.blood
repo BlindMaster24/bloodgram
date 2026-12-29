@@ -17,15 +17,6 @@ pub struct PostStory {
 /// File attachments referenced by this method's parameters.
 pub fn PostStory.attachments(p: PostStory) -> Vec<bloodgram.types.InputFile> {
     let files: Vec<bloodgram.types.InputFile> = []
-    match p.content {
-        .InputStoryContentPhoto(v) => match v.photo {
-            .File(f) => files.push(f.clone())
-            .String(_) => {}
-        }
-        .InputStoryContentVideo(v) => match v.video {
-            .File(f) => files.push(f.clone())
-            .String(_) => {}
-        }
-    }
+    p.content.clone().collect_files(mut files)
     files
 }

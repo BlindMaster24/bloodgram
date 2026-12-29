@@ -2,6 +2,7 @@
 
 Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **398 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 398.
 Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **395 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 395.
+Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **392 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 392.
 
 ## Done
 
@@ -46,6 +47,7 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 - [x] Nested story/profile uploads and remaining 10.5 helpers: generator maps `InputStoryContentPhoto/Video` and `InputProfilePhotoStatic/Animated` file fields to `InputFileUnion`, extracts nested union `.File` attachments for `PostStory`/`EditStory`/`SetMyProfilePhoto`/`SetBusinessAccountProfilePhoto` and regenerates deterministically; added validated story (`post/edit/repost/delete`), ephemeral (send via `sendMessage.ephemeral_message_parameters`, edit text/caption/media/markup, delete), guest query, suggested post approve/decline, scoped commands, default admin rights and profile photo helpers (374 tests).
 - [x] Bounded concurrency batch: optional `Bot.download_many_by_id` via `std.tasks.all_n` with cloned Bot snapshots, input-order results, first-error cancellation, pre-flight validation; PoolTasks and Tasks.Deterministic tests (378 tests).
 - [x] Rate limiting batch: fixed-window `bloodgram.util.RateLimiter` service, thread-safe `MemoryRateLimiter`, rule/decision structs, user/chat/pair key helpers and `check_rate_limit` Clock helper with `std.sys.Clock.Test` boundary tests and PoolTasks concurrency test; documented Dispatcher middleware service-capture constraint (382 tests).
+- [x] Nested attach:// typed uploads: generator maps InputMedia*/InputPaidMedia*/InputSticker attach fields to InputFileUnion, collect_files walkers feed generated attachments() for media-group/edit-media/paid-media/sticker/poll/rich-message methods, deterministic regeneration (392 tests).
 - [x] Deterministic audit batch: seeded 300-step fixed-window throttle oracle, generated nested attachment extraction checks, repeated concurrent download order checks and exhaustive story active-period boundaries (386 tests).
 - [x] Local Bot API server + TEST preset batch: `ApiServer` production/test/from_base/local presets, local-mode absolute `file_path` downloads from disk under a root guard, 2 GiB local download cap, `file://` local-path sending helper (398 tests).
 - [x] Handler metadata batch: typed `HandlerMeta` (name/chat action/callback-answer policy/throttle/commands) via `on_<kind>_with_meta`, dispatcher-interpreted chat action, per-handler callback answer over the global toggle, throttling with `DispatchReport.handler`/`throttled`, and `sync_commands` collecting metadata + command-filter names into validated `setMyCommands` (395 tests).
@@ -62,6 +64,7 @@ Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` meth
 
 - [ ] Nested `attach://` strings in other generated unions/types (`InputMedia*`, `InputSticker`, paid media) still use plain `str` fields; cleanup requires a broader generator/type migration so nested file attachments are extracted like story/profile uploads.
 - [ ] Dispatcher `fn` middleware cannot access `RateLimiter`/`Clock` services; per-handler throttling is covered by `HandlerMeta`, but arbitrary service-aware middleware still needs effectful/capturing callbacks or a scoped two-phase middleware design.
+- [ ] Dispatcher `fn` middleware cannot access `RateLimiter`/`Clock` services, so throttling is applied at effectful call sites around dispatch; revisit only if Blood gains effectful/capturing middleware callbacks or a service-aware dispatcher hook is designed.
 
 ## Gate for every batch
 

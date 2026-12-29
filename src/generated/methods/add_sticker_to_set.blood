@@ -7,3 +7,10 @@ pub struct AddStickerToSet {
     name: str
     sticker: bloodgram.types.InputSticker
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn AddStickerToSet.attachments(p: AddStickerToSet) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    p.sticker.clone().collect_files(mut files)
+    files
+}
