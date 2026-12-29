@@ -1,92 +1,461 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum Currency {
-    @std.Json(rename: "AED") Aed
-    @std.Json(rename: "AFN") Afn
-    @std.Json(rename: "ALL") All
-    @std.Json(rename: "AMD") Amd
-    @std.Json(rename: "ARS") Ars
-    @std.Json(rename: "AUD") Aud
-    @std.Json(rename: "AZN") Azn
-    @std.Json(rename: "BAM") Bam
-    @std.Json(rename: "BDT") Bdt
-    @std.Json(rename: "BGN") Bgn
-    @std.Json(rename: "BND") Bnd
-    @std.Json(rename: "BOB") Bob
-    @std.Json(rename: "BRL") Brl
-    @std.Json(rename: "BYN") Byn
-    @std.Json(rename: "CAD") Cad
-    @std.Json(rename: "CHF") Chf
-    @std.Json(rename: "CLP") Clp
-    @std.Json(rename: "CNY") Cny
-    @std.Json(rename: "COP") Cop
-    @std.Json(rename: "CRC") Crc
-    @std.Json(rename: "CZK") Czk
-    @std.Json(rename: "DKK") Dkk
-    @std.Json(rename: "DOP") Dop
-    @std.Json(rename: "DZD") Dzd
-    @std.Json(rename: "EGP") Egp
-    @std.Json(rename: "ETB") Etb
-    @std.Json(rename: "EUR") Eur
-    @std.Json(rename: "GBP") Gbp
-    @std.Json(rename: "GEL") Gel
-    @std.Json(rename: "GTQ") Gtq
-    @std.Json(rename: "HKD") Hkd
-    @std.Json(rename: "HNL") Hnl
-    @std.Json(rename: "HRK") Hrk
-    @std.Json(rename: "HUF") Huf
-    @std.Json(rename: "IDR") Idr
-    @std.Json(rename: "ILS") Ils
-    @std.Json(rename: "INR") Inr
-    @std.Json(rename: "ISK") Isk
-    @std.Json(rename: "JMD") Jmd
-    @std.Json(rename: "JPY") Jpy
-    @std.Json(rename: "KES") Kes
-    @std.Json(rename: "KGS") Kgs
-    @std.Json(rename: "KRW") Krw
-    @std.Json(rename: "KZT") Kzt
-    @std.Json(rename: "LBP") Lbp
-    @std.Json(rename: "LKR") Lkr
-    @std.Json(rename: "MAD") Mad
-    @std.Json(rename: "MDL") Mdl
-    @std.Json(rename: "MNT") Mnt
-    @std.Json(rename: "MUR") Mur
-    @std.Json(rename: "MVR") Mvr
-    @std.Json(rename: "MXN") Mxn
-    @std.Json(rename: "MYR") Myr
-    @std.Json(rename: "MZN") Mzn
-    @std.Json(rename: "NGN") Ngn
-    @std.Json(rename: "NIO") Nio
-    @std.Json(rename: "NOK") Nok
-    @std.Json(rename: "NPR") Npr
-    @std.Json(rename: "NZD") Nzd
-    @std.Json(rename: "PAB") Pab
-    @std.Json(rename: "PEN") Pen
-    @std.Json(rename: "PHP") Php
-    @std.Json(rename: "PKR") Pkr
-    @std.Json(rename: "PLN") Pln
-    @std.Json(rename: "PYG") Pyg
-    @std.Json(rename: "QAR") Qar
-    @std.Json(rename: "RON") Ron
-    @std.Json(rename: "RSD") Rsd
-    @std.Json(rename: "RUB") Rub
-    @std.Json(rename: "SAR") Sar
-    @std.Json(rename: "SEK") Sek
-    @std.Json(rename: "SGD") Sgd
-    @std.Json(rename: "THB") Thb
-    @std.Json(rename: "TJS") Tjs
-    @std.Json(rename: "TRY") Try
-    @std.Json(rename: "TTD") Ttd
-    @std.Json(rename: "TWD") Twd
-    @std.Json(rename: "TZS") Tzs
-    @std.Json(rename: "UAH") Uah
-    @std.Json(rename: "UGX") Ugx
-    @std.Json(rename: "USD") Usd
-    @std.Json(rename: "UYU") Uyu
-    @std.Json(rename: "UZS") Uzs
-    @std.Json(rename: "VND") Vnd
-    @std.Json(rename: "YER") Yer
-    @std.Json(rename: "ZAR") Zar
+    Aed
+    Afn
+    All
+    Amd
+    Ars
+    Aud
+    Azn
+    Bam
+    Bdt
+    Bgn
+    Bnd
+    Bob
+    Brl
+    Byn
+    Cad
+    Chf
+    Clp
+    Cny
+    Cop
+    Crc
+    Czk
+    Dkk
+    Dop
+    Dzd
+    Egp
+    Etb
+    Eur
+    Gbp
+    Gel
+    Gtq
+    Hkd
+    Hnl
+    Hrk
+    Huf
+    Idr
+    Ils
+    Inr
+    Isk
+    Jmd
+    Jpy
+    Kes
+    Kgs
+    Krw
+    Kzt
+    Lbp
+    Lkr
+    Mad
+    Mdl
+    Mnt
+    Mur
+    Mvr
+    Mxn
+    Myr
+    Mzn
+    Ngn
+    Nio
+    Nok
+    Npr
+    Nzd
+    Pab
+    Pen
+    Php
+    Pkr
+    Pln
+    Pyg
+    Qar
+    Ron
+    Rsd
+    Rub
+    Sar
+    Sek
+    Sgd
+    Thb
+    Tjs
+    Try
+    Ttd
+    Twd
+    Tzs
+    Uah
+    Ugx
+    Usd
+    Uyu
+    Uzs
+    Vnd
+    Yer
+    Zar
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn Currency.as_str(x: Currency) -> str {
+    match x {
+        .Aed => "AED"
+        .Afn => "AFN"
+        .All => "ALL"
+        .Amd => "AMD"
+        .Ars => "ARS"
+        .Aud => "AUD"
+        .Azn => "AZN"
+        .Bam => "BAM"
+        .Bdt => "BDT"
+        .Bgn => "BGN"
+        .Bnd => "BND"
+        .Bob => "BOB"
+        .Brl => "BRL"
+        .Byn => "BYN"
+        .Cad => "CAD"
+        .Chf => "CHF"
+        .Clp => "CLP"
+        .Cny => "CNY"
+        .Cop => "COP"
+        .Crc => "CRC"
+        .Czk => "CZK"
+        .Dkk => "DKK"
+        .Dop => "DOP"
+        .Dzd => "DZD"
+        .Egp => "EGP"
+        .Etb => "ETB"
+        .Eur => "EUR"
+        .Gbp => "GBP"
+        .Gel => "GEL"
+        .Gtq => "GTQ"
+        .Hkd => "HKD"
+        .Hnl => "HNL"
+        .Hrk => "HRK"
+        .Huf => "HUF"
+        .Idr => "IDR"
+        .Ils => "ILS"
+        .Inr => "INR"
+        .Isk => "ISK"
+        .Jmd => "JMD"
+        .Jpy => "JPY"
+        .Kes => "KES"
+        .Kgs => "KGS"
+        .Krw => "KRW"
+        .Kzt => "KZT"
+        .Lbp => "LBP"
+        .Lkr => "LKR"
+        .Mad => "MAD"
+        .Mdl => "MDL"
+        .Mnt => "MNT"
+        .Mur => "MUR"
+        .Mvr => "MVR"
+        .Mxn => "MXN"
+        .Myr => "MYR"
+        .Mzn => "MZN"
+        .Ngn => "NGN"
+        .Nio => "NIO"
+        .Nok => "NOK"
+        .Npr => "NPR"
+        .Nzd => "NZD"
+        .Pab => "PAB"
+        .Pen => "PEN"
+        .Php => "PHP"
+        .Pkr => "PKR"
+        .Pln => "PLN"
+        .Pyg => "PYG"
+        .Qar => "QAR"
+        .Ron => "RON"
+        .Rsd => "RSD"
+        .Rub => "RUB"
+        .Sar => "SAR"
+        .Sek => "SEK"
+        .Sgd => "SGD"
+        .Thb => "THB"
+        .Tjs => "TJS"
+        .Try => "TRY"
+        .Ttd => "TTD"
+        .Twd => "TWD"
+        .Tzs => "TZS"
+        .Uah => "UAH"
+        .Ugx => "UGX"
+        .Usd => "USD"
+        .Uyu => "UYU"
+        .Uzs => "UZS"
+        .Vnd => "VND"
+        .Yer => "YER"
+        .Zar => "ZAR"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for Currency {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> Currency fails { std.json.Bad } {
+        std.Json.from_json_at<Currency>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> Currency fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "AED" {
+            return .Aed
+        }
+        if raw == "AFN" {
+            return .Afn
+        }
+        if raw == "ALL" {
+            return .All
+        }
+        if raw == "AMD" {
+            return .Amd
+        }
+        if raw == "ARS" {
+            return .Ars
+        }
+        if raw == "AUD" {
+            return .Aud
+        }
+        if raw == "AZN" {
+            return .Azn
+        }
+        if raw == "BAM" {
+            return .Bam
+        }
+        if raw == "BDT" {
+            return .Bdt
+        }
+        if raw == "BGN" {
+            return .Bgn
+        }
+        if raw == "BND" {
+            return .Bnd
+        }
+        if raw == "BOB" {
+            return .Bob
+        }
+        if raw == "BRL" {
+            return .Brl
+        }
+        if raw == "BYN" {
+            return .Byn
+        }
+        if raw == "CAD" {
+            return .Cad
+        }
+        if raw == "CHF" {
+            return .Chf
+        }
+        if raw == "CLP" {
+            return .Clp
+        }
+        if raw == "CNY" {
+            return .Cny
+        }
+        if raw == "COP" {
+            return .Cop
+        }
+        if raw == "CRC" {
+            return .Crc
+        }
+        if raw == "CZK" {
+            return .Czk
+        }
+        if raw == "DKK" {
+            return .Dkk
+        }
+        if raw == "DOP" {
+            return .Dop
+        }
+        if raw == "DZD" {
+            return .Dzd
+        }
+        if raw == "EGP" {
+            return .Egp
+        }
+        if raw == "ETB" {
+            return .Etb
+        }
+        if raw == "EUR" {
+            return .Eur
+        }
+        if raw == "GBP" {
+            return .Gbp
+        }
+        if raw == "GEL" {
+            return .Gel
+        }
+        if raw == "GTQ" {
+            return .Gtq
+        }
+        if raw == "HKD" {
+            return .Hkd
+        }
+        if raw == "HNL" {
+            return .Hnl
+        }
+        if raw == "HRK" {
+            return .Hrk
+        }
+        if raw == "HUF" {
+            return .Huf
+        }
+        if raw == "IDR" {
+            return .Idr
+        }
+        if raw == "ILS" {
+            return .Ils
+        }
+        if raw == "INR" {
+            return .Inr
+        }
+        if raw == "ISK" {
+            return .Isk
+        }
+        if raw == "JMD" {
+            return .Jmd
+        }
+        if raw == "JPY" {
+            return .Jpy
+        }
+        if raw == "KES" {
+            return .Kes
+        }
+        if raw == "KGS" {
+            return .Kgs
+        }
+        if raw == "KRW" {
+            return .Krw
+        }
+        if raw == "KZT" {
+            return .Kzt
+        }
+        if raw == "LBP" {
+            return .Lbp
+        }
+        if raw == "LKR" {
+            return .Lkr
+        }
+        if raw == "MAD" {
+            return .Mad
+        }
+        if raw == "MDL" {
+            return .Mdl
+        }
+        if raw == "MNT" {
+            return .Mnt
+        }
+        if raw == "MUR" {
+            return .Mur
+        }
+        if raw == "MVR" {
+            return .Mvr
+        }
+        if raw == "MXN" {
+            return .Mxn
+        }
+        if raw == "MYR" {
+            return .Myr
+        }
+        if raw == "MZN" {
+            return .Mzn
+        }
+        if raw == "NGN" {
+            return .Ngn
+        }
+        if raw == "NIO" {
+            return .Nio
+        }
+        if raw == "NOK" {
+            return .Nok
+        }
+        if raw == "NPR" {
+            return .Npr
+        }
+        if raw == "NZD" {
+            return .Nzd
+        }
+        if raw == "PAB" {
+            return .Pab
+        }
+        if raw == "PEN" {
+            return .Pen
+        }
+        if raw == "PHP" {
+            return .Php
+        }
+        if raw == "PKR" {
+            return .Pkr
+        }
+        if raw == "PLN" {
+            return .Pln
+        }
+        if raw == "PYG" {
+            return .Pyg
+        }
+        if raw == "QAR" {
+            return .Qar
+        }
+        if raw == "RON" {
+            return .Ron
+        }
+        if raw == "RSD" {
+            return .Rsd
+        }
+        if raw == "RUB" {
+            return .Rub
+        }
+        if raw == "SAR" {
+            return .Sar
+        }
+        if raw == "SEK" {
+            return .Sek
+        }
+        if raw == "SGD" {
+            return .Sgd
+        }
+        if raw == "THB" {
+            return .Thb
+        }
+        if raw == "TJS" {
+            return .Tjs
+        }
+        if raw == "TRY" {
+            return .Try
+        }
+        if raw == "TTD" {
+            return .Ttd
+        }
+        if raw == "TWD" {
+            return .Twd
+        }
+        if raw == "TZS" {
+            return .Tzs
+        }
+        if raw == "UAH" {
+            return .Uah
+        }
+        if raw == "UGX" {
+            return .Ugx
+        }
+        if raw == "USD" {
+            return .Usd
+        }
+        if raw == "UYU" {
+            return .Uyu
+        }
+        if raw == "UZS" {
+            return .Uzs
+        }
+        if raw == "VND" {
+            return .Vnd
+        }
+        if raw == "YER" {
+            return .Yer
+        }
+        if raw == "ZAR" {
+            return .Zar
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> Currency fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "Currency", found: std.json.Token.Missing }
+    }
 }

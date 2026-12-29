@@ -1,9 +1,46 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum ChatBoostSourceType {
-    @std.Json(rename: "premium") Premium
-    @std.Json(rename: "gift_code") GiftCode
-    @std.Json(rename: "giveaway") Giveaway
+    Premium
+    GiftCode
+    Giveaway
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn ChatBoostSourceType.as_str(x: ChatBoostSourceType) -> str {
+    match x {
+        .Premium => "premium"
+        .GiftCode => "gift_code"
+        .Giveaway => "giveaway"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for ChatBoostSourceType {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> ChatBoostSourceType fails { std.json.Bad } {
+        std.Json.from_json_at<ChatBoostSourceType>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> ChatBoostSourceType fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "premium" {
+            return .Premium
+        }
+        if raw == "gift_code" {
+            return .GiftCode
+        }
+        if raw == "giveaway" {
+            return .Giveaway
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> ChatBoostSourceType fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "ChatBoostSourceType", found: std.json.Token.Missing }
+    }
 }

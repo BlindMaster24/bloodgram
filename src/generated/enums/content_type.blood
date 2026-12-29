@@ -1,90 +1,451 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum ContentType {
-    @std.Json(rename: "unknown") Unknown
-    @std.Json(rename: "any") Any
-    @std.Json(rename: "text") Text
-    @std.Json(rename: "animation") Animation
-    @std.Json(rename: "audio") Audio
-    @std.Json(rename: "document") Document
-    @std.Json(rename: "live_photo") LivePhoto
-    @std.Json(rename: "paid_media") PaidMedia
-    @std.Json(rename: "photo") Photo
-    @std.Json(rename: "sticker") Sticker
-    @std.Json(rename: "story") Story
-    @std.Json(rename: "video") Video
-    @std.Json(rename: "video_note") VideoNote
-    @std.Json(rename: "voice") Voice
-    @std.Json(rename: "checklist") Checklist
-    @std.Json(rename: "contact") Contact
-    @std.Json(rename: "dice") Dice
-    @std.Json(rename: "game") Game
-    @std.Json(rename: "poll") Poll
-    @std.Json(rename: "venue") Venue
-    @std.Json(rename: "location") Location
-    @std.Json(rename: "new_chat_members") NewChatMembers
-    @std.Json(rename: "left_chat_member") LeftChatMember
-    @std.Json(rename: "chat_owner_left") ChatOwnerLeft
-    @std.Json(rename: "chat_owner_changed") ChatOwnerChanged
-    @std.Json(rename: "new_chat_title") NewChatTitle
-    @std.Json(rename: "new_chat_photo") NewChatPhoto
-    @std.Json(rename: "delete_chat_photo") DeleteChatPhoto
-    @std.Json(rename: "group_chat_created") GroupChatCreated
-    @std.Json(rename: "supergroup_chat_created") SupergroupChatCreated
-    @std.Json(rename: "channel_chat_created") ChannelChatCreated
-    @std.Json(rename: "message_auto_delete_timer_changed") MessageAutoDeleteTimerChanged
-    @std.Json(rename: "migrate_to_chat_id") MigrateToChatId
-    @std.Json(rename: "migrate_from_chat_id") MigrateFromChatId
-    @std.Json(rename: "pinned_message") PinnedMessage
-    @std.Json(rename: "invoice") Invoice
-    @std.Json(rename: "successful_payment") SuccessfulPayment
-    @std.Json(rename: "refunded_payment") RefundedPayment
-    @std.Json(rename: "users_shared") UsersShared
-    @std.Json(rename: "chat_shared") ChatShared
-    @std.Json(rename: "gift") Gift
-    @std.Json(rename: "unique_gift") UniqueGift
-    @std.Json(rename: "gift_upgrade_sent") GiftUpgradeSent
-    @std.Json(rename: "connected_website") ConnectedWebsite
-    @std.Json(rename: "write_access_allowed") WriteAccessAllowed
-    @std.Json(rename: "passport_data") PassportData
-    @std.Json(rename: "proximity_alert_triggered") ProximityAlertTriggered
-    @std.Json(rename: "boost_added") BoostAdded
-    @std.Json(rename: "chat_background_set") ChatBackgroundSet
-    @std.Json(rename: "checklist_tasks_done") ChecklistTasksDone
-    @std.Json(rename: "checklist_tasks_added") ChecklistTasksAdded
-    @std.Json(rename: "direct_message_price_changed") DirectMessagePriceChanged
-    @std.Json(rename: "forum_topic_created") ForumTopicCreated
-    @std.Json(rename: "forum_topic_edited") ForumTopicEdited
-    @std.Json(rename: "forum_topic_closed") ForumTopicClosed
-    @std.Json(rename: "forum_topic_reopened") ForumTopicReopened
-    @std.Json(rename: "general_forum_topic_hidden") GeneralForumTopicHidden
-    @std.Json(rename: "general_forum_topic_unhidden") GeneralForumTopicUnhidden
-    @std.Json(rename: "giveaway_created") GiveawayCreated
-    @std.Json(rename: "giveaway") Giveaway
-    @std.Json(rename: "giveaway_winners") GiveawayWinners
-    @std.Json(rename: "giveaway_completed") GiveawayCompleted
-    @std.Json(rename: "managed_bot_created") ManagedBotCreated
-    @std.Json(rename: "paid_message_price_changed") PaidMessagePriceChanged
-    @std.Json(rename: "poll_option_added") PollOptionAdded
-    @std.Json(rename: "poll_option_deleted") PollOptionDeleted
-    @std.Json(rename: "suggested_post_approved") SuggestedPostApproved
-    @std.Json(rename: "suggested_post_approval_failed") SuggestedPostApprovalFailed
-    @std.Json(rename: "suggested_post_declined") SuggestedPostDeclined
-    @std.Json(rename: "suggested_post_paid") SuggestedPostPaid
-    @std.Json(rename: "suggested_post_refunded") SuggestedPostRefunded
-    @std.Json(rename: "video_chat_scheduled") VideoChatScheduled
-    @std.Json(rename: "video_chat_started") VideoChatStarted
-    @std.Json(rename: "video_chat_ended") VideoChatEnded
-    @std.Json(rename: "video_chat_participants_invited") VideoChatParticipantsInvited
-    @std.Json(rename: "web_app_data") WebAppData
-    @std.Json(rename: "rich_message") RichMessage
-    @std.Json(rename: "community_chat_added") CommunityChatAdded
-    @std.Json(rename: "community_chat_removed") CommunityChatRemoved
-    @std.Json(rename: "community_chat_joined") CommunityChatJoined
-    @std.Json(rename: "widget") Widget
-    @std.Json(rename: "paid_messages_waived") PaidMessagesWaived
-    @std.Json(rename: "ton_wallet_transfer") TonWalletTransfer
-    @std.Json(rename: "user_shared") UserShared
+    Unknown
+    Any
+    Text
+    Animation
+    Audio
+    Document
+    LivePhoto
+    PaidMedia
+    Photo
+    Sticker
+    Story
+    Video
+    VideoNote
+    Voice
+    Checklist
+    Contact
+    Dice
+    Game
+    Poll
+    Venue
+    Location
+    NewChatMembers
+    LeftChatMember
+    ChatOwnerLeft
+    ChatOwnerChanged
+    NewChatTitle
+    NewChatPhoto
+    DeleteChatPhoto
+    GroupChatCreated
+    SupergroupChatCreated
+    ChannelChatCreated
+    MessageAutoDeleteTimerChanged
+    MigrateToChatId
+    MigrateFromChatId
+    PinnedMessage
+    Invoice
+    SuccessfulPayment
+    RefundedPayment
+    UsersShared
+    ChatShared
+    Gift
+    UniqueGift
+    GiftUpgradeSent
+    ConnectedWebsite
+    WriteAccessAllowed
+    PassportData
+    ProximityAlertTriggered
+    BoostAdded
+    ChatBackgroundSet
+    ChecklistTasksDone
+    ChecklistTasksAdded
+    DirectMessagePriceChanged
+    ForumTopicCreated
+    ForumTopicEdited
+    ForumTopicClosed
+    ForumTopicReopened
+    GeneralForumTopicHidden
+    GeneralForumTopicUnhidden
+    GiveawayCreated
+    Giveaway
+    GiveawayWinners
+    GiveawayCompleted
+    ManagedBotCreated
+    PaidMessagePriceChanged
+    PollOptionAdded
+    PollOptionDeleted
+    SuggestedPostApproved
+    SuggestedPostApprovalFailed
+    SuggestedPostDeclined
+    SuggestedPostPaid
+    SuggestedPostRefunded
+    VideoChatScheduled
+    VideoChatStarted
+    VideoChatEnded
+    VideoChatParticipantsInvited
+    WebAppData
+    RichMessage
+    CommunityChatAdded
+    CommunityChatRemoved
+    CommunityChatJoined
+    Widget
+    PaidMessagesWaived
+    TonWalletTransfer
+    UserShared
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn ContentType.as_str(x: ContentType) -> str {
+    match x {
+        .Unknown => "unknown"
+        .Any => "any"
+        .Text => "text"
+        .Animation => "animation"
+        .Audio => "audio"
+        .Document => "document"
+        .LivePhoto => "live_photo"
+        .PaidMedia => "paid_media"
+        .Photo => "photo"
+        .Sticker => "sticker"
+        .Story => "story"
+        .Video => "video"
+        .VideoNote => "video_note"
+        .Voice => "voice"
+        .Checklist => "checklist"
+        .Contact => "contact"
+        .Dice => "dice"
+        .Game => "game"
+        .Poll => "poll"
+        .Venue => "venue"
+        .Location => "location"
+        .NewChatMembers => "new_chat_members"
+        .LeftChatMember => "left_chat_member"
+        .ChatOwnerLeft => "chat_owner_left"
+        .ChatOwnerChanged => "chat_owner_changed"
+        .NewChatTitle => "new_chat_title"
+        .NewChatPhoto => "new_chat_photo"
+        .DeleteChatPhoto => "delete_chat_photo"
+        .GroupChatCreated => "group_chat_created"
+        .SupergroupChatCreated => "supergroup_chat_created"
+        .ChannelChatCreated => "channel_chat_created"
+        .MessageAutoDeleteTimerChanged => "message_auto_delete_timer_changed"
+        .MigrateToChatId => "migrate_to_chat_id"
+        .MigrateFromChatId => "migrate_from_chat_id"
+        .PinnedMessage => "pinned_message"
+        .Invoice => "invoice"
+        .SuccessfulPayment => "successful_payment"
+        .RefundedPayment => "refunded_payment"
+        .UsersShared => "users_shared"
+        .ChatShared => "chat_shared"
+        .Gift => "gift"
+        .UniqueGift => "unique_gift"
+        .GiftUpgradeSent => "gift_upgrade_sent"
+        .ConnectedWebsite => "connected_website"
+        .WriteAccessAllowed => "write_access_allowed"
+        .PassportData => "passport_data"
+        .ProximityAlertTriggered => "proximity_alert_triggered"
+        .BoostAdded => "boost_added"
+        .ChatBackgroundSet => "chat_background_set"
+        .ChecklistTasksDone => "checklist_tasks_done"
+        .ChecklistTasksAdded => "checklist_tasks_added"
+        .DirectMessagePriceChanged => "direct_message_price_changed"
+        .ForumTopicCreated => "forum_topic_created"
+        .ForumTopicEdited => "forum_topic_edited"
+        .ForumTopicClosed => "forum_topic_closed"
+        .ForumTopicReopened => "forum_topic_reopened"
+        .GeneralForumTopicHidden => "general_forum_topic_hidden"
+        .GeneralForumTopicUnhidden => "general_forum_topic_unhidden"
+        .GiveawayCreated => "giveaway_created"
+        .Giveaway => "giveaway"
+        .GiveawayWinners => "giveaway_winners"
+        .GiveawayCompleted => "giveaway_completed"
+        .ManagedBotCreated => "managed_bot_created"
+        .PaidMessagePriceChanged => "paid_message_price_changed"
+        .PollOptionAdded => "poll_option_added"
+        .PollOptionDeleted => "poll_option_deleted"
+        .SuggestedPostApproved => "suggested_post_approved"
+        .SuggestedPostApprovalFailed => "suggested_post_approval_failed"
+        .SuggestedPostDeclined => "suggested_post_declined"
+        .SuggestedPostPaid => "suggested_post_paid"
+        .SuggestedPostRefunded => "suggested_post_refunded"
+        .VideoChatScheduled => "video_chat_scheduled"
+        .VideoChatStarted => "video_chat_started"
+        .VideoChatEnded => "video_chat_ended"
+        .VideoChatParticipantsInvited => "video_chat_participants_invited"
+        .WebAppData => "web_app_data"
+        .RichMessage => "rich_message"
+        .CommunityChatAdded => "community_chat_added"
+        .CommunityChatRemoved => "community_chat_removed"
+        .CommunityChatJoined => "community_chat_joined"
+        .Widget => "widget"
+        .PaidMessagesWaived => "paid_messages_waived"
+        .TonWalletTransfer => "ton_wallet_transfer"
+        .UserShared => "user_shared"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for ContentType {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> ContentType fails { std.json.Bad } {
+        std.Json.from_json_at<ContentType>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> ContentType fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "unknown" {
+            return .Unknown
+        }
+        if raw == "any" {
+            return .Any
+        }
+        if raw == "text" {
+            return .Text
+        }
+        if raw == "animation" {
+            return .Animation
+        }
+        if raw == "audio" {
+            return .Audio
+        }
+        if raw == "document" {
+            return .Document
+        }
+        if raw == "live_photo" {
+            return .LivePhoto
+        }
+        if raw == "paid_media" {
+            return .PaidMedia
+        }
+        if raw == "photo" {
+            return .Photo
+        }
+        if raw == "sticker" {
+            return .Sticker
+        }
+        if raw == "story" {
+            return .Story
+        }
+        if raw == "video" {
+            return .Video
+        }
+        if raw == "video_note" {
+            return .VideoNote
+        }
+        if raw == "voice" {
+            return .Voice
+        }
+        if raw == "checklist" {
+            return .Checklist
+        }
+        if raw == "contact" {
+            return .Contact
+        }
+        if raw == "dice" {
+            return .Dice
+        }
+        if raw == "game" {
+            return .Game
+        }
+        if raw == "poll" {
+            return .Poll
+        }
+        if raw == "venue" {
+            return .Venue
+        }
+        if raw == "location" {
+            return .Location
+        }
+        if raw == "new_chat_members" {
+            return .NewChatMembers
+        }
+        if raw == "left_chat_member" {
+            return .LeftChatMember
+        }
+        if raw == "chat_owner_left" {
+            return .ChatOwnerLeft
+        }
+        if raw == "chat_owner_changed" {
+            return .ChatOwnerChanged
+        }
+        if raw == "new_chat_title" {
+            return .NewChatTitle
+        }
+        if raw == "new_chat_photo" {
+            return .NewChatPhoto
+        }
+        if raw == "delete_chat_photo" {
+            return .DeleteChatPhoto
+        }
+        if raw == "group_chat_created" {
+            return .GroupChatCreated
+        }
+        if raw == "supergroup_chat_created" {
+            return .SupergroupChatCreated
+        }
+        if raw == "channel_chat_created" {
+            return .ChannelChatCreated
+        }
+        if raw == "message_auto_delete_timer_changed" {
+            return .MessageAutoDeleteTimerChanged
+        }
+        if raw == "migrate_to_chat_id" {
+            return .MigrateToChatId
+        }
+        if raw == "migrate_from_chat_id" {
+            return .MigrateFromChatId
+        }
+        if raw == "pinned_message" {
+            return .PinnedMessage
+        }
+        if raw == "invoice" {
+            return .Invoice
+        }
+        if raw == "successful_payment" {
+            return .SuccessfulPayment
+        }
+        if raw == "refunded_payment" {
+            return .RefundedPayment
+        }
+        if raw == "users_shared" {
+            return .UsersShared
+        }
+        if raw == "chat_shared" {
+            return .ChatShared
+        }
+        if raw == "gift" {
+            return .Gift
+        }
+        if raw == "unique_gift" {
+            return .UniqueGift
+        }
+        if raw == "gift_upgrade_sent" {
+            return .GiftUpgradeSent
+        }
+        if raw == "connected_website" {
+            return .ConnectedWebsite
+        }
+        if raw == "write_access_allowed" {
+            return .WriteAccessAllowed
+        }
+        if raw == "passport_data" {
+            return .PassportData
+        }
+        if raw == "proximity_alert_triggered" {
+            return .ProximityAlertTriggered
+        }
+        if raw == "boost_added" {
+            return .BoostAdded
+        }
+        if raw == "chat_background_set" {
+            return .ChatBackgroundSet
+        }
+        if raw == "checklist_tasks_done" {
+            return .ChecklistTasksDone
+        }
+        if raw == "checklist_tasks_added" {
+            return .ChecklistTasksAdded
+        }
+        if raw == "direct_message_price_changed" {
+            return .DirectMessagePriceChanged
+        }
+        if raw == "forum_topic_created" {
+            return .ForumTopicCreated
+        }
+        if raw == "forum_topic_edited" {
+            return .ForumTopicEdited
+        }
+        if raw == "forum_topic_closed" {
+            return .ForumTopicClosed
+        }
+        if raw == "forum_topic_reopened" {
+            return .ForumTopicReopened
+        }
+        if raw == "general_forum_topic_hidden" {
+            return .GeneralForumTopicHidden
+        }
+        if raw == "general_forum_topic_unhidden" {
+            return .GeneralForumTopicUnhidden
+        }
+        if raw == "giveaway_created" {
+            return .GiveawayCreated
+        }
+        if raw == "giveaway" {
+            return .Giveaway
+        }
+        if raw == "giveaway_winners" {
+            return .GiveawayWinners
+        }
+        if raw == "giveaway_completed" {
+            return .GiveawayCompleted
+        }
+        if raw == "managed_bot_created" {
+            return .ManagedBotCreated
+        }
+        if raw == "paid_message_price_changed" {
+            return .PaidMessagePriceChanged
+        }
+        if raw == "poll_option_added" {
+            return .PollOptionAdded
+        }
+        if raw == "poll_option_deleted" {
+            return .PollOptionDeleted
+        }
+        if raw == "suggested_post_approved" {
+            return .SuggestedPostApproved
+        }
+        if raw == "suggested_post_approval_failed" {
+            return .SuggestedPostApprovalFailed
+        }
+        if raw == "suggested_post_declined" {
+            return .SuggestedPostDeclined
+        }
+        if raw == "suggested_post_paid" {
+            return .SuggestedPostPaid
+        }
+        if raw == "suggested_post_refunded" {
+            return .SuggestedPostRefunded
+        }
+        if raw == "video_chat_scheduled" {
+            return .VideoChatScheduled
+        }
+        if raw == "video_chat_started" {
+            return .VideoChatStarted
+        }
+        if raw == "video_chat_ended" {
+            return .VideoChatEnded
+        }
+        if raw == "video_chat_participants_invited" {
+            return .VideoChatParticipantsInvited
+        }
+        if raw == "web_app_data" {
+            return .WebAppData
+        }
+        if raw == "rich_message" {
+            return .RichMessage
+        }
+        if raw == "community_chat_added" {
+            return .CommunityChatAdded
+        }
+        if raw == "community_chat_removed" {
+            return .CommunityChatRemoved
+        }
+        if raw == "community_chat_joined" {
+            return .CommunityChatJoined
+        }
+        if raw == "widget" {
+            return .Widget
+        }
+        if raw == "paid_messages_waived" {
+            return .PaidMessagesWaived
+        }
+        if raw == "ton_wallet_transfer" {
+            return .TonWalletTransfer
+        }
+        if raw == "user_shared" {
+            return .UserShared
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> ContentType fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "ContentType", found: std.json.Token.Missing }
+    }
 }

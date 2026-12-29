@@ -1,28 +1,141 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum MessageEntityType {
-    @std.Json(rename: "mention") Mention
-    @std.Json(rename: "hashtag") Hashtag
-    @std.Json(rename: "cashtag") Cashtag
-    @std.Json(rename: "bot_command") BotCommand
-    @std.Json(rename: "url") Url
-    @std.Json(rename: "email") Email
-    @std.Json(rename: "phone_number") PhoneNumber
-    @std.Json(rename: "bank_card_number") BankCardNumber
-    @std.Json(rename: "ton_address") TonAddress
-    @std.Json(rename: "bold") Bold
-    @std.Json(rename: "italic") Italic
-    @std.Json(rename: "underline") Underline
-    @std.Json(rename: "strikethrough") Strikethrough
-    @std.Json(rename: "spoiler") Spoiler
-    @std.Json(rename: "blockquote") Blockquote
-    @std.Json(rename: "expandable_blockquote") ExpandableBlockquote
-    @std.Json(rename: "code") Code
-    @std.Json(rename: "pre") Pre
-    @std.Json(rename: "text_link") TextLink
-    @std.Json(rename: "text_mention") TextMention
-    @std.Json(rename: "custom_emoji") CustomEmoji
-    @std.Json(rename: "date_time") DateTime
+    Mention
+    Hashtag
+    Cashtag
+    BotCommand
+    Url
+    Email
+    PhoneNumber
+    BankCardNumber
+    TonAddress
+    Bold
+    Italic
+    Underline
+    Strikethrough
+    Spoiler
+    Blockquote
+    ExpandableBlockquote
+    Code
+    Pre
+    TextLink
+    TextMention
+    CustomEmoji
+    DateTime
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn MessageEntityType.as_str(x: MessageEntityType) -> str {
+    match x {
+        .Mention => "mention"
+        .Hashtag => "hashtag"
+        .Cashtag => "cashtag"
+        .BotCommand => "bot_command"
+        .Url => "url"
+        .Email => "email"
+        .PhoneNumber => "phone_number"
+        .BankCardNumber => "bank_card_number"
+        .TonAddress => "ton_address"
+        .Bold => "bold"
+        .Italic => "italic"
+        .Underline => "underline"
+        .Strikethrough => "strikethrough"
+        .Spoiler => "spoiler"
+        .Blockquote => "blockquote"
+        .ExpandableBlockquote => "expandable_blockquote"
+        .Code => "code"
+        .Pre => "pre"
+        .TextLink => "text_link"
+        .TextMention => "text_mention"
+        .CustomEmoji => "custom_emoji"
+        .DateTime => "date_time"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for MessageEntityType {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> MessageEntityType fails { std.json.Bad } {
+        std.Json.from_json_at<MessageEntityType>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> MessageEntityType fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "mention" {
+            return .Mention
+        }
+        if raw == "hashtag" {
+            return .Hashtag
+        }
+        if raw == "cashtag" {
+            return .Cashtag
+        }
+        if raw == "bot_command" {
+            return .BotCommand
+        }
+        if raw == "url" {
+            return .Url
+        }
+        if raw == "email" {
+            return .Email
+        }
+        if raw == "phone_number" {
+            return .PhoneNumber
+        }
+        if raw == "bank_card_number" {
+            return .BankCardNumber
+        }
+        if raw == "ton_address" {
+            return .TonAddress
+        }
+        if raw == "bold" {
+            return .Bold
+        }
+        if raw == "italic" {
+            return .Italic
+        }
+        if raw == "underline" {
+            return .Underline
+        }
+        if raw == "strikethrough" {
+            return .Strikethrough
+        }
+        if raw == "spoiler" {
+            return .Spoiler
+        }
+        if raw == "blockquote" {
+            return .Blockquote
+        }
+        if raw == "expandable_blockquote" {
+            return .ExpandableBlockquote
+        }
+        if raw == "code" {
+            return .Code
+        }
+        if raw == "pre" {
+            return .Pre
+        }
+        if raw == "text_link" {
+            return .TextLink
+        }
+        if raw == "text_mention" {
+            return .TextMention
+        }
+        if raw == "custom_emoji" {
+            return .CustomEmoji
+        }
+        if raw == "date_time" {
+            return .DateTime
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> MessageEntityType fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "MessageEntityType", found: std.json.Token.Missing }
+    }
 }

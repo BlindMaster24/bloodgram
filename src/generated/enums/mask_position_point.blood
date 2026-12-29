@@ -1,10 +1,51 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum MaskPositionPoint {
-    @std.Json(rename: "forehead") Forehead
-    @std.Json(rename: "eyes") Eyes
-    @std.Json(rename: "mouth") Mouth
-    @std.Json(rename: "chin") Chin
+    Forehead
+    Eyes
+    Mouth
+    Chin
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn MaskPositionPoint.as_str(x: MaskPositionPoint) -> str {
+    match x {
+        .Forehead => "forehead"
+        .Eyes => "eyes"
+        .Mouth => "mouth"
+        .Chin => "chin"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for MaskPositionPoint {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> MaskPositionPoint fails { std.json.Bad } {
+        std.Json.from_json_at<MaskPositionPoint>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> MaskPositionPoint fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "forehead" {
+            return .Forehead
+        }
+        if raw == "eyes" {
+            return .Eyes
+        }
+        if raw == "mouth" {
+            return .Mouth
+        }
+        if raw == "chin" {
+            return .Chin
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> MaskPositionPoint fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "MaskPositionPoint", found: std.json.Token.Missing }
+    }
 }

@@ -1,8 +1,41 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum KeyboardButtonPollTypeType {
-    @std.Json(rename: "quiz") Quiz
-    @std.Json(rename: "regular") Regular
+    Quiz
+    Regular
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn KeyboardButtonPollTypeType.as_str(x: KeyboardButtonPollTypeType) -> str {
+    match x {
+        .Quiz => "quiz"
+        .Regular => "regular"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for KeyboardButtonPollTypeType {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> KeyboardButtonPollTypeType fails { std.json.Bad } {
+        std.Json.from_json_at<KeyboardButtonPollTypeType>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> KeyboardButtonPollTypeType fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "quiz" {
+            return .Quiz
+        }
+        if raw == "regular" {
+            return .Regular
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> KeyboardButtonPollTypeType fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "KeyboardButtonPollTypeType", found: std.json.Token.Missing }
+    }
 }

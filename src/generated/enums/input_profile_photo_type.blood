@@ -1,8 +1,41 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum InputProfilePhotoType {
-    @std.Json(rename: "static") Static
-    @std.Json(rename: "animated") Animated
+    Static
+    Animated
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn InputProfilePhotoType.as_str(x: InputProfilePhotoType) -> str {
+    match x {
+        .Static => "static"
+        .Animated => "animated"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for InputProfilePhotoType {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> InputProfilePhotoType fails { std.json.Bad } {
+        std.Json.from_json_at<InputProfilePhotoType>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> InputProfilePhotoType fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "static" {
+            return .Static
+        }
+        if raw == "animated" {
+            return .Animated
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> InputProfilePhotoType fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "InputProfilePhotoType", found: std.json.Token.Missing }
+    }
 }

@@ -76,6 +76,7 @@ pub fn MediaUnion.collect_files(v: MediaUnion, mut files: Vec<InputFile>) {
         .InputMediaLivePhoto(x) => x.collect_files(mut files)
         .InputMediaPhoto(x) => x.collect_files(mut files)
         .InputMediaVideo(x) => x.collect_files(mut files)
+        .Unrecognized(_) => {}
     }
 }
 
@@ -88,6 +89,7 @@ pub fn InputMediaUnion.collect_files(v: InputMediaUnion, mut files: Vec<InputFil
         .InputMediaLivePhoto(x) => x.collect_files(mut files)
         .InputMediaPhoto(x) => x.collect_files(mut files)
         .InputMediaVideo(x) => x.collect_files(mut files)
+        .Unrecognized(_) => {}
     }
 }
 
@@ -115,6 +117,7 @@ pub fn InputPaidMediaUnion.collect_files(v: InputPaidMediaUnion, mut files: Vec<
         .InputPaidMediaLivePhoto(x) => x.collect_files(mut files)
         .InputPaidMediaPhoto(x) => x.collect_files(mut files)
         .InputPaidMediaVideo(x) => x.collect_files(mut files)
+        .Unrecognized(_) => {}
     }
 }
 
@@ -134,6 +137,7 @@ pub fn InputPollMediaUnion.collect_files(v: InputPollMediaUnion, mut files: Vec<
         .InputMediaPhoto(x) => x.collect_files(mut files)
         .InputMediaVenue(_) => {}
         .InputMediaVideo(x) => x.collect_files(mut files)
+        .Unrecognized(_) => {}
     }
 }
 
@@ -148,6 +152,7 @@ pub fn InputPollOptionMediaUnion.collect_files(v: InputPollOptionMediaUnion, mut
         .InputMediaSticker(x) => x.collect_files(mut files)
         .InputMediaVenue(_) => {}
         .InputMediaVideo(x) => x.collect_files(mut files)
+        .Unrecognized(_) => {}
     }
 }
 
@@ -168,6 +173,7 @@ pub fn InputRichMessageMediaUnion.collect_files(v: InputRichMessageMediaUnion, m
         .InputMediaPhoto(x) => x.collect_files(mut files)
         .InputMediaVideo(x) => x.collect_files(mut files)
         .InputMediaVoiceNote(x) => x.collect_files(mut files)
+        .Unrecognized(_) => {}
     }
 }
 
@@ -224,6 +230,7 @@ pub fn InputStoryContentUnion.collect_files(v: InputStoryContentUnion, mut files
     match v {
         .InputStoryContentPhoto(x) => x.photo.collect_files(mut files)
         .InputStoryContentVideo(x) => x.video.collect_files(mut files)
+        .Unrecognized(_) => {}
     }
 }
 
@@ -232,5 +239,6 @@ pub fn InputProfilePhotoUnion.collect_files(v: InputProfilePhotoUnion, mut files
     match v {
         .InputProfilePhotoStatic(x) => x.photo.collect_files(mut files)
         .InputProfilePhotoAnimated(x) => x.animation.collect_files(mut files)
+        .Unrecognized(_) => {}
     }
 }

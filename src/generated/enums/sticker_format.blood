@@ -1,9 +1,46 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum StickerFormat {
-    @std.Json(rename: "static") Static
-    @std.Json(rename: "animated") Animated
-    @std.Json(rename: "video") Video
+    Static
+    Animated
+    Video
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn StickerFormat.as_str(x: StickerFormat) -> str {
+    match x {
+        .Static => "static"
+        .Animated => "animated"
+        .Video => "video"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for StickerFormat {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> StickerFormat fails { std.json.Bad } {
+        std.Json.from_json_at<StickerFormat>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> StickerFormat fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "static" {
+            return .Static
+        }
+        if raw == "animated" {
+            return .Animated
+        }
+        if raw == "video" {
+            return .Video
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> StickerFormat fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "StickerFormat", found: std.json.Token.Missing }
+    }
 }

@@ -41,9 +41,11 @@ test "BackgroundFillUnion decodes and encodes the solid fill" {
     assert std.json.encode(std.json.decode<bloodgram.types.BackgroundFillUnion>(BACKGROUND_SOLID_JSON)?) == BACKGROUND_SOLID_JSON
 }
 
-test "BackgroundFillUnion rejects an unknown discriminator" {
-    let failed = try { let _ = std.json.decode<bloodgram.types.BackgroundFillUnion>("{\"type\":\"mystery\"}")?; false } catch { std.json.Bad { .. } => true }
-    assert failed
+test "BackgroundFillUnion preserves an unknown discriminator as Unrecognized" {
+    let v = std.json.decode<bloodgram.types.BackgroundFillUnion>("{\"type\":\"mystery\"}")?
+    let ok = match v { .Unrecognized(_) => true, _ => false }
+    assert ok
+    assert std.json.encode(v) == "{\"type\":\"mystery\"}"
 }
 
 test "InlineQueryResultUnion dispatches to the article variant" {

@@ -5,6 +5,8 @@ pub enum MenuButtonUnion {
     MenuButtonCommands(MenuButtonCommands)
     MenuButtonWebApp(MenuButtonWebApp)
     MenuButtonDefault(MenuButtonDefault)
+    /// Variant from a newer Bot API version, preserved as raw JSON.
+    Unrecognized(std.json.Value)
 }
 
 impl std.Json for MenuButtonUnion {
@@ -13,6 +15,7 @@ impl std.Json for MenuButtonUnion {
             .MenuButtonCommands(v) => std.Json.to_json(v, mut out, mut at)
             .MenuButtonWebApp(v) => std.Json.to_json(v, mut out, mut at)
             .MenuButtonDefault(v) => std.Json.to_json(v, mut out, mut at)
+            .Unrecognized(v) => std.Json.to_json(v, mut out, mut at)
         }
     }
     fn from_json(bytes: [u8], mut at: u64) -> MenuButtonUnion fails { std.json.Bad } {
@@ -32,7 +35,8 @@ impl std.Json for MenuButtonUnion {
         if tag == "default" {
             return .MenuButtonDefault(std.Json.from_json_at<MenuButtonDefault>(bytes, mut at, depth)?)
         }
-        fail union_bad(start, "MenuButtonUnion")
+        at = start
+        .Unrecognized(std.Json.from_json_at<std.json.Value>(bytes, mut at, depth)?)
     }
     fn absent() -> MenuButtonUnion fails { std.json.Bad } {
         fail union_absent("MenuButtonUnion")

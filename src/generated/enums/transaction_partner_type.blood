@@ -1,13 +1,66 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum TransactionPartnerType {
-    @std.Json(rename: "fragment") Fragment
-    @std.Json(rename: "other") Other
-    @std.Json(rename: "user") User
-    @std.Json(rename: "telegram_ads") TelegramAds
-    @std.Json(rename: "telegram_api") TelegramApi
-    @std.Json(rename: "affiliate_program") AffiliateProgram
-    @std.Json(rename: "chat") Chat
+    Fragment
+    Other
+    User
+    TelegramAds
+    TelegramApi
+    AffiliateProgram
+    Chat
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn TransactionPartnerType.as_str(x: TransactionPartnerType) -> str {
+    match x {
+        .Fragment => "fragment"
+        .Other => "other"
+        .User => "user"
+        .TelegramAds => "telegram_ads"
+        .TelegramApi => "telegram_api"
+        .AffiliateProgram => "affiliate_program"
+        .Chat => "chat"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for TransactionPartnerType {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> TransactionPartnerType fails { std.json.Bad } {
+        std.Json.from_json_at<TransactionPartnerType>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> TransactionPartnerType fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "fragment" {
+            return .Fragment
+        }
+        if raw == "other" {
+            return .Other
+        }
+        if raw == "user" {
+            return .User
+        }
+        if raw == "telegram_ads" {
+            return .TelegramAds
+        }
+        if raw == "telegram_api" {
+            return .TelegramApi
+        }
+        if raw == "affiliate_program" {
+            return .AffiliateProgram
+        }
+        if raw == "chat" {
+            return .Chat
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> TransactionPartnerType fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "TransactionPartnerType", found: std.json.Token.Missing }
+    }
 }

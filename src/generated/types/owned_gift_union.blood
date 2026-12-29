@@ -4,6 +4,8 @@ namespace bloodgram.types
 pub enum OwnedGiftUnion {
     OwnedGiftRegular(OwnedGiftRegular)
     OwnedGiftUnique(OwnedGiftUnique)
+    /// Variant from a newer Bot API version, preserved as raw JSON.
+    Unrecognized(std.json.Value)
 }
 
 impl std.Json for OwnedGiftUnion {
@@ -11,6 +13,7 @@ impl std.Json for OwnedGiftUnion {
         match x {
             .OwnedGiftRegular(v) => std.Json.to_json(v, mut out, mut at)
             .OwnedGiftUnique(v) => std.Json.to_json(v, mut out, mut at)
+            .Unrecognized(v) => std.Json.to_json(v, mut out, mut at)
         }
     }
     fn from_json(bytes: [u8], mut at: u64) -> OwnedGiftUnion fails { std.json.Bad } {
@@ -27,7 +30,8 @@ impl std.Json for OwnedGiftUnion {
         if tag == "unique" {
             return .OwnedGiftUnique(std.Json.from_json_at<OwnedGiftUnique>(bytes, mut at, depth)?)
         }
-        fail union_bad(start, "OwnedGiftUnion")
+        at = start
+        .Unrecognized(std.Json.from_json_at<std.json.Value>(bytes, mut at, depth)?)
     }
     fn absent() -> OwnedGiftUnion fails { std.json.Bad } {
         fail union_absent("OwnedGiftUnion")

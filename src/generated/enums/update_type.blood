@@ -1,35 +1,176 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum UpdateType {
-    @std.Json(rename: "message") Message
-    @std.Json(rename: "edited_message") EditedMessage
-    @std.Json(rename: "channel_post") ChannelPost
-    @std.Json(rename: "edited_channel_post") EditedChannelPost
-    @std.Json(rename: "business_connection") BusinessConnection
-    @std.Json(rename: "business_message") BusinessMessage
-    @std.Json(rename: "edited_business_message") EditedBusinessMessage
-    @std.Json(rename: "deleted_business_messages") DeletedBusinessMessages
-    @std.Json(rename: "guest_message") GuestMessage
-    @std.Json(rename: "message_reaction") MessageReaction
-    @std.Json(rename: "message_reaction_count") MessageReactionCount
-    @std.Json(rename: "inline_query") InlineQuery
-    @std.Json(rename: "chosen_inline_result") ChosenInlineResult
-    @std.Json(rename: "callback_query") CallbackQuery
-    @std.Json(rename: "shipping_query") ShippingQuery
-    @std.Json(rename: "pre_checkout_query") PreCheckoutQuery
-    @std.Json(rename: "purchased_paid_media") PurchasedPaidMedia
-    @std.Json(rename: "poll") Poll
-    @std.Json(rename: "poll_answer") PollAnswer
-    @std.Json(rename: "my_chat_member") MyChatMember
-    @std.Json(rename: "chat_member") ChatMember
-    @std.Json(rename: "chat_join_request") ChatJoinRequest
-    @std.Json(rename: "chat_boost") ChatBoost
-    @std.Json(rename: "removed_chat_boost") RemovedChatBoost
-    @std.Json(rename: "managed_bot") ManagedBot
-    @std.Json(rename: "subscription") Subscription
-    @std.Json(rename: "stopped_message_generation") StoppedMessageGeneration
-    @std.Json(rename: "widget_query") WidgetQuery
-    @std.Json(rename: "shared_widget_query") SharedWidgetQuery
+    Message
+    EditedMessage
+    ChannelPost
+    EditedChannelPost
+    BusinessConnection
+    BusinessMessage
+    EditedBusinessMessage
+    DeletedBusinessMessages
+    GuestMessage
+    MessageReaction
+    MessageReactionCount
+    InlineQuery
+    ChosenInlineResult
+    CallbackQuery
+    ShippingQuery
+    PreCheckoutQuery
+    PurchasedPaidMedia
+    Poll
+    PollAnswer
+    MyChatMember
+    ChatMember
+    ChatJoinRequest
+    ChatBoost
+    RemovedChatBoost
+    ManagedBot
+    Subscription
+    StoppedMessageGeneration
+    WidgetQuery
+    SharedWidgetQuery
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn UpdateType.as_str(x: UpdateType) -> str {
+    match x {
+        .Message => "message"
+        .EditedMessage => "edited_message"
+        .ChannelPost => "channel_post"
+        .EditedChannelPost => "edited_channel_post"
+        .BusinessConnection => "business_connection"
+        .BusinessMessage => "business_message"
+        .EditedBusinessMessage => "edited_business_message"
+        .DeletedBusinessMessages => "deleted_business_messages"
+        .GuestMessage => "guest_message"
+        .MessageReaction => "message_reaction"
+        .MessageReactionCount => "message_reaction_count"
+        .InlineQuery => "inline_query"
+        .ChosenInlineResult => "chosen_inline_result"
+        .CallbackQuery => "callback_query"
+        .ShippingQuery => "shipping_query"
+        .PreCheckoutQuery => "pre_checkout_query"
+        .PurchasedPaidMedia => "purchased_paid_media"
+        .Poll => "poll"
+        .PollAnswer => "poll_answer"
+        .MyChatMember => "my_chat_member"
+        .ChatMember => "chat_member"
+        .ChatJoinRequest => "chat_join_request"
+        .ChatBoost => "chat_boost"
+        .RemovedChatBoost => "removed_chat_boost"
+        .ManagedBot => "managed_bot"
+        .Subscription => "subscription"
+        .StoppedMessageGeneration => "stopped_message_generation"
+        .WidgetQuery => "widget_query"
+        .SharedWidgetQuery => "shared_widget_query"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for UpdateType {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> UpdateType fails { std.json.Bad } {
+        std.Json.from_json_at<UpdateType>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> UpdateType fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "message" {
+            return .Message
+        }
+        if raw == "edited_message" {
+            return .EditedMessage
+        }
+        if raw == "channel_post" {
+            return .ChannelPost
+        }
+        if raw == "edited_channel_post" {
+            return .EditedChannelPost
+        }
+        if raw == "business_connection" {
+            return .BusinessConnection
+        }
+        if raw == "business_message" {
+            return .BusinessMessage
+        }
+        if raw == "edited_business_message" {
+            return .EditedBusinessMessage
+        }
+        if raw == "deleted_business_messages" {
+            return .DeletedBusinessMessages
+        }
+        if raw == "guest_message" {
+            return .GuestMessage
+        }
+        if raw == "message_reaction" {
+            return .MessageReaction
+        }
+        if raw == "message_reaction_count" {
+            return .MessageReactionCount
+        }
+        if raw == "inline_query" {
+            return .InlineQuery
+        }
+        if raw == "chosen_inline_result" {
+            return .ChosenInlineResult
+        }
+        if raw == "callback_query" {
+            return .CallbackQuery
+        }
+        if raw == "shipping_query" {
+            return .ShippingQuery
+        }
+        if raw == "pre_checkout_query" {
+            return .PreCheckoutQuery
+        }
+        if raw == "purchased_paid_media" {
+            return .PurchasedPaidMedia
+        }
+        if raw == "poll" {
+            return .Poll
+        }
+        if raw == "poll_answer" {
+            return .PollAnswer
+        }
+        if raw == "my_chat_member" {
+            return .MyChatMember
+        }
+        if raw == "chat_member" {
+            return .ChatMember
+        }
+        if raw == "chat_join_request" {
+            return .ChatJoinRequest
+        }
+        if raw == "chat_boost" {
+            return .ChatBoost
+        }
+        if raw == "removed_chat_boost" {
+            return .RemovedChatBoost
+        }
+        if raw == "managed_bot" {
+            return .ManagedBot
+        }
+        if raw == "subscription" {
+            return .Subscription
+        }
+        if raw == "stopped_message_generation" {
+            return .StoppedMessageGeneration
+        }
+        if raw == "widget_query" {
+            return .WidgetQuery
+        }
+        if raw == "shared_widget_query" {
+            return .SharedWidgetQuery
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> UpdateType fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "UpdateType", found: std.json.Token.Missing }
+    }
 }

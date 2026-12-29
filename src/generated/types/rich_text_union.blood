@@ -31,6 +31,8 @@ pub enum RichTextUnion {
     RichTextAnchorLink(RichTextAnchorLink)
     RichTextReference(RichTextReference)
     RichTextReferenceLink(RichTextReferenceLink)
+    /// Variant from a newer Bot API version, preserved as raw JSON.
+    Unrecognized(std.json.Value)
 }
 
 impl std.Json for RichTextUnion {
@@ -65,6 +67,7 @@ impl std.Json for RichTextUnion {
             .RichTextAnchorLink(v) => std.Json.to_json(v, mut out, mut at)
             .RichTextReference(v) => std.Json.to_json(v, mut out, mut at)
             .RichTextReferenceLink(v) => std.Json.to_json(v, mut out, mut at)
+            .Unrecognized(v) => std.Json.to_json(v, mut out, mut at)
         }
     }
     fn from_json(bytes: [u8], mut at: u64) -> RichTextUnion fails { std.json.Bad } {
@@ -162,7 +165,8 @@ impl std.Json for RichTextUnion {
         if tag == "reference_link" {
             return .RichTextReferenceLink(std.Json.from_json_at<RichTextReferenceLink>(bytes, mut at, depth)?)
         }
-        fail union_bad(start, "RichTextUnion")
+        at = start
+        .Unrecognized(std.Json.from_json_at<std.json.Value>(bytes, mut at, depth)?)
     }
     fn absent() -> RichTextUnion fails { std.json.Bad } {
         fail union_absent("RichTextUnion")

@@ -1,15 +1,76 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum PassportElementErrorType {
-    @std.Json(rename: "data") Data
-    @std.Json(rename: "front_side") FrontSide
-    @std.Json(rename: "reverse_side") ReverseSide
-    @std.Json(rename: "selfie") Selfie
-    @std.Json(rename: "file") File
-    @std.Json(rename: "files") Files
-    @std.Json(rename: "translation_file") TranslationFile
-    @std.Json(rename: "translation_files") TranslationFiles
-    @std.Json(rename: "unspecified") Unspecified
+    Data
+    FrontSide
+    ReverseSide
+    Selfie
+    File
+    Files
+    TranslationFile
+    TranslationFiles
+    Unspecified
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn PassportElementErrorType.as_str(x: PassportElementErrorType) -> str {
+    match x {
+        .Data => "data"
+        .FrontSide => "front_side"
+        .ReverseSide => "reverse_side"
+        .Selfie => "selfie"
+        .File => "file"
+        .Files => "files"
+        .TranslationFile => "translation_file"
+        .TranslationFiles => "translation_files"
+        .Unspecified => "unspecified"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for PassportElementErrorType {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> PassportElementErrorType fails { std.json.Bad } {
+        std.Json.from_json_at<PassportElementErrorType>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> PassportElementErrorType fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "data" {
+            return .Data
+        }
+        if raw == "front_side" {
+            return .FrontSide
+        }
+        if raw == "reverse_side" {
+            return .ReverseSide
+        }
+        if raw == "selfie" {
+            return .Selfie
+        }
+        if raw == "file" {
+            return .File
+        }
+        if raw == "files" {
+            return .Files
+        }
+        if raw == "translation_file" {
+            return .TranslationFile
+        }
+        if raw == "translation_files" {
+            return .TranslationFiles
+        }
+        if raw == "unspecified" {
+            return .Unspecified
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> PassportElementErrorType fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "PassportElementErrorType", found: std.json.Token.Missing }
+    }
 }

@@ -1,12 +1,61 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum DiceEmoji {
-    @std.Json(rename: "🎲") Dice
-    @std.Json(rename: "🎯") Dart
-    @std.Json(rename: "🏀") Basketball
-    @std.Json(rename: "⚽") Football
-    @std.Json(rename: "🎰") SlotMachine
-    @std.Json(rename: "🎳") Bowling
+    Dice
+    Dart
+    Basketball
+    Football
+    SlotMachine
+    Bowling
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn DiceEmoji.as_str(x: DiceEmoji) -> str {
+    match x {
+        .Dice => "🎲"
+        .Dart => "🎯"
+        .Basketball => "🏀"
+        .Football => "⚽"
+        .SlotMachine => "🎰"
+        .Bowling => "🎳"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for DiceEmoji {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> DiceEmoji fails { std.json.Bad } {
+        std.Json.from_json_at<DiceEmoji>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> DiceEmoji fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "🎲" {
+            return .Dice
+        }
+        if raw == "🎯" {
+            return .Dart
+        }
+        if raw == "🏀" {
+            return .Basketball
+        }
+        if raw == "⚽" {
+            return .Football
+        }
+        if raw == "🎰" {
+            return .SlotMachine
+        }
+        if raw == "🎳" {
+            return .Bowling
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> DiceEmoji fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "DiceEmoji", found: std.json.Token.Missing }
+    }
 }

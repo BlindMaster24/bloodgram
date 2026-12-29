@@ -1,33 +1,166 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum RichTextType {
-    @std.Json(rename: "bold") Bold
-    @std.Json(rename: "italic") Italic
-    @std.Json(rename: "underline") Underline
-    @std.Json(rename: "strikethrough") Strikethrough
-    @std.Json(rename: "spoiler") Spoiler
-    @std.Json(rename: "date_time") DateTime
-    @std.Json(rename: "text_mention") TextMention
-    @std.Json(rename: "subscript") Subscript
-    @std.Json(rename: "superscript") Superscript
-    @std.Json(rename: "marked") Marked
-    @std.Json(rename: "code") Code
-    @std.Json(rename: "custom_emoji") CustomEmoji
-    @std.Json(rename: "mathematical_expression") MathematicalExpression
-    @std.Json(rename: "url") Url
-    @std.Json(rename: "email_address") EmailAddress
-    @std.Json(rename: "phone_number") PhoneNumber
-    @std.Json(rename: "bank_card_number") BankCardNumber
-    @std.Json(rename: "mention") Mention
-    @std.Json(rename: "hashtag") Hashtag
-    @std.Json(rename: "cashtag") Cashtag
-    @std.Json(rename: "bot_command") BotCommand
-    @std.Json(rename: "button") Button
-    @std.Json(rename: "anchor") Anchor
-    @std.Json(rename: "anchor_link") AnchorLink
-    @std.Json(rename: "reference") Reference
-    @std.Json(rename: "reference_link") ReferenceLink
-    @std.Json(rename: "ton_address") TonAddress
+    Bold
+    Italic
+    Underline
+    Strikethrough
+    Spoiler
+    DateTime
+    TextMention
+    Subscript
+    Superscript
+    Marked
+    Code
+    CustomEmoji
+    MathematicalExpression
+    Url
+    EmailAddress
+    PhoneNumber
+    BankCardNumber
+    Mention
+    Hashtag
+    Cashtag
+    BotCommand
+    Button
+    Anchor
+    AnchorLink
+    Reference
+    ReferenceLink
+    TonAddress
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn RichTextType.as_str(x: RichTextType) -> str {
+    match x {
+        .Bold => "bold"
+        .Italic => "italic"
+        .Underline => "underline"
+        .Strikethrough => "strikethrough"
+        .Spoiler => "spoiler"
+        .DateTime => "date_time"
+        .TextMention => "text_mention"
+        .Subscript => "subscript"
+        .Superscript => "superscript"
+        .Marked => "marked"
+        .Code => "code"
+        .CustomEmoji => "custom_emoji"
+        .MathematicalExpression => "mathematical_expression"
+        .Url => "url"
+        .EmailAddress => "email_address"
+        .PhoneNumber => "phone_number"
+        .BankCardNumber => "bank_card_number"
+        .Mention => "mention"
+        .Hashtag => "hashtag"
+        .Cashtag => "cashtag"
+        .BotCommand => "bot_command"
+        .Button => "button"
+        .Anchor => "anchor"
+        .AnchorLink => "anchor_link"
+        .Reference => "reference"
+        .ReferenceLink => "reference_link"
+        .TonAddress => "ton_address"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for RichTextType {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> RichTextType fails { std.json.Bad } {
+        std.Json.from_json_at<RichTextType>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> RichTextType fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "bold" {
+            return .Bold
+        }
+        if raw == "italic" {
+            return .Italic
+        }
+        if raw == "underline" {
+            return .Underline
+        }
+        if raw == "strikethrough" {
+            return .Strikethrough
+        }
+        if raw == "spoiler" {
+            return .Spoiler
+        }
+        if raw == "date_time" {
+            return .DateTime
+        }
+        if raw == "text_mention" {
+            return .TextMention
+        }
+        if raw == "subscript" {
+            return .Subscript
+        }
+        if raw == "superscript" {
+            return .Superscript
+        }
+        if raw == "marked" {
+            return .Marked
+        }
+        if raw == "code" {
+            return .Code
+        }
+        if raw == "custom_emoji" {
+            return .CustomEmoji
+        }
+        if raw == "mathematical_expression" {
+            return .MathematicalExpression
+        }
+        if raw == "url" {
+            return .Url
+        }
+        if raw == "email_address" {
+            return .EmailAddress
+        }
+        if raw == "phone_number" {
+            return .PhoneNumber
+        }
+        if raw == "bank_card_number" {
+            return .BankCardNumber
+        }
+        if raw == "mention" {
+            return .Mention
+        }
+        if raw == "hashtag" {
+            return .Hashtag
+        }
+        if raw == "cashtag" {
+            return .Cashtag
+        }
+        if raw == "bot_command" {
+            return .BotCommand
+        }
+        if raw == "button" {
+            return .Button
+        }
+        if raw == "anchor" {
+            return .Anchor
+        }
+        if raw == "anchor_link" {
+            return .AnchorLink
+        }
+        if raw == "reference" {
+            return .Reference
+        }
+        if raw == "reference_link" {
+            return .ReferenceLink
+        }
+        if raw == "ton_address" {
+            return .TonAddress
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> RichTextType fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "RichTextType", found: std.json.Token.Missing }
+    }
 }

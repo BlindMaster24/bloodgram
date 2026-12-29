@@ -42,6 +42,7 @@ priv fn boost_source_user(source: bloodgram.types.ChatBoostSourceUnion) -> Optio
         .ChatBoostSourcePremium(v) => .Some(v.user.clone()),
         .ChatBoostSourceGiftCode(v) => .Some(v.user.clone()),
         .ChatBoostSourceGiveaway(v) => v.user.clone(),
+        .Unrecognized(_) => Option<bloodgram.types.User>.None,
     }
 }
 

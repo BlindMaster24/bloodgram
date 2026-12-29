@@ -7,6 +7,8 @@ pub enum StoryAreaTypeUnion {
     StoryAreaTypeLink(StoryAreaTypeLink)
     StoryAreaTypeWeather(StoryAreaTypeWeather)
     StoryAreaTypeUniqueGift(StoryAreaTypeUniqueGift)
+    /// Variant from a newer Bot API version, preserved as raw JSON.
+    Unrecognized(std.json.Value)
 }
 
 impl std.Json for StoryAreaTypeUnion {
@@ -17,6 +19,7 @@ impl std.Json for StoryAreaTypeUnion {
             .StoryAreaTypeLink(v) => std.Json.to_json(v, mut out, mut at)
             .StoryAreaTypeWeather(v) => std.Json.to_json(v, mut out, mut at)
             .StoryAreaTypeUniqueGift(v) => std.Json.to_json(v, mut out, mut at)
+            .Unrecognized(v) => std.Json.to_json(v, mut out, mut at)
         }
     }
     fn from_json(bytes: [u8], mut at: u64) -> StoryAreaTypeUnion fails { std.json.Bad } {
@@ -42,7 +45,8 @@ impl std.Json for StoryAreaTypeUnion {
         if tag == "unique_gift" {
             return .StoryAreaTypeUniqueGift(std.Json.from_json_at<StoryAreaTypeUniqueGift>(bytes, mut at, depth)?)
         }
-        fail union_bad(start, "StoryAreaTypeUnion")
+        at = start
+        .Unrecognized(std.Json.from_json_at<std.json.Value>(bytes, mut at, depth)?)
     }
     fn absent() -> StoryAreaTypeUnion fails { std.json.Bad } {
         fail union_absent("StoryAreaTypeUnion")

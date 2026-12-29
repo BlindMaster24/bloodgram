@@ -31,6 +31,10 @@ pub fn emit_unions() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed
             b.push_str(vt)
             b.push_str(")\n")
         }
+        if forward_compat(kind) {
+            b.push_str("    /// Variant from a newer Bot API version, preserved as raw JSON.\n")
+            b.push_str("    Unrecognized(std.json.Value)\n")
+        }
         b.push_str("}\n\n")
         b.push_str("impl std.Json for ")
         b.push_str(name)
@@ -42,6 +46,9 @@ pub fn emit_unions() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed
             b.push_str("            .")
             b.push_str(vn)
             b.push_str("(v) => std.Json.to_json(v, mut out, mut at)\n")
+        }
+        if forward_compat(kind) {
+            b.push_str("            .Unrecognized(v) => std.Json.to_json(v, mut out, mut at)\n")
         }
         b.push_str("        }\n    }\n")
         b.push_str("    fn from_json(bytes: [u8], mut at: u64) -> ")
@@ -58,9 +65,7 @@ pub fn emit_unions() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed
             b.push_str(disc)
             b.push_str("\")\n")
             emit_tag_dispatch(mut b, vs)
-            b.push_str("        fail union_bad(start, \"")
-            b.push_str(name)
-            b.push_str("\")\n")
+            emit_unrecognized_fallback(mut b)
         } else if kind == "untagged" {
             b.push_str("        let start = at\n")
             for j in 0..vs.len() {
@@ -73,6 +78,9 @@ pub fn emit_unions() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed
                 b.push_str(vt)
                 b.push_str(">(bytes, mut at, depth)?)\n        } catch { std.json.Bad { .. } => { at = start } }\n")
             }
+            b.push_str("        at = start\n")
+            b.push_str("        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?\n")
+            b.push_str("        if peek.is_object() {\n            return .Unrecognized(peek)\n        }\n")
             b.push_str("        fail union_bad(start, \"")
             b.push_str(name)
             b.push_str("\")\n")
@@ -100,9 +108,7 @@ pub fn emit_unions() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed
             b.push_str("        if peek.is_array() {\n            return .List(std.Json.from_json_at<Vec<RichTextUnion>>(bytes, mut at, depth)?)\n        }\n")
             b.push_str("        let tag = json_tag(peek, \"type\")\n")
             emit_tag_dispatch(mut b, vs)
-            b.push_str("        fail union_bad(start, \"")
-            b.push_str(name)
-            b.push_str("\")\n")
+            emit_unrecognized_fallback(mut b)
         } else {
             b.push_str("        fail union_bad(at, \"")
             b.push_str(name)
@@ -140,4 +146,18 @@ priv fn emit_tag_dispatch(mut b: std.bytes.Bytes, vs: buf<std.json.Value>) {
         b.push_str(vt)
         b.push_str(">(bytes, mut at, depth)?)\n        }\n")
     }
+}
+
+/// Whether a union kind can grow new variants in a future Bot API version
+/// and therefore carries an Unrecognized(raw JSON) fallback. Closed primitive
+/// shapes (chat_id, input_file, maybe_inaccessible) do not.
+priv fn forward_compat(kind: str) -> bool {
+    kind == "tagged" || kind == "untagged" || kind == "rich_text"
+}
+
+/// Emit the Unrecognized fallback for a tagged union: reparse the peeked value
+/// so the cursor ends after it, preserving it verbatim for re-encoding.
+priv fn emit_unrecognized_fallback(mut b: std.bytes.Bytes) {
+    b.push_str("        at = start\n")
+    b.push_str("        .Unrecognized(std.Json.from_json_at<std.json.Value>(bytes, mut at, depth)?)\n")
 }

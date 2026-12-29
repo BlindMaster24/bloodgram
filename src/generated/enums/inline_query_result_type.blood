@@ -1,19 +1,96 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum InlineQueryResultType {
-    @std.Json(rename: "audio") Audio
-    @std.Json(rename: "document") Document
-    @std.Json(rename: "gif") Gif
-    @std.Json(rename: "mpeg4_gif") Mpeg4Gif
-    @std.Json(rename: "photo") Photo
-    @std.Json(rename: "sticker") Sticker
-    @std.Json(rename: "video") Video
-    @std.Json(rename: "voice") Voice
-    @std.Json(rename: "article") Article
-    @std.Json(rename: "contact") Contact
-    @std.Json(rename: "game") Game
-    @std.Json(rename: "location") Location
-    @std.Json(rename: "venue") Venue
+    Audio
+    Document
+    Gif
+    Mpeg4Gif
+    Photo
+    Sticker
+    Video
+    Voice
+    Article
+    Contact
+    Game
+    Location
+    Venue
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn InlineQueryResultType.as_str(x: InlineQueryResultType) -> str {
+    match x {
+        .Audio => "audio"
+        .Document => "document"
+        .Gif => "gif"
+        .Mpeg4Gif => "mpeg4_gif"
+        .Photo => "photo"
+        .Sticker => "sticker"
+        .Video => "video"
+        .Voice => "voice"
+        .Article => "article"
+        .Contact => "contact"
+        .Game => "game"
+        .Location => "location"
+        .Venue => "venue"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for InlineQueryResultType {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> InlineQueryResultType fails { std.json.Bad } {
+        std.Json.from_json_at<InlineQueryResultType>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> InlineQueryResultType fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "audio" {
+            return .Audio
+        }
+        if raw == "document" {
+            return .Document
+        }
+        if raw == "gif" {
+            return .Gif
+        }
+        if raw == "mpeg4_gif" {
+            return .Mpeg4Gif
+        }
+        if raw == "photo" {
+            return .Photo
+        }
+        if raw == "sticker" {
+            return .Sticker
+        }
+        if raw == "video" {
+            return .Video
+        }
+        if raw == "voice" {
+            return .Voice
+        }
+        if raw == "article" {
+            return .Article
+        }
+        if raw == "contact" {
+            return .Contact
+        }
+        if raw == "game" {
+            return .Game
+        }
+        if raw == "location" {
+            return .Location
+        }
+        if raw == "venue" {
+            return .Venue
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> InlineQueryResultType fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "InlineQueryResultType", found: std.json.Token.Missing }
+    }
 }

@@ -22,6 +22,8 @@ pub enum InlineQueryResultUnion {
     InlineQueryResultPhoto(InlineQueryResultPhoto)
     InlineQueryResultVideo(InlineQueryResultVideo)
     InlineQueryResultVoice(InlineQueryResultVoice)
+    /// Variant from a newer Bot API version, preserved as raw JSON.
+    Unrecognized(std.json.Value)
 }
 
 impl std.Json for InlineQueryResultUnion {
@@ -47,6 +49,7 @@ impl std.Json for InlineQueryResultUnion {
             .InlineQueryResultPhoto(v) => std.Json.to_json(v, mut out, mut at)
             .InlineQueryResultVideo(v) => std.Json.to_json(v, mut out, mut at)
             .InlineQueryResultVoice(v) => std.Json.to_json(v, mut out, mut at)
+            .Unrecognized(v) => std.Json.to_json(v, mut out, mut at)
         }
     }
     fn from_json(bytes: [u8], mut at: u64) -> InlineQueryResultUnion fails { std.json.Bad } {
@@ -114,6 +117,11 @@ impl std.Json for InlineQueryResultUnion {
         try {
             return .InlineQueryResultVoice(std.Json.from_json_at<InlineQueryResultVoice>(bytes, mut at, depth)?)
         } catch { std.json.Bad { .. } => { at = start } }
+        at = start
+        let peek: std.json.Value = std.Json.from_json(bytes, mut at)?
+        if peek.is_object() {
+            return .Unrecognized(peek)
+        }
         fail union_bad(start, "InlineQueryResultUnion")
     }
     fn absent() -> InlineQueryResultUnion fails { std.json.Bad } {

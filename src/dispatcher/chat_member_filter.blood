@@ -28,6 +28,7 @@ pub fn chat_member_status(member: bloodgram.types.ChatMemberUnion) -> str {
         .ChatMemberRestricted(_) => "restricted"
         .ChatMemberLeft(_) => "left"
         .ChatMemberBanned(_) => "kicked"
+        .Unrecognized(_) => "unknown"
     }
 }
 

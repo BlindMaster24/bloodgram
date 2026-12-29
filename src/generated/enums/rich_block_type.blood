@@ -1,30 +1,151 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum RichBlockType {
-    @std.Json(rename: "paragraph") Paragraph
-    @std.Json(rename: "heading") Heading
-    @std.Json(rename: "pre") Pre
-    @std.Json(rename: "footer") Footer
-    @std.Json(rename: "divider") Divider
-    @std.Json(rename: "mathematical_expression") MathematicalExpression
-    @std.Json(rename: "anchor") Anchor
-    @std.Json(rename: "list") List
-    @std.Json(rename: "blockquote") Blockquote
-    @std.Json(rename: "expandable_blockquote") ExpandableBlockquote
-    @std.Json(rename: "pullquote") Pullquote
-    @std.Json(rename: "collage") Collage
-    @std.Json(rename: "slideshow") Slideshow
-    @std.Json(rename: "table") Table
-    @std.Json(rename: "details") Details
-    @std.Json(rename: "map") Map
-    @std.Json(rename: "buttons") Buttons
-    @std.Json(rename: "animation") Animation
-    @std.Json(rename: "audio") Audio
-    @std.Json(rename: "document") Document
-    @std.Json(rename: "photo") Photo
-    @std.Json(rename: "video") Video
-    @std.Json(rename: "voice_note") VoiceNote
-    @std.Json(rename: "thinking") Thinking
+    Paragraph
+    Heading
+    Pre
+    Footer
+    Divider
+    MathematicalExpression
+    Anchor
+    List
+    Blockquote
+    ExpandableBlockquote
+    Pullquote
+    Collage
+    Slideshow
+    Table
+    Details
+    Map
+    Buttons
+    Animation
+    Audio
+    Document
+    Photo
+    Video
+    VoiceNote
+    Thinking
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn RichBlockType.as_str(x: RichBlockType) -> str {
+    match x {
+        .Paragraph => "paragraph"
+        .Heading => "heading"
+        .Pre => "pre"
+        .Footer => "footer"
+        .Divider => "divider"
+        .MathematicalExpression => "mathematical_expression"
+        .Anchor => "anchor"
+        .List => "list"
+        .Blockquote => "blockquote"
+        .ExpandableBlockquote => "expandable_blockquote"
+        .Pullquote => "pullquote"
+        .Collage => "collage"
+        .Slideshow => "slideshow"
+        .Table => "table"
+        .Details => "details"
+        .Map => "map"
+        .Buttons => "buttons"
+        .Animation => "animation"
+        .Audio => "audio"
+        .Document => "document"
+        .Photo => "photo"
+        .Video => "video"
+        .VoiceNote => "voice_note"
+        .Thinking => "thinking"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for RichBlockType {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> RichBlockType fails { std.json.Bad } {
+        std.Json.from_json_at<RichBlockType>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> RichBlockType fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "paragraph" {
+            return .Paragraph
+        }
+        if raw == "heading" {
+            return .Heading
+        }
+        if raw == "pre" {
+            return .Pre
+        }
+        if raw == "footer" {
+            return .Footer
+        }
+        if raw == "divider" {
+            return .Divider
+        }
+        if raw == "mathematical_expression" {
+            return .MathematicalExpression
+        }
+        if raw == "anchor" {
+            return .Anchor
+        }
+        if raw == "list" {
+            return .List
+        }
+        if raw == "blockquote" {
+            return .Blockquote
+        }
+        if raw == "expandable_blockquote" {
+            return .ExpandableBlockquote
+        }
+        if raw == "pullquote" {
+            return .Pullquote
+        }
+        if raw == "collage" {
+            return .Collage
+        }
+        if raw == "slideshow" {
+            return .Slideshow
+        }
+        if raw == "table" {
+            return .Table
+        }
+        if raw == "details" {
+            return .Details
+        }
+        if raw == "map" {
+            return .Map
+        }
+        if raw == "buttons" {
+            return .Buttons
+        }
+        if raw == "animation" {
+            return .Animation
+        }
+        if raw == "audio" {
+            return .Audio
+        }
+        if raw == "document" {
+            return .Document
+        }
+        if raw == "photo" {
+            return .Photo
+        }
+        if raw == "video" {
+            return .Video
+        }
+        if raw == "voice_note" {
+            return .VoiceNote
+        }
+        if raw == "thinking" {
+            return .Thinking
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> RichBlockType fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "RichBlockType", found: std.json.Token.Missing }
+    }
 }

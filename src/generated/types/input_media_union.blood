@@ -8,6 +8,8 @@ pub enum InputMediaUnion {
     InputMediaLivePhoto(InputMediaLivePhoto)
     InputMediaPhoto(InputMediaPhoto)
     InputMediaVideo(InputMediaVideo)
+    /// Variant from a newer Bot API version, preserved as raw JSON.
+    Unrecognized(std.json.Value)
 }
 
 impl std.Json for InputMediaUnion {
@@ -19,6 +21,7 @@ impl std.Json for InputMediaUnion {
             .InputMediaLivePhoto(v) => std.Json.to_json(v, mut out, mut at)
             .InputMediaPhoto(v) => std.Json.to_json(v, mut out, mut at)
             .InputMediaVideo(v) => std.Json.to_json(v, mut out, mut at)
+            .Unrecognized(v) => std.Json.to_json(v, mut out, mut at)
         }
     }
     fn from_json(bytes: [u8], mut at: u64) -> InputMediaUnion fails { std.json.Bad } {
@@ -47,7 +50,8 @@ impl std.Json for InputMediaUnion {
         if tag == "video" {
             return .InputMediaVideo(std.Json.from_json_at<InputMediaVideo>(bytes, mut at, depth)?)
         }
-        fail union_bad(start, "InputMediaUnion")
+        at = start
+        .Unrecognized(std.Json.from_json_at<std.json.Value>(bytes, mut at, depth)?)
     }
     fn absent() -> InputMediaUnion fails { std.json.Bad } {
         fail union_absent("InputMediaUnion")

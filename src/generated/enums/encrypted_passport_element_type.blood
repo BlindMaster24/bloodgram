@@ -1,19 +1,96 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum EncryptedPassportElementType {
-    @std.Json(rename: "personal_details") PersonalDetails
-    @std.Json(rename: "passport") Passport
-    @std.Json(rename: "driver_license") DriverLicense
-    @std.Json(rename: "identity_card") IdentityCard
-    @std.Json(rename: "internal_passport") InternalPassport
-    @std.Json(rename: "address") Address
-    @std.Json(rename: "utility_bill") UtilityBill
-    @std.Json(rename: "bank_statement") BankStatement
-    @std.Json(rename: "rental_agreement") RentalAgreement
-    @std.Json(rename: "passport_registration") PassportRegistration
-    @std.Json(rename: "temporary_registration") TemporaryRegistration
-    @std.Json(rename: "phone_number") PhoneNumber
-    @std.Json(rename: "email") Email
+    PersonalDetails
+    Passport
+    DriverLicense
+    IdentityCard
+    InternalPassport
+    Address
+    UtilityBill
+    BankStatement
+    RentalAgreement
+    PassportRegistration
+    TemporaryRegistration
+    PhoneNumber
+    Email
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn EncryptedPassportElementType.as_str(x: EncryptedPassportElementType) -> str {
+    match x {
+        .PersonalDetails => "personal_details"
+        .Passport => "passport"
+        .DriverLicense => "driver_license"
+        .IdentityCard => "identity_card"
+        .InternalPassport => "internal_passport"
+        .Address => "address"
+        .UtilityBill => "utility_bill"
+        .BankStatement => "bank_statement"
+        .RentalAgreement => "rental_agreement"
+        .PassportRegistration => "passport_registration"
+        .TemporaryRegistration => "temporary_registration"
+        .PhoneNumber => "phone_number"
+        .Email => "email"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for EncryptedPassportElementType {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> EncryptedPassportElementType fails { std.json.Bad } {
+        std.Json.from_json_at<EncryptedPassportElementType>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> EncryptedPassportElementType fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "personal_details" {
+            return .PersonalDetails
+        }
+        if raw == "passport" {
+            return .Passport
+        }
+        if raw == "driver_license" {
+            return .DriverLicense
+        }
+        if raw == "identity_card" {
+            return .IdentityCard
+        }
+        if raw == "internal_passport" {
+            return .InternalPassport
+        }
+        if raw == "address" {
+            return .Address
+        }
+        if raw == "utility_bill" {
+            return .UtilityBill
+        }
+        if raw == "bank_statement" {
+            return .BankStatement
+        }
+        if raw == "rental_agreement" {
+            return .RentalAgreement
+        }
+        if raw == "passport_registration" {
+            return .PassportRegistration
+        }
+        if raw == "temporary_registration" {
+            return .TemporaryRegistration
+        }
+        if raw == "phone_number" {
+            return .PhoneNumber
+        }
+        if raw == "email" {
+            return .Email
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> EncryptedPassportElementType fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "EncryptedPassportElementType", found: std.json.Token.Missing }
+    }
 }

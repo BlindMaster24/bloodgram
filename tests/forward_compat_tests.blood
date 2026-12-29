@@ -1,0 +1,70 @@
+namespace bloodgram.tests
+
+test "unknown string enum value decodes as Unrecognized and roundtrips" {
+    let v = std.json.decode<bloodgram.enums.ChatType>("\"hologram\"")?
+    assert v == bloodgram.enums.ChatType.Unrecognized("hologram")
+    assert std.json.encode(v) == "\"hologram\""
+}
+
+test "known string enum value still decodes as its variant" {
+    let v = std.json.decode<bloodgram.enums.ChatType>("\"channel\"")?
+    assert v == bloodgram.enums.ChatType.Channel
+    assert v.as_str() == "channel"
+}
+
+test "unknown string enum value exposes its raw wire string" {
+    let v = bloodgram.enums.ParseMode.Unrecognized("LaTeX")
+    assert v.as_str() == "LaTeX"
+    assert std.json.encode(v) == "\"LaTeX\""
+}
+
+test "non-string JSON still fails string enum decoding" {
+    let failed = try { let _ = std.json.decode<bloodgram.enums.ChatType>("42")?; false } catch { std.json.Bad { .. } => true }
+    assert failed
+}
+
+test "unknown tagged union variant decodes as Unrecognized and roundtrips" {
+    let json = "{\"type\":\"hologram\",\"color\":7,\"nested\":{\"x\":true}}"
+    let v = std.json.decode<bloodgram.types.BackgroundFillUnion>(json)?
+    let ok = match v { .Unrecognized(raw) => raw.is_object(), _ => false }
+    assert ok
+    assert std.json.encode(v) == json
+}
+
+test "message with unknown forward origin variant still decodes" {
+    let json = "{\"message_id\":1,\"date\":5,\"chat\":{\"id\":9,\"type\":\"private\"},\"forward_origin\":{\"type\":\"telepathy\",\"date\":4}}"
+    let m = std.json.decode<bloodgram.types.Message>(json)?
+    let ok = match m.forward_origin {
+        .Some(o) => match o { .Unrecognized(_) => true, _ => false }
+        .None => false
+    }
+    assert ok
+    assert std.json.encode(m).contains("\"type\":\"telepathy\"")
+}
+
+test "unknown rich text variant decodes as Unrecognized and roundtrips" {
+    let json = "{\"type\":\"blink\",\"text\":\"hi\"}"
+    let v = std.json.decode<bloodgram.types.RichTextUnion>(json)?
+    let ok = match v { .Unrecognized(_) => true, _ => false }
+    assert ok
+    assert std.json.encode(v) == json
+}
+
+test "unknown untagged union object decodes as Unrecognized and roundtrips" {
+    let json = "{\"future_markup\":true}"
+    let v = std.json.decode<bloodgram.types.ReplyMarkupUnion>(json)?
+    let ok = match v { .Unrecognized(_) => true, _ => false }
+    assert ok
+    assert std.json.encode(v) == json
+}
+
+test "non-object JSON still fails untagged union decoding" {
+    let failed = try { let _ = std.json.decode<bloodgram.types.ReplyMarkupUnion>("42")?; false } catch { std.json.Bad { .. } => true }
+    assert failed
+}
+
+test "known tagged union variant still decodes as its variant" {
+    let v = std.json.decode<bloodgram.types.ReactionTypeUnion>("{\"type\":\"paid\"}")?
+    let ok = match v { .ReactionTypePaid(_) => true, _ => false }
+    assert ok
+}

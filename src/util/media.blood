@@ -45,5 +45,6 @@ pub fn as_input_media(m: bloodgram.types.MediaUnion) -> Option<bloodgram.types.I
         .InputMediaDocument(v) => Option.Some(bloodgram.types.InputMediaUnion.InputMediaDocument(v.clone())),
         .InputMediaAudio(v) => Option.Some(bloodgram.types.InputMediaUnion.InputMediaAudio(v.clone())),
         .InputMediaLivePhoto(v) => Option.Some(bloodgram.types.InputMediaUnion.InputMediaLivePhoto(v.clone())),
+        .Unrecognized(_) => Option<bloodgram.types.InputMediaUnion>.None,
     }
 }

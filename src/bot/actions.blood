@@ -104,6 +104,7 @@ priv fn validate_media_union(item: bloodgram.types.MediaUnion) fails { bloodgram
         .InputMediaLivePhoto(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
         .InputMediaPhoto(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
         .InputMediaVideo(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
+        .Unrecognized(_) => fail bloodgram.errors.BotError.InvalidInput("unrecognized media type"),
     }
 }
 
@@ -115,6 +116,7 @@ priv fn validate_input_media(item: bloodgram.types.InputMediaUnion) fails { bloo
         .InputMediaLivePhoto(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
         .InputMediaPhoto(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
         .InputMediaVideo(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
+        .Unrecognized(_) => fail bloodgram.errors.BotError.InvalidInput("unrecognized media type"),
     }
 }
 
@@ -446,6 +448,7 @@ priv fn inline_result_id(result: bloodgram.types.InlineQueryResultUnion) -> str 
         .InlineQueryResultPhoto(v) => v.id.clone()
         .InlineQueryResultVideo(v) => v.id.clone()
         .InlineQueryResultVoice(v) => v.id.clone()
+        .Unrecognized(_) => ""
     }
 }
 
@@ -1817,6 +1820,7 @@ priv fn validate_profile_photo(photo: bloodgram.types.InputProfilePhotoUnion) fa
     match photo {
         .InputProfilePhotoStatic(v) => validate_input_file_union(v.photo, "profile photo")?
         .InputProfilePhotoAnimated(v) => validate_input_file_union(v.animation, "profile photo animation")?
+        .Unrecognized(_) => fail bloodgram.errors.BotError.InvalidInput("unrecognized profile photo type")
     }
 }
 
@@ -2480,6 +2484,7 @@ priv fn validate_menu_button(button: bloodgram.types.MenuButtonUnion) fails { bl
         .MenuButtonDefault(v) => if v.type != "default" {
             fail bloodgram.errors.BotError.InvalidInput("MenuButtonDefault type must be default")
         }
+        .Unrecognized(_) => fail bloodgram.errors.BotError.InvalidInput("unrecognized menu button type")
     }
 }
 
@@ -2534,6 +2539,7 @@ priv fn validate_input_story_content(content: bloodgram.types.InputStoryContentU
                 .None => {}
             }
         }
+        .Unrecognized(_) => fail bloodgram.errors.BotError.InvalidInput("unrecognized story content type")
     }
 }
 

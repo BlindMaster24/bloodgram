@@ -5,6 +5,8 @@ pub enum BackgroundFillUnion {
     BackgroundFillSolid(BackgroundFillSolid)
     BackgroundFillGradient(BackgroundFillGradient)
     BackgroundFillFreeformGradient(BackgroundFillFreeformGradient)
+    /// Variant from a newer Bot API version, preserved as raw JSON.
+    Unrecognized(std.json.Value)
 }
 
 impl std.Json for BackgroundFillUnion {
@@ -13,6 +15,7 @@ impl std.Json for BackgroundFillUnion {
             .BackgroundFillSolid(v) => std.Json.to_json(v, mut out, mut at)
             .BackgroundFillGradient(v) => std.Json.to_json(v, mut out, mut at)
             .BackgroundFillFreeformGradient(v) => std.Json.to_json(v, mut out, mut at)
+            .Unrecognized(v) => std.Json.to_json(v, mut out, mut at)
         }
     }
     fn from_json(bytes: [u8], mut at: u64) -> BackgroundFillUnion fails { std.json.Bad } {
@@ -32,7 +35,8 @@ impl std.Json for BackgroundFillUnion {
         if tag == "freeform_gradient" {
             return .BackgroundFillFreeformGradient(std.Json.from_json_at<BackgroundFillFreeformGradient>(bytes, mut at, depth)?)
         }
-        fail union_bad(start, "BackgroundFillUnion")
+        at = start
+        .Unrecognized(std.Json.from_json_at<std.json.Value>(bytes, mut at, depth)?)
     }
     fn absent() -> BackgroundFillUnion fails { std.json.Bad } {
         fail union_absent("BackgroundFillUnion")

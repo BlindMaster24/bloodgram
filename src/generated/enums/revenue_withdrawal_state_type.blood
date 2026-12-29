@@ -1,9 +1,46 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum RevenueWithdrawalStateType {
-    @std.Json(rename: "failed") Failed
-    @std.Json(rename: "pending") Pending
-    @std.Json(rename: "succeeded") Succeeded
+    Failed
+    Pending
+    Succeeded
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn RevenueWithdrawalStateType.as_str(x: RevenueWithdrawalStateType) -> str {
+    match x {
+        .Failed => "failed"
+        .Pending => "pending"
+        .Succeeded => "succeeded"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for RevenueWithdrawalStateType {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> RevenueWithdrawalStateType fails { std.json.Bad } {
+        std.Json.from_json_at<RevenueWithdrawalStateType>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> RevenueWithdrawalStateType fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "failed" {
+            return .Failed
+        }
+        if raw == "pending" {
+            return .Pending
+        }
+        if raw == "succeeded" {
+            return .Succeeded
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> RevenueWithdrawalStateType fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "RevenueWithdrawalStateType", found: std.json.Token.Missing }
+    }
 }

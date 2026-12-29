@@ -1,17 +1,86 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum ChatAction {
-    @std.Json(rename: "typing") Typing
-    @std.Json(rename: "upload_photo") UploadPhoto
-    @std.Json(rename: "record_video") RecordVideo
-    @std.Json(rename: "upload_video") UploadVideo
-    @std.Json(rename: "record_voice") RecordVoice
-    @std.Json(rename: "upload_voice") UploadVoice
-    @std.Json(rename: "upload_document") UploadDocument
-    @std.Json(rename: "choose_sticker") ChooseSticker
-    @std.Json(rename: "find_location") FindLocation
-    @std.Json(rename: "record_video_note") RecordVideoNote
-    @std.Json(rename: "upload_video_note") UploadVideoNote
+    Typing
+    UploadPhoto
+    RecordVideo
+    UploadVideo
+    RecordVoice
+    UploadVoice
+    UploadDocument
+    ChooseSticker
+    FindLocation
+    RecordVideoNote
+    UploadVideoNote
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn ChatAction.as_str(x: ChatAction) -> str {
+    match x {
+        .Typing => "typing"
+        .UploadPhoto => "upload_photo"
+        .RecordVideo => "record_video"
+        .UploadVideo => "upload_video"
+        .RecordVoice => "record_voice"
+        .UploadVoice => "upload_voice"
+        .UploadDocument => "upload_document"
+        .ChooseSticker => "choose_sticker"
+        .FindLocation => "find_location"
+        .RecordVideoNote => "record_video_note"
+        .UploadVideoNote => "upload_video_note"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for ChatAction {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> ChatAction fails { std.json.Bad } {
+        std.Json.from_json_at<ChatAction>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> ChatAction fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "typing" {
+            return .Typing
+        }
+        if raw == "upload_photo" {
+            return .UploadPhoto
+        }
+        if raw == "record_video" {
+            return .RecordVideo
+        }
+        if raw == "upload_video" {
+            return .UploadVideo
+        }
+        if raw == "record_voice" {
+            return .RecordVoice
+        }
+        if raw == "upload_voice" {
+            return .UploadVoice
+        }
+        if raw == "upload_document" {
+            return .UploadDocument
+        }
+        if raw == "choose_sticker" {
+            return .ChooseSticker
+        }
+        if raw == "find_location" {
+            return .FindLocation
+        }
+        if raw == "record_video_note" {
+            return .RecordVideoNote
+        }
+        if raw == "upload_video_note" {
+            return .UploadVideoNote
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> ChatAction fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "ChatAction", found: std.json.Token.Missing }
+    }
 }

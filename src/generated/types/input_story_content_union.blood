@@ -4,6 +4,8 @@ namespace bloodgram.types
 pub enum InputStoryContentUnion {
     InputStoryContentPhoto(InputStoryContentPhoto)
     InputStoryContentVideo(InputStoryContentVideo)
+    /// Variant from a newer Bot API version, preserved as raw JSON.
+    Unrecognized(std.json.Value)
 }
 
 impl std.Json for InputStoryContentUnion {
@@ -11,6 +13,7 @@ impl std.Json for InputStoryContentUnion {
         match x {
             .InputStoryContentPhoto(v) => std.Json.to_json(v, mut out, mut at)
             .InputStoryContentVideo(v) => std.Json.to_json(v, mut out, mut at)
+            .Unrecognized(v) => std.Json.to_json(v, mut out, mut at)
         }
     }
     fn from_json(bytes: [u8], mut at: u64) -> InputStoryContentUnion fails { std.json.Bad } {
@@ -27,7 +30,8 @@ impl std.Json for InputStoryContentUnion {
         if tag == "video" {
             return .InputStoryContentVideo(std.Json.from_json_at<InputStoryContentVideo>(bytes, mut at, depth)?)
         }
-        fail union_bad(start, "InputStoryContentUnion")
+        at = start
+        .Unrecognized(std.Json.from_json_at<std.json.Value>(bytes, mut at, depth)?)
     }
     fn absent() -> InputStoryContentUnion fails { std.json.Bad } {
         fail union_absent("InputStoryContentUnion")

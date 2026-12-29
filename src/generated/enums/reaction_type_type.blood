@@ -1,9 +1,46 @@
 /// Generated from the pinned Bot API schema. Do not edit by hand.
 namespace bloodgram.enums
 
-@derive(std.Json, std.Eq, Copy)
+@derive(std.Eq)
 pub enum ReactionTypeType {
-    @std.Json(rename: "emoji") Emoji
-    @std.Json(rename: "custom_emoji") CustomEmoji
-    @std.Json(rename: "paid") Paid
+    Emoji
+    CustomEmoji
+    Paid
+    /// Value from a newer Bot API version, preserved verbatim.
+    Unrecognized(str)
+}
+
+/// Wire string of the enum value; Unrecognized carries its raw value.
+pub fn ReactionTypeType.as_str(x: ReactionTypeType) -> str {
+    match x {
+        .Emoji => "emoji"
+        .CustomEmoji => "custom_emoji"
+        .Paid => "paid"
+        .Unrecognized(raw) => raw.clone()
+    }
+}
+
+impl std.Json for ReactionTypeType {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        std.Json.to_json(x.as_str(), mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> ReactionTypeType fails { std.json.Bad } {
+        std.Json.from_json_at<ReactionTypeType>(bytes, mut at, 0u64)?
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, depth: u64) -> ReactionTypeType fails { std.json.Bad } {
+        let raw = std.Json.from_json_at<str>(bytes, mut at, depth)?
+        if raw == "emoji" {
+            return .Emoji
+        }
+        if raw == "custom_emoji" {
+            return .CustomEmoji
+        }
+        if raw == "paid" {
+            return .Paid
+        }
+        .Unrecognized(raw)
+    }
+    fn absent() -> ReactionTypeType fails { std.json.Bad } {
+        fail std.json.Bad { at: 0u64, field: .None, expected: "ReactionTypeType", found: std.json.Token.Missing }
+    }
 }
