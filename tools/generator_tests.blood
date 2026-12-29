@@ -15,6 +15,22 @@ test "is_file_param recognizes InputFile parameter types" {
     assert !is_file_param("String")
 }
 
+test "nested story content fields map to InputFileUnion branches" {
+    assert is_nested_file_field("InputStoryContentPhoto", "photo")
+    assert is_nested_file_field("InputStoryContentVideo", "video")
+    assert !is_nested_file_field("InputSticker", "sticker")
+    assert !is_nested_file_field("InputStoryContentPhoto", "type")
+    assert nested_file_branches("InputStoryContent") == 2u64
+    assert nested_file_branches("InputStoryContentUnion") == 2u64
+    assert nested_file_branches("InputProfilePhoto") == 2u64
+    assert nested_file_branches("InputProfilePhotoUnion") == 2u64
+    assert nested_file_branches("String") == 0u64
+    assert nested_file_branches("InputFile or String") == 0u64
+    assert is_nested_file_field("InputProfilePhotoStatic", "photo")
+    assert is_nested_file_field("InputProfilePhotoAnimated", "animation")
+    assert !is_nested_file_field("InputProfilePhotoStatic", "type")
+}
+
 test "map_type maps schema union type names through the table" {
     let m = Map.new<str, str>()
     m.insert("MessageOrigin", "MessageOriginUnion")
@@ -124,6 +140,8 @@ test "generated method files and wrappers match the pinned schema" {
                                 }
                                 if is_file_param(fexpr) {
                                     file_count += 1u64
+                                } else {
+                                    file_count += nested_file_branches(fexpr)
                                 }
                             }
                         }
@@ -208,5 +226,31 @@ test "schema method parameter expressions map cleanly to Blood types" {
             }
         }
         assert seen.len() > 0u64
+    }
+}
+test "generated nested story and profile content attachments map to InputFileUnion" {
+    provide { std.sys.SystemFs } {
+        let photo = std.sys.Fs.read_text("src/generated/types/input_story_content_photo.blood")?
+        let video = std.sys.Fs.read_text("src/generated/types/input_story_content_video.blood")?
+        let static_photo = std.sys.Fs.read_text("src/generated/types/input_profile_photo_static.blood")?
+        let animated_photo = std.sys.Fs.read_text("src/generated/types/input_profile_photo_animated.blood")?
+        assert photo.contains("photo: InputFileUnion")
+        assert video.contains("video: InputFileUnion")
+        assert static_photo.contains("photo: InputFileUnion")
+        assert animated_photo.contains("animation: InputFileUnion")
+        let post = std.sys.Fs.read_text("src/generated/methods/post_story.blood")?
+        let edit = std.sys.Fs.read_text("src/generated/methods/edit_story.blood")?
+        let set_my = std.sys.Fs.read_text("src/generated/methods/set_my_profile_photo.blood")?
+        let set_biz = std.sys.Fs.read_text("src/generated/methods/set_business_account_profile_photo.blood")?
+        assert post.contains("pub fn PostStory.attachments")
+        assert count_text(post, ".File(f) => files.push(f.clone())") == 2u64
+        assert count_text(edit, ".File(f) => files.push(f.clone())") == 2u64
+        assert count_text(set_my, ".File(f) => files.push(f.clone())") == 2u64
+        assert count_text(set_biz, ".File(f) => files.push(f.clone())") == 2u64
+        let wrappers = std.sys.Fs.read_text("src/generated/methods/bot_methods.blood")?
+        assert wrappers.contains("b.call_with_files<bloodgram.methods.PostStory, bloodgram.types.Story>(\"postStory\", p, files)?")
+        assert wrappers.contains("b.call_with_files<bloodgram.methods.EditStory, bloodgram.types.Story>(\"editStory\", p, files)?")
+        assert wrappers.contains("b.call_with_files<bloodgram.methods.SetMyProfilePhoto, bool>(\"setMyProfilePhoto\", p, files)?")
+        assert wrappers.contains("b.call_with_files<bloodgram.methods.SetBusinessAccountProfilePhoto, bool>(\"setBusinessAccountProfilePhoto\", p, files)?")
     }
 }

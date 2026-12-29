@@ -61,7 +61,7 @@ test "generated wrappers cover new Bot API 10.5 method families" {
         let file = b.get_file(bloodgram.methods.GetFile { file_id: "f1" })?
         assert file.file_path == Option.Some("photos/a.jpg")
         assert b.delete_messages(bloodgram.methods.DeleteMessages { chat_id: cid.clone(), message_ids: [1i64, 2i64] })? == true
-        let story_content = bloodgram.types.InputStoryContentUnion.InputStoryContentPhoto(bloodgram.types.InputStoryContentPhoto { type: "photo", photo: "https://x/s.jpg" })
+        let story_content = bloodgram.types.InputStoryContentUnion.InputStoryContentPhoto(bloodgram.types.InputStoryContentPhoto { type: "photo", photo: bloodgram.types.InputFileUnion.String("https://x/s.jpg") })
         let story = b.post_story(bloodgram.methods.PostStory { business_connection_id: "bc-1", content: story_content, active_period: 86_400i64 })?
         assert story.id == 5i64
         let edit_media = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: "https://x/e.jpg" })

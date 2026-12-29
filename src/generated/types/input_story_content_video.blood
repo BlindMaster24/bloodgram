@@ -4,7 +4,7 @@ namespace bloodgram.types
 @derive(std.Json)
 pub struct InputStoryContentVideo {
     type: str
-    video: str
+    video: InputFileUnion
     @std.Json(omit_empty: true) duration: Option<f64> = .None
     @std.Json(omit_empty: true) cover_frame_timestamp: Option<f64> = .None
     @std.Json(omit_empty: true) is_animation: Option<bool> = .None

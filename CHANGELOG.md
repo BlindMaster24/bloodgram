@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+#### Story/profile nested uploads and remaining 10.5 helpers
+- Generator now maps `InputStoryContentPhoto.photo`, `InputStoryContentVideo.video`, `InputProfilePhotoStatic.photo` and `InputProfilePhotoAnimated.animation` to `InputFileUnion`, extracts nested `.File` attachments for `postStory`, `editStory`, `setMyProfilePhoto` and `setBusinessAccountProfilePhoto`, and regenerated deterministic output; `InputSticker`/`InputMedia*` string fields remain unchanged.
+- Added validated story helpers `post_story_of`, `edit_story_of`, `repost_story_of`, `delete_story_of` (active periods 6/12/24/48 hours, video duration/cover checks, 0-2048 captions, nested multipart uploads).
+- Added ephemeral helpers `send_ephemeral_text_to`, `send_ephemeral_callback_text_to`, `edit_ephemeral_message_text_of`, `edit_ephemeral_message_caption_of`, `edit_ephemeral_message_media_of`, `edit_ephemeral_message_reply_markup_of`, `delete_ephemeral_message_of` (ephemeral sending uses `sendMessage` with `ephemeral_message_parameters`; no `sendEphemeralMessage` exists in pinned schema).
+- Added `answer_guest_query_of`, `approve_suggested_post_of`, `decline_suggested_post_of`, `set_commands_scoped_of`, `get_my_default_administrator_rights_of`, `set_my_default_administrator_rights_of`, `set_my_profile_photo_of`, `remove_my_profile_photo_of` with pre-flight validation and 7 runtime tests plus generator coverage.
+
 - BloodPkg README badge (PR #12).
 #### Rich messages, widgets, bot profile and menu buttons
 - Added rich/draft helpers: `send_rich_message_of`, `send_rich_message_draft_of`, `send_message_draft_of` with content-form, draft-id, thread-id and 4096-char text validation.

@@ -1,0 +1,321 @@
+namespace bloodgram.tests
+
+const REM_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const REM_MSG_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1,"chat":{"id":10,"type":"private"}}}"#
+const REM_STORY_JSON: str = r#"{"ok":true,"result":{"chat":{"id":10,"type":"private"},"id":5}}"#
+const REM_TRUE_JSON: str = r#"{"ok":true,"result":true}"#
+const REM_GUEST_JSON: str = r#"{"ok":true,"result":{"inline_message_id":"im-9"}}"#
+const REM_RIGHTS_JSON: str = r#"{"ok":true,"result":{"is_anonymous":false,"can_manage_chat":true,"can_delete_messages":true,"can_manage_video_chats":true,"can_restrict_members":true,"can_promote_members":true,"can_change_info":true,"can_invite_users":true,"can_post_stories":true,"can_edit_stories":true,"can_delete_stories":true,"can_send_welcome_messages":true}}"#
+
+priv fn rem_invalid(err: bloodgram.errors.BotError) -> bool {
+    match err { .InvalidInput(_) => true, _ => false }
+}
+
+priv fn rem_repeat(byte: u8, count: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    for _i in 0..count { out.push_byte(byte) }
+    out.to_str() ?? ""
+}
+
+priv fn rem_photo_content(url: str) -> bloodgram.types.InputStoryContentUnion {
+    bloodgram.types.InputStoryContentUnion.InputStoryContentPhoto(bloodgram.types.InputStoryContentPhoto {
+        type: "photo",
+        photo: bloodgram.types.InputFileUnion.String(url.clone()),
+    })
+}
+
+priv fn rem_article(id: str) -> bloodgram.types.InlineQueryResultUnion {
+    let content = bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent {
+        message_text: "guest reply",
+    })
+    bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle {
+        type: "article",
+        id: id.clone(),
+        title: "Guest",
+        input_message_content: content,
+    })
+}
+
+test "story helpers serialize photo/video content and repost/delete payloads" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/postStory", 200, REM_STORY_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/editStory", 200, REM_STORY_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/repostStory", 200, REM_STORY_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/deleteStory", 200, REM_TRUE_JSON)
+        let bot = bloodgram.bot.Bot.new(REM_TOKEN)
+        let photo = rem_photo_content("https://x/p.jpg")
+        let posted = bot.post_story_of("bc1", photo, 21_600i64, Option.Some("cap"), Option.Some("HTML"), true, true)?
+        assert posted.id == 5i64
+        let video = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo {
+            type: "video",
+            video: bloodgram.types.InputFileUnion.String("video-id"),
+            duration: Option.Some(59.0f64),
+            cover_frame_timestamp: Option.Some(0.5f64),
+            is_animation: Option.Some(true),
+        })
+        let edited = bot.edit_story_of("bc1", 5i64, video, Option.Some("cap2"), Option.Some("HTML"))?
+        assert edited.id == 5i64
+        let reposted = bot.repost_story_of("bc1", 42i64, 7i64, 172_800i64, true, true)?
+        assert reposted.id == 5i64
+        assert bot.delete_story_of("bc1", 5i64)?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 4u64
+        let post_ok = match reqs[0u64].body { .Json { data } => data.contains("\"business_connection_id\":\"bc1\"") && data.contains("\"type\":\"photo\"") && data.contains("https://x/p.jpg") && data.contains("\"active_period\":21600") && data.contains("\"caption\":\"cap\"") && data.contains("\"parse_mode\":\"HTML\"") && data.contains("\"post_to_chat_page\":true") && data.contains("\"protect_content\":true"), _ => false }
+        let edit_ok = match reqs[1u64].body { .Json { data } => data.contains("\"story_id\":5") && data.contains("\"type\":\"video\"") && data.contains("video-id") && data.contains("\"is_animation\":true") && data.contains("\"duration\""), _ => false }
+        let repost_ok = match reqs[2u64].body { .Json { data } => data.contains("\"from_chat_id\":42") && data.contains("\"from_story_id\":7") && data.contains("\"active_period\":172800"), _ => false }
+        let delete_ok = match reqs[3u64].body { .Json { data } => data.contains("\"business_connection_id\":\"bc1\"") && data.contains("\"story_id\":5"), _ => false }
+        assert post_ok && edit_ok && repost_ok && delete_ok
+    }
+}
+
+test "story upload helpers send nested files through multipart" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/postStory", 200, REM_STORY_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/editStory", 200, REM_STORY_JSON)
+        let bot = bloodgram.bot.Bot.new(REM_TOKEN)
+        let photo_file = bloodgram.types.InputFile { attach_name: "storyphoto", filename: "story.jpg", data: std.bytes.of_str("JPG"), mime_type: Option.Some("image/jpeg") }
+        let photo_content = bloodgram.types.InputStoryContentUnion.InputStoryContentPhoto(bloodgram.types.InputStoryContentPhoto {
+            type: "photo",
+            photo: bloodgram.types.InputFileUnion.File(photo_file),
+        })
+        let posted = bot.post_story_of("bc1", photo_content, 86_400i64)?
+        assert posted.id == 5i64
+        let video_file = bloodgram.types.InputFile { attach_name: "storyvideo", filename: "story.mp4", data: std.bytes.of_str("MP4"), mime_type: Option.Some("video/mp4") }
+        let video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo {
+            type: "video",
+            video: bloodgram.types.InputFileUnion.File(video_file),
+        })
+        let edited = bot.edit_story_of("bc1", 5i64, video_content)?
+        assert edited.id == 5i64
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 2u64
+        let post_body = match reqs[0u64].body { .Bytes { data } => std.text.from_utf8_slice(data)?, _ => "" }
+        let edit_body = match reqs[1u64].body { .Bytes { data } => std.text.from_utf8_slice(data)?, _ => "" }
+        assert post_body.contains("\"photo\":\"attach://storyphoto\"")
+        assert post_body.contains("name=\"storyphoto\"; filename=\"story.jpg\"")
+        assert post_body.contains("Content-Type: image/jpeg")
+        assert edit_body.contains("\"video\":\"attach://storyvideo\"")
+        assert edit_body.contains("name=\"storyvideo\"; filename=\"story.mp4\"")
+        assert edit_body.contains("Content-Type: video/mp4")
+    }
+}
+
+test "story helpers accept all active periods and reject invalid content or targets" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/postStory", 200, REM_STORY_JSON)
+        let bot = bloodgram.bot.Bot.new(REM_TOKEN)
+        let periods: Vec<i64> = [21_600i64, 43_200i64, 86_400i64, 172_800i64]
+        for i in 0..periods.len() {
+            let story = bot.post_story_of("bc1", rem_photo_content("photo-id"), periods[i])?
+            assert story.id == 5i64
+        }
+        assert http.ClientStubCtrl.request_count() == 4u64
+        let bad_conn = try { let _ = bot.post_story_of("", rem_photo_content("x"), 86_400i64)?; false } catch { e => rem_invalid(e) }
+        assert bad_conn
+        let wrong_type = bloodgram.types.InputStoryContentUnion.InputStoryContentPhoto(bloodgram.types.InputStoryContentPhoto { type: "video", photo: bloodgram.types.InputFileUnion.String("x") })
+        let type_bad = try { let _ = bot.post_story_of("bc1", wrong_type, 86_400i64)?; false } catch { e => rem_invalid(e) }
+        assert type_bad
+        let empty_photo = try { let _ = bot.post_story_of("bc1", rem_photo_content(""), 86_400i64)?; false } catch { e => rem_invalid(e) }
+        assert empty_photo
+        let long_video = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: bloodgram.types.InputFileUnion.String("v"), duration: Option.Some(60.1f64) })
+        let dur_bad = try { let _ = bot.post_story_of("bc1", long_video, 86_400i64)?; false } catch { e => rem_invalid(e) }
+        assert dur_bad
+        let neg_video = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: bloodgram.types.InputFileUnion.String("v"), duration: Option.Some(-0.1f64) })
+        let dur_neg = try { let _ = bot.post_story_of("bc1", neg_video, 86_400i64)?; false } catch { e => rem_invalid(e) }
+        assert dur_neg
+        let cover_video = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: bloodgram.types.InputFileUnion.String("v"), cover_frame_timestamp: Option.Some(-0.5f64) })
+        let cover_bad = try { let _ = bot.post_story_of("bc1", cover_video, 86_400i64)?; false } catch { e => rem_invalid(e) }
+        assert cover_bad
+        let period_bad = try { let _ = bot.post_story_of("bc1", rem_photo_content("p"), 3_600i64)?; false } catch { e => rem_invalid(e) }
+        assert period_bad
+        let caption_bad = try { let _ = bot.post_story_of("bc1", rem_photo_content("p"), 86_400i64, Option.Some(rem_repeat('c', 2049u64)))?; false } catch { e => rem_invalid(e) }
+        assert caption_bad
+        let mode_bad = try { let _ = bot.post_story_of("bc1", rem_photo_content("p"), 86_400i64, Option.None, Option.Some("HTML"))?; false } catch { e => rem_invalid(e) }
+        assert mode_bad
+        let edit_id = try { let _ = bot.edit_story_of("bc1", 0i64, rem_photo_content("p"))?; false } catch { e => rem_invalid(e) }
+        assert edit_id
+        let repost_chat = try { let _ = bot.repost_story_of("bc1", 0i64, 7i64, 86_400i64)?; false } catch { e => rem_invalid(e) }
+        assert repost_chat
+        let repost_story = try { let _ = bot.repost_story_of("bc1", 42i64, 0i64, 86_400i64)?; false } catch { e => rem_invalid(e) }
+        assert repost_story
+        let repost_period = try { let _ = bot.repost_story_of("bc1", 42i64, 7i64, 1i64)?; false } catch { e => rem_invalid(e) }
+        assert repost_period
+        let delete_id = try { let _ = bot.delete_story_of("bc1", 0i64)?; false } catch { e => rem_invalid(e) }
+        assert delete_id
+        assert http.ClientStubCtrl.request_count() == 4u64
+    }
+}
+
+test "ephemeral, guest query and suggested post helpers serialize payloads" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/sendMessage", 200, REM_MSG_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/editEphemeralMessageText", 200, REM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/editEphemeralMessageCaption", 200, REM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/editEphemeralMessageMedia", 200, REM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/editEphemeralMessageReplyMarkup", 200, REM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/deleteEphemeralMessage", 200, REM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/answerGuestQuery", 200, REM_GUEST_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/approveSuggestedPost", 200, REM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/declineSuggestedPost", 200, REM_TRUE_JSON)
+        let bot = bloodgram.bot.Bot.new(REM_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let eph = bot.send_ephemeral_text_to(chat.clone(), 42i64, "secret", Option.Some("HTML"))?
+        assert eph.message_id == 7i64
+        let cb_eph = bot.send_ephemeral_callback_text_to("cb-1", "only you", Option.None, true)?
+        assert cb_eph.message_id == 7i64
+        assert bot.edit_ephemeral_message_text_of(chat.clone(), 42i64, 7i64, Option.Some("edited"), Option.None, Option.Some("HTML"), Option.None)?
+        let rich = bloodgram.types.InputRichMessage { html: Option.Some("<b>x</b>") }
+        assert bot.edit_ephemeral_message_text_of(chat.clone(), 42i64, 7i64, Option.None, Option.Some(rich), Option.None, Option.None)?
+        assert bot.edit_ephemeral_message_caption_of(chat.clone(), 42i64, 7i64, Option.Some("cap"), Option.Some("HTML"), Option.None, Option.Some(true))?
+        let photo = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: "https://x/e.jpg" })
+        assert bot.edit_ephemeral_message_media_of(chat.clone(), 42i64, 7i64, photo, Option.None)?
+        let kb = bloodgram.util.inline_keyboard([[bloodgram.util.inline_button("ok", "d")]])
+        assert bot.edit_ephemeral_message_reply_markup_of(chat.clone(), 42i64, 7i64, Option.Some(kb))?
+        assert bot.delete_ephemeral_message_of(chat.clone(), 42i64, 7i64)?
+        let guest = bot.answer_guest_query_of("gq1", rem_article("g1"))?
+        assert guest.inline_message_id == "im-9"
+        assert bot.approve_suggested_post_of(123i64, 9i64, Option.Some(1_800_000_000i64))?
+        assert bot.decline_suggested_post_of(123i64, 9i64, Option.Some("No thanks"))?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 11u64
+        let eph_ok = match reqs[0u64].body { .Json { data } => data.contains("\"text\":\"secret\"") && data.contains("\"parse_mode\":\"HTML\"") && data.contains("\"receiver_user_id\":42") && data.contains("\"chat_id\":10"), _ => false }
+        let cb_ok = match reqs[1u64].body { .Json { data } => data.contains("\"callback_query_id\":\"cb-1\"") && data.contains("\"replace_callback_query_message\":true") && !data.contains("\"chat_id\""), _ => false }
+        let edit_text_ok = match reqs[2u64].body { .Json { data } => data.contains("\"receiver_user_id\":42") && data.contains("\"ephemeral_message_id\":7") && data.contains("\"text\":\"edited\"") && data.contains("\"parse_mode\":\"HTML\""), _ => false }
+        let edit_rich_ok = match reqs[3u64].body { .Json { data } => data.contains("\"rich_message\"") && data.contains("\"html\""), _ => false }
+        let caption_ok = match reqs[4u64].body { .Json { data } => data.contains("\"caption\":\"cap\"") && data.contains("\"show_caption_above_media\":true"), _ => false }
+        let media_ok = match reqs[5u64].body { .Json { data } => data.contains("\"type\":\"photo\"") && data.contains("https://x/e.jpg"), _ => false }
+        let markup_ok = match reqs[6u64].body { .Json { data } => data.contains("\"callback_data\":\"d\""), _ => false }
+        let delete_ok = match reqs[7u64].body { .Json { data } => data.contains("\"receiver_user_id\":42") && data.contains("\"ephemeral_message_id\":7"), _ => false }
+        let guest_ok = match reqs[8u64].body { .Json { data } => data.contains("\"guest_query_id\":\"gq1\"") && data.contains("\"type\":\"article\"") && data.contains("\"id\":\"g1\""), _ => false }
+        let approve_ok = match reqs[9u64].body { .Json { data } => data.contains("\"chat_id\":123") && data.contains("\"message_id\":9") && data.contains("\"send_date\":1800000000"), _ => false }
+        let decline_ok = match reqs[10u64].body { .Json { data } => data.contains("\"comment\":\"No thanks\""), _ => false }
+        assert eph_ok && cb_ok && edit_text_ok && edit_rich_ok && caption_ok
+        assert media_ok && markup_ok && delete_ok && guest_ok && approve_ok && decline_ok
+    }
+}
+
+test "ephemeral, guest and suggested post helpers reject invalid inputs locally" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let bot = bloodgram.bot.Bot.new(REM_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let empty_rich = bloodgram.types.InputRichMessage {}
+        let valid_rich = bloodgram.types.InputRichMessage { html: Option.Some("<b>x</b>") }
+        let photo = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: "x" })
+        let bad1 = try { let _ = bot.send_ephemeral_text_to(bloodgram.types.ChatIdUnion.Integer(0), 42i64, "x")?; false } catch { e => rem_invalid(e) }
+        assert bad1
+        let bad2 = try { let _ = bot.send_ephemeral_text_to(chat.clone(), 0i64, "x")?; false } catch { e => rem_invalid(e) }
+        assert bad2
+        let bad3 = try { let _ = bot.send_ephemeral_text_to(chat.clone(), 42i64, "")?; false } catch { e => rem_invalid(e) }
+        assert bad3
+        let bad4 = try { let _ = bot.send_ephemeral_text_to(chat.clone(), 42i64, rem_repeat('t', 4097u64))?; false } catch { e => rem_invalid(e) }
+        assert bad4
+        let bad5 = try { let _ = bot.send_ephemeral_callback_text_to("", "x")?; false } catch { e => rem_invalid(e) }
+        assert bad5
+        let bad6 = try { let _ = bot.send_ephemeral_callback_text_to("cb", rem_repeat('t', 4097u64))?; false } catch { e => rem_invalid(e) }
+        assert bad6
+        let bad7 = try { let _ = bot.edit_ephemeral_message_text_of(chat.clone(), 42i64, 7i64)?; false } catch { e => rem_invalid(e) }
+        assert bad7
+        let bad8 = try { let _ = bot.edit_ephemeral_message_text_of(chat.clone(), 42i64, 7i64, Option.Some(""))?; false } catch { e => rem_invalid(e) }
+        assert bad8
+        let bad9 = try { let _ = bot.edit_ephemeral_message_text_of(chat.clone(), 42i64, 7i64, Option.None, Option.Some(empty_rich))?; false } catch { e => rem_invalid(e) }
+        assert bad9
+        let bad10 = try { let _ = bot.edit_ephemeral_message_text_of(chat.clone(), 42i64, 7i64, Option.None, Option.Some(valid_rich), Option.Some("HTML"))?; false } catch { e => rem_invalid(e) }
+        assert bad10
+        let bad11 = try { let _ = bot.edit_ephemeral_message_text_of(chat.clone(), 0i64, 7i64, Option.Some("x"))?; false } catch { e => rem_invalid(e) }
+        assert bad11
+        let bad12 = try { let _ = bot.edit_ephemeral_message_caption_of(chat.clone(), 42i64, 7i64, Option.Some(rem_repeat('c', 1025u64)))?; false } catch { e => rem_invalid(e) }
+        assert bad12
+        let bad13 = try { let _ = bot.edit_ephemeral_message_caption_of(chat.clone(), 42i64, 0i64, Option.Some("x"))?; false } catch { e => rem_invalid(e) }
+        assert bad13
+        let bad14 = try { let _ = bot.edit_ephemeral_message_media_of(chat.clone(), 0i64, 7i64, photo)?; false } catch { e => rem_invalid(e) }
+        assert bad14
+        let bad15 = try { let _ = bot.edit_ephemeral_message_reply_markup_of(chat.clone(), 42i64, 0i64)?; false } catch { e => rem_invalid(e) }
+        assert bad15
+        let bad16 = try { let _ = bot.delete_ephemeral_message_of(chat.clone(), 0i64, 7i64)?; false } catch { e => rem_invalid(e) }
+        assert bad16
+        let bad17 = try { let _ = bot.answer_guest_query_of("", rem_article("g1"))?; false } catch { e => rem_invalid(e) }
+        assert bad17
+        let bad18 = try { let _ = bot.answer_guest_query_of("gq", rem_article(""))?; false } catch { e => rem_invalid(e) }
+        assert bad18
+        let bad19 = try { let _ = bot.approve_suggested_post_of(0i64, 9i64)?; false } catch { e => rem_invalid(e) }
+        assert bad19
+        let bad20 = try { let _ = bot.approve_suggested_post_of(123i64, 0i64)?; false } catch { e => rem_invalid(e) }
+        assert bad20
+        let bad21 = try { let _ = bot.approve_suggested_post_of(123i64, 9i64, Option.Some(-1i64))?; false } catch { e => rem_invalid(e) }
+        assert bad21
+        let bad22 = try { let _ = bot.decline_suggested_post_of(0i64, 9i64)?; false } catch { e => rem_invalid(e) }
+        assert bad22
+        let bad23 = try { let _ = bot.decline_suggested_post_of(123i64, 9i64, Option.Some(rem_repeat('c', 129u64)))?; false } catch { e => rem_invalid(e) }
+        assert bad23
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "scoped command, default admin rights and profile photo helpers serialize payloads" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/setMyCommands", 200, REM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/getMyDefaultAdministratorRights", 200, REM_RIGHTS_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/setMyDefaultAdministratorRights", 200, REM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/setMyProfilePhoto", 200, REM_TRUE_JSON)
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/removeMyProfilePhoto", 200, REM_TRUE_JSON)
+        let bot = bloodgram.bot.Bot.new(REM_TOKEN)
+        let commands: Vec<bloodgram.types.BotCommand> = [
+            bloodgram.types.BotCommand { command: "start", description: "Start" },
+            bloodgram.types.BotCommand { command: "a_1", description: "One" },
+        ]
+        assert bot.set_commands_scoped_of(commands, Option.None, Option.Some("en"))?
+        let rights = bot.get_my_default_administrator_rights_of(false)?
+        assert rights.can_manage_chat && !rights.is_anonymous
+        assert bot.set_my_default_administrator_rights_of(Option.Some(bloodgram.util.chat_admin_rights_full()), true)?
+        assert bot.set_my_default_administrator_rights_of(Option.None, false)?
+        let photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: bloodgram.types.InputFileUnion.String("photo-id") })
+        assert bot.set_my_profile_photo_of(photo)?
+        assert bot.remove_my_profile_photo_of()?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 6u64
+        let commands_ok = match reqs[0u64].body { .Json { data } => data.contains("\"command\":\"start\"") && data.contains("\"command\":\"a_1\"") && data.contains("\"language_code\":\"en\""), _ => false }
+        let get_rights_ok = match reqs[1u64].body { .Json { data } => data.contains("\"for_channels\":false"), _ => false }
+        let set_rights_ok = match reqs[2u64].body { .Json { data } => data.contains("\"can_manage_chat\":true") && data.contains("\"can_post_messages\":true") && data.contains("\"for_channels\":true"), _ => false }
+        let clear_rights_ok = match reqs[3u64].body { .Json { data } => !data.contains("can_manage_chat") && data.contains("\"for_channels\":false"), _ => false }
+        let profile_ok = match reqs[4u64].body { .Json { data } => data.contains("\"type\":\"static\"") && data.contains("\"photo\":\"photo-id\""), _ => false }
+        let remove_ok = match reqs[5u64].body { .Json { data } => data.trim() == "{}", _ => false }
+        assert commands_ok && get_rights_ok && set_rights_ok && clear_rights_ok && profile_ok && remove_ok
+        let too_many: Vec<bloodgram.types.BotCommand> = Vec.new()
+        for i in 0..101u64 {
+            too_many.push(bloodgram.types.BotCommand { command: "c${i}", description: "d" })
+        }
+        let bad_commands = try { let _ = bot.set_commands_scoped_of(too_many, Option.None, Option.None)?; false } catch { e => rem_invalid(e) }
+        assert bad_commands
+        let upper: Vec<bloodgram.types.BotCommand> = [bloodgram.types.BotCommand { command: "Start", description: "d" }]
+        let bad_upper = try { let _ = bot.set_commands_scoped_of(upper)?; false } catch { e => rem_invalid(e) }
+        assert bad_upper
+        let long_cmd: Vec<bloodgram.types.BotCommand> = [bloodgram.types.BotCommand { command: rem_repeat('a', 33u64), description: "d" }]
+        let bad_long_cmd = try { let _ = bot.set_commands_scoped_of(long_cmd)?; false } catch { e => rem_invalid(e) }
+        assert bad_long_cmd
+        let empty_desc: Vec<bloodgram.types.BotCommand> = [bloodgram.types.BotCommand { command: "ok", description: "" }]
+        let bad_desc = try { let _ = bot.set_commands_scoped_of(empty_desc)?; false } catch { e => rem_invalid(e) }
+        assert bad_desc
+        let bad_lang = try { let _ = bot.set_commands_scoped_of([bloodgram.types.BotCommand { command: "ok", description: "d" }], Option.None, Option.Some("eng"))?; false } catch { e => rem_invalid(e) }
+        assert bad_lang
+        let empty_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: bloodgram.types.InputFileUnion.String("") })
+        let bad_photo = try { let _ = bot.set_my_profile_photo_of(empty_photo)?; false } catch { e => rem_invalid(e) }
+        assert bad_photo
+        assert http.ClientStubCtrl.request_count() == 6u64
+    }
+}
+
+test "profile photo upload helper sends nested multipart file" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/setMyProfilePhoto", 200, REM_TRUE_JSON)
+        let bot = bloodgram.bot.Bot.new(REM_TOKEN)
+        let file = bloodgram.types.InputFile { attach_name: "profile", filename: "p.jpg", data: std.bytes.of_str("JPG"), mime_type: Option.Some("image/jpeg") }
+        let photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: bloodgram.types.InputFileUnion.File(file) })
+        assert bot.set_my_profile_photo_of(photo)?
+        let reqs = http.ClientStubCtrl.requests()
+        assert http.ClientStubCtrl.request_count() == 1u64
+        let body = match reqs[0u64].body { .Bytes { data } => std.text.from_utf8_slice(data)?, _ => "" }
+        assert body.contains("\"type\":\"static\"")
+        assert body.contains("\"photo\":\"attach://profile\"")
+        assert body.contains("name=\"profile\"; filename=\"p.jpg\"")
+    }
+}

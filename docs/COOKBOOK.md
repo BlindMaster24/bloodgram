@@ -417,6 +417,37 @@ let _ = bot.set_chat_menu_button_of(menu, Option.None)?;
 
 Rich content forms, widget byte/dimension limits, language codes, caption/parse_mode coupling and menu-button Web App URLs are validated locally with `BotError.InvalidInput`.
 
+## Stories, ephemeral messages, guest queries and suggested posts
+
+```blood
+// Story upload with nested multipart extraction (content can be String or File)
+let photo = bloodgram.types.InputStoryContentUnion.InputStoryContentPhoto(bloodgram.types.InputStoryContentPhoto {
+    type: "photo",
+    photo: bloodgram.types.InputFileUnion.File(story_photo_file),
+})
+let story = bot.post_story_of("business-id", photo, 86_400i64, Option.Some("Today"), Option.Some("HTML"))?;
+let _ = bot.edit_story_of("business-id", story.id, video_content, Option.Some("Edited"), Option.None)?;
+let _ = bot.repost_story_of("business-id", chat_id, story.id, 172_800i64)?;
+
+// Ephemeral messages: sendMessage with ephemeral_message_parameters
+let _ = bot.send_ephemeral_text_to(chat_id.clone(), user_id, "Only you see this", Option.Some("HTML"))?;
+let _ = bot.edit_ephemeral_message_caption_of(chat_id.clone(), user_id, ephemeral_id, Option.Some("Updated"), Option.None)?;
+let _ = bot.delete_ephemeral_message_of(chat_id.clone(), user_id, ephemeral_id)?;
+
+// Guest queries and suggested posts
+let _ = bot.answer_guest_query_of(guest_query_id, article_result)?;
+let _ = bot.approve_suggested_post_of(dm_chat_id, message_id, Option.None)?;
+let _ = bot.decline_suggested_post_of(dm_chat_id, message_id, Option.Some("Not suitable"))?;
+
+// Scoped commands and bot profile photo
+let _ = bot.set_commands_scoped_of(commands, Option.None, Option.Some("en"))?;
+let rights = bot.get_my_default_administrator_rights_of(false)?;
+let _ = bot.set_my_default_administrator_rights_of(Option.Some(rights), false)?;
+let _ = bot.set_my_profile_photo_of(profile_photo)?;
+```
+
+Story/profile photo fields are generated as `InputFileUnion`, and nested attachment extraction works through generated method wrappers. Invalid periods, content types, captions, ids, command names/descriptions and comments fail with `BotError.InvalidInput` before HTTP.
+
 ## Hardened multipart encoding
 
 ```blood

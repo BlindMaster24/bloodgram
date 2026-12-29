@@ -24,6 +24,14 @@ pub fn map_type(expr: str, schema_unions: Map<str, str>) -> str {
     }
 }
 
+/// Whether a nested schema type field is an attach:// capable string that should map to InputFileUnion.
+pub fn is_nested_file_field(type_name: str, field_name: str) -> bool {
+    (type_name == "InputStoryContentPhoto" && field_name == "photo")
+        || (type_name == "InputStoryContentVideo" && field_name == "video")
+        || (type_name == "InputProfilePhotoStatic" && field_name == "photo")
+        || (type_name == "InputProfilePhotoAnimated" && field_name == "animation")
+}
+
 /// Parse schema_type_to_union from schema/unions.json.
 pub fn schema_union_map(root: std.json.Value) -> Map<str, str> fails { std.NotFound } {
     let m = Map.new<str, str>()
@@ -82,7 +90,7 @@ priv fn emit_one_type(name: str, it: std.json.Value, schema_unions: Map<str, str
         let fname = f.get("name")?.as_str() ?? ""
         let fexpr = f.get("type")?.as_str() ?? ""
         let required = opt_bool(f, "required")
-        let mapped = map_type(fexpr, schema_unions)
+        let mapped = if is_nested_file_field(name, fname) { "InputFileUnion" } else { map_type(fexpr, schema_unions) }
         if required {
             b.push_str("    ")
             b.push_str(fname)

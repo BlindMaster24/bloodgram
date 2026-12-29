@@ -50,8 +50,9 @@ Status: `v1.1.0` released; active development on Blood 0.0.26. Legend: `[x]` don
 - [x] Extra Bot helpers for payments/games, inline/WebApp flows, prepared messages and Stars/gifts/paid media/invoice links with validation done on main.
 - [x] Property corpus tests for UTF-16/HTML/callbacks and full parser/formatter/multipart fuzz hardening done on main.
 - [x] Bug-hunt audit fixes from PR #3 and follow-ups from PR #4 merged.
-- Deferred: story helpers (`postStory`/`editStory`/`repostStory`) until the generator models `InputStoryContent` photo/video as uploadable files; pinned schema exposes them as plain strings so generated attachment collection cannot upload story media. Use generated wrappers or `call_raw` with explicit files meanwhile.
-- Deferred/remaining newer-surface gaps: ephemeral/guest query helpers, suggested post approvals, scoped `setMyCommands`, default administrator rights helpers, and profile photo helpers; generated wrappers remain available for all of them.
+- [x] Nested story/profile uploads and remaining 10.5 helpers: generator maps `InputStoryContentPhoto/Video` and `InputProfilePhotoStatic/Animated` file fields to `InputFileUnion`, extracts nested union `.File` attachments for `PostStory`/`EditStory`/`SetMyProfilePhoto`/`SetBusinessAccountProfilePhoto` and regenerates deterministically; added validated story (`post/edit/repost/delete`), ephemeral (send via `sendMessage.ephemeral_message_parameters`, edit text/caption/media/markup, delete), guest query, suggested post approve/decline, scoped commands, default admin rights and profile photo helpers (374 tests).
+- Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` method; ephemeral sends go through `sendMessage` with `ephemeral_message_parameters`.
+- Remaining gaps: nested `attach://` strings in other generated unions/types (`InputMedia*`, `InputSticker`, paid media) still use plain `str` fields; cleanup/refactor of those would require a broader generator/type migration.
 - [x] Expanded cookbook examples for production webhook deployment.
 
 ## Gate for every batch

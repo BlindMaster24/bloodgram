@@ -7,6 +7,76 @@ pub fn is_file_param(expr: str) -> bool {
     expr == "InputFile or String" || expr == "InputFile"
 }
 
+/// Number of InputFile extraction branches nested in a parameter type expression.
+pub fn nested_file_branches(expr: str) -> u64 {
+    if expr == "InputStoryContent" || expr == "InputStoryContentUnion" { return 2u64 }
+    if expr == "InputProfilePhoto" || expr == "InputProfilePhotoUnion" { return 2u64 }
+    0u64
+}
+
+priv fn emit_story_content_extraction(mut att: std.bytes.Bytes, indent: str) {
+    att.push_str(indent)
+    att.push_str(".InputStoryContentPhoto(v) => match v.photo {\n")
+    att.push_str(indent)
+    att.push_str("    .File(f) => files.push(f.clone())\n")
+    att.push_str(indent)
+    att.push_str("    .String(_) => {}\n")
+    att.push_str(indent)
+    att.push_str("}\n")
+    att.push_str(indent)
+    att.push_str(".InputStoryContentVideo(v) => match v.video {\n")
+    att.push_str(indent)
+    att.push_str("    .File(f) => files.push(f.clone())\n")
+    att.push_str(indent)
+    att.push_str("    .String(_) => {}\n")
+    att.push_str(indent)
+    att.push_str("}\n")
+}
+
+priv fn emit_profile_photo_extraction(mut att: std.bytes.Bytes, indent: str) {
+    att.push_str(indent)
+    att.push_str(".InputProfilePhotoStatic(v) => match v.photo {\n")
+    att.push_str(indent)
+    att.push_str("    .File(f) => files.push(f.clone())\n")
+    att.push_str(indent)
+    att.push_str("    .String(_) => {}\n")
+    att.push_str(indent)
+    att.push_str("}\n")
+    att.push_str(indent)
+    att.push_str(".InputProfilePhotoAnimated(v) => match v.animation {\n")
+    att.push_str(indent)
+    att.push_str("    .File(f) => files.push(f.clone())\n")
+    att.push_str(indent)
+    att.push_str("    .String(_) => {}\n")
+    att.push_str(indent)
+    att.push_str("}\n")
+}
+
+priv fn emit_nested_file_extraction(mut att: std.bytes.Bytes, fname: str, expr: str, required: bool) {
+    if nested_file_branches(expr) == 0u64 { return }
+    if required {
+        att.push_str("    match p.")
+        att.push_str(fname)
+        att.push_str(" {\n")
+        if expr == "InputStoryContent" || expr == "InputStoryContentUnion" {
+            emit_story_content_extraction(mut att, "        ")
+        } else {
+            emit_profile_photo_extraction(mut att, "        ")
+        }
+        att.push_str("    }\n")
+    } else {
+        att.push_str("    match p.")
+        att.push_str(fname)
+        att.push_str(" {\n        .Some(v) => match v {\n")
+        if expr == "InputStoryContent" || expr == "InputStoryContentUnion" {
+            emit_story_content_extraction(mut att, "            ")
+        } else {
+            emit_profile_photo_extraction(mut att, "            ")
+        }
+        att.push_str("        }\n        .None => {}\n    }\n")
+    }
+}
+
 /// Uppercase the first letter of a name.
 pub fn upper_first(name: str) -> str {
     if name.len() == 0 { return name.clone() }
@@ -239,6 +309,9 @@ priv fn emit_one_method(struct_name: str, api_name: str, it: std.json.Value, sch
                 att.push_str(fname)
                 att.push_str(" {\n        .Some(v) => match v {\n            .File(f) => files.push(f.clone())\n            .String(_) => {}\n        }\n        .None => {}\n    }\n")
             }
+        } else if nested_file_branches(fexpr) > 0u64 {
+            has_files = true
+            emit_nested_file_extraction(mut att, fname, fexpr, required)
         }
     }
     b.push_str("}\n")

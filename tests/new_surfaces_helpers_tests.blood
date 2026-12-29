@@ -121,7 +121,7 @@ test "business helpers serialize payloads and reject invalid local inputs" {
         assert bot.set_business_account_name_of("bc1", "Ann", Option.Some("Lee"))?
         assert bot.set_business_account_bio_of("bc1", Option.Some("hello"))?
         assert bot.set_business_account_username_of("bc1", Option.Some("ann_shop"))?
-        let photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: "https://x/p.jpg" })
+        let photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: bloodgram.types.InputFileUnion.String("https://x/p.jpg") })
         assert bot.set_business_account_profile_photo_of("bc1", photo, true)?
         assert bot.remove_business_account_profile_photo_of("bc1", true)?
         let accepted = bloodgram.types.AcceptedGiftTypes { unlimited_gifts: true, limited_gifts: true, unique_gifts: true, premium_subscription: false, gifts_from_channels: true }
@@ -154,10 +154,10 @@ test "business helpers serialize payloads and reject invalid local inputs" {
         assert bad_bio
         let bad_username = try { let _ = bot.set_business_account_username_of("bc1", Option.Some(ns_repeat('u', 33u64)))?; false } catch { e => ns_invalid(e) }
         assert bad_username
-        let empty_static = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: "" })
+        let empty_static = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: bloodgram.types.InputFileUnion.String("") })
         let bad_static = try { let _ = bot.set_business_account_profile_photo_of("bc1", empty_static)?; false } catch { e => ns_invalid(e) }
         assert bad_static
-        let empty_anim = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoAnimated(bloodgram.types.InputProfilePhotoAnimated { type: "animated", animation: "" })
+        let empty_anim = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoAnimated(bloodgram.types.InputProfilePhotoAnimated { type: "animated", animation: bloodgram.types.InputFileUnion.String("") })
         let bad_anim = try { let _ = bot.set_business_account_profile_photo_of("bc1", empty_anim)?; false } catch { e => ns_invalid(e) }
         assert bad_anim
         assert http.ClientStubCtrl.request_count() == 9u64

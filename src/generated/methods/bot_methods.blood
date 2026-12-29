@@ -687,7 +687,8 @@ pub fn Bot.get_my_short_description(b: Bot, params: bloodgram.methods.GetMyShort
 /// Typed wrapper for Bot API method `setMyProfilePhoto`.
 pub fn Bot.set_my_profile_photo(b: Bot, params: bloodgram.methods.SetMyProfilePhoto) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
-    b.call<bloodgram.methods.SetMyProfilePhoto, bool>("setMyProfilePhoto", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SetMyProfilePhoto, bool>("setMyProfilePhoto", p, files)?
 }
 
 /// Typed wrapper for Bot API method `removeMyProfilePhoto`.
@@ -793,7 +794,8 @@ pub fn Bot.set_business_account_bio(b: Bot, params: bloodgram.methods.SetBusines
 /// Typed wrapper for Bot API method `setBusinessAccountProfilePhoto`.
 pub fn Bot.set_business_account_profile_photo(b: Bot, params: bloodgram.methods.SetBusinessAccountProfilePhoto) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
-    b.call<bloodgram.methods.SetBusinessAccountProfilePhoto, bool>("setBusinessAccountProfilePhoto", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.SetBusinessAccountProfilePhoto, bool>("setBusinessAccountProfilePhoto", p, files)?
 }
 
 /// Typed wrapper for Bot API method `removeBusinessAccountProfilePhoto`.
@@ -873,7 +875,8 @@ pub fn Bot.post_story(b: Bot, params: bloodgram.methods.PostStory) -> bloodgram.
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
-    b.call<bloodgram.methods.PostStory, bloodgram.types.Story>("postStory", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.PostStory, bloodgram.types.Story>("postStory", p, files)?
 }
 
 /// Typed wrapper for Bot API method `repostStory`.
@@ -887,7 +890,8 @@ pub fn Bot.repost_story(b: Bot, params: bloodgram.methods.RepostStory) -> bloodg
 pub fn Bot.edit_story(b: Bot, params: bloodgram.methods.EditStory) -> bloodgram.types.Story needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
-    b.call<bloodgram.methods.EditStory, bloodgram.types.Story>("editStory", p)?
+    let files = p.attachments()
+    b.call_with_files<bloodgram.methods.EditStory, bloodgram.types.Story>("editStory", p, files)?
 }
 
 /// Typed wrapper for Bot API method `deleteStory`.

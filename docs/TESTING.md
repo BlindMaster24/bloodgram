@@ -81,6 +81,15 @@ Temporary directories are closed with `defer` even when assertions fail.
 
 `WebhookRouter` can be implemented by a test layer returning a dispatcher with test handlers. Tests cover wrong secret (`403`), malformed JSON (`400`), successful dispatch (`200`) and internal dispatch failure (`500`) through `handle_webhook` directly, avoiding a real socket.
 
+## Story, nested upload, ephemeral and remaining 10.5 helper tests
+
+`tests/story_remaining_helpers_tests.blood` (7 tests), plus generator assertions in `tools/generator_tests.blood`, verifies:
+
+- Generator nested file extraction for `InputStoryContent` and `InputProfilePhoto` unions: generated fields are `InputFileUnion`, `.attachments()` extracts both union variants, and wrappers call `call_with_files`; deterministic regeneration leaves generated output stable.
+- Story helpers (`post_story_of`, `edit_story_of`, `repost_story_of`, `delete_story_of`): JSON payloads, multipart story photo/video uploads, all four active periods, caption/parse_mode/type/duration/cover/target validation.
+- Ephemeral, guest and suggested post helpers: send ephemeral text/callback replies (callback reply omits `chat_id`), edit ephemeral text/rich/caption/media/markup, delete ephemeral message, answer guest query with inline-result validation, approve/decline suggested post payloads and invalid-id/limit tables.
+- Scoped command (`1-100` commands, command name/description rules, language code), default administrator rights get/set/clear and my-profile-photo set (including multipart nested upload) and remove helpers.
+
 ## Rich message, widget, profile and menu helper tests
 
 `tests/rich_widget_profile_helpers_tests.blood` (7 tests) verifies:
@@ -152,7 +161,7 @@ See the production deployment section of [COOKBOOK.md](COOKBOOK.md) for reverse 
 
 ## Deterministic and corpus tests
 
-Current suite: **365 tests**. Use fixed tokens, update ids and timestamps.
+Current suite: **374 tests**. Use fixed tokens, update ids and timestamps.
 
 - Deterministic seeded generators (fixed LCG seeds in `tests/property_corpus_tests.blood`, `tests/parser_fuzz_hardening_tests.blood` and `tests/corpus_hardening_tests.blood`) build text, entity and command corpora without randomness or clock dependence.
 - Escape/parse and unparse/parse invariants cover HTML and MarkdownV2 with ASCII reserved characters, Cyrillic, emoji, attributeless/quoted HTML attributes, crossing/nested entities, links, mentions, pre/code blocks and UTF-16 surrogate offsets. Generated entity sets match valid Telegram combinations: code/pre do not overlap other entities, link-like entities do not overlap, and MarkdownV2 corpora avoid overlapping same-type spans and touching italic/underline boundaries where MarkdownV2 markers are ambiguous.

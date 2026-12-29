@@ -7,3 +7,19 @@ pub struct SetBusinessAccountProfilePhoto {
     photo: bloodgram.types.InputProfilePhotoUnion
     @std.Json(omit_empty: true) is_public: Option<bool> = .None
 }
+
+/// File attachments referenced by this method's parameters.
+pub fn SetBusinessAccountProfilePhoto.attachments(p: SetBusinessAccountProfilePhoto) -> Vec<bloodgram.types.InputFile> {
+    let files: Vec<bloodgram.types.InputFile> = []
+    match p.photo {
+        .InputProfilePhotoStatic(v) => match v.photo {
+            .File(f) => files.push(f.clone())
+            .String(_) => {}
+        }
+        .InputProfilePhotoAnimated(v) => match v.animation {
+            .File(f) => files.push(f.clone())
+            .String(_) => {}
+        }
+    }
+    files
+}

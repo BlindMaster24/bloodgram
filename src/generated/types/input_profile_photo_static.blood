@@ -4,5 +4,5 @@ namespace bloodgram.types
 @derive(std.Json)
 pub struct InputProfilePhotoStatic {
     type: str
-    photo: str
+    photo: InputFileUnion
 }
