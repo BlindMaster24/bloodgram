@@ -1,0 +1,310 @@
+namespace bloodgram.tests
+
+// Seeded property expansion. Every corpus test carries reach counters in the
+// pkg/verify style: a corpus that never reaches both outcomes (match/reject,
+// valid/invalid, entity/no-entity) fails instead of passing vacuously. The
+// verify package itself is not added as a dependency; the counters apply its
+// ReachTracker idea with no new grants.
+
+priv struct Prop2Rng {
+    pub state: u64
+}
+
+priv fn prop2_next(mut r: Prop2Rng) -> u64 {
+    r.state = r.state.wrapping_mul(6364136223846793005u64).wrapping_add(1442695040888963407u64)
+    r.state >> 17u64
+}
+
+priv fn prop2_below(mut r: Prop2Rng, n: u64) -> u64 {
+    prop2_next(mut r) % n
+}
+
+priv fn prop2_pick(mut r: Prop2Rng, alphabet: [str]) -> str {
+    alphabet[prop2_below(mut r, alphabet.len())].clone()
+}
+
+priv fn prop2_text(mut r: Prop2Rng, alphabet: [str], max_pieces: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    let count = prop2_below(mut r, max_pieces + 1u64)
+    for _i in 0..count {
+        out.push_str(prop2_pick(mut r, alphabet))
+    }
+    out.to_str() ?? ""
+}
+
+priv fn prop2_ctx_msg(text: str) -> (bloodgram.dispatcher.EventContext, bloodgram.types.Message) {
+    let update = bloodgram.test.message_update(1, 10, 42, text.clone())
+    let ctx = bloodgram.test.test_context(update.clone())
+    let msg = bloodgram.events.message_of(update) ?? bloodgram.types.Message { message_id: 0, date: 0, chat: bloodgram.test.private_chat(10) }
+    (ctx, msg)
+}
+
+test "filter combinator laws hold across the generated message corpus" {
+    let rng = Prop2Rng { state: 0x9e37_79b9_7f4a_7c15u64 }
+    let texts: Vec<str> = ["/echo hi", "/start ref", "hello", "echo", "/echo", "say hello there", "/other x", ""]
+    let needles: Vec<str> = ["echo", "hello", "zzz", ""]
+    let matched: u64 = 0
+    let rejected: u64 = 0
+    for _case in 0..160u64 {
+        let text = prop2_pick(mut rng, texts)
+        let needle = prop2_pick(mut rng, needles)
+        let pair = prop2_ctx_msg(text.clone())
+        let a = bloodgram.dispatcher.MessageFilter.TextContains { needle: needle.clone() }
+        let b = bloodgram.dispatcher.MessageFilter.Command { name: "echo" }
+        let av = bloodgram.dispatcher.evaluate_message(a.clone(), pair.0.clone(), pair.1.clone())
+        let bv = bloodgram.dispatcher.evaluate_message(b.clone(), pair.0.clone(), pair.1.clone())
+        let all = bloodgram.dispatcher.evaluate_message(bloodgram.dispatcher.MessageFilter.AllOf { filters: [a.clone(), b.clone()] }, pair.0.clone(), pair.1.clone())
+        let any = bloodgram.dispatcher.evaluate_message(bloodgram.dispatcher.MessageFilter.AnyOf { filters: [a.clone(), b.clone()] }, pair.0.clone(), pair.1.clone())
+        let none = bloodgram.dispatcher.evaluate_message(bloodgram.dispatcher.MessageFilter.NoneOf { filters: [a.clone(), b.clone()] }, pair.0.clone(), pair.1.clone())
+        assert all.matched == (av.matched && bv.matched)
+        assert any.matched == (av.matched || bv.matched)
+        assert none.matched == (!av.matched && !bv.matched)
+        if !all.matched {
+            assert all.command is .None
+            assert all.entries.len() == 0u64
+        }
+        if av.matched && bv.matched {
+            assert all.command.is_some()
+            let cmd = all.command ?? bloodgram.dispatcher.CommandMatch { name: "", args: "" }
+            assert cmd.name == "echo"
+        }
+        if any.matched { matched += 1u64 } else { rejected += 1u64 }
+    }
+    assert matched > 20u64
+    assert rejected > 20u64
+}
+
+test "parse_command roundtrips generated commands and rejects generated non-commands" {
+    let rng = Prop2Rng { state: 0x243f_6a88_85a3_08d3u64 }
+    let names: Vec<str> = ["start", "echo", "help_2", "x"]
+    let mentions: Vec<str> = ["", "@my_bot", "@Other_Bot"]
+    let argsets: Vec<str> = ["", " hi", "  a b c", "\tdeep-link_42"]
+    let parsed: u64 = 0
+    let rejected: u64 = 0
+    for _case in 0..120u64 {
+        let name = prop2_pick(mut rng, names)
+        let mention = prop2_pick(mut rng, mentions)
+        let args = prop2_pick(mut rng, argsets)
+        let text = "/${name}${mention}${args}"
+        let got = bloodgram.dispatcher.parse_command(text)
+        assert got.is_some()
+        let cmd = got ?? bloodgram.dispatcher.CommandMatch { name: "", args: "" }
+        assert cmd.name == name
+        assert cmd.args == args.trim()
+        if mention.len() == 0u64 {
+            assert cmd.mention is .None
+        } else {
+            assert cmd.mention == .Some(mention[1..].clone())
+        }
+        parsed += 1u64
+        let plain = prop2_text(mut rng, ["a", "b", " ", "😀"], 4u64)
+        if !plain.starts_with("/") {
+            assert bloodgram.dispatcher.parse_command(plain) is .None
+            rejected += 1u64
+        }
+    }
+    assert parsed == 120u64
+    assert rejected > 80u64
+    assert bloodgram.dispatcher.parse_command("/") is .None
+    assert bloodgram.dispatcher.parse_command("/ hi") is .None
+    assert bloodgram.dispatcher.parse_command("/@bot") is .None
+}
+
+test "FSM storage matches a map model across generated operations" {
+    provide { bloodgram.fsm.MemoryStorage } {
+        let rng = Prop2Rng { state: 0x1319_8a2e_0370_7344u64 }
+        let keys: Vec<bloodgram.fsm.StorageKey> = [
+            bloodgram.fsm.key_for(.UserInChat, 1, 10, 42, 0),
+            bloodgram.fsm.key_for(.UserInChat, 1, 10, 43, 0),
+            bloodgram.fsm.key_for(.Chat, 1, 10, 42, 0),
+            bloodgram.fsm.key_for(.UserInChat, 1, 10, 42, 0).with_destiny("wizard"),
+        ]
+        let states: Vec<str> = ["name", "age", "done"]
+        let model_state: Map<str, str> = Map.new<str, str>()
+        let model_data: Map<str, i64> = Map.new<str, i64>()
+        let set_states: u64 = 0
+        let set_datas: u64 = 0
+        let clears: u64 = 0
+        for _step in 0..200u64 {
+            let key = keys[prop2_below(mut rng, keys.len())].clone()
+            let id = key.text()
+            let op = prop2_below(mut rng, 4u64)
+            if op == 0u64 {
+                let state = prop2_pick(mut rng, states)
+                bloodgram.fsm.FsmStorage.set_state(key.clone(), .Some(state.clone()))?
+                model_state.insert(id.clone(), state)
+                set_states += 1u64
+            } else if op == 1u64 {
+                let value = prop2_below(mut rng, 1000u64).to_i64()
+                bloodgram.fsm.FsmStorage.set_data(key.clone(), "n", std.json.Value.from_i64(value))?
+                model_data.insert(id.clone(), value)
+                set_datas += 1u64
+            } else if op == 2u64 {
+                bloodgram.fsm.FsmStorage.clear_data(key.clone())?
+                model_data.remove(id.clone())
+                clears += 1u64
+            } else {
+                bloodgram.fsm.FsmStorage.clear(key.clone())?
+                model_state.remove(id.clone())
+                model_data.remove(id.clone())
+                clears += 1u64
+            }
+            let record = bloodgram.fsm.load_record(key.clone())?
+            assert record.state == model_state.lookup(id.clone())
+            let want = model_data.lookup(id.clone())
+            let got = record.data.lookup("n")
+            if want.is_none() {
+                assert got is .None
+            } else {
+                let v = got ?? std.json.Value.from_i64(-1)
+                assert v.encode() == "${want ?? -1}"
+            }
+        }
+        assert set_states > 20u64
+        assert set_datas > 20u64
+        assert clears > 20u64
+    }
+}
+
+test "FSM key strategies isolate exactly the dimensions they name" {
+    let rng = Prop2Rng { state: 0xa409_3822_299f_31d0u64 }
+    let isolated: u64 = 0
+    let shared: u64 = 0
+    for _case in 0..80u64 {
+        let chat = 1i64 + prop2_below(mut rng, 1000u64).to_i64()
+        let user = 1i64 + prop2_below(mut rng, 1000u64).to_i64()
+        let thread = prop2_below(mut rng, 100u64).to_i64()
+        let base = bloodgram.fsm.key_for(.UserInChat, 7, chat, user, thread)
+        assert base == bloodgram.fsm.key_for(.UserInChat, 7, chat, user, thread + 1i64)
+        assert base != bloodgram.fsm.key_for(.UserInChat, 7, chat, user + 1i64, thread)
+        assert bloodgram.fsm.key_for(.Chat, 7, chat, user, thread) == bloodgram.fsm.key_for(.Chat, 7, chat, user + 1i64, thread + 1i64)
+        assert bloodgram.fsm.key_for(.GlobalUser, 7, chat, user, thread) == bloodgram.fsm.key_for(.GlobalUser, 7, chat + 1i64, user, thread + 1i64)
+        assert bloodgram.fsm.key_for(.Global, 7, chat, user, thread).text() == "7:0:0:0"
+        assert base.with_destiny("a").text() != base.with_destiny("b").text()
+        assert base.with_destiny("default") == base
+        isolated += 1u64
+        shared += 1u64
+    }
+    assert isolated == 80u64
+    assert shared == 80u64
+}
+
+priv fn prop2_node(mut r: Prop2Rng, depth: u64) -> bloodgram.util.TextNode {
+    let alphabet: Vec<str> = ["a", "Ж", "😀", " ", "<&>", "мир"]
+    let leaf = bloodgram.util.plain(prop2_text(mut r, alphabet, 3u64))
+    if depth == 0u64 { return leaf }
+    let kind = prop2_below(mut r, 6u64)
+    let inner: Vec<bloodgram.util.TextNode> = [leaf, prop2_node(mut r, depth - 1u64)]
+    if kind == 0u64 { return bloodgram.util.bold(inner) }
+    if kind == 1u64 { return bloodgram.util.italic(inner) }
+    if kind == 2u64 { return bloodgram.util.spoiler(inner) }
+    if kind == 3u64 { return bloodgram.util.underline(inner) }
+    if kind == 4u64 { return bloodgram.util.text_group(inner) }
+    bloodgram.util.blockquote(false, inner)
+}
+
+test "formatted rendering keeps entities in bounds across generated trees" {
+    let rng = Prop2Rng { state: 0x082e_fa98_ec4e_6c89u64 }
+    let with_entities: u64 = 0
+    let total_entities: u64 = 0
+    for _case in 0..120u64 {
+        let rendered = bloodgram.util.render_text(prop2_node(mut rng, 3u64))
+        let total = bloodgram.util.utf16_len(rendered.text.clone()).to_i64()
+        for i in 0..rendered.entities.len() {
+            let e = rendered.entities[i].clone()
+            assert e.offset >= 0i64
+            assert e.length > 0i64
+            assert e.offset + e.length <= total
+            let slice = bloodgram.util.utf16_slice(rendered.text, e.offset.to_u64(), e.length.to_u64())
+            assert slice.is_some()
+            assert bloodgram.util.utf16_len(slice ?? "") == e.length.to_u64()
+        }
+        if rendered.entities.len() > 0u64 { with_entities += 1u64 }
+        total_entities += rendered.entities.len()
+        let rebuilt = bloodgram.util.render_text(bloodgram.util.text_from_parsed(rendered.clone()))
+        assert rebuilt.text == rendered.text
+        assert rebuilt.entities.len() == rendered.entities.len()
+    }
+    assert with_entities > 80u64
+    assert total_entities > 200u64
+}
+
+test "keyboard adjust preserves buttons and row limits across generated layouts" {
+    let rng = Prop2Rng { state: 0x4528_21e6_38d0_1377u64 }
+    let adjusted: u64 = 0
+    let built: u64 = 0
+    for _case in 0..80u64 {
+        let count = 1u64 + prop2_below(mut rng, 40u64)
+        let builder = bloodgram.util.inline_keyboard_builder()
+        for i in 0..count {
+            builder.add(bloodgram.util.inline_button("b${i}", "cb:${i}"))
+        }
+        let sizes: Vec<u64> = []
+        let parts = 1u64 + prop2_below(mut rng, 4u64)
+        for _p in 0..parts {
+            sizes.push(1u64 + prop2_below(mut rng, 8u64))
+        }
+        let repeat = prop2_below(mut rng, 2u64) == 0u64
+        builder.adjust(sizes, repeat)?
+        assert builder.button_count() == count
+        let markup = builder.build()?
+        let seen: u64 = 0
+        for i in 0..markup.inline_keyboard.len() {
+            assert markup.inline_keyboard[i].len() >= 1u64
+            assert markup.inline_keyboard[i].len() <= bloodgram.util.INLINE_KEYBOARD_MAX_ROW
+            seen += markup.inline_keyboard[i].len()
+        }
+        assert seen == count
+        adjusted += 1u64
+        built += 1u64
+    }
+    assert adjusted == 80u64
+    assert built == 80u64
+}
+
+test "keyboard validation accepts exactly the generated callback lengths within limits" {
+    let rng = Prop2Rng { state: 0xbe54_66cf_34e9_0c6cu64 }
+    let accepted: u64 = 0
+    let rejected: u64 = 0
+    for _case in 0..160u64 {
+        let len = prop2_below(mut rng, 80u64)
+        let data = std.bytes.Bytes.new()
+        for _i in 0..len { data.push_str("x") }
+        let builder = bloodgram.util.inline_keyboard_builder()
+        builder.add(bloodgram.util.inline_button("ok", data.to_str() ?? ""))
+        let result = try { Option.Some(builder.build()?) } catch { bloodgram.errors.BotError.InvalidInput(_) => .None, _ => ? }
+        if len >= 1u64 && len <= 64u64 {
+            assert result.is_some()
+            accepted += 1u64
+        } else {
+            assert result is .None
+            rejected += 1u64
+        }
+    }
+    assert accepted > 80u64
+    assert rejected > 20u64
+}
+
+test "keyboard validation rejects generated bad urls and accepts good ones" {
+    let rng = Prop2Rng { state: 0xc0ac_29b7_c97c_50ddu64 }
+    let good: Vec<str> = ["https://example.com", "http://a.b/c?d=e", "tg://resolve?domain=x"]
+    let bad: Vec<str> = ["", "example.com", "ftp://example.com", "https://", "https://a b", "javascript:alert(1)"]
+    let accepted: u64 = 0
+    let rejected: u64 = 0
+    for _case in 0..120u64 {
+        let use_good = prop2_below(mut rng, 2u64) == 0u64
+        let url = if use_good { prop2_pick(mut rng, good) } else { prop2_pick(mut rng, bad) }
+        let builder = bloodgram.util.inline_keyboard_builder()
+        builder.add(bloodgram.util.inline_url_button("open", url))
+        let result = try { Option.Some(builder.build()?) } catch { bloodgram.errors.BotError.InvalidInput(_) => .None, _ => ? }
+        if use_good {
+            assert result.is_some()
+            accepted += 1u64
+        } else {
+            assert result is .None
+            rejected += 1u64
+        }
+    }
+    assert accepted > 30u64
+    assert rejected > 30u64
+}

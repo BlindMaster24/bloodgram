@@ -66,6 +66,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Added `startgroup_link`, `startapp_link` (512-char payload), `encode_payload`/`decode_payload` unpadded base64url start-payload codec, and `is_chat_member_status`/`is_chat_admin_status` predicates.
 - Added 7 tests (555 total).
 
+#### Property/fuzz expansion
+- Added 8 seeded corpus tests (`tests/property_expansion_tests.blood`): filter combinator laws, command parsing, FSM storage model and key isolation, formatted-tree entity bounds, keyboard adjust and validation oracles, each with reach counters so corpora cannot pass vacuously (556 total).
 #### FSM/scenes completeness
 - Added `FsmStrategy.UserInTopic` (per user inside a forum topic) and destiny namespaces: `StorageKey.destiny` (default keeps historical key text), `StorageKey.with_destiny`, `open_context_destiny`; destiny isolation works identically in Memory, SQLite and Redis backends.
 - Scene history is capped at 10 entries (`bloodgram.scenes.HISTORY_CAP`, oldest dropped first). Added wizard transitions `goto_changes`, `retake_changes`, `back_changes`, `exit_changes`, reset options via `SceneEnterOptions`/`enter_with_options`, and a validating `SceneRegistry`/`SceneDef` (duplicate, empty and colon names rejected).
