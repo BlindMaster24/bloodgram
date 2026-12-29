@@ -1,6 +1,6 @@
 # bloodgram development plan
 
-Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` done, `[~]` in progress, `[ ]` pending.
+Status: `v1.1.0` released; active development on Blood 0.0.26. Legend: `[x]` done, `[~]` in progress, `[ ]` pending.
 
 ## Done
 
@@ -12,7 +12,7 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 - [x] FSM: `FsmStorage` contract, `MemoryStorage`, `SqliteStorage`, strategies, typed `FsmContext` helpers, scenes/wizard history.
 - [x] Polling, webhook handler and `WebhookApp` + `WebhookRouter` with secret validation.
 - [x] Formatting and utilities: HTML/MarkdownV2 escape/parse/unparse, entity builders, UTF-16 helpers, split/truncate, keyboards, media groups, callbacks, deep links, WebApp/Login Widget HMAC, `parse_command`.
-- [x] Offline test helpers, four examples, CI pinned to Blood 0.0.25 with cache pruning.
+- [x] Offline test helpers, four examples, CI pinned to Blood 0.0.25 at the 1.0/1.1 release baseline, now upgraded to Blood 0.0.26 with cache pruning.
 - [x] Documentation suite: README, getting started, API guide, cookbook, testing guide, design notes, roadmap, plan, changelog, security policy, devlog.
 - [x] Expanded cookbook production webhook deployment guide (stateless WebhookRouter with nested Router, persistent SQLite/Redis FSM, reverse proxy TLS configs, systemd unit, secret rotation, status codes and staging checks).
 
@@ -37,6 +37,9 @@ Status: `v1.1.0` released; active development on Blood 0.0.25. Legend: `[x]` don
 - [x] Administration/forum batch: moderation (`restrict_member_of`, `set_chat_permissions_of`, `promote_member_of`, extended ban/unban/pin helpers), bulk message ops (`delete_messages_of`, `copy_messages_to`, `forward_messages_to`), caption/reply-markup/media edits, invite/subscription link and join request helpers, full forum topic helper family, plus `bloodgram.util` permission/admin-rights presets and topic icon constants with validation and 10 tests (316 tests).
 
 ## In progress
+
+- [x] Merged PR #11 audit fixes (HTML/MarkdownV2/unparse, SQLite/Redis FSM, RESP/dispatcher fixes; 365 tests) and PR #12 README BloodPkg badge.
+- [x] Upgraded pinned toolchain to Blood 0.0.26 (`workspace.blood`, `package.lock`, CI setup-blood pin), added direct `http` dependency to `examples/package.blood`, verified deterministic generators, check/test/lint/build and echo smoke.
 
 - [x] Reviewed and merged PR #9 (auto-answer duplicate fix) and PR #10 (HTML span spoiler + tg-time support) with English comments; merged suite 319 tests, CI green.
 - [~] Feature-completeness batches: richer 10.5 surfaces complete through rich messages/widgets/profile/menu; remaining gaps documented below (351 tests merged).

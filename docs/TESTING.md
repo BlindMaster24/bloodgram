@@ -152,7 +152,7 @@ See the production deployment section of [COOKBOOK.md](COOKBOOK.md) for reverse 
 
 ## Deterministic and corpus tests
 
-Current suite: **351 tests**. Use fixed tokens, update ids and timestamps.
+Current suite: **365 tests**. Use fixed tokens, update ids and timestamps.
 
 - Deterministic seeded generators (fixed LCG seeds in `tests/property_corpus_tests.blood`, `tests/parser_fuzz_hardening_tests.blood` and `tests/corpus_hardening_tests.blood`) build text, entity and command corpora without randomness or clock dependence.
 - Escape/parse and unparse/parse invariants cover HTML and MarkdownV2 with ASCII reserved characters, Cyrillic, emoji, attributeless/quoted HTML attributes, crossing/nested entities, links, mentions, pre/code blocks and UTF-16 surrogate offsets. Generated entity sets match valid Telegram combinations: code/pre do not overlap other entities, link-like entities do not overlap, and MarkdownV2 corpora avoid overlapping same-type spans and touching italic/underline boundaries where MarkdownV2 markers are ambiguous.

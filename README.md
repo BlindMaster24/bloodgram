@@ -2,13 +2,13 @@
 
 [![BloodPkg](https://bloodpkg.org/badge/blindmaster24/bloodgram.svg)](https://bloodpkg.org/pkg/blindmaster24/bloodgram/)
 
-Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) programming language, pinned to **Bot API 10.5** and built on **Blood 0.0.25**.
+Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) programming language, pinned to **Bot API 10.5** and built on **Blood 0.0.26**.
 
 `bloodgram` is a standalone Blood workspace for building Telegram bots. Its API is inspired by [aiogram](https://github.com/aiogram/aiogram) 3.x and adapted to Blood: compile-time typing, explicit effects, no runtime introspection and no `std.Unsafe`.
 
 ## Status
 
-`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property/fuzz corpus tests, multipart boundary hardening, nested router composition, PR #3 audit fixes, PR #4 follow-ups, EventContext/generated-surface audits, transport/multipart hardening, end-to-end integration tests plus moderation/topic, media/sticker, business/Stars/checklist/managed-bot/verification and rich-message/widget/profile helper batches with **351 tests** passing on Blood `0.0.25` with a pinned Bot API `10.5` schema and reproducible generator.
+`v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property/fuzz corpus tests, multipart boundary hardening, nested router composition, PR #3 audit fixes, PR #4 follow-ups, EventContext/generated-surface audits, transport/multipart hardening, end-to-end integration tests, PR #11 audit fixes, PR #12 BloodPkg badge, moderation/topic, media/sticker, business/Stars/checklist/managed-bot/verification and rich-message/widget/profile helper batches with **365 tests** passing on Blood `0.0.26` with a pinned Bot API `10.5` schema and reproducible generator.
 
 The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, whose cryptography is unaudited; review [SECURITY.md](SECURITY.md) before deploying to production.
 
@@ -56,11 +56,11 @@ The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, wh
 - Runnable examples: `echo` (smoke), `echo_bot` (polling), `fsm_form` (scenes + SQLite-ready FSM), `webhook_bot` (`WebhookApp`).
 
 ### Tooling and CI
-- CI pinned to Blood `0.0.25`, `blood check`, `blood test`, `blood lint`, smoke example build and run, cache pruning.
+- CI pinned to Blood `0.0.26`, `blood check`, `blood test`, `blood lint`, smoke example build and run, cache pruning.
 
 ## Requirements
 
-- Blood `0.0.25` (pinned in `workspace.blood`; set `BLOOD_TOOLCHAIN_AUTO=1` in non-interactive shells so Blood can download the pinned toolchain)
+- Blood `0.0.26` (pinned in `workspace.blood`; set `BLOOD_TOOLCHAIN_AUTO=1` in non-interactive shells so Blood can download the pinned toolchain)
 - Clang 16+ to build native binaries
 
 ## Install
@@ -179,7 +179,7 @@ blood build bloodgram.examples.echo_bot.main -o echo_bot
 
 ## Development
 
-The workspace pins Blood `0.0.25` in `workspace.blood`. GitHub CI fetches locked packages, checks the lock, runs `blood check`, `blood test`, `blood lint`, builds the smoke example, runs it and keeps the Blood store cache pruned daily to the newest three entries at 09:00 UTC.
+The workspace pins Blood `0.0.26` in `workspace.blood`. GitHub CI fetches locked packages, checks the lock, runs `blood check`, `blood test`, `blood lint`, builds the smoke example, runs it and keeps the Blood store cache pruned daily to the newest three entries at 09:00 UTC.
 
 Regenerate the Bot API code after changing the schema:
 

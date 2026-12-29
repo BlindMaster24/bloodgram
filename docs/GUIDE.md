@@ -1,6 +1,6 @@
 # bloodgram guide
 
-Complete walkthrough of the public API of `bloodgram` on Blood 0.0.25 (Bot API 10.5). For installation and a first bot see [GETTING_STARTED.md](GETTING_STARTED.md); for task recipes see [COOKBOOK.md](COOKBOOK.md); for offline testing see [TESTING.md](TESTING.md).
+Complete walkthrough of the public API of `bloodgram` on Blood 0.0.26 (Bot API 10.5). For installation and a first bot see [GETTING_STARTED.md](GETTING_STARTED.md); for task recipes see [COOKBOOK.md](COOKBOOK.md); for offline testing see [TESTING.md](TESTING.md).
 
 ## 1. Bot client
 

@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- BloodPkg README badge (PR #12).
 #### Rich messages, widgets, bot profile and menu buttons
 - Added rich/draft helpers: `send_rich_message_of`, `send_rich_message_draft_of`, `send_message_draft_of` with content-form, draft-id, thread-id and 4096-char text validation.
 - Added widget helpers: `send_widget_of` (`WidgetOptions`), `send_shared_widget_of` (`SharedWidgetOptions`), `answer_widget_query_of`, `edit_message_widget_data_of`, `edit_shared_widget_data_of` with HTML/data/caption/dimension/cache-time validation.
@@ -53,7 +54,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Tests for nested router handler ordering, middleware order, error-handler precedence, callback auto-answer propagation and `include_router` behavior (5 tests).
 - Extended deterministic fuzz-style corpus tests (20 tests): HTML/MarkdownV2 escape and unparse/parse coverage invariants across Unicode/emoji texts, malformed markup tables, UTF-16 surrogate span alignment, multipart boundary/filename/MIME edge cases, callback codec size/segment corpora and `parse_command` corpora.
 
+### Changed
+- Upgraded the pinned Blood toolchain to 0.0.26: `workspace.blood`, `package.lock` (all Blood packages at commit `5e39bf1df33b6f948a10ad29dc8060682bf0233d`, `refs/tags/v0.0.26`), CI `setup-blood` pin, `blood-resource.json` metadata and current docs. Added the direct `http` dependency required by 0.0.26's undeclared-package-reference check in `examples/package.blood`.
+
 ### Fixed
+- Merged PR #11 audit fixes: CR/LF and case-insensitive HTML attributes, escaped backtick MarkdownV2 fences, overflow-safe adjacent entity merge, saturated SQLite TTL with transactional serialized writes/busy timeout, full i64 RESP decoding/CRLF validation and atomic per-field Redis updates, generic-handler callback auto-answer tracking and error-handler FSM context propagation; regression tests added.
 - PR #10: `parse_html` now supports `<span class="tg-spoiler">` and `<tg-time unix="..." format="...">`, validates time formats against `r|w?[dD]?[tT]?`, rejects invalid unix/format/span classes, and `unparse_html` renders `date_time` entities with escaped attributes.
 - PR #9: `auto_answer_callbacks` no longer sends a duplicate `answerCallbackQuery` when a callback handler or error handler already answered the same callback id; completed action counts and answered state survive partial action failures and error-handler recovery.
 - Fixed `choose_boundary` producing an invalid >70-character boundary when a 70-character base collided; suffixes now truncate the stem to fit the limit.
