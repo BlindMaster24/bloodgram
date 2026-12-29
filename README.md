@@ -1,5 +1,7 @@
 # bloodgram
 
+[![BloodPkg](https://bloodpkg.org/badge/blindmaster24/bloodgram.svg)](https://bloodpkg.org/pkg/blindmaster24/bloodgram/)
+
 Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) programming language, pinned to **Bot API 10.5** and built on **Blood 0.0.25**.
 
 `bloodgram` is a standalone Blood workspace for building Telegram bots. Its API is inspired by [aiogram](https://github.com/aiogram/aiogram) 3.x and adapted to Blood: compile-time typing, explicit effects, no runtime introspection and no `std.Unsafe`.
