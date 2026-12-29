@@ -36,6 +36,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Added `examples/i18n_bot.blood`: localized polling bot resolving the sender `language_code` per update, `/start` greeting with language keyboard, `/language` picker and `lang:<code>` callback switching with confirmation in the new locale.
 #### Dispatcher and polling coverage
 - Added 17 tests (`tests/dispatcher_polling_coverage_tests.blood`) for previously uncovered branches: backoff clamping/jitter edges, corrupt offset files, `PollingControl` duplicate/close semantics, empty and out-of-order `poll_once` batches, explicit `allowed_updates`/timeout/limit propagation, fetch and `drop_pending` failure propagation, `HandlerOutput`/`Action` constructors, `is_message_kind`/`kind_of`/`message_of` classification, `Stop` handler results and unhandled dispatch reports. No library code changed; the audit found no defects.
+#### Dispatcher perf smoke
+- Added `examples/perf_smoke.blood`: offline 100k-iteration timings for `parse_command`, `matches_message` (command and AllOf-3) and `context_for`, with checksums so work cannot be optimized away. First run under heavy parallel load: parse_command ~61 us/op, command filter ~98 us/op, AllOf-3 ~40 us/op, context_for ~19 us/op (clone overhead included; re-measure on a quiet machine before optimizing).
 
 ### Changed
 #### Nested attach:// typed uploads

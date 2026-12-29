@@ -1,0 +1,79 @@
+/// Perf smoke: dispatcher filter and context hot paths, offline.
+/// Run: blood build bloodgram.examples.perf_smoke.main -o perf_smoke && ./perf_smoke
+namespace bloodgram.examples.perf_smoke
+
+priv fn sample_update() -> bloodgram.types.Update {
+    let msg = bloodgram.types.Message { message_id: 5, date: 1, chat: bloodgram.types.Chat { id: 10, type: "private" }, from: .Some(bloodgram.types.User { id: 42, is_bot: false, first_name: "Ann" }), text: .Some("/echo@my_bot hello world") }
+    bloodgram.types.Update { update_id: 1, message: .Some(msg) }
+}
+
+priv struct Fixture {
+    priv update: bloodgram.types.Update,
+    priv ctx: bloodgram.dispatcher.EventContext,
+    priv msg: bloodgram.types.Message,
+    priv cmd_filter: bloodgram.dispatcher.MessageFilter,
+    priv combo: bloodgram.dispatcher.MessageFilter
+}
+
+priv fn fixture() -> Fixture {
+    let update = sample_update()
+    let ctx = bloodgram.dispatcher.context_for(123456, "my_bot", update.clone())
+    let msg = bloodgram.events.message_of(update.clone()) ?? bloodgram.types.Message { message_id: 0, date: 0, chat: bloodgram.types.Chat { id: 10, type: "private" } }
+    Fixture {
+        update: update,
+        ctx: ctx,
+        msg: msg,
+        cmd_filter: bloodgram.dispatcher.MessageFilter.Command { name: "echo" },
+        combo: bloodgram.dispatcher.MessageFilter.AllOf { filters: [bloodgram.dispatcher.MessageFilter.ChatType { kind: "private" }, bloodgram.dispatcher.MessageFilter.TextContains { needle: "hello" }, bloodgram.dispatcher.MessageFilter.Command { name: "echo" }] }
+    }
+}
+
+priv fn op(kind: u64, f: Fixture) -> u64 {
+    if kind == 0 {
+        let c = bloodgram.dispatcher.parse_command("/echo@my_bot hello world")
+        if c is .Some(m) { m.args.len() } else { 0 }
+    } else if kind == 1 {
+        if bloodgram.dispatcher.matches_message(f.cmd_filter.clone(), f.ctx.clone(), f.msg.clone()) { 1 } else { 0 }
+    } else if kind == 2 {
+        if bloodgram.dispatcher.matches_message(f.combo.clone(), f.ctx.clone(), f.msg.clone()) { 1 } else { 0 }
+    } else {
+        let c = bloodgram.dispatcher.context_for(123456, "my_bot", f.update.clone())
+        c.bot_id.to_u64()
+    }
+}
+
+priv fn bench(name: str, kind: u64, iters: u64, f: Fixture) -> str needs { std.sys.Clock } {
+    let warm = op(kind, f.clone())
+    let start = std.sys.Clock.now()
+    let total: u64 = 0
+    let i: u64 = 0
+    while i < iters {
+        total = total + op(kind, f)
+        i = i + 1
+    }
+    let elapsed_ns = std.sys.Clock.now() - start
+    let per_op = elapsed_ns / iters
+    let checksum = total + warm
+    "${name}: ${iters} iters, ${elapsed_ns} ns total, ${per_op} ns/op, checksum ${checksum}\n"
+}
+
+priv fn run() -> str needs { std.sys.Clock } {
+    let f = fixture()
+    let a = bench("parse_command", 0, 100000, f.clone())
+    let b = bench("matches_message command", 1, 100000, f.clone())
+    let c = bench("matches_message allof3", 2, 100000, f.clone())
+    let d = bench("context_for", 3, 100000, f.clone())
+    "${a}${b}${c}${d}"
+}
+
+/// Entry point that prints perf smoke timings for dispatcher hot paths.
+pub fn main() needs { std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        std.sys.Stdio.write_out(run())?
+    }
+}
+
+test "perf smoke sample update carries an echo command" {
+    let c = bloodgram.dispatcher.parse_command("/echo@my_bot hello world") ?? bloodgram.dispatcher.CommandMatch { name: "", args: "" }
+    assert c.name == "echo"
+}
