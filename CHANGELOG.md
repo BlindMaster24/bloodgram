@@ -21,6 +21,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Added 5 nested-attach runtime tests and 1 generator audit test (392 total).
 
 ### Added
+#### Webhook security: constant-time secret, IP allowlist, replay guard
+- `secret_matches` compares webhook secrets in constant time over the full 256-byte secret space (length folded in, empty configured secret never matches).
+- `IpAllowlist` with IPv4/IPv6 CIDR prefix math, `IpAllowlist.telegram()` sender ranges and fail-closed parsing; `WebhookAppConfigured` + `WebhookConfig` enforce it against the last `X-Forwarded-For` entry only when `trust_forwarded_for` is explicitly set (the header is spoofable and `http.Request` has no peer address).
+- `UpdateReplayGuard` bounded update-id window; `handle_webhook_guarded` and both app layers acknowledge replays with `200 duplicate` without redispatch, recording ids only after the secret check passes. Added 7 webhook security tests.
+
 #### FSM/scenes completeness
 - Added `FsmStrategy.UserInTopic` (per user inside a forum topic) and destiny namespaces: `StorageKey.destiny` (default keeps historical key text), `StorageKey.with_destiny`, `open_context_destiny`; destiny isolation works identically in Memory, SQLite and Redis backends.
 - Scene history is capped at 10 entries (`bloodgram.scenes.HISTORY_CAP`, oldest dropped first). Added wizard transitions `goto_changes`, `retake_changes`, `back_changes`, `exit_changes`, reset options via `SceneEnterOptions`/`enter_with_options`, and a validating `SceneRegistry`/`SceneDef` (duplicate, empty and colon names rejected).

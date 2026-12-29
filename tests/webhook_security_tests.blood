@@ -1,0 +1,97 @@
+namespace bloodgram.tests
+
+const WS_TOKEN: str = "123456:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+const WS_SEND_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1700000000,"chat":{"id":10,"type":"private"},"text":"ack"}}"#
+const WS_UPDATE_BODY: str = r#"{"update_id":42,"message":{"message_id":5,"date":1,"chat":{"id":10,"type":"private"},"text":"/ping"}}"#
+
+priv fn ws_on_msg(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "ack")
+}
+
+test "secret matching accepts only the exact secret" {
+    assert bloodgram.webhook.secret_matches("s3cret-token", "s3cret-token")
+    assert !bloodgram.webhook.secret_matches("s3cret-token", "s3cret-tokem")
+    assert !bloodgram.webhook.secret_matches("s3cret-token", "s3cret")
+    assert !bloodgram.webhook.secret_matches("s3cret", "s3cret-token")
+    assert !bloodgram.webhook.secret_matches("s3cret", "")
+    assert !bloodgram.webhook.secret_matches("", "s3cret")
+    assert !bloodgram.webhook.secret_matches("", "")
+}
+
+test "telegram ip allowlist accepts telegram ranges and rejects others" {
+    let allow = bloodgram.webhook.IpAllowlist.telegram()
+    assert allow.allows("149.154.160.1")
+    assert allow.allows("149.154.175.255")
+    assert !allow.allows("149.154.176.1")
+    assert !allow.allows("149.154.159.255")
+    assert allow.allows("91.108.4.1")
+    assert allow.allows("91.108.7.255")
+    assert !allow.allows("91.108.8.1")
+    assert !allow.allows("8.8.8.8")
+    assert !allow.allows("not-an-ip")
+    assert !allow.allows("")
+}
+
+test "custom ip allowlist supports ipv4 and ipv6 cidr ranges" {
+    let allow = bloodgram.webhook.IpAllowlist.parse(["10.0.0.0/8", "2001:db8::/32", "192.168.1.7"]) ?? bloodgram.webhook.IpAllowlist.empty()
+    assert allow.allows("10.20.30.40")
+    assert !allow.allows("11.0.0.1")
+    assert allow.allows("2001:db8:abcd::1")
+    assert !allow.allows("2001:db9::1")
+    assert allow.allows("192.168.1.7")
+    assert !allow.allows("192.168.1.8")
+    assert bloodgram.webhook.IpAllowlist.parse(["10.0.0.0/33"]) is .None
+    assert bloodgram.webhook.IpAllowlist.parse(["2001:db8::/129"]) is .None
+    assert bloodgram.webhook.IpAllowlist.parse(["999.1.1.1/8"]) is .None
+    assert bloodgram.webhook.IpAllowlist.empty().allows("10.0.0.1") == false
+}
+
+test "forwarded for is ignored unless explicitly trusted" {
+    let allow = bloodgram.webhook.IpAllowlist.telegram()
+    let untrusted = bloodgram.webhook.WebhookConfig { ip_allowlist: allow.duplicate(), trust_forwarded_for: false }
+    assert !untrusted.client_allowed("149.154.160.1")
+    let trusted = bloodgram.webhook.WebhookConfig { ip_allowlist: allow, trust_forwarded_for: true }
+    assert trusted.client_allowed("203.0.113.9, 149.154.160.1")
+    assert !trusted.client_allowed("149.154.160.1, 203.0.113.9")
+    assert !trusted.client_allowed("")
+}
+
+test "replay guard records each update id once within its window" {
+    let guard = bloodgram.webhook.UpdateReplayGuard.new(2)
+    assert guard.check_and_record(10)
+    assert !guard.check_and_record(10)
+    assert guard.check_and_record(11)
+    assert guard.check_and_record(12)
+    assert guard.check_and_record(10)
+}
+
+test "guarded webhook acknowledges a replay without dispatching twice" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${WS_TOKEN}/sendMessage", 200, WS_SEND_JSON)
+        let bot = bloodgram.bot.Bot.new(WS_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, ws_on_msg)
+        let guard = bloodgram.webhook.UpdateReplayGuard.new(16)
+        let first = bloodgram.webhook.handle_webhook_guarded(d, bot.clone(), "s3cret", "s3cret", WS_UPDATE_BODY, mut guard)
+        let replay = bloodgram.webhook.handle_webhook_guarded(d, bot, "s3cret", "s3cret", WS_UPDATE_BODY, mut guard)
+        assert first.status == 200
+        assert replay.status == 200
+        assert replay.body == "duplicate"
+        assert http.ClientStubCtrl.request_count() == 1
+    }
+}
+
+test "guarded webhook does not record updates rejected by the secret check" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${WS_TOKEN}/sendMessage", 200, WS_SEND_JSON)
+        let bot = bloodgram.bot.Bot.new(WS_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, ws_on_msg)
+        let guard = bloodgram.webhook.UpdateReplayGuard.new(16)
+        let forged = bloodgram.webhook.handle_webhook_guarded(d, bot.clone(), "s3cret", "wrong", WS_UPDATE_BODY, mut guard)
+        let genuine = bloodgram.webhook.handle_webhook_guarded(d, bot, "s3cret", "s3cret", WS_UPDATE_BODY, mut guard)
+        assert forged.status == 403
+        assert genuine.status == 200
+        assert genuine.body == "ok"
+    }
+}

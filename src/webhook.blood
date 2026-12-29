@@ -8,13 +8,23 @@ pub struct WebhookReply {
     pub body: str
 }
 
-priv fn secret_eq(a: str, b: str) -> bool {
-    if a.len() != b.len() { return false }
-    let diff: u8 = 0u8
-    for i in 0..a.len() {
-        diff = diff | (a.byte(i) ^ b.byte(i))
+/// Constant-time secret comparison. Always scans the full 256-byte Bot API
+/// secret space and folds the length difference into the accumulator, so
+/// neither the matching prefix nor the configured length leaks through
+/// timing. An empty configured secret never matches.
+pub fn secret_matches(configured: str, presented: str) -> bool {
+    let diff: u64 = configured.len() ^ presented.len()
+    if configured.len() == 0 { diff = diff | 1u64 }
+    for i in 0..256u64 {
+        let a: u8 = if i < configured.len() { configured.byte(i) } else { 0u8 }
+        let b: u8 = if i < presented.len() { presented.byte(i) } else { 0u8 }
+        diff = diff | (a ^ b).to_u64()
     }
-    diff == 0u8
+    diff == 0u64
+}
+
+priv fn secret_eq(a: str, b: str) -> bool {
+    secret_matches(a, b)
 }
 
 /// Whether `secret` is a valid Bot API webhook secret token:
@@ -70,6 +80,226 @@ pub fn handle_webhook_strict(
     handle_webhook(d, b, secret, header_secret, body)
 }
 
+priv struct CidrRange {
+    priv v6: bool,
+    priv hi: u64,
+    priv lo: u64,
+    priv prefix: u64,
+}
+
+/// IP allowlist for webhook senders: CIDR ranges with prefix math (no host
+/// expansion), IPv4 and IPv6. An empty allowlist allows nothing; parsing is
+/// fail-closed (any malformed entry rejects the whole list).
+pub struct IpAllowlist {
+    priv ranges: Vec<CidrRange>,
+}
+
+priv fn parse_decimal(text: str, max: u64) -> Option<u64> {
+    if text.len() == 0 || text.len() > 10 { return .None }
+    let value: u64 = 0u64
+    for i in 0..text.len() {
+        let c = text.byte(i)
+        if c < 48u8 || c > 57u8 { return .None }
+        value = value * 10u64 + (c - 48u8).to_u64()
+        if value > max { return .None }
+    }
+    .Some(value)
+}
+
+priv fn parse_hex_group(text: str) -> Option<u64> {
+    if text.len() == 0 || text.len() > 4 { return .None }
+    let value: u64 = 0u64
+    for i in 0..text.len() {
+        let c = text.byte(i)
+        let digit: u64 = if c >= 48u8 && c <= 57u8 { (c - 48u8).to_u64() } else if c >= 97u8 && c <= 102u8 { (c - 87u8).to_u64() } else if c >= 65u8 && c <= 70u8 { (c - 55u8).to_u64() } else { return .None }
+        value = value * 16u64 + digit
+    }
+    .Some(value)
+}
+
+/// Parse an IP literal into (is_v6, hi, lo); IPv4 lives in `lo`.
+priv fn parse_ip(text: str) -> Option<(bool, u64, u64)> {
+    let trimmed = text.trim()
+    if trimmed.contains(":") {
+        let groups: Vec<u64> = []
+        let halves = trimmed.split("::")
+        if halves.len() > 2 { return .None }
+        let head: Vec<u64> = []
+        let tail: Vec<u64> = []
+        if halves[0].len() > 0 {
+            for part in halves[0].split(":") {
+                head.push(parse_hex_group(part) ?? return .None)
+            }
+        }
+        if halves.len() == 2 && halves[1].len() > 0 {
+            for part in halves[1].split(":") {
+                tail.push(parse_hex_group(part) ?? return .None)
+            }
+        }
+        if halves.len() == 1 {
+            if head.len() != 8 { return .None }
+            groups = head
+        } else {
+            if head.len() + tail.len() > 7 { return .None }
+            for g in head { groups.push(g) }
+            for _ in 0..(8u64 - head.len() - tail.len()) { groups.push(0u64) }
+            for g in tail { groups.push(g) }
+        }
+        let hi: u64 = 0u64
+        let lo: u64 = 0u64
+        for i in 0..4u64 { hi = (hi << 16u64) | groups[i] }
+        for i in 4u64..8u64 { lo = (lo << 16u64) | groups[i] }
+        return .Some((true, hi, lo))
+    }
+    let parts = trimmed.split(".")
+    if parts.len() != 4 { return .None }
+    let value: u64 = 0u64
+    for part in parts {
+        value = (value << 8u64) | (parse_decimal(part, 255u64) ?? return .None)
+    }
+    .Some((false, 0u64, value))
+}
+
+priv fn parse_cidr(text: str) -> Option<CidrRange> {
+    let parts = text.trim().split("/")
+    if parts.len() > 2 { return .None }
+    let (v6, hi, lo) = parse_ip(parts[0]) ?? return .None
+    let bits: u64 = if v6 { 128u64 } else { 32u64 }
+    let prefix: u64 = if parts.len() == 2 { parse_decimal(parts[1], bits) ?? return .None } else { bits }
+    .Some(CidrRange { v6, hi, lo, prefix })
+}
+
+priv fn cidr_contains(range: CidrRange, v6: bool, hi: u64, lo: u64) -> bool {
+    if range.v6 != v6 { return false }
+    if !v6 {
+        if range.prefix == 0u64 { return true }
+        let shift = 32u64 - range.prefix
+        return (range.lo >> shift) == (lo >> shift)
+    }
+    if range.prefix == 0u64 { return true }
+    if range.prefix <= 64u64 {
+        let shift = 64u64 - range.prefix
+        return (range.hi >> shift) == (hi >> shift)
+    }
+    if range.hi != hi { return false }
+    let shift = 128u64 - range.prefix
+    (range.lo >> shift) == (lo >> shift)
+}
+
+pub fn IpAllowlist.empty() -> IpAllowlist {
+    IpAllowlist { ranges: [] }
+}
+
+/// Telegram's published webhook sender ranges.
+pub fn IpAllowlist.telegram() -> IpAllowlist {
+    IpAllowlist.parse(["149.154.160.0/20", "91.108.4.0/22"]) ?? IpAllowlist.empty()
+}
+
+/// Parse CIDR entries ("149.154.160.0/20", "2001:db8::/32", or a bare IP).
+/// Returns None when any entry is malformed.
+pub fn IpAllowlist.parse(entries: Vec<str>) -> Option<IpAllowlist> {
+    let ranges: Vec<CidrRange> = []
+    for entry in entries {
+        ranges.push(parse_cidr(entry) ?? return .None)
+    }
+    .Some(IpAllowlist { ranges })
+}
+
+pub fn IpAllowlist.duplicate(allow: IpAllowlist) -> IpAllowlist {
+    let ranges: Vec<CidrRange> = []
+    for range in allow.ranges {
+        ranges.push(CidrRange { v6: range.v6, hi: range.hi, lo: range.lo, prefix: range.prefix })
+    }
+    IpAllowlist { ranges }
+}
+
+/// Whether `ip` (a literal, no port) is inside any allowed range.
+/// Unparseable input is rejected.
+pub fn IpAllowlist.allows(allow: IpAllowlist, ip: str) -> bool {
+    let (v6, hi, lo) = parse_ip(ip) ?? return false
+    for range in allow.ranges {
+        if cidr_contains(range, v6, hi, lo) { return true }
+    }
+    false
+}
+
+/// Webhook sender policy. `http.Request` carries no peer address, so the
+/// only client IP available to the app layer is `X-Forwarded-For`, which is
+/// spoofable unless a trusted proxy overwrites/appends it. The header is
+/// therefore honored only when `trust_forwarded_for` is explicitly set, and
+/// then the last entry (appended by the closest trusted proxy) is checked.
+pub struct WebhookConfig {
+    pub ip_allowlist: IpAllowlist,
+    pub trust_forwarded_for: bool = false,
+}
+
+pub fn WebhookConfig.client_allowed(config: WebhookConfig, forwarded_for: str) -> bool {
+    if !config.trust_forwarded_for { return false }
+    let parts = forwarded_for.split(",")
+    if parts.len() == 0 { return false }
+    config.ip_allowlist.allows(parts[parts.len() - 1u64].trim())
+}
+
+/// Bounded replay window over update ids. Telegram retries webhook
+/// deliveries, and a captured request can be replayed; recording each
+/// accepted update id lets the handler acknowledge duplicates without
+/// dispatching them twice. Oldest ids fall out of the window.
+pub struct UpdateReplayGuard {
+    priv seen: Vec<i64>,
+    priv capacity: u64,
+}
+
+pub fn UpdateReplayGuard.new(capacity: u64) -> UpdateReplayGuard {
+    UpdateReplayGuard { seen: [], capacity: if capacity == 0u64 { 1u64 } else { capacity } }
+}
+
+/// Record `update_id`; returns true when it is fresh, false on replay.
+pub fn UpdateReplayGuard.check_and_record(mut guard: UpdateReplayGuard, update_id: i64) -> bool {
+    for id in guard.seen {
+        if id == update_id { return false }
+    }
+    guard.seen.push(update_id)
+    if guard.seen.len() > guard.capacity {
+        let kept: Vec<i64> = []
+        for i in (guard.seen.len() - guard.capacity)..guard.seen.len() {
+            kept.push(guard.seen[i])
+        }
+        guard.seen = kept
+    }
+    true
+}
+
+/// Like handle_webhook_strict, plus replay protection: an update id already
+/// recorded in `guard` is acknowledged with 200 "duplicate" and not
+/// dispatched again. Ids are recorded only after the secret check passes,
+/// so forged requests cannot poison the window.
+pub fn handle_webhook_guarded(
+    d: bloodgram.dispatcher.Dispatcher,
+    b: bloodgram.bot.Bot,
+    secret: str,
+    header_secret: str,
+    body: str,
+    mut guard: UpdateReplayGuard,
+) -> WebhookReply needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } {
+    if !valid_webhook_secret(secret) {
+        return WebhookReply { status: 500, body: "webhook secret not configured" }
+    }
+    if !secret_matches(secret, header_secret) {
+        return WebhookReply { status: 403, body: "forbidden" }
+    }
+    let update = try { std.json.decode<bloodgram.types.Update>(body)? } catch { std.json.Bad { .. } => return WebhookReply { status: 400, body: "bad update" } }
+    if !guard.check_and_record(update.update_id) {
+        return WebhookReply { status: 200, body: "duplicate" }
+    }
+    let outcome: Result<bloodgram.dispatcher.DispatchReport, bloodgram.errors.BotError> = try {
+        .Ok(d.dispatch(b, update)?)
+    } catch { e => .Err(e) }
+    match outcome {
+        .Ok(_) => WebhookReply { status: 200, body: "ok" },
+        .Err(_) => WebhookReply { status: 500, body: "error" },
+    }
+}
+
 /// User-provided source of a dispatcher for webhook requests.
 ///
 /// Implement this service in a stateless layer (for example returning a Dispatcher built from
@@ -83,10 +313,12 @@ pub service WebhookRouter {
 priv struct WebhookState {
     priv bot: bloodgram.bot.Bot,
     priv secret: str,
+    priv config: WebhookConfig,
+    priv guard: UpdateReplayGuard,
 }
 
-priv fn webhook_state_new(move bot: bloodgram.bot.Bot, move secret: str) -> std.sync.Shared<std.sync.Mutex<WebhookState>> {
-    std.sync.Shared.new_mutex<WebhookState>(WebhookState { bot, secret })
+priv fn webhook_state_new(move bot: bloodgram.bot.Bot, move secret: str, move config: WebhookConfig) -> std.sync.Shared<std.sync.Mutex<WebhookState>> {
+    std.sync.Shared.new_mutex<WebhookState>(WebhookState { bot, secret, config, guard: UpdateReplayGuard.new(1024u64) })
 }
 
 /// http.App layer serving POST /webhook with the X-Telegram-Bot-Api-Secret-Token check.
@@ -94,19 +326,46 @@ priv fn webhook_state_new(move bot: bloodgram.bot.Bot, move secret: str) -> std.
 ///
 /// Needs a `WebhookRouter` layer that builds the dispatcher for each request.
 pub layer WebhookApp(move bot: bloodgram.bot.Bot, move secret: str): http.App needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter, WebhookRouter } {
-    let state: std.sync.Shared<std.sync.Mutex<WebhookState>> = webhook_state_new(move bot, move secret)
+    let state: std.sync.Shared<std.sync.Mutex<WebhookState>> = webhook_state_new(move bot, move secret, WebhookConfig { ip_allowlist: IpAllowlist.empty() })
 
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
         b.add(http.Method.Post, "/webhook", 0u32)?
     }
 
     fn handle(mut req: http.Request) -> http.Response {
-        if http.unmatched_response(req) is .Some(res) { return res }
-        let header_secret = req.header("X-Telegram-Bot-Api-Secret-Token") ?? ""
-        let body = try { std.text.from_utf8_slice(req.body_bytes())? } catch { std.Malformed { .. } => return http.Response.text(400, "bad utf-8") }
-        let snap = std.sync.Shared.with_mutex<WebhookState, (bloodgram.bot.Bot, str)>(state, { st => (st.bot.clone(), st.secret.clone()) })
-        let d = WebhookRouter.build()
-        let reply = handle_webhook_strict(d, snap.0, snap.1, header_secret, body)
-        http.Response.text(reply.status, reply.body)
+        webhook_handle(state, mut req)
     }
+}
+
+/// WebhookApp with a sender policy: when `config.trust_forwarded_for` is
+/// set, requests whose last X-Forwarded-For entry is outside
+/// `config.ip_allowlist` are rejected with 403 before the secret check.
+/// Replayed update ids are acknowledged without redispatch in both layers.
+pub layer WebhookAppConfigured(move bot: bloodgram.bot.Bot, move secret: str, move config: WebhookConfig): http.App needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter, WebhookRouter } {
+    let state: std.sync.Shared<std.sync.Mutex<WebhookState>> = webhook_state_new(move bot, move secret, move config)
+
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(http.Method.Post, "/webhook", 0u32)?
+    }
+
+    fn handle(mut req: http.Request) -> http.Response {
+        webhook_handle(state, mut req)
+    }
+}
+
+priv fn webhook_handle(state: std.sync.Shared<std.sync.Mutex<WebhookState>>, mut req: http.Request) -> http.Response needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter, WebhookRouter } {
+    if http.unmatched_response(req) is .Some(res) { return res }
+    let header_secret = req.header("X-Telegram-Bot-Api-Secret-Token") ?? ""
+    let forwarded_for = req.header("X-Forwarded-For") ?? ""
+    let body = try { std.text.from_utf8_slice(req.body_bytes())? } catch { std.Malformed { .. } => return http.Response.text(400, "bad utf-8") }
+    let snap = std.sync.Shared.with_mutex<WebhookState, (bloodgram.bot.Bot, str, bool)>(state, { st => (st.bot.clone(), st.secret.clone(), st.config.trust_forwarded_for) })
+    if snap.2 {
+        let allowed = std.sync.Shared.with_mutex<WebhookState, bool>(state, { st => st.config.client_allowed(forwarded_for.clone()) })
+        if !allowed { return http.Response.text(403, "forbidden") }
+    }
+    let d = WebhookRouter.build()
+    // The guard lives in shared state; check-and-record must be atomic with
+    // respect to concurrent deliveries, so dispatch runs under the lock.
+    let reply = std.sync.Shared.with_mutex<WebhookState, WebhookReply>(state, { mut st => handle_webhook_guarded(d, snap.0.clone(), snap.1.clone(), header_secret.clone(), body.clone(), mut st.guard) })
+    http.Response.text(reply.status, reply.body)
 }

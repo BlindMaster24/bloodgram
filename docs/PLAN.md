@@ -14,6 +14,7 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 - [x] Filters: commands, text, chat type, update kind, callback/inline, state, scenes, chat member transitions, chat/user ids, custom predicates and combinators.
 - [x] FSM: `FsmStorage` contract, `MemoryStorage`, `SqliteStorage`, strategies, typed `FsmContext` helpers, scenes/wizard history.
 - [x] Polling, webhook handler and `WebhookApp` + `WebhookRouter` with secret validation.
+- [x] Webhook security: constant-time secret compare, CIDR IP allowlist with explicit XFF trust, bounded replay guard.
 - [x] Formatting and utilities: HTML/MarkdownV2 escape/parse/unparse, entity builders, UTF-16 helpers, split/truncate, keyboards, media groups, callbacks, deep links, WebApp/Login Widget HMAC, `parse_command`.
 - [x] Offline test helpers, four examples, CI pinned to Blood 0.0.25 at the 1.0/1.1 release baseline, now upgraded to Blood 0.0.26 with cache pruning.
 - [x] Documentation suite: README, getting started, API guide, cookbook, testing guide, design notes, roadmap, plan, changelog, security policy, devlog.
