@@ -1,0 +1,100 @@
+/// Call-log inspection over handler actions and captured stub requests.
+namespace bloodgram.test
+
+/// One recorded Bot API call.
+pub struct RecordedCall {
+    pub method: str
+    pub params_json: str
+    pub files_count: u64
+}
+
+/// Ordered log of Bot API calls with assertion-friendly accessors.
+pub struct CallLog {
+    pub calls: Vec<RecordedCall>
+}
+
+/// Build a call log from declarative handler actions.
+pub fn call_log_from_actions(actions: Vec<bloodgram.dispatcher.Action>) -> CallLog {
+    let calls: Vec<RecordedCall> = []
+    for i in 0..actions.len() {
+        calls.push(RecordedCall {
+            method: action_method(actions[i].clone()),
+            params_json: action_params_json(actions[i].clone()),
+            files_count: action_files(actions[i].clone()).len(),
+        })
+    }
+    CallLog { calls }
+}
+
+priv fn method_from_url(url: str) -> str {
+    match std.bytes.rfind_byte(std.bytes.of_str(url), '/') {
+        .Some(i) => url[i + 1..].clone(),
+        .None => url.clone(),
+    }
+}
+
+priv fn request_body_text(req: http.ClientRequest) -> str {
+    match req.body {
+        .Json { data } => data.clone(),
+        .Bytes { data } => std.text.from_utf8_slice(data) ?? "",
+        _ => "",
+    }
+}
+
+/// Build a call log from captured http stub requests.
+pub fn call_log_from_requests(requests: Vec<http.ClientRequest>) -> CallLog {
+    let calls: Vec<RecordedCall> = []
+    for i in 0..requests.len() {
+        calls.push(RecordedCall {
+            method: method_from_url(requests[i].url.clone()),
+            params_json: request_body_text(requests[i].clone()),
+            files_count: 0,
+        })
+    }
+    CallLog { calls }
+}
+
+/// Call log of requests captured by the http stub in this test.
+pub fn stub_call_log() -> CallLog needs { http.ClientStubCtrl } {
+    call_log_from_requests(http.ClientStubCtrl.requests())
+}
+
+/// Method names in call order.
+pub fn CallLog.methods(log: CallLog) -> Vec<str> {
+    let names: Vec<str> = []
+    for i in 0..log.calls.len() { names.push(log.calls[i].method.clone()) }
+    names
+}
+
+/// Calls to one method, in order.
+pub fn CallLog.calls_named(log: CallLog, method: str) -> Vec<RecordedCall> {
+    let found: Vec<RecordedCall> = []
+    for i in 0..log.calls.len() {
+        if log.calls[i].method == method { found.push(log.calls[i].clone()) }
+    }
+    found
+}
+
+/// How many times a method was called.
+pub fn CallLog.call_count(log: CallLog, method: str) -> u64 {
+    log.calls_named(method).len()
+}
+
+/// Whether a method was called at least once.
+pub fn CallLog.has_call(log: CallLog, method: str) -> bool {
+    log.call_count(method) > 0
+}
+
+/// Most recent call to a method, if any.
+pub fn CallLog.last_call(log: CallLog, method: str) -> Option<RecordedCall> {
+    let found = log.calls_named(method)
+    if found.len() == 0 { return .None }
+    .Some(found[found.len() - 1].clone())
+}
+
+/// One-line summary for assertion failure messages.
+pub fn CallLog.summary(log: CallLog) -> str {
+    let names = log.methods()
+    if names.len() == 0 { return "no Bot API calls" }
+    "Bot API calls: ${std.text.join(names, ", ")}"
+}

@@ -1,0 +1,201 @@
+/// Generated fake Bot API results for stub tests. Do not edit by hand.
+namespace bloodgram.test
+
+/// Deterministic success envelope JSON for a Bot API method, or empty when unknown.
+pub fn fake_result_json(method: str) -> str {
+    if method == "getUpdates" { return "{\"ok\":true,\"result\":[{\"update_id\":1}]}" }
+    if method == "setWebhook" { return "{\"ok\":true,\"result\":true}" }
+    if method == "deleteWebhook" { return "{\"ok\":true,\"result\":true}" }
+    if method == "getWebhookInfo" { return "{\"ok\":true,\"result\":{\"url\":\"\",\"has_custom_certificate\":false,\"pending_update_count\":0}}" }
+    if method == "getMe" { return "{\"ok\":true,\"result\":{\"id\":123456,\"is_bot\":true,\"first_name\":\"Fake Bot\",\"username\":\"fake_bot\",\"can_join_groups\":true,\"can_read_all_group_messages\":false,\"supports_guest_queries\":false,\"supports_inline_queries\":false,\"needs_inline_query_location\":false,\"can_connect_to_business\":false,\"has_main_web_app\":false,\"has_topics_enabled\":false,\"allows_users_to_create_topics\":false,\"has_topic_sidebar\":false,\"can_manage_bots\":false,\"supports_join_request_queries\":false}}" }
+    if method == "logOut" { return "{\"ok\":true,\"result\":true}" }
+    if method == "close" { return "{\"ok\":true,\"result\":true}" }
+    if method == "sendMessage" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "forwardMessage" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "forwardMessages" { return "{\"ok\":true,\"result\":[{\"message_id\":1}]}" }
+    if method == "copyMessage" { return "{\"ok\":true,\"result\":{\"message_id\":1}}" }
+    if method == "copyMessages" { return "{\"ok\":true,\"result\":[{\"message_id\":1}]}" }
+    if method == "sendPhoto" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendLivePhoto" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendAudio" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendDocument" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendVideo" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendAnimation" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendVoice" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendVideoNote" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendWidget" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendSharedWidget" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendPaidMedia" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendMediaGroup" { return "{\"ok\":true,\"result\":[{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}]}" }
+    if method == "sendLocation" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendVenue" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendContact" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendPoll" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendChecklist" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendDice" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendMessageDraft" { return "{\"ok\":true,\"result\":true}" }
+    if method == "sendChatAction" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setMessageReaction" { return "{\"ok\":true,\"result\":true}" }
+    if method == "getUserProfilePhotos" { return "{\"ok\":true,\"result\":{\"total_count\":0,\"photos\":[]}}" }
+    if method == "getUserProfileAudios" { return "{\"ok\":true,\"result\":{\"total_count\":0,\"audios\":[]}}" }
+    if method == "setUserEmojiStatus" { return "{\"ok\":true,\"result\":true}" }
+    if method == "getFile" { return "{\"ok\":true,\"result\":{\"file_id\":\"file-1\",\"file_unique_id\":\"unique-1\",\"file_size\":3,\"file_path\":\"documents/file_1.txt\"}}" }
+    if method == "banChatMember" { return "{\"ok\":true,\"result\":true}" }
+    if method == "unbanChatMember" { return "{\"ok\":true,\"result\":true}" }
+    if method == "restrictChatMember" { return "{\"ok\":true,\"result\":true}" }
+    if method == "promoteChatMember" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setChatAdministratorCustomTitle" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setChatMemberTag" { return "{\"ok\":true,\"result\":true}" }
+    if method == "banChatSenderChat" { return "{\"ok\":true,\"result\":true}" }
+    if method == "unbanChatSenderChat" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setChatPermissions" { return "{\"ok\":true,\"result\":true}" }
+    if method == "exportChatInviteLink" { return "{\"ok\":true,\"result\":\"fake\"}" }
+    if method == "createChatInviteLink" { return "{\"ok\":true,\"result\":{\"invite_link\":\"https://t.me/+fake\",\"creator\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"creates_join_request\":false,\"is_primary\":true,\"is_revoked\":false}}" }
+    if method == "editChatInviteLink" { return "{\"ok\":true,\"result\":{\"invite_link\":\"https://t.me/+fake\",\"creator\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"creates_join_request\":false,\"is_primary\":true,\"is_revoked\":false}}" }
+    if method == "createChatSubscriptionInviteLink" { return "{\"ok\":true,\"result\":{\"invite_link\":\"https://t.me/+fake\",\"creator\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"creates_join_request\":false,\"is_primary\":true,\"is_revoked\":false}}" }
+    if method == "editChatSubscriptionInviteLink" { return "{\"ok\":true,\"result\":{\"invite_link\":\"https://t.me/+fake\",\"creator\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"creates_join_request\":false,\"is_primary\":true,\"is_revoked\":false}}" }
+    if method == "revokeChatInviteLink" { return "{\"ok\":true,\"result\":{\"invite_link\":\"https://t.me/+fake\",\"creator\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"creates_join_request\":false,\"is_primary\":true,\"is_revoked\":false}}" }
+    if method == "approveChatJoinRequest" { return "{\"ok\":true,\"result\":true}" }
+    if method == "declineChatJoinRequest" { return "{\"ok\":true,\"result\":true}" }
+    if method == "answerChatJoinRequestQuery" { return "{\"ok\":true,\"result\":true}" }
+    if method == "sendChatJoinRequestWebApp" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setChatPhoto" { return "{\"ok\":true,\"result\":true}" }
+    if method == "deleteChatPhoto" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setChatTitle" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setChatDescription" { return "{\"ok\":true,\"result\":true}" }
+    if method == "pinChatMessage" { return "{\"ok\":true,\"result\":true}" }
+    if method == "unpinChatMessage" { return "{\"ok\":true,\"result\":true}" }
+    if method == "unpinAllChatMessages" { return "{\"ok\":true,\"result\":true}" }
+    if method == "leaveChat" { return "{\"ok\":true,\"result\":true}" }
+    if method == "getChat" { return "{\"ok\":true,\"result\":{\"id\":10,\"type\":\"private\",\"accent_color_id\":0,\"max_reaction_count\":1,\"accepted_gift_types\":{\"unlimited_gifts\":true,\"limited_gifts\":true,\"unique_gifts\":true,\"premium_subscription\":true,\"gifts_from_channels\":false}}}" }
+    if method == "getChatAdministrators" { return "{\"ok\":true,\"result\":[{\"status\":\"member\",\"user\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"}}]}" }
+    if method == "getChatMemberCount" { return "{\"ok\":true,\"result\":1}" }
+    if method == "getChatMember" { return "{\"ok\":true,\"result\":{\"status\":\"member\",\"user\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"}}}" }
+    if method == "getChatShareThemeBackdrops" { return "{\"ok\":true,\"result\":{\"backdrops\":[]}}" }
+    if method == "getUserPersonalChatMessages" { return "{\"ok\":true,\"result\":[{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}]}" }
+    if method == "setChatStickerSet" { return "{\"ok\":true,\"result\":true}" }
+    if method == "deleteChatStickerSet" { return "{\"ok\":true,\"result\":true}" }
+    if method == "getForumTopicIconStickers" { return "{\"ok\":true,\"result\":[{\"file_id\":\"sticker-file\",\"file_unique_id\":\"sticker-unique\",\"type\":\"regular\",\"width\":512,\"height\":512,\"is_animated\":false,\"is_video\":false}]}" }
+    if method == "createForumTopic" { return "{\"ok\":true,\"result\":{\"message_thread_id\":1,\"name\":\"Fake topic\",\"icon_color\":7322096}}" }
+    if method == "editForumTopic" { return "{\"ok\":true,\"result\":true}" }
+    if method == "closeForumTopic" { return "{\"ok\":true,\"result\":true}" }
+    if method == "reopenForumTopic" { return "{\"ok\":true,\"result\":true}" }
+    if method == "deleteForumTopic" { return "{\"ok\":true,\"result\":true}" }
+    if method == "unpinAllForumTopicMessages" { return "{\"ok\":true,\"result\":true}" }
+    if method == "editGeneralForumTopic" { return "{\"ok\":true,\"result\":true}" }
+    if method == "closeGeneralForumTopic" { return "{\"ok\":true,\"result\":true}" }
+    if method == "reopenGeneralForumTopic" { return "{\"ok\":true,\"result\":true}" }
+    if method == "hideGeneralForumTopic" { return "{\"ok\":true,\"result\":true}" }
+    if method == "unhideGeneralForumTopic" { return "{\"ok\":true,\"result\":true}" }
+    if method == "unpinAllGeneralForumTopicMessages" { return "{\"ok\":true,\"result\":true}" }
+    if method == "answerCallbackQuery" { return "{\"ok\":true,\"result\":true}" }
+    if method == "answerWidgetQuery" { return "{\"ok\":true,\"result\":true}" }
+    if method == "answerGuestQuery" { return "{\"ok\":true,\"result\":{\"inline_message_id\":\"guest-1\"}}" }
+    if method == "getUserChatBoosts" { return "{\"ok\":true,\"result\":{\"boosts\":[]}}" }
+    if method == "getBusinessConnection" { return "{\"ok\":true,\"result\":{\"id\":\"business-1\",\"user\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"user_chat_id\":10,\"date\":1,\"is_enabled\":true}}" }
+    if method == "getManagedBotToken" { return "{\"ok\":true,\"result\":\"fake\"}" }
+    if method == "replaceManagedBotToken" { return "{\"ok\":true,\"result\":\"fake\"}" }
+    if method == "getManagedBotAccessSettings" { return "{\"ok\":true,\"result\":{\"is_access_restricted\":false}}" }
+    if method == "setManagedBotAccessSettings" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setMySettings" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setMyCommands" { return "{\"ok\":true,\"result\":true}" }
+    if method == "deleteMyCommands" { return "{\"ok\":true,\"result\":true}" }
+    if method == "getMyCommands" { return "{\"ok\":true,\"result\":[{\"command\":\"start\",\"description\":\"Start\"}]}" }
+    if method == "setMyName" { return "{\"ok\":true,\"result\":true}" }
+    if method == "getMyName" { return "{\"ok\":true,\"result\":{\"name\":\"Fake Bot\"}}" }
+    if method == "setMyDescription" { return "{\"ok\":true,\"result\":true}" }
+    if method == "getMyDescription" { return "{\"ok\":true,\"result\":{\"description\":\"Fake bot\"}}" }
+    if method == "setMyShortDescription" { return "{\"ok\":true,\"result\":true}" }
+    if method == "getMyShortDescription" { return "{\"ok\":true,\"result\":{\"short_description\":\"Fake bot\"}}" }
+    if method == "setMyProfilePhoto" { return "{\"ok\":true,\"result\":true}" }
+    if method == "removeMyProfilePhoto" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setChatMenuButton" { return "{\"ok\":true,\"result\":true}" }
+    if method == "getChatMenuButton" { return "{\"ok\":true,\"result\":{\"type\":\"default\"}}" }
+    if method == "setMyDefaultAdministratorRights" { return "{\"ok\":true,\"result\":true}" }
+    if method == "getMyDefaultAdministratorRights" { return "{\"ok\":true,\"result\":{\"is_anonymous\":false,\"can_manage_chat\":true,\"can_delete_messages\":true,\"can_manage_video_chats\":true,\"can_restrict_members\":true,\"can_promote_members\":false,\"can_change_info\":true,\"can_invite_users\":true,\"can_post_stories\":true,\"can_edit_stories\":true,\"can_delete_stories\":true,\"can_send_welcome_messages\":true}}" }
+    if method == "getAvailableGifts" { return "{\"ok\":true,\"result\":{\"gifts\":[]}}" }
+    if method == "sendGift" { return "{\"ok\":true,\"result\":true}" }
+    if method == "giftPremiumSubscription" { return "{\"ok\":true,\"result\":true}" }
+    if method == "verifyUser" { return "{\"ok\":true,\"result\":true}" }
+    if method == "verifyChat" { return "{\"ok\":true,\"result\":true}" }
+    if method == "removeUserVerification" { return "{\"ok\":true,\"result\":true}" }
+    if method == "removeChatVerification" { return "{\"ok\":true,\"result\":true}" }
+    if method == "readBusinessMessage" { return "{\"ok\":true,\"result\":true}" }
+    if method == "deleteBusinessMessages" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setBusinessAccountName" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setBusinessAccountUsername" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setBusinessAccountBio" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setBusinessAccountProfilePhoto" { return "{\"ok\":true,\"result\":true}" }
+    if method == "removeBusinessAccountProfilePhoto" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setBusinessAccountGiftSettings" { return "{\"ok\":true,\"result\":true}" }
+    if method == "getBusinessAccountStarBalance" { return "{\"ok\":true,\"result\":{\"amount\":100}}" }
+    if method == "transferBusinessAccountStars" { return "{\"ok\":true,\"result\":true}" }
+    if method == "getBusinessAccountGifts" { return "{\"ok\":true,\"result\":{\"total_count\":0,\"gifts\":[]}}" }
+    if method == "getUserGifts" { return "{\"ok\":true,\"result\":{\"total_count\":0,\"gifts\":[]}}" }
+    if method == "getChatGifts" { return "{\"ok\":true,\"result\":{\"total_count\":0,\"gifts\":[]}}" }
+    if method == "getUniqueGift" { return "{\"ok\":true,\"result\":{\"gift_id\":\"gift-1\",\"base_name\":\"Fake\",\"name\":\"Fake-1\",\"number\":1,\"model\":{\"name\":\"Model\",\"sticker\":{\"file_id\":\"sticker-file\",\"file_unique_id\":\"sticker-unique\",\"type\":\"regular\",\"width\":512,\"height\":512,\"is_animated\":false,\"is_video\":false},\"rarity_per_mille\":10},\"symbol\":{\"name\":\"Symbol\",\"sticker\":{\"file_id\":\"sticker-file\",\"file_unique_id\":\"sticker-unique\",\"type\":\"regular\",\"width\":512,\"height\":512,\"is_animated\":false,\"is_video\":false},\"rarity_per_mille\":10},\"backdrop\":{\"name\":\"Backdrop\",\"colors\":{\"center_color\":0,\"edge_color\":0,\"symbol_color\":0,\"text_color\":0},\"rarity_per_mille\":10}}}" }
+    if method == "convertGiftToStars" { return "{\"ok\":true,\"result\":true}" }
+    if method == "upgradeGift" { return "{\"ok\":true,\"result\":true}" }
+    if method == "transferGift" { return "{\"ok\":true,\"result\":true}" }
+    if method == "deleteBusinessAccountGift" { return "{\"ok\":true,\"result\":true}" }
+    if method == "postStory" { return "{\"ok\":true,\"result\":{\"chat\":{\"id\":10,\"type\":\"private\"},\"id\":1}}" }
+    if method == "repostStory" { return "{\"ok\":true,\"result\":{\"chat\":{\"id\":10,\"type\":\"private\"},\"id\":1}}" }
+    if method == "editStory" { return "{\"ok\":true,\"result\":{\"chat\":{\"id\":10,\"type\":\"private\"},\"id\":1}}" }
+    if method == "deleteStory" { return "{\"ok\":true,\"result\":true}" }
+    if method == "answerWebAppQuery" { return "{\"ok\":true,\"result\":{\"inline_message_id\":\"webapp-1\"}}" }
+    if method == "savePreparedInlineMessage" { return "{\"ok\":true,\"result\":{\"id\":\"prepared-1\",\"expiration_date\":4102444800}}" }
+    if method == "savePreparedKeyboardButton" { return "{\"ok\":true,\"result\":{\"id\":\"button-1\"}}" }
+    if method == "editMessageText" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "editMessageCaption" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "editMessageMedia" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "editMessageLiveLocation" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "stopMessageLiveLocation" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "editMessageChecklist" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "editMessageWidgetData" { return "{\"ok\":true,\"result\":true}" }
+    if method == "editSharedWidgetData" { return "{\"ok\":true,\"result\":true}" }
+    if method == "editMessageReplyMarkup" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "stopPoll" { return "{\"ok\":true,\"result\":{\"id\":\"poll-1\",\"question\":\"Question?\",\"options\":[{\"persistent_id\":\"0\",\"text\":\"Yes\",\"voter_count\":0},{\"persistent_id\":\"1\",\"text\":\"No\",\"voter_count\":0}],\"total_voter_count\":0,\"is_closed\":false,\"is_anonymous\":true,\"type\":\"regular\",\"allows_multiple_answers\":false,\"allows_revoting\":false,\"members_only\":false}}" }
+    if method == "editEphemeralMessageText" { return "{\"ok\":true,\"result\":true}" }
+    if method == "editEphemeralMessageMedia" { return "{\"ok\":true,\"result\":true}" }
+    if method == "editEphemeralMessageCaption" { return "{\"ok\":true,\"result\":true}" }
+    if method == "editEphemeralMessageReplyMarkup" { return "{\"ok\":true,\"result\":true}" }
+    if method == "approveSuggestedPost" { return "{\"ok\":true,\"result\":true}" }
+    if method == "declineSuggestedPost" { return "{\"ok\":true,\"result\":true}" }
+    if method == "deleteMessage" { return "{\"ok\":true,\"result\":true}" }
+    if method == "deleteMessages" { return "{\"ok\":true,\"result\":true}" }
+    if method == "deleteEphemeralMessage" { return "{\"ok\":true,\"result\":true}" }
+    if method == "deleteMessageReaction" { return "{\"ok\":true,\"result\":true}" }
+    if method == "deleteAllMessageReactions" { return "{\"ok\":true,\"result\":true}" }
+    if method == "sendSticker" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "getStickerSet" { return "{\"ok\":true,\"result\":{\"name\":\"fake_set\",\"title\":\"Fake set\",\"sticker_type\":\"regular\",\"stickers\":[{\"file_id\":\"sticker-file\",\"file_unique_id\":\"sticker-unique\",\"type\":\"regular\",\"width\":512,\"height\":512,\"is_animated\":false,\"is_video\":false}]}}" }
+    if method == "getCustomEmojiStickers" { return "{\"ok\":true,\"result\":[{\"file_id\":\"sticker-file\",\"file_unique_id\":\"sticker-unique\",\"type\":\"regular\",\"width\":512,\"height\":512,\"is_animated\":false,\"is_video\":false}]}" }
+    if method == "uploadStickerFile" { return "{\"ok\":true,\"result\":{\"file_id\":\"file-1\",\"file_unique_id\":\"unique-1\",\"file_size\":3,\"file_path\":\"documents/file_1.txt\"}}" }
+    if method == "createNewStickerSet" { return "{\"ok\":true,\"result\":true}" }
+    if method == "addStickerToSet" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setStickerPositionInSet" { return "{\"ok\":true,\"result\":true}" }
+    if method == "deleteStickerFromSet" { return "{\"ok\":true,\"result\":true}" }
+    if method == "replaceStickerInSet" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setStickerEmojiList" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setStickerKeywords" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setStickerMaskPosition" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setStickerSetTitle" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setStickerSetThumbnail" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setCustomEmojiStickerSetThumbnail" { return "{\"ok\":true,\"result\":true}" }
+    if method == "deleteStickerSet" { return "{\"ok\":true,\"result\":true}" }
+    if method == "sendRichMessage" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "sendRichMessageDraft" { return "{\"ok\":true,\"result\":true}" }
+    if method == "answerInlineQuery" { return "{\"ok\":true,\"result\":true}" }
+    if method == "sendInvoice" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "createInvoiceLink" { return "{\"ok\":true,\"result\":\"fake\"}" }
+    if method == "answerShippingQuery" { return "{\"ok\":true,\"result\":true}" }
+    if method == "answerPreCheckoutQuery" { return "{\"ok\":true,\"result\":true}" }
+    if method == "getMyStarBalance" { return "{\"ok\":true,\"result\":{\"amount\":100}}" }
+    if method == "getStarTransactions" { return "{\"ok\":true,\"result\":{\"transactions\":[]}}" }
+    if method == "refundStarPayment" { return "{\"ok\":true,\"result\":true}" }
+    if method == "editUserStarSubscription" { return "{\"ok\":true,\"result\":true}" }
+    if method == "setPassportDataErrors" { return "{\"ok\":true,\"result\":true}" }
+    if method == "sendGame" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "setGameScore" { return "{\"ok\":true,\"result\":{\"message_id\":1,\"date\":1,\"chat\":{\"id\":10,\"type\":\"private\"},\"from\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"text\":\"fake\"}}" }
+    if method == "getGameHighScores" { return "{\"ok\":true,\"result\":[{\"position\":1,\"user\":{\"id\":42,\"is_bot\":false,\"first_name\":\"Test User\"},\"score\":100}]}" }
+    ""
+}

@@ -2,6 +2,7 @@
 
 Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **428 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 428.
 Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **396 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 386.
+Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **393 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 393.
 
 ## Done
 
@@ -54,6 +55,7 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 - [x] Keyboard builder batch: Inline/ReplyKeyboardBuilder with add/row/attach/adjust/from_markup, validating build() and missing button constructors (428 tests).
 - [x] Deterministic audit batch: seeded 300-step fixed-window throttle oracle, generated nested attachment extraction checks, repeated concurrent download order checks and exhaustive story active-period boundaries (396 tests).
 - [x] Polling/webhook robustness batch: routed dispatch failures with update ids, controlled polling with graceful shutdown, exponential fetch-error backoff with bounded jitter, drop_pending, atomic offset persistence, fail-closed webhook secret enforcement in production paths (396 tests).
+- [x] Offline test toolkit batch: `bloodgram.test` builders for all 29 update kinds + `Other`, actor helpers, `CallLog` assertions over actions/stub requests, failure-injection recipes with `FailurePlan`, and generated `fake_result_json` for all 194 methods (393 tests).
 
 Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` method; ephemeral sends go through `sendMessage` with `ephemeral_message_parameters`.
 

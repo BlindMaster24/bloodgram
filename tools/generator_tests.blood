@@ -58,6 +58,14 @@ test "map_return maps Python return spellings" {
     assert map_return("BotFullInfo") == "BotFullInfo"
 }
 
+test "fake_result_value synthesizes decodable result shapes" {
+    assert fake_result_value("bool") == "true"
+    assert fake_result_value("int") == "1"
+    assert fake_result_value("Message").contains("\"message_id\":1")
+    assert fake_result_value("list[MessageId]").contains("\"message_id\":1")
+    assert fake_result_value("ChatInviteLink").contains("invite_link")
+}
+
 test "qualify_type prefixes named types and keeps generics" {
     assert qualify_type("Message") == "bloodgram.types.Message"
     assert qualify_type("Vec<Message>") == "Vec<bloodgram.types.Message>"

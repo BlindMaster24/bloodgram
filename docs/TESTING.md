@@ -54,8 +54,39 @@ Helpers:
 
 - `user(id, first_name)`, `private_chat(id)`.
 - `message_update(update_id, chat_id, user_id, text)`, `chat_message_update(update_id, chat_id, chat_type, user_id, text)`, `callback_update(update_id, chat_id, user_id, data)`.
+- Builders for every other update kind: `edited_message_update`, `channel_post_update`, `edited_channel_post_update`, `business_connection_update`, `business_message_update`, `edited_business_message_update`, `deleted_business_messages_update`, `guest_message_update`, `message_reaction_update`, `message_reaction_count_update`, `inline_query_update`, `chosen_inline_result_update`, `widget_query_update`, `shared_widget_query_update`, `shipping_query_update`, `pre_checkout_query_update`, `purchased_paid_media_update`, `poll_update`, `poll_answer_update`, `my_chat_member_update`, `chat_member_update`, `chat_join_request_update`, `chat_boost_update`, `removed_chat_boost_update`, `managed_bot_update`, `subscription_update`, `stopped_message_generation_update`, `other_update`. `all_update_builders()` returns one deterministic update per `UpdateKind` (30 total) for coverage tables.
+- Actor helpers: `command_update` (real `bot_command` entity), `reply_update`, `click_update`, `join_update`, `leave_update`, `promote_update`, `vote_update`, `pay_update`.
 - `test_context(update)`.
 - Action accessors: `action_method(action)`, `action_params_json(action)`, `action_param_str(action, field)`, `action_param_i64(action, field)`, `action_files(action)`.
+
+## Call-log assertions and fake results
+
+`CallLog` wraps handler actions or captured stub requests for readable assertions:
+
+```blood
+let log = bloodgram.test.call_log_from_actions(output.actions)
+assert log.methods() == ["sendMessage", "pinChatMessage"]
+assert log.call_count("sendMessage") == 1
+assert log.has_call("pinChatMessage")
+assert log.last_call("sendMessage") is .Some(call) && call.params_json.contains("\"text\":\"hi\"")
+// after dispatch against http.Client.Stub:
+let stub_log = bloodgram.test.stub_call_log()
+assert stub_log.summary().contains("sendMessage")
+```
+
+`fake_result_json(method)` is generated from the method catalog return types and returns a deterministic success envelope for all 194 Bot API methods (empty string for unknown methods). `stub_method(token, method)` installs it on the http stub in one line:
+
+```blood
+provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+    bloodgram.test.stub_method(TOKEN, "sendMessage")
+    let msg = bot.send_message(params)?
+    assert msg.message_id == 1
+}
+```
+
+## Failure injection
+
+Deterministic Telegram error recipes install with `stub_failure(token, method, failure)`: `blocked_by_user()` (403), `retry_after_failure(seconds)` (429 with `retry_after`), `bad_request(description)`, `unauthorized()` (401), `chat_not_found()`, `message_not_modified()`, `internal_error()` (500, retryable). `perturbed_failure(failure)` deterministically alters the description so tests catch code that string-matches error text instead of codes. `failure_plan([...])` is an ordered queue (`remaining()`, `next()`) for multi-step scenarios; install each taken failure before the call it should affect.
 
 Register handlers on a fresh `Dispatcher` and call `dispatch(bot, update)?`; assert on `DispatchReport` (`handled`, `actions_run`, `kind`) and on captured requests. FSM persistence assertions can read back through `FsmStorage.load(key)?` after dispatch.
 
@@ -180,6 +211,7 @@ See the production deployment section of [COOKBOOK.md](COOKBOOK.md) for reverse 
 ## Deterministic and corpus tests
 
 Current suite: **391 tests** across the workspace (373 in `tests/`, 11 in `tools/`, 1 inline in `src/lib.blood`, 6 in `examples/`). Use fixed tokens, update ids and timestamps.
+Current suite: **393 tests** across the workspace (379 in `tests/`, 12 in `tools/`, 1 inline in `src/lib.blood`, 1 in `examples/echo.blood`). Use fixed tokens, update ids and timestamps.
 
 - Deterministic seeded generators (fixed LCG seeds in `tests/property_corpus_tests.blood`, `tests/parser_fuzz_hardening_tests.blood` and `tests/corpus_hardening_tests.blood`) build text, entity and command corpora without randomness or clock dependence.
 - Escape/parse and unparse/parse invariants cover HTML and MarkdownV2 with ASCII reserved characters, Cyrillic, emoji, attributeless/quoted HTML attributes, crossing/nested entities, links, mentions, pre/code blocks and UTF-16 surrogate offsets. Generated entity sets match valid Telegram combinations: code/pre do not overlap other entities, link-like entities do not overlap, and MarkdownV2 corpora avoid overlapping same-type spans and touching italic/underline boundaries where MarkdownV2 markers are ambiguous.

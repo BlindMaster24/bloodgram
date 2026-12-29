@@ -1,0 +1,333 @@
+/// Deterministic update builders for every Bot API update kind.
+namespace bloodgram.test
+
+priv fn base_message(update_id: i64, chat_id: i64, user_id: i64, text: str) -> bloodgram.types.Message {
+    bloodgram.types.Message {
+        message_id: update_id,
+        date: 1,
+        chat: private_chat(chat_id),
+        from: .Some(user(user_id, "Test User")),
+        text: .Some(text.clone()),
+    }
+}
+
+priv fn member_status(user_id: i64, status: str) -> bloodgram.types.ChatMemberUnion {
+    if status == "left" {
+        return bloodgram.types.ChatMemberUnion.ChatMemberLeft(bloodgram.types.ChatMemberLeft { status: "left", user: user(user_id, "Test User") })
+    }
+    if status == "administrator" {
+        return bloodgram.types.ChatMemberUnion.ChatMemberAdministrator(bloodgram.types.ChatMemberAdministrator {
+            status: "administrator",
+            user: user(user_id, "Test User"),
+            can_be_edited: false,
+            is_anonymous: false,
+            can_manage_chat: true,
+            can_delete_messages: true,
+            can_manage_video_chats: true,
+            can_restrict_members: true,
+            can_promote_members: false,
+            can_change_info: true,
+            can_invite_users: true,
+            can_post_stories: true,
+            can_edit_stories: true,
+            can_delete_stories: true,
+            can_send_welcome_messages: true,
+        })
+    }
+    bloodgram.types.ChatMemberUnion.ChatMemberMember(bloodgram.types.ChatMemberMember { status: "member", user: user(user_id, "Test User") })
+}
+
+priv fn member_transition(chat_id: i64, user_id: i64, old_status: str, new_status: str) -> bloodgram.types.ChatMemberUpdated {
+    bloodgram.types.ChatMemberUpdated {
+        chat: private_chat(chat_id),
+        from: user(user_id, "Test User"),
+        date: 1,
+        old_chat_member: member_status(user_id, old_status),
+        new_chat_member: member_status(user_id, new_status),
+    }
+}
+
+/// Build an edited message update.
+pub fn edited_message_update(update_id: i64, chat_id: i64, user_id: i64, text: str) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, edited_message: .Some(base_message(update_id, chat_id, user_id, text)) }
+}
+
+/// Build a channel post update.
+pub fn channel_post_update(update_id: i64, chat_id: i64, text: str) -> bloodgram.types.Update {
+    let msg = bloodgram.types.Message { message_id: update_id, date: 1, chat: bloodgram.types.Chat { id: chat_id, type: "channel" }, text: .Some(text.clone()) }
+    bloodgram.types.Update { update_id, channel_post: .Some(msg) }
+}
+
+/// Build an edited channel post update.
+pub fn edited_channel_post_update(update_id: i64, chat_id: i64, text: str) -> bloodgram.types.Update {
+    let msg = bloodgram.types.Message { message_id: update_id, date: 1, chat: bloodgram.types.Chat { id: chat_id, type: "channel" }, text: .Some(text.clone()) }
+    bloodgram.types.Update { update_id, edited_channel_post: .Some(msg) }
+}
+
+/// Build a business connection update.
+pub fn business_connection_update(update_id: i64, user_id: i64, user_chat_id: i64) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, business_connection: .Some(bloodgram.types.BusinessConnection {
+        id: "business-${update_id}", user: user(user_id, "Test User"), user_chat_id, date: 1, is_enabled: true,
+    }) }
+}
+
+/// Build a business message update.
+pub fn business_message_update(update_id: i64, chat_id: i64, user_id: i64, text: str) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, business_message: .Some(base_message(update_id, chat_id, user_id, text)) }
+}
+
+/// Build an edited business message update.
+pub fn edited_business_message_update(update_id: i64, chat_id: i64, user_id: i64, text: str) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, edited_business_message: .Some(base_message(update_id, chat_id, user_id, text)) }
+}
+
+/// Build a deleted business messages update.
+pub fn deleted_business_messages_update(update_id: i64, chat_id: i64, message_ids: Vec<i64>) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, deleted_business_messages: .Some(bloodgram.types.BusinessMessagesDeleted {
+        business_connection_id: "business-${update_id}", chat: private_chat(chat_id), message_ids: message_ids.clone(),
+    }) }
+}
+
+/// Build a guest message update.
+pub fn guest_message_update(update_id: i64, chat_id: i64, user_id: i64, text: str) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, guest_message: .Some(base_message(update_id, chat_id, user_id, text)) }
+}
+
+/// Build a message reaction update with one emoji reaction.
+pub fn message_reaction_update(update_id: i64, chat_id: i64, user_id: i64, message_id: i64, emoji: str) -> bloodgram.types.Update {
+    let reaction = bloodgram.types.ReactionTypeUnion.ReactionTypeEmoji(bloodgram.types.ReactionTypeEmoji { type: "emoji", emoji: emoji.clone() })
+    bloodgram.types.Update { update_id, message_reaction: .Some(bloodgram.types.MessageReactionUpdated {
+        chat: private_chat(chat_id), message_id, user: .Some(user(user_id, "Test User")), date: 1,
+        old_reaction: [], new_reaction: [reaction],
+    }) }
+}
+
+/// Build a message reaction count update.
+pub fn message_reaction_count_update(update_id: i64, chat_id: i64, message_id: i64) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, message_reaction_count: .Some(bloodgram.types.MessageReactionCountUpdated {
+        chat: private_chat(chat_id), message_id, date: 1, reactions: [],
+    }) }
+}
+
+/// Build an inline query update.
+pub fn inline_query_update(update_id: i64, user_id: i64, query: str) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, inline_query: .Some(bloodgram.types.InlineQuery {
+        id: "inline-${update_id}", from: user(user_id, "Test User"), query: query.clone(), offset: "",
+    }) }
+}
+
+/// Build a chosen inline result update.
+pub fn chosen_inline_result_update(update_id: i64, user_id: i64, result_id: str, query: str) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, chosen_inline_result: .Some(bloodgram.types.ChosenInlineResult {
+        result_id: result_id.clone(), from: user(user_id, "Test User"), query: query.clone(),
+    }) }
+}
+
+/// Build a widget query update.
+pub fn widget_query_update(update_id: i64, chat_id: i64, user_id: i64, data: str) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, widget_query: .Some(bloodgram.types.WidgetQuery {
+        id: "widget-${update_id}", from: user(user_id, "Test User"), chat: .Some(private_chat(chat_id)),
+        chat_instance: "instance", type: bloodgram.types.WidgetQueryTypeUnion.WidgetQueryTypeData(bloodgram.types.WidgetQueryTypeData { type: "data" }),
+        data: data.clone(),
+    }) }
+}
+
+/// Build a shared widget query update.
+pub fn shared_widget_query_update(update_id: i64, user_id: i64, data: str) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, shared_widget_query: .Some(bloodgram.types.SharedWidgetQuery {
+        id: "widget-${update_id}", from: user(user_id, "Test User"),
+        type: bloodgram.types.WidgetQueryTypeUnion.WidgetQueryTypeData(bloodgram.types.WidgetQueryTypeData { type: "data" }),
+        data: data.clone(), widget_id: "widget-1",
+    }) }
+}
+
+/// Build a shipping query update.
+pub fn shipping_query_update(update_id: i64, user_id: i64, invoice_payload: str) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, shipping_query: .Some(bloodgram.types.ShippingQuery {
+        id: "shipping-${update_id}", from: user(user_id, "Test User"), invoice_payload: invoice_payload.clone(),
+        shipping_address: bloodgram.types.ShippingAddress {
+            country_code: "US", state: "CA", city: "Test City", street_line1: "1 Main", street_line2: "", post_code: "90001",
+        },
+    }) }
+}
+
+/// Build a pre-checkout query update.
+pub fn pre_checkout_query_update(update_id: i64, user_id: i64, invoice_payload: str, total_amount: i64) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, pre_checkout_query: .Some(bloodgram.types.PreCheckoutQuery {
+        id: "checkout-${update_id}", from: user(user_id, "Test User"), currency: "USD",
+        total_amount, invoice_payload: invoice_payload.clone(),
+    }) }
+}
+
+/// Build a purchased paid media update.
+pub fn purchased_paid_media_update(update_id: i64, user_id: i64, payload: str) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, purchased_paid_media: .Some(bloodgram.types.PaidMediaPurchased {
+        from: user(user_id, "Test User"), paid_media_payload: payload.clone(),
+    }) }
+}
+
+/// Build a poll update with two options.
+pub fn poll_update(update_id: i64, question: str) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, poll: .Some(bloodgram.types.Poll {
+        id: "poll-${update_id}", question: question.clone(),
+        options: [
+            bloodgram.types.PollOption { persistent_id: "0", text: "Yes", voter_count: 0 },
+            bloodgram.types.PollOption { persistent_id: "1", text: "No", voter_count: 0 },
+        ],
+        total_voter_count: 0, is_closed: false, is_anonymous: true, type: "regular",
+        allows_multiple_answers: false, allows_revoting: false, members_only: false,
+    }) }
+}
+
+/// Build a poll answer update.
+pub fn poll_answer_update(update_id: i64, user_id: i64, poll_id: str, option_ids: Vec<i64>) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, poll_answer: .Some(bloodgram.types.PollAnswer {
+        poll_id: poll_id.clone(), user: .Some(user(user_id, "Test User")),
+        option_ids: option_ids.clone(), option_persistent_ids: [],
+    }) }
+}
+
+/// Build a my_chat_member update (member joined).
+pub fn my_chat_member_update(update_id: i64, chat_id: i64, user_id: i64) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, my_chat_member: .Some(member_transition(chat_id, user_id, "left", "member")) }
+}
+
+/// Build a chat_member update (member joined).
+pub fn chat_member_update(update_id: i64, chat_id: i64, user_id: i64) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, chat_member: .Some(member_transition(chat_id, user_id, "left", "member")) }
+}
+
+/// Build a chat join request update.
+pub fn chat_join_request_update(update_id: i64, chat_id: i64, user_id: i64) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, chat_join_request: .Some(bloodgram.types.ChatJoinRequest {
+        chat: private_chat(chat_id), from: user(user_id, "Test User"), user_chat_id: user_id, date: 1,
+    }) }
+}
+
+priv fn premium_boost(update_id: i64, user_id: i64) -> bloodgram.types.ChatBoostSourceUnion {
+    bloodgram.types.ChatBoostSourceUnion.ChatBoostSourcePremium(bloodgram.types.ChatBoostSourcePremium {
+        source: "premium", user: user(user_id, "Test User"),
+    })
+}
+
+/// Build a chat boost update.
+pub fn chat_boost_update(update_id: i64, chat_id: i64, user_id: i64) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, chat_boost: .Some(bloodgram.types.ChatBoostUpdated {
+        chat: private_chat(chat_id),
+        boost: bloodgram.types.ChatBoost { boost_id: "boost-${update_id}", add_date: 1, expiration_date: 2, source: premium_boost(update_id, user_id) },
+    }) }
+}
+
+/// Build a removed chat boost update.
+pub fn removed_chat_boost_update(update_id: i64, chat_id: i64, user_id: i64) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, removed_chat_boost: .Some(bloodgram.types.ChatBoostRemoved {
+        chat: private_chat(chat_id), boost_id: "boost-${update_id}", remove_date: 1, source: premium_boost(update_id, user_id),
+    }) }
+}
+
+/// Build a managed bot update.
+pub fn managed_bot_update(update_id: i64, user_id: i64, bot_id: i64) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, managed_bot: .Some(bloodgram.types.ManagedBotUpdated {
+        user: user(user_id, "Test User"), bot: user(bot_id, "Managed Bot"),
+    }) }
+}
+
+/// Build a bot subscription update.
+pub fn subscription_update(update_id: i64, user_id: i64, invoice_payload: str) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, subscription: .Some(bloodgram.types.BotSubscriptionUpdated {
+        user: user(user_id, "Test User"), invoice_payload: invoice_payload.clone(), state: "active",
+    }) }
+}
+
+/// Build a stopped message generation update.
+pub fn stopped_message_generation_update(update_id: i64, chat_id: i64) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, stopped_message_generation: .Some(bloodgram.types.MessageGenerationStopped {
+        chat: private_chat(chat_id), draft_id: update_id,
+    }) }
+}
+
+/// Build an update with no known payload (UpdateKind.Other).
+pub fn other_update(update_id: i64) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id }
+}
+
+/// One deterministic update per UpdateKind, in kind order.
+pub fn all_update_builders() -> Vec<bloodgram.types.Update> {
+    [
+        message_update(1, 10, 42, "hello"),
+        edited_message_update(2, 10, 42, "edited"),
+        channel_post_update(3, 10, "post"),
+        edited_channel_post_update(4, 10, "edited post"),
+        business_connection_update(5, 42, 10),
+        business_message_update(6, 10, 42, "business"),
+        edited_business_message_update(7, 10, 42, "edited business"),
+        deleted_business_messages_update(8, 10, [1, 2]),
+        guest_message_update(9, 10, 42, "guest"),
+        message_reaction_update(10, 10, 42, 1, "👍"),
+        message_reaction_count_update(11, 10, 1),
+        inline_query_update(12, 42, "query"),
+        chosen_inline_result_update(13, 42, "result-1", "query"),
+        callback_update(14, 10, 42, "go"),
+        widget_query_update(15, 10, 42, "data"),
+        shared_widget_query_update(16, 42, "data"),
+        shipping_query_update(17, 42, "payload"),
+        pre_checkout_query_update(18, 42, "payload", 100),
+        purchased_paid_media_update(19, 42, "payload"),
+        poll_update(20, "Question?"),
+        poll_answer_update(21, 42, "poll-20", [0]),
+        my_chat_member_update(22, 10, 42),
+        chat_member_update(23, 10, 42),
+        chat_join_request_update(24, 10, 42),
+        chat_boost_update(25, 10, 42),
+        removed_chat_boost_update(26, 10, 42),
+        managed_bot_update(27, 42, 99),
+        subscription_update(28, 42, "payload"),
+        stopped_message_generation_update(29, 10),
+        other_update(30),
+    ]
+}
+
+/// Build a command message with a real bot_command entity.
+pub fn command_update(update_id: i64, chat_id: i64, user_id: i64, text: str) -> bloodgram.types.Update {
+    let end = try { text.find(" ")? } catch { NotFound {} => text.len() }
+    let msg = base_message(update_id, chat_id, user_id, text)
+    msg.entities = .Some([bloodgram.types.MessageEntity { type: "bot_command", offset: 0, length: end.to_i64() }])
+    bloodgram.types.Update { update_id, message: .Some(msg) }
+}
+
+/// Build a reply message pointing at a parent message id.
+pub fn reply_update(update_id: i64, chat_id: i64, user_id: i64, parent_message_id: i64, text: str) -> bloodgram.types.Update {
+    let msg = base_message(update_id, chat_id, user_id, text)
+    msg.reply_to_message = .Some(base_message(parent_message_id, chat_id, user_id, "parent"))
+    bloodgram.types.Update { update_id, message: .Some(msg) }
+}
+
+/// Actor helper: user clicks an inline button.
+pub fn click_update(update_id: i64, chat_id: i64, user_id: i64, data: str) -> bloodgram.types.Update {
+    callback_update(update_id, chat_id, user_id, data)
+}
+
+/// Actor helper: user joins a chat.
+pub fn join_update(update_id: i64, chat_id: i64, user_id: i64) -> bloodgram.types.Update {
+    chat_member_update(update_id, chat_id, user_id)
+}
+
+/// Actor helper: user leaves a chat.
+pub fn leave_update(update_id: i64, chat_id: i64, user_id: i64) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, chat_member: .Some(member_transition(chat_id, user_id, "member", "left")) }
+}
+
+/// Actor helper: user is promoted to administrator.
+pub fn promote_update(update_id: i64, chat_id: i64, user_id: i64) -> bloodgram.types.Update {
+    bloodgram.types.Update { update_id, chat_member: .Some(member_transition(chat_id, user_id, "member", "administrator")) }
+}
+
+/// Actor helper: user votes for one poll option.
+pub fn vote_update(update_id: i64, user_id: i64, poll_id: str, option_id: i64) -> bloodgram.types.Update {
+    poll_answer_update(update_id, user_id, poll_id, [option_id])
+}
+
+/// Actor helper: user confirms a payment (pre-checkout query).
+pub fn pay_update(update_id: i64, user_id: i64, invoice_payload: str, total_amount: i64) -> bloodgram.types.Update {
+    pre_checkout_query_update(update_id, user_id, invoice_payload, total_amount)
+}

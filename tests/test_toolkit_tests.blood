@@ -1,0 +1,102 @@
+namespace bloodgram.tests
+
+const TOOLKIT_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+
+test "update builders cover every update kind exactly once" {
+    let updates = bloodgram.test.all_update_builders()
+    assert updates.len() == 30
+    let kinds: Vec<bloodgram.events.UpdateKind> = [
+        .Message, .EditedMessage, .ChannelPost, .EditedChannelPost, .BusinessConnection,
+        .BusinessMessage, .EditedBusinessMessage, .DeletedBusinessMessages, .GuestMessage,
+        .MessageReaction, .MessageReactionCount, .InlineQuery, .ChosenInlineResult,
+        .CallbackQuery, .WidgetQuery, .SharedWidgetQuery, .ShippingQuery, .PreCheckoutQuery,
+        .PurchasedPaidMedia, .Poll, .PollAnswer, .MyChatMember, .ChatMember, .ChatJoinRequest,
+        .ChatBoost, .RemovedChatBoost, .ManagedBot, .Subscription, .StoppedMessageGeneration, .Other,
+    ]
+    for k in kinds {
+        let count: u64 = 0
+        for i in 0..updates.len() {
+            if bloodgram.events.kind_of(updates[i].clone()) == k { count += 1 }
+        }
+        assert count == 1
+    }
+}
+
+test "actor helpers build commands replies clicks votes and payments" {
+    let cmd = bloodgram.test.command_update(1, 10, 42, "/start@my_bot hello")
+    let msg = bloodgram.events.message_of(cmd) ?? bloodgram.types.Message { message_id: 0, date: 0, chat: bloodgram.test.private_chat(0) }
+    let entities = msg.entities ?? []
+    assert entities.len() == 1
+    assert entities[0].type == "bot_command"
+    assert entities[0].offset == 0
+    assert entities[0].length == 13
+    let reply = bloodgram.test.reply_update(2, 10, 42, 7, "answer")
+    let rmsg = bloodgram.events.message_of(reply) ?? bloodgram.types.Message { message_id: 0, date: 0, chat: bloodgram.test.private_chat(0) }
+    assert rmsg.reply_to_message is .Some(parent) && parent.message_id == 7
+    assert bloodgram.events.kind_of(bloodgram.test.click_update(3, 10, 42, "go")) == .CallbackQuery
+    let vote = bloodgram.test.vote_update(4, 42, "poll-1", 1)
+    assert vote.poll_answer is .Some(answer) && answer.option_ids == [1]
+    let pay = bloodgram.test.pay_update(5, 42, "payload", 250)
+    assert pay.pre_checkout_query is .Some(q) && q.total_amount == 250
+    assert bloodgram.events.kind_of(bloodgram.test.join_update(6, 10, 42)) == .ChatMember
+    assert bloodgram.events.kind_of(bloodgram.test.leave_update(7, 10, 42)) == .ChatMember
+    assert bloodgram.events.kind_of(bloodgram.test.promote_update(8, 10, 42)) == .ChatMember
+}
+
+test "call log assertions inspect actions by method" {
+    let send = bloodgram.dispatcher.Action.call("sendMessage", bloodgram.methods.SendMessage { chat_id: .Some(.Integer(10)), text: "hi" })
+    let pin = bloodgram.dispatcher.Action.call("pinChatMessage", bloodgram.methods.PinChatMessage { chat_id: .Integer(10), message_id: 7 })
+    let log = bloodgram.test.call_log_from_actions([send, pin])
+    assert log.methods() == ["sendMessage", "pinChatMessage"]
+    assert log.call_count("sendMessage") == 1
+    assert log.call_count("deleteMessage") == 0
+    assert log.has_call("pinChatMessage")
+    assert log.last_call("sendMessage") is .Some(call) && call.params_json.contains("\"text\":\"hi\"")
+    assert log.summary().contains("sendMessage")
+}
+
+test "call log reads captured stub requests and fake results stub a bot call" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        bloodgram.test.stub_method(TOOLKIT_TOKEN, "sendMessage")
+        let bot = bloodgram.bot.Bot.new(TOOLKIT_TOKEN)
+        let msg = bot.send_message(bloodgram.methods.SendMessage { chat_id: .Some(.Integer(10)), text: "hi" })?
+        assert msg.message_id == 1
+        let log = bloodgram.test.stub_call_log()
+        assert log.methods() == ["sendMessage"]
+        assert log.last_call("sendMessage") is .Some(call) && call.params_json.contains("\"text\":\"hi\"")
+    }
+}
+
+test "fake result json covers every catalog method" {
+    for i in 0..bloodgram.methods.ALL_METHODS.len() {
+        let method = bloodgram.methods.ALL_METHODS[i]
+        let body = bloodgram.test.fake_result_json(method)
+        assert body.contains("\"ok\":true")
+        assert body.contains("\"result\":")
+    }
+    assert bloodgram.test.fake_result_json("noSuchMethod") == ""
+    assert bloodgram.test.fake_result_json("deleteMessage").contains("\"result\":true")
+    assert bloodgram.test.fake_result_json("getChatMemberCount").contains("\"result\":1")
+}
+
+test "failure recipes install deterministic Telegram errors" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        bloodgram.test.stub_failure(TOOLKIT_TOKEN, "sendMessage", bloodgram.test.blocked_by_user())
+        let bot = bloodgram.bot.Bot.new(TOOLKIT_TOKEN)
+        let blocked = try { let _ = bot.send_message(bloodgram.methods.SendMessage { chat_id: .Some(.Integer(10)), text: "hi" })?; false } catch { e => match e {
+            .Api(t) => t.code == 403 && t.description.contains("bot was blocked")
+            _ => false,
+        } }
+        assert blocked
+        let flood = bloodgram.test.retry_after_failure(7)
+        assert flood.status == 429
+        assert flood.body.contains("\"retry_after\":7")
+        let perturbed = bloodgram.test.perturbed_failure(bloodgram.test.chat_not_found())
+        assert perturbed.body.contains("chat not found")
+        assert perturbed.body != bloodgram.test.chat_not_found().body
+        let plan = bloodgram.test.failure_plan([bloodgram.test.bad_request("first"), bloodgram.test.bad_request("second")])
+        assert plan.remaining() == 2
+        assert plan.next() is .Some(first) && first.body.contains("first")
+        assert plan.remaining() == 1
+    }
+}

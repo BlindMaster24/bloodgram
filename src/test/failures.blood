@@ -1,0 +1,100 @@
+/// Deterministic failure injection recipes for http stub tests.
+namespace bloodgram.test
+
+/// One canned Telegram error response.
+pub struct StubFailure {
+    pub status: u16
+    pub body: str
+}
+
+/// Ordered queue of failures to install one at a time.
+pub struct FailurePlan {
+    pub failures: Vec<StubFailure>
+    pub index: u64
+}
+
+priv fn error_failure(status: u16, code: i64, description: str) -> StubFailure {
+    StubFailure {
+        status,
+        body: "{\"ok\":false,\"error_code\":${code},\"description\":\"${description}\"}",
+    }
+}
+
+/// 403: user blocked the bot.
+pub fn blocked_by_user() -> StubFailure {
+    error_failure(403u16, 403, "Forbidden: bot was blocked by the user")
+}
+
+/// 429 with a retry_after hint in seconds.
+pub fn retry_after_failure(seconds: i64) -> StubFailure {
+    StubFailure {
+        status: 429u16,
+        body: "{\"ok\":false,\"error_code\":429,\"description\":\"Too Many Requests: retry after ${seconds}\",\"parameters\":{\"retry_after\":${seconds}}}",
+    }
+}
+
+/// 400 with a caller-chosen description.
+pub fn bad_request(description: str) -> StubFailure {
+    error_failure(400u16, 400, description)
+}
+
+/// 401: bad or revoked bot token.
+pub fn unauthorized() -> StubFailure {
+    error_failure(401u16, 401, "Unauthorized")
+}
+
+/// 400: chat not found.
+pub fn chat_not_found() -> StubFailure {
+    error_failure(400u16, 400, "Bad Request: chat not found")
+}
+
+/// 400: message is not modified.
+pub fn message_not_modified() -> StubFailure {
+    error_failure(400u16, 400, "Bad Request: message is not modified")
+}
+
+/// 500: Telegram internal error (retryable).
+pub fn internal_error() -> StubFailure {
+    error_failure(500u16, 500, "Internal Server Error")
+}
+
+/// Same failure with a deterministically perturbed description, to catch
+/// code that string-matches error text instead of error codes.
+pub fn perturbed_failure(failure: StubFailure) -> StubFailure {
+    StubFailure {
+        status: failure.status,
+        body: failure.body.replace("\"}", " (perturbed)\"}"),
+    }
+}
+
+/// Build a failure plan from an ordered list.
+pub fn failure_plan(failures: Vec<StubFailure>) -> FailurePlan {
+    FailurePlan { failures: failures.clone(), index: 0 }
+}
+
+/// Failures not yet consumed from the plan.
+pub fn FailurePlan.remaining(plan: FailurePlan) -> u64 {
+    plan.failures.len() - plan.index
+}
+
+/// Take the next failure from the plan, if any remain.
+pub fn FailurePlan.next(mut plan: FailurePlan) -> Option<StubFailure> {
+    if plan.index >= plan.failures.len() { return .None }
+    let failure = plan.failures[plan.index].clone()
+    plan.index += 1
+    .Some(failure)
+}
+
+/// Install a failure response for one Bot API method on the http stub.
+pub fn stub_failure(token: str, method: str, failure: StubFailure) needs { http.ClientStubCtrl } {
+    http.ClientStubCtrl.on_post("/bot${token}/${method}", failure.status, failure.body.clone())
+}
+
+/// Install a fake success response for one Bot API method on the http stub.
+/// Unknown methods install nothing; check with fake_result_json first.
+pub fn stub_method(token: str, method: str) needs { http.ClientStubCtrl } {
+    let body = fake_result_json(method)
+    if body.len() > 0 {
+        http.ClientStubCtrl.on_post("/bot${token}/${method}", 200u16, body)
+    }
+}

@@ -95,6 +95,58 @@ pub fn qualify_type(t: str) -> str {
     "bloodgram.types.${t}"
 }
 
+/// Fake Bot API result JSON value for a Python return type spelling.
+/// Used to generate bloodgram.test.fake_result_json for stub tests.
+pub fn fake_result_value(py: str) -> str {
+    let user = r#"{"id":42,"is_bot":false,"first_name":"Test User"}"#
+    let chat = r#"{"id":10,"type":"private"}"#
+    let message = "{\"message_id\":1,\"date\":1,\"chat\":${chat},\"from\":${user},\"text\":\"fake\"}"
+    let sticker = r#"{"file_id":"sticker-file","file_unique_id":"sticker-unique","type":"regular","width":512,"height":512,"is_animated":false,"is_video":false}"#
+    if py == "bool" { return "true" }
+    if py == "int" { return "1" }
+    if py == "str" { return "\"fake\"" }
+    if py == "Message" || py == "Message | bool" { return message }
+    if py == "MessageId" { return r#"{"message_id":1}"# }
+    if py == "list[MessageId]" { return r#"[{"message_id":1}]"# }
+    if py == "list[Message]" { return "[${message}]" }
+    if py == "list[Update]" { return r#"[{"update_id":1}]"# }
+    if py == "list[BotCommand]" { return r#"[{"command":"start","description":"Start"}]"# }
+    if py == "list[Sticker]" { return "[${sticker}]" }
+    if py == "list[GameHighScore]" { return "[{\"position\":1,\"user\":${user},\"score\":100}]" }
+    if py == "ResultChatMemberUnion" { return "{\"status\":\"member\",\"user\":${user}}" }
+    if py == "list[ResultChatMemberUnion]" { return "[{\"status\":\"member\",\"user\":${user}}]" }
+    if py == "ResultMenuButtonUnion" { return r#"{"type":"default"}"# }
+    if py == "ChatInviteLink" { return "{\"invite_link\":\"https://t.me/+fake\",\"creator\":${user},\"creates_join_request\":false,\"is_primary\":true,\"is_revoked\":false}" }
+    if py == "ForumTopic" { return r#"{"message_thread_id":1,"name":"Fake topic","icon_color":7322096}"# }
+    if py == "File" { return r#"{"file_id":"file-1","file_unique_id":"unique-1","file_size":3,"file_path":"documents/file_1.txt"}"# }
+    if py == "Story" { return "{\"chat\":${chat},\"id\":1}" }
+    if py == "SentGuestMessage" { return r#"{"inline_message_id":"guest-1"}"# }
+    if py == "SentWebAppMessage" { return r#"{"inline_message_id":"webapp-1"}"# }
+    if py == "PreparedInlineMessage" { return r#"{"id":"prepared-1","expiration_date":4102444800}"# }
+    if py == "PreparedKeyboardButton" { return r#"{"id":"button-1"}"# }
+    if py == "BusinessConnection" { return "{\"id\":\"business-1\",\"user\":${user},\"user_chat_id\":10,\"date\":1,\"is_enabled\":true}" }
+    if py == "BotFullInfo" { return r#"{"id":123456,"is_bot":true,"first_name":"Fake Bot","username":"fake_bot","can_join_groups":true,"can_read_all_group_messages":false,"supports_guest_queries":false,"supports_inline_queries":false,"needs_inline_query_location":false,"can_connect_to_business":false,"has_main_web_app":false,"has_topics_enabled":false,"allows_users_to_create_topics":false,"has_topic_sidebar":false,"can_manage_bots":false,"supports_join_request_queries":false}"# }
+    if py == "ChatFullInfo" { return r#"{"id":10,"type":"private","accent_color_id":0,"max_reaction_count":1,"accepted_gift_types":{"unlimited_gifts":true,"limited_gifts":true,"unique_gifts":true,"premium_subscription":true,"gifts_from_channels":false}}"# }
+    if py == "ChatShareThemeBackdrops" { return r#"{"backdrops":[]}"# }
+    if py == "BotAccessSettings" { return r#"{"is_access_restricted":false}"# }
+    if py == "ChatAdministratorRights" { return r#"{"is_anonymous":false,"can_manage_chat":true,"can_delete_messages":true,"can_manage_video_chats":true,"can_restrict_members":true,"can_promote_members":false,"can_change_info":true,"can_invite_users":true,"can_post_stories":true,"can_edit_stories":true,"can_delete_stories":true,"can_send_welcome_messages":true}"# }
+    if py == "BotName" { return r#"{"name":"Fake Bot"}"# }
+    if py == "BotDescription" { return r#"{"description":"Fake bot"}"# }
+    if py == "BotShortDescription" { return r#"{"short_description":"Fake bot"}"# }
+    if py == "Gifts" { return r#"{"gifts":[]}"# }
+    if py == "OwnedGifts" { return r#"{"total_count":0,"gifts":[]}"# }
+    if py == "StarAmount" { return r#"{"amount":100}"# }
+    if py == "StarTransactions" { return r#"{"transactions":[]}"# }
+    if py == "StickerSet" { return "{\"name\":\"fake_set\",\"title\":\"Fake set\",\"sticker_type\":\"regular\",\"stickers\":[${sticker}]}" }
+    if py == "UniqueGift" { return "{\"gift_id\":\"gift-1\",\"base_name\":\"Fake\",\"name\":\"Fake-1\",\"number\":1,\"model\":{\"name\":\"Model\",\"sticker\":${sticker},\"rarity_per_mille\":10},\"symbol\":{\"name\":\"Symbol\",\"sticker\":${sticker},\"rarity_per_mille\":10},\"backdrop\":{\"name\":\"Backdrop\",\"colors\":{\"center_color\":0,\"edge_color\":0,\"symbol_color\":0,\"text_color\":0},\"rarity_per_mille\":10}}" }
+    if py == "UserChatBoosts" { return r#"{"boosts":[]}"# }
+    if py == "UserProfileAudios" { return r#"{"total_count":0,"audios":[]}"# }
+    if py == "UserProfilePhotos" { return r#"{"total_count":0,"photos":[]}"# }
+    if py == "WebhookInfo" { return r#"{"url":"","has_custom_certificate":false,"pending_update_count":0}"# }
+    if py == "Poll" { return r#"{"id":"poll-1","question":"Question?","options":[{"persistent_id":"0","text":"Yes","voter_count":0},{"persistent_id":"1","text":"No","voter_count":0}],"total_voter_count":0,"is_closed":false,"is_anonymous":true,"type":"regular","allows_multiple_answers":false,"allows_revoting":false,"members_only":false}"# }
+    "true"
+}
+
 priv fn list_len(v: std.json.Value) -> u64 {
     let .List { items } = v else { return 0 }
     items.len()
@@ -120,6 +172,7 @@ pub fn emit_methods() needs { std.sys.Fs } fails { std.sys.IoError, std.Malforme
     let names = std.bytes.Bytes.new()
     let arms = std.bytes.Bytes.new()
     let default_arms = std.bytes.Bytes.new()
+    let fake_arms = std.bytes.Bytes.new()
     let wrappers = std.bytes.Bytes.new()
     wrappers.push_str("/// Generated typed Bot method wrappers. Do not edit by hand.\n")
     wrappers.push_str("namespace bloodgram.bot\n")
@@ -152,6 +205,11 @@ pub fn emit_methods() needs { std.sys.Fs } fails { std.sys.IoError, std.Malforme
             default_arms.push_str("\" { return \"")
             default_arms.push_str(defaultable_fields(it)?)
             default_arms.push_str("\" }\n")
+            fake_arms.push_str("    if method == \"")
+            fake_arms.push_str(api_name)
+            fake_arms.push_str("\" { return \"{\\\"ok\\\":true,\\\"result\\\":")
+            fake_arms.push_str(fake_result_value(py_ret).replace("\\", "\\\\").replace("\"", "\\\""))
+            fake_arms.push_str("}\" }\n")
             if api_name != "getMe" {
                 emit_wrapper(mut wrappers, api_name, struct_name, has_files, it, py_ret)?
             }
@@ -176,6 +234,14 @@ pub fn emit_methods() needs { std.sys.Fs } fails { std.sys.IoError, std.Malforme
     catalog.push_str("    \"\"\n}\n")
     std.sys.write_text("src/generated/methods/catalog.blood", catalog.to_str()?)?
     std.sys.write_text("src/generated/methods/bot_methods.blood", wrappers.to_str()?)?
+    let fake = std.bytes.Bytes.new()
+    fake.push_str("/// Generated fake Bot API results for stub tests. Do not edit by hand.\n")
+    fake.push_str("namespace bloodgram.test\n\n")
+    fake.push_str("/// Deterministic success envelope JSON for a Bot API method, or empty when unknown.\n")
+    fake.push_str("pub fn fake_result_json(method: str) -> str {\n")
+    fake.push_bytes(fake_arms.view_of())
+    fake.push_str("    \"\"\n}\n")
+    std.sys.write_text("src/generated/methods/fake_results.blood", fake.to_str()?)?
 }
 
 priv fn emit_wrapper(mut wrappers: std.bytes.Bytes, api_name: str, struct_name: str, has_files: bool, it: std.json.Value, py_ret: str) fails { std.NotFound } {
