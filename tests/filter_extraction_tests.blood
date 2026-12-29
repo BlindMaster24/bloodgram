@@ -1,0 +1,197 @@
+namespace bloodgram.tests
+
+const EXT_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const EXT_MSG_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1700000000,"chat":{"id":10,"type":"private"},"text":"pong"}}"#
+
+priv fn ext_ctx_msg(text: str) -> (bloodgram.dispatcher.EventContext, bloodgram.types.Message) {
+    let update = bloodgram.test.message_update(1, 10, 42, text.clone())
+    let ctx = bloodgram.test.test_context(update.clone())
+    let msg = bloodgram.events.message_of(update) ?? bloodgram.types.Message { message_id: 0, date: 0, chat: bloodgram.test.private_chat(10) }
+    (ctx, msg)
+}
+
+priv fn ext_h_echo_args(ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let args = match ctx.command.clone() {
+        .Some(c) => c.args.clone(),
+        .None => "no-command",
+    }
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(10), "args:${args}")
+}
+
+priv fn ext_h_echo_callback(ctx: bloodgram.dispatcher.EventContext, _cq: bloodgram.types.CallbackQuery) -> bloodgram.dispatcher.HandlerOutput {
+    let joined = match ctx.callback.clone() {
+        .Some(cb) => std.text.join(cb.parts.clone(), ","),
+        .None => "no-callback",
+    }
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(10), "parts:${joined}")
+}
+
+priv fn ext_h_skip_echo(ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let out = ext_h_echo_args(ctx, _msg)
+    bloodgram.dispatcher.HandlerOutput { result: .Skip, actions: out.actions.clone() }
+}
+
+test "command filter outcome carries the parsed command" {
+    let pair = ext_ctx_msg("/echo@my_bot hello world")
+    let outcome = bloodgram.dispatcher.evaluate_message(bloodgram.dispatcher.MessageFilter.Command { name: "echo" }, pair.0, pair.1)
+    assert outcome.matched == true
+    let cmd = outcome.command ?? bloodgram.dispatcher.CommandMatch { name: "", args: "" }
+    assert cmd.name == "echo"
+    assert cmd.mention == .Some("my_bot")
+    assert cmd.args == "hello world"
+    assert outcome.entries.lookup("command_args") == .Some("hello world")
+}
+
+test "command start outcome carries the deep-link payload as args" {
+    let pair = ext_ctx_msg("/start ref42")
+    let outcome = bloodgram.dispatcher.evaluate_message(bloodgram.dispatcher.MessageFilter.CommandStart, pair.0, pair.1)
+    assert outcome.matched == true
+    let cmd = outcome.command ?? bloodgram.dispatcher.CommandMatch { name: "", args: "" }
+    assert cmd.name == "start"
+    assert cmd.args == "ref42"
+}
+
+test "non-matching command outcome extracts nothing" {
+    let pair = ext_ctx_msg("/other hi")
+    let outcome = bloodgram.dispatcher.evaluate_message(bloodgram.dispatcher.MessageFilter.Command { name: "echo" }, pair.0, pair.1)
+    assert outcome.matched == false
+    assert outcome.command is .None
+    assert outcome.entries.len() == 0u64
+}
+
+test "text filters extract the matched text" {
+    let pair = ext_ctx_msg("hello payload")
+    let outcome = bloodgram.dispatcher.evaluate_message(bloodgram.dispatcher.MessageFilter.TextContains { needle: "payload" }, pair.0, pair.1)
+    assert outcome.matched == true
+    assert outcome.entries.lookup("text") == .Some("hello payload")
+    assert outcome.command is .None
+}
+
+test "AllOf merges extractions and AnyOf keeps the first match" {
+    let pair = ext_ctx_msg("/echo hello")
+    let all = bloodgram.dispatcher.MessageFilter.AllOf { filters: [
+        bloodgram.dispatcher.MessageFilter.Command { name: "echo" },
+        bloodgram.dispatcher.MessageFilter.TextContains { needle: "hello" },
+    ] }
+    let merged = bloodgram.dispatcher.evaluate_message(all, pair.0.clone(), pair.1.clone())
+    assert merged.matched == true
+    assert merged.command is .Some(_)
+    assert merged.entries.lookup("text") == .Some("/echo hello")
+    assert merged.entries.lookup("command_args") == .Some("hello")
+    let any = bloodgram.dispatcher.MessageFilter.AnyOf { filters: [
+        bloodgram.dispatcher.MessageFilter.TextContains { needle: "hello" },
+        bloodgram.dispatcher.MessageFilter.Command { name: "echo" },
+    ] }
+    let first = bloodgram.dispatcher.evaluate_message(any, pair.0.clone(), pair.1.clone())
+    assert first.matched == true
+    assert first.command is .None
+    assert first.entries.lookup("text") == .Some("/echo hello")
+}
+
+test "NoneOf discards inner extractions" {
+    let pair = ext_ctx_msg("/echo hello")
+    let none = bloodgram.dispatcher.MessageFilter.NoneOf { filters: [
+        bloodgram.dispatcher.MessageFilter.Command { name: "other" },
+    ] }
+    let outcome = bloodgram.dispatcher.evaluate_message(none, pair.0, pair.1)
+    assert outcome.matched == true
+    assert outcome.command is .None
+    assert outcome.entries.len() == 0u64
+}
+
+test "callback prefix outcome unpacks parts after the prefix" {
+    let update = bloodgram.test.callback_update(2, 10, 42, "user:42:edit")
+    let ctx = bloodgram.test.test_context(update.clone())
+    let cq = update.callback_query ?? bloodgram.types.CallbackQuery { id: "x", from: bloodgram.test.user(42, "Ann"), chat_instance: "ci" }
+    let outcome = bloodgram.dispatcher.evaluate_callback(bloodgram.dispatcher.CallbackFilter.Prefix { prefix: "user" }, ctx, cq)
+    assert outcome.matched == true
+    let cb = outcome.callback ?? bloodgram.dispatcher.CallbackMatch { data: "", prefix: "", parts: [] }
+    assert cb.data == "user:42:edit"
+    assert cb.prefix == "user"
+    assert cb.parts.len() == 2u64
+    assert cb.parts[0] == "42"
+    assert cb.parts[1] == "edit"
+}
+
+test "callback equals outcome has no parts and non-match extracts nothing" {
+    let update = bloodgram.test.callback_update(2, 10, 42, "go")
+    let ctx = bloodgram.test.test_context(update.clone())
+    let cq = update.callback_query ?? bloodgram.types.CallbackQuery { id: "x", from: bloodgram.test.user(42, "Ann"), chat_instance: "ci" }
+    let outcome = bloodgram.dispatcher.evaluate_callback(bloodgram.dispatcher.CallbackFilter.Equals { data: "go" }, ctx.clone(), cq.clone())
+    assert outcome.matched == true
+    let cb = outcome.callback ?? bloodgram.dispatcher.CallbackMatch { data: "?", prefix: "?", parts: ["?"] }
+    assert cb.data == "go"
+    assert cb.parts.len() == 0u64
+    let miss = bloodgram.dispatcher.evaluate_callback(bloodgram.dispatcher.CallbackFilter.Prefix { prefix: "user" }, ctx, cq)
+    assert miss.matched == false
+    assert miss.callback is .None
+}
+
+test "inline query prefix outcome extracts the query text" {
+    let iq = bloodgram.types.InlineQuery { id: "iq1", from: bloodgram.test.user(42, "Ann"), query: "gogo", offset: "" }
+    let update = bloodgram.types.Update { update_id: 3, inline_query: .Some(iq.clone()) }
+    let ctx = bloodgram.test.test_context(update)
+    let outcome = bloodgram.dispatcher.evaluate_inline(bloodgram.dispatcher.InlineFilter.QueryPrefix { prefix: "go" }, ctx, iq)
+    assert outcome.matched == true
+    assert outcome.entries.lookup("query") == .Some("gogo")
+}
+
+test "handler reads ctx.command.args without re-parsing" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${EXT_TOKEN}/sendMessage", 200, EXT_MSG_JSON)
+        let bot = bloodgram.bot.Bot.new(EXT_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "echo" }, ext_h_echo_args)
+        let report = d.dispatch(bot, bloodgram.test.message_update(1, 10, 42, "/echo hello world"))?
+        assert report.handled == true
+        let reqs = http.ClientStubCtrl.requests()
+        let ok = match reqs[0].body { .Json { data } => data.contains("\"text\":\"args:hello world\""), _ => false }
+        assert ok
+    }
+}
+
+test "handler without a command filter sees no command extraction" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${EXT_TOKEN}/sendMessage", 200, EXT_MSG_JSON)
+        let bot = bloodgram.bot.Bot.new(EXT_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, ext_h_echo_args)
+        let report = d.dispatch(bot, bloodgram.test.message_update(1, 10, 42, "/echo hello"))?
+        assert report.handled == true
+        let reqs = http.ClientStubCtrl.requests()
+        let ok = match reqs[0].body { .Json { data } => data.contains("\"text\":\"args:no-command\""), _ => false }
+        assert ok
+    }
+}
+
+test "skip chain re-extracts per handler instead of leaking" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${EXT_TOKEN}/sendMessage", 200, EXT_MSG_JSON)
+        let bot = bloodgram.bot.Bot.new(EXT_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "echo" }, ext_h_skip_echo)
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, ext_h_echo_args)
+        let report = d.dispatch(bot, bloodgram.test.message_update(1, 10, 42, "/echo hello"))?
+        assert report.handled == true
+        assert report.actions_run == 2
+        let reqs = http.ClientStubCtrl.requests()
+        let first_ok = match reqs[0].body { .Json { data } => data.contains("\"text\":\"args:hello\""), _ => false }
+        let second_ok = match reqs[1].body { .Json { data } => data.contains("\"text\":\"args:no-command\""), _ => false }
+        assert first_ok
+        assert second_ok
+    }
+}
+
+test "callback handler reads unpacked parts from ctx.callback" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot${EXT_TOKEN}/sendMessage", 200, EXT_MSG_JSON)
+        let bot = bloodgram.bot.Bot.new(EXT_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_callback_query(bloodgram.dispatcher.CallbackFilter.Prefix { prefix: "user" }, ext_h_echo_callback)
+        let report = d.dispatch(bot, bloodgram.test.callback_update(2, 10, 42, "user:42:edit"))?
+        assert report.handled == true
+        let reqs = http.ClientStubCtrl.requests()
+        let ok = match reqs[0].body { .Json { data } => data.contains("\"text\":\"parts:42,edit\""), _ => false }
+        assert ok
+    }
+}

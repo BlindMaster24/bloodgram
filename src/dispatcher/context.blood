@@ -25,6 +25,10 @@ pub struct EventContext {
     pub data: Map<str, str> = Map.new<str, str>()
     /// Metadata of the matched handler, set by the dispatcher before it runs.
     pub handler_meta: Option<HandlerMeta> = .None
+    /// Command parsed by the matched message filter, when it extracted one.
+    pub command: Option<CommandMatch> = .None
+    /// Callback data unpacked by the matched callback filter, when it extracted one.
+    pub callback: Option<CallbackMatch> = .None
 }
 
 priv fn boost_source_user(source: bloodgram.types.ChatBoostSourceUnion) -> Option<bloodgram.types.User> {

@@ -40,6 +40,74 @@ pub fn parse_command(text: str) -> Option<CommandMatch> {
     }
 }
 
+/// Callback data unpacked by a matched callback filter.
+@derive(std.Show, std.Eq)
+pub struct CallbackMatch {
+    /// Full callback data of the query.
+    pub data: str
+    /// Filter prefix (or exact data) that matched.
+    pub prefix: str
+    /// ':'-separated parts after the prefix; empty when the prefix is not segment-aligned.
+    pub parts: Vec<str>
+}
+
+/// Result of evaluating a filter: the verdict plus values extracted for the handler.
+///
+/// Extraction is typed instead of aiogram's kwargs dict: command and callback
+/// payloads land in `EventContext.command` / `EventContext.callback`, scalar
+/// captures (`command_args`, `text`, `query`, `callback_data`) merge into
+/// `EventContext.data` for the matched handler only. A non-match extracts
+/// nothing. `AllOf` merges inner outcomes (first command/callback wins,
+/// later entries overwrite), `AnyOf` keeps the first matching outcome, and
+/// `NoneOf` discards inner extractions.
+pub struct FilterOutcome {
+    /// Whether the filter accepted the event.
+    pub matched: bool
+    /// Parsed command, when a command filter matched.
+    pub command: Option<CommandMatch> = .None
+    /// Unpacked callback data, when a callback filter matched.
+    pub callback: Option<CallbackMatch> = .None
+    /// Scalar captures merged into the handler context data.
+    pub entries: Map<str, str> = Map.new<str, str>()
+}
+
+priv fn outcome_no() -> FilterOutcome {
+    FilterOutcome { matched: false }
+}
+
+priv fn outcome_yes() -> FilterOutcome {
+    FilterOutcome { matched: true }
+}
+
+priv fn outcome_entry(key: str, value: str) -> FilterOutcome {
+    let out = FilterOutcome { matched: true }
+    out.entries.insert(key.clone(), value.clone())
+    out
+}
+
+priv fn outcome_merge(base: FilterOutcome, extra: FilterOutcome) -> FilterOutcome {
+    let out = base.clone()
+    if out.command is .None { out.command = extra.command.clone() }
+    if out.callback is .None { out.callback = extra.callback.clone() }
+    extra.entries.for_each { k, v => out.entries.insert(k.clone(), v.clone()) }
+    out
+}
+
+priv fn command_outcome(c: CommandMatch) -> FilterOutcome {
+    let out = FilterOutcome { matched: true, command: .Some(c.clone()) }
+    out.entries.insert("command_args", c.args.clone())
+    out
+}
+
+priv fn callback_outcome(data: str, prefix: str) -> FilterOutcome {
+    let segment = if prefix.ends_with(":") { prefix[0..prefix.len() - 1].clone() } else { prefix.clone() }
+    let parts = bloodgram.util.callback_unpack(segment, data.clone()) ?? []
+    let cb = CallbackMatch { data: data.clone(), prefix: prefix.clone(), parts }
+    let out = FilterOutcome { matched: true, callback: .Some(cb) }
+    out.entries.insert("callback_data", data.clone())
+    out
+}
+
 priv fn ascii_lower(s: str) -> str {
     let out = std.bytes.Bytes.new()
     for i in 0..s.len() {
@@ -96,75 +164,85 @@ pub enum MessageFilter {
     UserId { user_id: i64 }
 }
 
-/// Whether `filter` accepts `msg` under `ctx`.
-pub fn matches_message(filter: MessageFilter, ctx: EventContext, msg: bloodgram.types.Message) -> bool {
+/// Evaluate `filter` against `msg` under `ctx`, extracting matched values.
+pub fn evaluate_message(filter: MessageFilter, ctx: EventContext, msg: bloodgram.types.Message) -> FilterOutcome {
     match filter {
-        .Any => true
+        .Any => outcome_yes()
         .Command { name, require_mention } => match msg.text.clone() {
             .Some(t) => match parse_command(t) {
                 .Some(c) => {
-                    let name_ok = c.name == name
-                    name_ok && mention_ok(c, ctx, require_mention)
+                    if c.name == name && mention_ok(c.clone(), ctx, require_mention) { command_outcome(c) } else { outcome_no() }
                 }
-                .None => false,
+                .None => outcome_no(),
             }
-            .None => false,
+            .None => outcome_no(),
         }
         .CommandStart => match msg.text.clone() {
             .Some(t) => match parse_command(t) {
                 .Some(c) => {
-                    let name_ok = c.name == "start"
-                    name_ok && mention_ok(c, ctx, false)
+                    if c.name == "start" && mention_ok(c.clone(), ctx, false) { command_outcome(c) } else { outcome_no() }
                 }
-                .None => false,
+                .None => outcome_no(),
             }
-            .None => false,
+            .None => outcome_no(),
         }
         .Text { exact } => match msg.text.clone() {
-            .Some(t) => t == exact,
-            .None => false,
+            .Some(t) => if t == exact { outcome_entry("text", t) } else { outcome_no() },
+            .None => outcome_no(),
         }
         .TextContains { needle } => match msg.text.clone() {
-            .Some(t) => t.contains(needle),
-            .None => false,
+            .Some(t) => if t.contains(needle) { outcome_entry("text", t) } else { outcome_no() },
+            .None => outcome_no(),
         }
-        .ChatType { kind } => msg.chat.type == kind,
-        .UpdateKind { kind } => ctx.update_kind == kind,
+        .ChatType { kind } => if msg.chat.type == kind { outcome_yes() } else { outcome_no() },
+        .UpdateKind { kind } => if ctx.update_kind == kind { outcome_yes() } else { outcome_no() },
         .State { state } => match ctx.state.clone() {
-            .Some(cur) => cur == state,
-            .None => false,
+            .Some(cur) => if cur == state { outcome_yes() } else { outcome_no() },
+            .None => outcome_no(),
         }
         .AnyOf { filters } => {
             for i in 0..filters.len() {
-                if matches_message(filters[i].clone(), ctx, msg) { return true }
+                let outcome = evaluate_message(filters[i].clone(), ctx, msg)
+                if outcome.matched { return outcome }
             }
-            false
+            outcome_no()
         }
         .AllOf { filters } => {
+            let merged = outcome_yes()
             for i in 0..filters.len() {
-                if !matches_message(filters[i].clone(), ctx, msg) { return false }
+                let outcome = evaluate_message(filters[i].clone(), ctx, msg)
+                if !outcome.matched { return outcome_no() }
+                merged = outcome_merge(merged, outcome)
             }
-            true
+            merged
         }
         .NoneOf { filters } => {
             for i in 0..filters.len() {
-                if matches_message(filters[i].clone(), ctx, msg) { return false }
+                if evaluate_message(filters[i].clone(), ctx, msg).matched { return outcome_no() }
             }
-            true
+            outcome_yes()
         }
         .Custom { func } => func(ctx, msg),
         .Scene { name } => scene_state_matches(ctx.state.clone(), name.clone(), Option.None),
         .SceneStep { name, step } => scene_state_matches(ctx.state.clone(), name.clone(), Option.Some(step.clone())),
         .StateGroup { group } => bloodgram.fsm.state_in_group(ctx.state.clone(), group.clone()),
+        .Custom { func } => if func(ctx, msg) { outcome_yes() } else { outcome_no() },
+        .Scene { name } => if scene_state_matches(ctx.state.clone(), name.clone(), Option.None) { outcome_yes() } else { outcome_no() },
+        .SceneStep { name, step } => if scene_state_matches(ctx.state.clone(), name.clone(), Option.Some(step.clone())) { outcome_yes() } else { outcome_no() },
         .ChatId { chat_id } => match ctx.chat {
-            .Some(c) => c.id == chat_id,
-            .None => false,
+            .Some(c) => if c.id == chat_id { outcome_yes() } else { outcome_no() },
+            .None => outcome_no(),
         },
         .UserId { user_id } => match ctx.user {
-            .Some(u) => u.id == user_id,
-            .None => false,
+            .Some(u) => if u.id == user_id { outcome_yes() } else { outcome_no() },
+            .None => outcome_no(),
         },
     }
+}
+
+/// Whether `filter` accepts `msg` under `ctx`.
+pub fn matches_message(filter: MessageFilter, ctx: EventContext, msg: bloodgram.types.Message) -> bool {
+    evaluate_message(filter, ctx, msg).matched
 }
 
 /// Filter for callback query handlers.
@@ -190,45 +268,57 @@ pub enum CallbackFilter {
     StateGroup { group: str }
 }
 
-/// Whether `filter` accepts callback query `cq` under `ctx`.
-pub fn matches_callback(filter: CallbackFilter, ctx: EventContext, cq: bloodgram.types.CallbackQuery) -> bool {
+/// Evaluate `filter` against callback query `cq` under `ctx`, extracting matched values.
+pub fn evaluate_callback(filter: CallbackFilter, ctx: EventContext, cq: bloodgram.types.CallbackQuery) -> FilterOutcome {
     match filter {
-        .Any => true
+        .Any => outcome_yes()
         .Equals { data } => match cq.data.clone() {
-            .Some(d) => d == data,
-            .None => false,
+            .Some(d) => if d == data { callback_outcome(d, data) } else { outcome_no() },
+            .None => outcome_no(),
         }
         .Prefix { prefix } => match cq.data.clone() {
-            .Some(d) => d.starts_with(prefix),
-            .None => false,
+            .Some(d) => if d.starts_with(prefix.clone()) { callback_outcome(d, prefix) } else { outcome_no() },
+            .None => outcome_no(),
         }
         .State { state } => match ctx.state.clone() {
-            .Some(cur) => cur == state,
-            .None => false,
+            .Some(cur) => if cur == state { outcome_yes() } else { outcome_no() },
+            .None => outcome_no(),
         }
         .AnyOf { filters } => {
             for i in 0..filters.len() {
-                if matches_callback(filters[i].clone(), ctx, cq) { return true }
+                let outcome = evaluate_callback(filters[i].clone(), ctx, cq)
+                if outcome.matched { return outcome }
             }
-            false
+            outcome_no()
         }
         .AllOf { filters } => {
+            let merged = outcome_yes()
             for i in 0..filters.len() {
-                if !matches_callback(filters[i].clone(), ctx, cq) { return false }
+                let outcome = evaluate_callback(filters[i].clone(), ctx, cq)
+                if !outcome.matched { return outcome_no() }
+                merged = outcome_merge(merged, outcome)
             }
-            true
+            merged
         }
         .NoneOf { filters } => {
             for i in 0..filters.len() {
-                if matches_callback(filters[i].clone(), ctx, cq) { return false }
+                if evaluate_callback(filters[i].clone(), ctx, cq).matched { return outcome_no() }
             }
-            true
+            outcome_yes()
         }
         .Custom { func } => func(ctx, cq),
         .Scene { name } => scene_state_matches(ctx.state.clone(), name.clone(), Option.None),
         .SceneStep { name, step } => scene_state_matches(ctx.state.clone(), name.clone(), Option.Some(step.clone())),
         .StateGroup { group } => bloodgram.fsm.state_in_group(ctx.state.clone(), group.clone()),
+        .Custom { func } => if func(ctx, cq) { outcome_yes() } else { outcome_no() },
+        .Scene { name } => if scene_state_matches(ctx.state.clone(), name.clone(), Option.None) { outcome_yes() } else { outcome_no() },
+        .SceneStep { name, step } => if scene_state_matches(ctx.state.clone(), name.clone(), Option.Some(step.clone())) { outcome_yes() } else { outcome_no() },
     }
+}
+
+/// Whether `filter` accepts callback query `cq` under `ctx`.
+pub fn matches_callback(filter: CallbackFilter, ctx: EventContext, cq: bloodgram.types.CallbackQuery) -> bool {
+    evaluate_callback(filter, ctx, cq).matched
 }
 
 /// Filter for inline query handlers.
@@ -248,35 +338,44 @@ pub enum InlineFilter {
     Custom { func: fn(EventContext, bloodgram.types.InlineQuery) -> bool }
 }
 
-/// Whether `filter` accepts inline query `iq` under `ctx`.
-pub fn matches_inline(filter: InlineFilter, ctx: EventContext, iq: bloodgram.types.InlineQuery) -> bool {
+/// Evaluate `filter` against inline query `iq` under `ctx`, extracting matched values.
+pub fn evaluate_inline(filter: InlineFilter, ctx: EventContext, iq: bloodgram.types.InlineQuery) -> FilterOutcome {
     match filter {
-        .Any => true
-        .QueryPrefix { prefix } => iq.query.starts_with(prefix),
+        .Any => outcome_yes()
+        .QueryPrefix { prefix } => if iq.query.starts_with(prefix) { outcome_entry("query", iq.query.clone()) } else { outcome_no() },
         .State { state } => match ctx.state.clone() {
-            .Some(cur) => cur == state,
-            .None => false,
+            .Some(cur) => if cur == state { outcome_yes() } else { outcome_no() },
+            .None => outcome_no(),
         },
         .AnyOf { filters } => {
             for i in 0..filters.len() {
-                if matches_inline(filters[i].clone(), ctx, iq) { return true }
+                let outcome = evaluate_inline(filters[i].clone(), ctx, iq)
+                if outcome.matched { return outcome }
             }
-            false
+            outcome_no()
         }
         .AllOf { filters } => {
+            let merged = outcome_yes()
             for i in 0..filters.len() {
-                if !matches_inline(filters[i].clone(), ctx, iq) { return false }
+                let outcome = evaluate_inline(filters[i].clone(), ctx, iq)
+                if !outcome.matched { return outcome_no() }
+                merged = outcome_merge(merged, outcome)
             }
-            true
+            merged
         }
         .NoneOf { filters } => {
             for i in 0..filters.len() {
-                if matches_inline(filters[i].clone(), ctx, iq) { return false }
+                if evaluate_inline(filters[i].clone(), ctx, iq).matched { return outcome_no() }
             }
-            true
+            outcome_yes()
         }
-        .Custom { func } => func(ctx, iq),
+        .Custom { func } => if func(ctx, iq) { outcome_yes() } else { outcome_no() },
     }
+}
+
+/// Whether `filter` accepts inline query `iq` under `ctx`.
+pub fn matches_inline(filter: InlineFilter, ctx: EventContext, iq: bloodgram.types.InlineQuery) -> bool {
+    evaluate_inline(filter, ctx, iq).matched
 }
 
 /// Filter for generic update handlers.
@@ -296,35 +395,44 @@ pub enum UpdateFilter {
     Custom { func: fn(EventContext, bloodgram.types.Update) -> bool }
 }
 
-/// Whether `filter` accepts `update` under `ctx`.
-pub fn matches_update(filter: UpdateFilter, ctx: EventContext, update: bloodgram.types.Update) -> bool {
+/// Evaluate `filter` against `update` under `ctx`.
+pub fn evaluate_update(filter: UpdateFilter, ctx: EventContext, update: bloodgram.types.Update) -> FilterOutcome {
     match filter {
-        .Any => true,
-        .Kind { kind } => ctx.update_kind == kind,
+        .Any => outcome_yes(),
+        .Kind { kind } => if ctx.update_kind == kind { outcome_yes() } else { outcome_no() },
         .State { state } => match ctx.state.clone() {
-            .Some(cur) => cur == state,
-            .None => false,
+            .Some(cur) => if cur == state { outcome_yes() } else { outcome_no() },
+            .None => outcome_no(),
         },
         .AnyOf { filters } => {
             for i in 0..filters.len() {
-                if matches_update(filters[i].clone(), ctx, update) { return true }
+                let outcome = evaluate_update(filters[i].clone(), ctx, update)
+                if outcome.matched { return outcome }
             }
-            false
+            outcome_no()
         }
         .AllOf { filters } => {
+            let merged = outcome_yes()
             for i in 0..filters.len() {
-                if !matches_update(filters[i].clone(), ctx, update) { return false }
+                let outcome = evaluate_update(filters[i].clone(), ctx, update)
+                if !outcome.matched { return outcome_no() }
+                merged = outcome_merge(merged, outcome)
             }
-            true
+            merged
         }
         .NoneOf { filters } => {
             for i in 0..filters.len() {
-                if matches_update(filters[i].clone(), ctx, update) { return false }
+                if evaluate_update(filters[i].clone(), ctx, update).matched { return outcome_no() }
             }
-            true
+            outcome_yes()
         }
-        .Custom { func } => func(ctx, update),
+        .Custom { func } => if func(ctx, update) { outcome_yes() } else { outcome_no() },
     }
+}
+
+/// Whether `filter` accepts `update` under `ctx`.
+pub fn matches_update(filter: UpdateFilter, ctx: EventContext, update: bloodgram.types.Update) -> bool {
+    evaluate_update(filter, ctx, update).matched
 }
 
 /// Generic filter with Any or Custom predicate for a typed event.

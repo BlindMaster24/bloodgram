@@ -161,6 +161,7 @@ let report = d.dispatch(bot, update)?
 - Inline: `Any`, `QueryPrefix { prefix }`, `State { state }`, `Custom { func }` and combinators.
 - Generic: `UpdateFilter` with `Any`, `Kind { kind }`, `State { state }`, `Custom { func }` and combinators; typed event kinds use `BasicFilter<T>` (`Any`, `State` or `Custom`).
 - Chat member: `ChatMemberFilter` with `Any`, `State`, `Transition` (status matchers `Any`/`One`/`Many`) and `Custom`; helpers `chat_member_transition` and `chat_member_status`.
+- Extraction: matched filters deliver parsed values to the handler, so handlers do not re-parse. A matched `Command`/`CommandStart` fills `ctx.command` (`CommandMatch { name, mention, args }`, e.g. `ctx.command.args` for the deep-link payload); a matched callback `Equals`/`Prefix` fills `ctx.callback` (`CallbackMatch { data, prefix, parts }` with `parts` unpacked after the prefix); scalar captures merge into `ctx.data` (`command_args`, `text`, `query`, `callback_data`). Extraction is handler-scoped: it is re-evaluated per handler and removed before the next handler in a `Skip` chain. `evaluate_message`/`evaluate_callback`/`evaluate_inline`/`evaluate_update` return the full `FilterOutcome`; `matches_*` remain boolean wrappers. Combinators: `AllOf` merges (first command/callback wins, later entries overwrite), `AnyOf` keeps the first matching outcome, `NoneOf` discards inner extractions.
 
 ## 4. FSM and storage
 

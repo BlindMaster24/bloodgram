@@ -57,6 +57,7 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 - [x] Deterministic audit batch: seeded 300-step fixed-window throttle oracle, generated nested attachment extraction checks, repeated concurrent download order checks and exhaustive story active-period boundaries (396 tests).
 - [x] Polling/webhook robustness batch: routed dispatch failures with update ids, controlled polling with graceful shutdown, exponential fetch-error backoff with bounded jitter, drop_pending, atomic offset persistence, fail-closed webhook secret enforcement in production paths (396 tests).
 - [x] Offline test toolkit batch: `bloodgram.test` builders for all 29 update kinds + `Other`, actor helpers, `CallLog` assertions over actions/stub requests, failure-injection recipes with `FailurePlan`, and generated `fake_result_json` for all 194 methods (393 tests).
+- [x] Filter extraction batch: `FilterOutcome`/`CallbackMatch`, `evaluate_*` filter evaluation, `ctx.command`/`ctx.callback`/scalar captures delivered to matched handlers with combinator merge semantics and skip-chain isolation (399 tests).
 
 Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` method; ephemeral sends go through `sendMessage` with `ephemeral_message_parameters`.
 
