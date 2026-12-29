@@ -7,6 +7,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+#### Security audit: auth freshness, webhook body cap, Redis reply cap
+- WebApp `initData` and Login Widget verification reject duplicate/empty keys and oversized payloads; WebApp now requires a positive `auth_date`. New `auth_date_fresh`, `verify_webapp_init_data_fresh`, `verify_auth_widget_query_fresh` and `verify_auth_widget_fresh` enforce `auth_date` age so signed payloads are not replayable forever.
+- Webhook bodies over `MAX_WEBHOOK_BODY_BYTES` (4 MiB) are rejected with 413 before JSON decoding in all handler paths.
+- Redis TCP replies are capped at 16 MiB instead of buffering unboundedly.
+- Added 4 security regression tests.
+
+
+### Fixed
 #### Transport security audit
 - `execute_raw` now rejects method names that are not plain Bot API identifiers (`bloodgram.transport.valid_method_name`), so a crafted `call_raw` method cannot escape the `/bot<token>/` endpoint via slashes, dot segments, query/fragment delimiters or whitespace.
 - API server origins reject userinfo and backslashes (`https://api.telegram.org@evil.example` no longer silently sends the token to another host), and `execute_raw` / `Bot.download_file` re-validate directly constructed `ApiServer` values before sending.

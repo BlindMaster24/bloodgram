@@ -1,0 +1,33 @@
+namespace bloodgram.tests
+
+test "webapp init data rejects duplicate keys" {
+    let dup = "${WEBAPP_INIT_DATA}&auth_date=1700000000"
+    assert bloodgram.util.verify_webapp_init_data(dup, WEBAPP_TOKEN.clone()) is .None
+    let dup_hash = "${WEBAPP_INIT_DATA}&hash=91386371573689602e8a244a1a03484dc88aa542cfe9615a3168d0f3286ac608"
+    assert bloodgram.util.verify_webapp_init_data(dup_hash, WEBAPP_TOKEN.clone()) is .None
+}
+
+test "webapp fresh verification enforces auth_date age" {
+    let now: i64 = 1700000300
+    assert bloodgram.util.verify_webapp_init_data_fresh(WEBAPP_INIT_DATA.clone(), WEBAPP_TOKEN.clone(), now, 600) is .Some(_)
+    assert bloodgram.util.verify_webapp_init_data_fresh(WEBAPP_INIT_DATA.clone(), WEBAPP_TOKEN.clone(), now, 60) is .None
+    assert bloodgram.util.verify_webapp_init_data_fresh(WEBAPP_INIT_DATA.clone(), WEBAPP_TOKEN.clone(), 1699999000, 600) is .None
+    assert bloodgram.util.verify_webapp_init_data_fresh(WEBAPP_INIT_DATA.clone(), WEBAPP_TOKEN.clone(), now, 0) is .None
+}
+
+test "auth widget fresh verification enforces auth_date age and duplicate keys" {
+    let q = "id=42&first_name=Alice&last_name=Smith&username=alice&photo_url=https%3A%2F%2Fexample.com%2Fp.png&auth_date=1700000000&hash=${WIDGET_SIG}"
+    assert bloodgram.util.verify_auth_widget_query_fresh(q.clone(), WIDGET_TOKEN, 1700000300, 600) is .Some(_)
+    assert bloodgram.util.verify_auth_widget_query_fresh(q.clone(), WIDGET_TOKEN, 1700000300, 60) is .None
+    assert bloodgram.util.verify_auth_widget_query("${q}&id=43", WIDGET_TOKEN) is .None
+}
+
+test "webhook rejects oversized body with 413 before dispatch" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let bot = bloodgram.bot.Bot.new(WS_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let big = "x".repeat(4194305)
+        let reply = bloodgram.webhook.handle_webhook(d, bot, "s3cret", "s3cret", big)
+        assert reply.status == 413
+    }
+}

@@ -58,10 +58,18 @@ priv fn constant_time_eq(a: [u8], b: [u8]) -> bool {
     diff == 0
 }
 
+/// Whether auth_date is within max_age_secs of now_unix (300s future skew).
+pub fn auth_date_fresh(auth_date: i64, now_unix: i64, max_age_secs: i64) -> bool {
+    if auth_date <= 0i64 || now_unix <= 0i64 || max_age_secs <= 0i64 { return false }
+    if auth_date > now_unix + 300i64 { return false }
+    now_unix - auth_date <= max_age_secs
+}
+
 priv struct WebField { priv key: str, priv value: str }
 
 /// Verify Telegram WebApp initData against bot_token and return parsed fields, or None.
 pub fn verify_webapp_init_data(init_data: str, bot_token: str) -> Option<WebAppInitData> {
+    if init_data.len() == 0u64 || init_data.len() > 65536u64 { return Option<WebAppInitData>.None }
     let pairs: Vec<WebField> = []
     let n = init_data.len()
     let start: u64 = 0
@@ -85,6 +93,12 @@ pub fn verify_webapp_init_data(init_data: str, bot_token: str) -> Option<WebAppI
         i += 1
     }
     if pairs.len() == 0 { return Option<WebAppInitData>.None }
+    for a in 0..pairs.len() {
+        if pairs[a].key.len() == 0u64 { return Option<WebAppInitData>.None }
+        for b in a + 1u64..pairs.len() {
+            if pairs[a].key == pairs[b].key { return Option<WebAppInitData>.None }
+        }
+    }
     let hash_value: Option<str> = Option<str>.None
     let signed: Vec<WebField> = []
     for j in 0..pairs.len() {
@@ -129,6 +143,7 @@ pub fn verify_webapp_init_data(init_data: str, bot_token: str) -> Option<WebAppI
     let fields = Map.new<str, str>()
     let query_id: str = ""
     let auth_date: i64 = 0
+    let seen_auth_date = false
     let user: Option<bloodgram.types.User> = Option<bloodgram.types.User>.None
     for j in 0..signed.len() {
         let p = signed[j]
@@ -137,7 +152,7 @@ pub fn verify_webapp_init_data(init_data: str, bot_token: str) -> Option<WebAppI
         if p.key == "auth_date" {
             let parsed: Option<i64> = try { .Some(p.value.parse_i64()?) } catch { std.Malformed { .. } => .None, std.Overflow { .. } => .None }
             match parsed {
-                .Some(v) => auth_date = v,
+                .Some(v) => { auth_date = v; seen_auth_date = true },
                 .None => return Option<WebAppInitData>.None,
             }
         }
@@ -146,7 +161,16 @@ pub fn verify_webapp_init_data(init_data: str, bot_token: str) -> Option<WebAppI
             user = .Some(decoded)
         }
     }
+    if !seen_auth_date || auth_date <= 0i64 { return Option<WebAppInitData>.None }
     .Some(WebAppInitData { query_id, user, auth_date, hash: given, data_check_string: check_string, fields })
+}
+
+/// Verify WebApp initData and require a fresh auth_date. Prefer this over
+/// verify_webapp_init_data: a signed payload is otherwise replayable forever.
+pub fn verify_webapp_init_data_fresh(init_data: str, bot_token: str, now_unix: i64, max_age_secs: i64) -> Option<WebAppInitData> {
+    let data = verify_webapp_init_data(init_data, bot_token) ?? return Option<WebAppInitData>.None
+    if !auth_date_fresh(data.auth_date, now_unix, max_age_secs) { return Option<WebAppInitData>.None }
+    .Some(data)
 }
 
 /// Telegram Login Widget payload after verification.
@@ -224,6 +248,7 @@ priv fn auth_map_get(m: Map<str, str>, key: str) -> Option<str> {
 
 /// Parse and verify a raw URL-encoded Login Widget query string.
 pub fn verify_auth_widget_query(query: str, bot_token: str) -> Option<AuthWidgetData> {
+    if query.len() == 0u64 || query.len() > 65536u64 { return Option<AuthWidgetData>.None }
     let raw_fields: Vec<AuthField> = Vec.new()
     let n = query.len()
     let start: u64 = 0u64
@@ -245,6 +270,12 @@ pub fn verify_auth_widget_query(query: str, bot_token: str) -> Option<AuthWidget
             start = i + 1u64
         }
         i += 1u64
+    }
+    for a in 0..raw_fields.len() {
+        if raw_fields[a].key.len() == 0u64 { return Option<AuthWidgetData>.None }
+        for b in a + 1u64..raw_fields.len() {
+            if raw_fields[a].key == raw_fields[b].key { return Option<AuthWidgetData>.None }
+        }
     }
     let given_hash: str = ""
     let dcs_fields: Vec<AuthField> = Vec.new()
@@ -283,4 +314,16 @@ pub fn verify_auth_widget_query(query: str, bot_token: str) -> Option<AuthWidget
         auth_date: date_val,
         hash: given_hash,
     })
+}
+
+/// Verify a Login Widget query and require a fresh auth_date.
+pub fn verify_auth_widget_query_fresh(query: str, bot_token: str, now_unix: i64, max_age_secs: i64) -> Option<AuthWidgetData> {
+    let data = verify_auth_widget_query(query, bot_token) ?? return Option<AuthWidgetData>.None
+    if !auth_date_fresh(data.auth_date, now_unix, max_age_secs) { return Option<AuthWidgetData>.None }
+    .Some(data)
+}
+
+/// Verify a parsed Login Widget payload and require a fresh auth_date.
+pub fn verify_auth_widget_fresh(data: AuthWidgetData, bot_token: str, now_unix: i64, max_age_secs: i64) -> bool {
+    auth_date_fresh(data.auth_date, now_unix, max_age_secs) && verify_auth_widget(data, bot_token)
 }
