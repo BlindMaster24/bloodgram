@@ -13,7 +13,9 @@ pub enum FsmStrategy {
     /// One state per user across all chats.
     GlobalUser
     /// One shared state for the whole bot.
-    Global,
+    Global
+    /// Separate state per user inside each forum topic, falling back to user-in-chat.
+    UserInTopic,
 }
 
 /// Storage key identifying one FSM record.
@@ -23,11 +25,22 @@ pub struct StorageKey {
     pub chat_id: i64
     pub user_id: i64
     pub thread_id: i64 = 0
+    /// Namespaced sub-record under the same scope ("default" is the main record).
+    pub destiny: str = "default"
 }
 
 /// Stable string form of a storage key.
 pub fn StorageKey.text(k: StorageKey) -> str {
-    "${k.bot_id}:${k.chat_id}:${k.user_id}:${k.thread_id}"
+    if k.destiny == "default" {
+        "${k.bot_id}:${k.chat_id}:${k.user_id}:${k.thread_id}"
+    } else {
+        "${k.bot_id}:${k.chat_id}:${k.user_id}:${k.thread_id}:${k.destiny}"
+    }
+}
+
+/// Same scope under a different destiny namespace (for example "scenes_history").
+pub fn StorageKey.with_destiny(k: StorageKey, destiny: str) -> StorageKey {
+    StorageKey { bot_id: k.bot_id, chat_id: k.chat_id, user_id: k.user_id, thread_id: k.thread_id, destiny: destiny.clone() }
 }
 
 /// An FSM state and its data map for one scope.
@@ -66,6 +79,7 @@ pub fn key_for(strategy: FsmStrategy, bot_id: i64, chat_id: i64, user_id: i64, t
         .ChatTopic => StorageKey { bot_id, chat_id, user_id: 0, thread_id },
         .GlobalUser => StorageKey { bot_id, chat_id: 0, user_id, thread_id: 0 },
         .Global => StorageKey { bot_id, chat_id: 0, user_id: 0, thread_id: 0 },
+        .UserInTopic => StorageKey { bot_id, chat_id, user_id, thread_id },
     }
 }
 

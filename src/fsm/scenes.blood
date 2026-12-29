@@ -3,6 +3,8 @@ namespace bloodgram.scenes
 
 pub const HISTORY_FIELD: str = "scene:history"
 pub const PREFIX: str = "scene:"
+/// Maximum scene history stack depth; oldest entries drop first.
+pub const HISTORY_CAP: u64 = 10u64
 
 @derive(std.Show, std.Eq)
 pub struct SceneInfo {
@@ -92,6 +94,11 @@ pub fn enter_changes(state: Option<str>, data: Map<str, std.json.Value>, target_
         }
         .None => {}
     }
+    while hist.len() > HISTORY_CAP {
+        let trimmed: Vec<str> = Vec.new()
+        for i in 1..hist.len() { trimmed.push(hist[i].clone()) }
+        hist = trimmed
+    }
     let changes: Vec<bloodgram.fsm.FsmChange> = Vec.new()
     changes.push(bloodgram.fsm.FsmChange.SetData { field: HISTORY_FIELD.clone(), value: history_value(hist) })
     changes.push(bloodgram.fsm.FsmChange.SetState { state: target_state.clone() })
@@ -130,4 +137,128 @@ pub fn leave_changes(data: Map<str, std.json.Value>) -> Vec<bloodgram.fsm.FsmCha
 
 pub fn leave(ctx: bloodgram.dispatcher.EventContext) -> Vec<bloodgram.fsm.FsmChange> {
     leave_changes(ctx.fsm_data.clone())
+}
+
+/// Options applied when entering a scene.
+@derive(std.Show, std.Eq, Copy)
+pub struct SceneEnterOptions {
+    pub reset_data_on_enter: bool = false
+    pub reset_history_on_enter: bool = false
+}
+
+/// Enter a scene with reset options: optionally clear data and/or history first.
+pub fn enter_with_options(state: Option<str>, data: Map<str, std.json.Value>, name: str, step: Option<str>, opts: SceneEnterOptions) -> Vec<bloodgram.fsm.FsmChange> {
+    let target = match step.clone() {
+        .Some(st) => scene_step_state(name.clone(), st.clone()),
+        .None => scene_state(name.clone()),
+    }
+    let changes: Vec<bloodgram.fsm.FsmChange> = Vec.new()
+    if opts.reset_data_on_enter {
+        changes.push(bloodgram.fsm.FsmChange.ClearData)
+        if opts.reset_history_on_enter {
+            changes.push(bloodgram.fsm.FsmChange.SetData { field: HISTORY_FIELD.clone(), value: history_value(Vec.new()) })
+        } else {
+            let inner = enter_changes(state.clone(), data.clone(), target.clone())
+            for i in 0..inner.len() { changes.push(inner[i].clone()) }
+            return changes
+        }
+        changes.push(bloodgram.fsm.FsmChange.SetState { state: target.clone() })
+        return changes
+    }
+    if opts.reset_history_on_enter {
+        changes.push(bloodgram.fsm.FsmChange.SetData { field: HISTORY_FIELD.clone(), value: history_value(Vec.new()) })
+        changes.push(bloodgram.fsm.FsmChange.SetState { state: target.clone() })
+        return changes
+    }
+    enter_changes(state.clone(), data.clone(), target.clone())
+}
+
+/// Wizard goto: move to another scene (or step), remembering the current scene.
+pub fn goto_changes(state: Option<str>, data: Map<str, std.json.Value>, name: str, step: Option<str>) -> Vec<bloodgram.fsm.FsmChange> {
+    enter_with_options(state.clone(), data.clone(), name.clone(), step.clone(), SceneEnterOptions {})
+}
+
+/// Wizard retake: re-enter the current scene at its root without pushing history.
+pub fn retake_changes(state: Option<str>, data: Map<str, std.json.Value>) -> Vec<bloodgram.fsm.FsmChange> {
+    let changes: Vec<bloodgram.fsm.FsmChange> = Vec.new()
+    match parse_scene(state.clone()) {
+        .Some(info) => changes.push(bloodgram.fsm.FsmChange.SetState { state: scene_state(info.name.clone()) }),
+        .None => changes.push(bloodgram.fsm.FsmChange.Keep),
+    }
+    changes
+}
+
+/// Wizard back: return to the previous scene from history (leave_changes alias).
+pub fn back_changes(data: Map<str, std.json.Value>) -> Vec<bloodgram.fsm.FsmChange> {
+    leave_changes(data.clone())
+}
+
+/// Wizard exit: clear state and history; optionally clear all FSM data too.
+pub fn exit_changes(data: Map<str, std.json.Value>, clear_data: bool) -> Vec<bloodgram.fsm.FsmChange> {
+    let changes: Vec<bloodgram.fsm.FsmChange> = Vec.new()
+    if clear_data {
+        changes.push(bloodgram.fsm.FsmChange.ClearData)
+    } else {
+        changes.push(bloodgram.fsm.FsmChange.SetData { field: HISTORY_FIELD.clone(), value: history_value(Vec.new()) })
+    }
+    changes.push(bloodgram.fsm.FsmChange.ClearState)
+    changes
+}
+
+/// Declarative scene definition registered in a SceneRegistry.
+@derive(std.Show, std.Eq)
+pub struct SceneDef {
+    pub name: str
+    pub reset_data_on_enter: bool = false
+    pub reset_history_on_enter: bool = false
+    pub callback_query_without_state: bool = false
+}
+
+/// Why a scene definition was rejected.
+@derive(std.Show, std.Eq)
+pub enum SceneRegistryError {
+    Duplicate { name: str }
+    InvalidName { name: str }
+}
+
+/// Registry of scene definitions with duplicate and name validation.
+pub struct SceneRegistry {
+    pub defs: Vec<SceneDef> = Vec.new()
+}
+
+pub fn SceneRegistry.new() -> SceneRegistry {
+    SceneRegistry {}
+}
+
+priv fn valid_scene_name(name: str) -> bool {
+    name.len() > 0u64 && !name.contains(":")
+}
+
+/// Register a scene definition; duplicate or colon/empty names are rejected.
+pub fn SceneRegistry.add(mut r: SceneRegistry, def: SceneDef) -> Result<(), SceneRegistryError> {
+    if !valid_scene_name(def.name.clone()) {
+        return Result.Err(SceneRegistryError.InvalidName { name: def.name.clone() })
+    }
+    for i in 0..r.defs.len() {
+        if r.defs[i].name == def.name {
+            return Result.Err(SceneRegistryError.Duplicate { name: def.name.clone() })
+        }
+    }
+    r.defs.push(def.clone())
+    Result.Ok(())
+}
+
+/// Look up a registered scene definition by name.
+pub fn SceneRegistry.lookup(r: SceneRegistry, name: str) -> Option<SceneDef> {
+    for i in 0..r.defs.len() {
+        if r.defs[i].name == name { return Option.Some(r.defs[i].clone()) }
+    }
+    Option<SceneDef>.None
+}
+
+/// Registered scene names in registration order.
+pub fn SceneRegistry.names(r: SceneRegistry) -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    for i in 0..r.defs.len() { out.push(r.defs[i].name.clone()) }
+    out
 }

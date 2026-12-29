@@ -55,6 +55,8 @@ Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` meth
 
 ## Remaining gaps
 
+- [x] FSM/scenes completeness batch: `UserInTopic` strategy, destiny namespaces with back-compatible key text, scene history cap (10), wizard goto/retake/back/exit transitions, enter reset options, validating `SceneRegistry`, state-group helpers and filters (7 tests). Still deferred: business_connection_id/is_guest/sender_chat key dimensions and scene lifecycle hook dispatch (needs EventContext/dispatcher design).
+
 - [ ] Nested `attach://` strings in other generated unions/types (`InputMedia*`, `InputSticker`, paid media) still use plain `str` fields; cleanup requires a broader generator/type migration so nested file attachments are extracted like story/profile uploads.
 - [ ] Dispatcher `fn` middleware cannot access `RateLimiter`/`Clock` services, so throttling is applied at effectful call sites around dispatch; revisit only if Blood gains effectful/capturing middleware callbacks or a service-aware dispatcher hook is designed.
 

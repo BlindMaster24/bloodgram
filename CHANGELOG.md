@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+#### FSM/scenes completeness
+- Added `FsmStrategy.UserInTopic` (per user inside a forum topic) and destiny namespaces: `StorageKey.destiny` (default keeps historical key text), `StorageKey.with_destiny`, `open_context_destiny`; destiny isolation works identically in Memory, SQLite and Redis backends.
+- Scene history is capped at 10 entries (`bloodgram.scenes.HISTORY_CAP`, oldest dropped first). Added wizard transitions `goto_changes`, `retake_changes`, `back_changes`, `exit_changes`, reset options via `SceneEnterOptions`/`enter_with_options`, and a validating `SceneRegistry`/`SceneDef` (duplicate, empty and colon names rejected).
+- Added state-group helpers `bloodgram.fsm.group_state`/`state_in_group` and `StateGroup` message/callback filters.
+- Added 7 tests covering strategy keys, destiny isolation, history cap, wizard transitions, reset options, registry validation and state-group filters.
+
 #### Deterministic audit tests
 - Added 4 deterministic audit tests: seeded 300-step fixed-window throttle oracle with clock rollback and invalid rules, nested generated attachment extraction for story/profile unions, repeated concurrent download order/request-count checks under `Tasks.Deterministic`, and exhaustive story active-period boundary validation.
 

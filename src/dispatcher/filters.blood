@@ -90,6 +90,8 @@ pub enum MessageFilter {
     Custom { func: fn(EventContext, bloodgram.types.Message) -> bool }
     Scene { name: str }
     SceneStep { name: str, step: str }
+    /// Matches any state in the named state group ("Form:*").
+    StateGroup { group: str }
     ChatId { chat_id: i64 }
     UserId { user_id: i64 }
 }
@@ -153,6 +155,7 @@ pub fn matches_message(filter: MessageFilter, ctx: EventContext, msg: bloodgram.
         .Custom { func } => func(ctx, msg),
         .Scene { name } => scene_state_matches(ctx.state.clone(), name.clone(), Option.None),
         .SceneStep { name, step } => scene_state_matches(ctx.state.clone(), name.clone(), Option.Some(step.clone())),
+        .StateGroup { group } => bloodgram.fsm.state_in_group(ctx.state.clone(), group.clone()),
         .ChatId { chat_id } => match ctx.chat {
             .Some(c) => c.id == chat_id,
             .None => false,
@@ -183,6 +186,8 @@ pub enum CallbackFilter {
     Custom { func: fn(EventContext, bloodgram.types.CallbackQuery) -> bool }
     Scene { name: str }
     SceneStep { name: str, step: str }
+    /// Matches any state in the named state group ("Form:*").
+    StateGroup { group: str }
 }
 
 /// Whether `filter` accepts callback query `cq` under `ctx`.
@@ -222,6 +227,7 @@ pub fn matches_callback(filter: CallbackFilter, ctx: EventContext, cq: bloodgram
         .Custom { func } => func(ctx, cq),
         .Scene { name } => scene_state_matches(ctx.state.clone(), name.clone(), Option.None),
         .SceneStep { name, step } => scene_state_matches(ctx.state.clone(), name.clone(), Option.Some(step.clone())),
+        .StateGroup { group } => bloodgram.fsm.state_in_group(ctx.state.clone(), group.clone()),
     }
 }
 

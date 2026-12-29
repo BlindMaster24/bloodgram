@@ -1,0 +1,147 @@
+namespace bloodgram.tests
+
+priv fn fsmc_apply(key: bloodgram.fsm.StorageKey, changes: Vec<bloodgram.fsm.FsmChange>) needs { bloodgram.fsm.FsmStorage } fails { bloodgram.fsm.StorageError } {
+    for i in 0..changes.len() {
+        match changes[i].clone() {
+            .Keep => {}
+            .SetState { state } => bloodgram.fsm.FsmStorage.set_state(key, Option.Some(state.clone()))?,
+            .ClearState => bloodgram.fsm.FsmStorage.set_state(key, Option.None)?,
+            .SetData { field, value } => bloodgram.fsm.FsmStorage.set_data(key, field.clone(), value.clone())?,
+            .ClearData => bloodgram.fsm.FsmStorage.clear_data(key)?,
+        }
+    }
+}
+
+priv fn fsmc_ctx(state: Option<str>, data: Map<str, std.json.Value>) -> bloodgram.dispatcher.EventContext {
+    bloodgram.dispatcher.EventContext { update_id: 1i64, update_kind: bloodgram.events.UpdateKind.Message, bot_id: 1i64, bot_username: "bot", state: state.clone(), fsm_data: data.clone() }
+}
+
+test "UserInTopic strategy isolates per user inside a forum topic" {
+    assert bloodgram.fsm.key_for(.UserInTopic, 1, 2, 3, 4).text() == "1:2:3:4"
+    assert bloodgram.fsm.key_for(.UserInTopic, 1, 2, 3, 0).text() == "1:2:3:0"
+}
+
+test "destiny namespaces isolate records and keep default key text stable" {
+    let base = bloodgram.fsm.key_for(.UserInChat, 1, 2, 3, 0)
+    assert base.text() == "1:2:3:0"
+    assert base.destiny == "default"
+    let hist = base.with_destiny("scenes_history")
+    assert hist.text() == "1:2:3:0:scenes_history"
+    assert base.with_destiny("default").text() == "1:2:3:0"
+    provide { bloodgram.fsm.MemoryStorage } {
+        bloodgram.fsm.FsmStorage.set_state(base, Option.Some("main"))?
+        bloodgram.fsm.FsmStorage.set_state(hist, Option.Some("history"))?
+        assert (bloodgram.fsm.load_record(base)?).state is .Some("main")
+        assert (bloodgram.fsm.load_record(hist)?).state is .Some("history")
+        let ctx = bloodgram.fsm.open_context_destiny(base, "scenes_history")?
+        assert ctx.state is .Some("history")
+        assert ctx.key.destiny == "scenes_history"
+    }
+}
+
+test "scene history is capped at ten entries dropping the oldest" {
+    let data = Map.new<str, std.json.Value>()
+    let state: Option<str> = Option.None
+    for i in 0..14u64 {
+        let changes = bloodgram.scenes.enter_changes(state.clone(), data.clone(), "scene:s${i}")
+        for j in 0..changes.len() {
+            match changes[j].clone() {
+                .SetData { field, value } => data.insert(field.clone(), value.clone()),
+                .SetState { state: next } => state = Option.Some(next.clone()),
+                _ => {}
+            }
+        }
+    }
+    let hist = bloodgram.scenes.history_from_data(data.clone())
+    assert hist.len() == 10u64
+    assert hist[0u64] == "scene:s3"
+    assert hist[9u64] == "scene:s12"
+    assert bloodgram.scenes.HISTORY_CAP == 10u64
+}
+
+test "wizard goto retake back and exit transitions behave" {
+    provide { bloodgram.fsm.MemoryStorage } {
+        let key = bloodgram.fsm.key_for(.UserInChat, 1, 2, 3, 0)
+        fsmc_apply(key, bloodgram.scenes.enter(fsmc_ctx(Option.None, Map.new()), "menu"))?
+        let rec = bloodgram.fsm.load_record(key)?
+        fsmc_apply(key, bloodgram.scenes.goto_changes(rec.state.clone(), rec.data.clone(), "reg", Option.Some("email")))?
+        let rec2 = bloodgram.fsm.load_record(key)?
+        assert rec2.state is .Some("scene:reg:email")
+        assert bloodgram.scenes.history_from_data(rec2.data.clone()).len() == 1u64
+        // retake re-enters current scene root without pushing history
+        fsmc_apply(key, bloodgram.scenes.retake_changes(rec2.state.clone(), rec2.data.clone()))?
+        let rec3 = bloodgram.fsm.load_record(key)?
+        assert rec3.state is .Some("scene:reg")
+        assert bloodgram.scenes.history_from_data(rec3.data.clone()).len() == 1u64
+        // back returns to previous scene
+        fsmc_apply(key, bloodgram.scenes.back_changes(rec3.data.clone()))?
+        let rec4 = bloodgram.fsm.load_record(key)?
+        assert rec4.state is .Some("scene:menu")
+        // exit clears state and history but keeps other data by default
+        bloodgram.fsm.FsmStorage.set_data(key, "answer", std.json.Value.from_i64(7))?
+        let rec5 = bloodgram.fsm.load_record(key)?
+        fsmc_apply(key, bloodgram.scenes.exit_changes(rec5.data.clone(), false))?
+        let rec6 = bloodgram.fsm.load_record(key)?
+        assert rec6.state is .None
+        assert bloodgram.scenes.history_from_data(rec6.data.clone()).len() == 0u64
+        assert rec6.data.lookup("answer") is .Some(v) && v.as_i64() == .Some(7)
+        // exit with clear_data wipes data too
+        fsmc_apply(key, bloodgram.scenes.exit_changes(rec6.data.clone(), true))?
+        let rec7 = bloodgram.fsm.load_record(key)?
+        assert rec7.data.len() == 0u64
+    }
+}
+
+test "scene enter options reset data and history on enter" {
+    let data = Map.new<str, std.json.Value>()
+    data.insert("answer", std.json.Value.from_i64(7))
+    let seeded = bloodgram.scenes.enter_changes(Option.Some("scene:menu"), data.clone(), "scene:reg")
+    for j in 0..seeded.len() {
+        match seeded[j].clone() {
+            .SetData { field, value } => data.insert(field.clone(), value.clone()),
+            _ => {}
+        }
+    }
+    assert bloodgram.scenes.history_from_data(data.clone()).len() == 1u64
+    let opts = bloodgram.scenes.SceneEnterOptions { reset_data_on_enter: true, reset_history_on_enter: true }
+    let changes = bloodgram.scenes.enter_with_options(Option.Some("scene:reg:email"), data.clone(), "pay", Option.None, opts)
+    provide { bloodgram.fsm.MemoryStorage } {
+        let key = bloodgram.fsm.key_for(.UserInChat, 1, 2, 3, 0)
+        bloodgram.fsm.FsmStorage.save(key, bloodgram.fsm.FsmRecord { state: Option.Some("scene:reg:email"), data: data.clone() })?
+        fsmc_apply(key, changes)?
+        let rec = bloodgram.fsm.load_record(key)?
+        assert rec.state is .Some("scene:pay")
+        assert rec.data.lookup("answer") is .None
+        assert bloodgram.scenes.history_from_data(rec.data.clone()).len() == 0u64
+    }
+}
+
+test "scene registry validates duplicates and invalid names" {
+    let reg = bloodgram.scenes.SceneRegistry.new()
+    let def = bloodgram.scenes.SceneDef { name: "reg", reset_data_on_enter: true }
+    assert reg.add(def.clone()) is .Ok(_)
+    assert reg.add(def.clone()) is .Err(_)
+    assert reg.add(bloodgram.scenes.SceneDef { name: "bad:name" }) is .Err(_)
+    assert reg.add(bloodgram.scenes.SceneDef { name: "" }) is .Err(_)
+    let found = reg.lookup("reg") ?? return
+    assert found.reset_data_on_enter
+    assert reg.lookup("missing") is .None
+    assert reg.names().len() == 1u64
+}
+
+test "state group helpers and filters match group members only" {
+    assert bloodgram.fsm.group_state("Form", "name") == "Form:name"
+    assert bloodgram.fsm.state_in_group(Option.Some("Form:name"), "Form")
+    assert bloodgram.fsm.state_in_group(Option.Some("Form:address:city"), "Form")
+    assert !bloodgram.fsm.state_in_group(Option.Some("Form"), "Form")
+    assert !bloodgram.fsm.state_in_group(Option.Some("Formal:name"), "Form")
+    assert !bloodgram.fsm.state_in_group(Option.None, "Form")
+    let ctx = fsmc_ctx(Option.Some("Form:name"), Map.new())
+    let user = bloodgram.types.User { id: 3, is_bot: false, first_name: "Ann" }
+    let chat = bloodgram.types.Chat { id: 2, type: "private" }
+    let msg = bloodgram.types.Message { message_id: 5, date: 1, chat, from: Option.Some(user), text: Option.Some("hi") }
+    assert bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.StateGroup { group: "Form" }, ctx, msg.clone())
+    assert !bloodgram.dispatcher.matches_message(bloodgram.dispatcher.MessageFilter.StateGroup { group: "Other" }, ctx, msg)
+    let cq = bloodgram.types.CallbackQuery { id: "1", from: bloodgram.types.User { id: 3, is_bot: false, first_name: "Ann" }, chat_instance: "x", data: Option.Some("go") }
+    assert bloodgram.dispatcher.matches_callback(bloodgram.dispatcher.CallbackFilter.StateGroup { group: "Form" }, ctx, cq)
+}

@@ -14,6 +14,11 @@ pub fn open_context(key: StorageKey) -> FsmContext needs { FsmStorage } fails { 
     FsmContext { key, state: rec.state, data: rec.data }
 }
 
+/// Open the FSM context for a destiny namespace under key.
+pub fn open_context_destiny(key: StorageKey, destiny: str) -> FsmContext needs { FsmStorage } fails { StorageError } {
+    open_context(key.with_destiny(destiny))?
+}
+
 /// Reload state and data from storage.
 pub fn FsmContext.reload(mut c: FsmContext) needs { FsmStorage } fails { StorageError } {
     let rec = load_record(c.key)?
@@ -161,5 +166,21 @@ pub fn FsmContext.get_bool(c: FsmContext, field: str) -> Option<bool> {
     match c.get(field) {
         .Some(v) => v.as_bool(),
         .None => Option<bool>.None,
+    }
+}
+
+/// Build an FSM state string for a named state group member ("Form:name").
+pub fn group_state(group: str, name: str) -> str {
+    "${group}:${name}"
+}
+
+/// Whether state belongs to the named state group (StatesGroup analogue).
+pub fn state_in_group(state: Option<str>, group: str) -> bool {
+    match state {
+        .Some(s) => {
+            let prefix = "${group}:"
+            s.starts_with(prefix) && s.len() > prefix.len()
+        }
+        .None => false,
     }
 }
