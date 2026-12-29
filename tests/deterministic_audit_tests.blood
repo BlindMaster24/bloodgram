@@ -1,0 +1,131 @@
+namespace bloodgram.tests
+
+const AUD_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const AUD_STORY_JSON: str = r#"{"ok":true,"result":{"chat":{"id":10,"type":"private"},"id":5}}"#
+const AUD_FILE_JSON: str = r#"{"ok":true,"result":{"file_id":"f1","file_unique_id":"u1","file_path":"files/a.bin","file_size":4}}"#
+
+@derive(std.Show, std.Eq, Copy)
+priv struct AudRng {
+    pub state: u64
+}
+
+priv fn aud_next(mut rng: AudRng) -> u64 {
+    rng.state = rng.state.wrapping_mul(6364136223846793005u64).wrapping_add(1442695040888963407u64)
+    rng.state >> 17u64
+}
+
+priv fn aud_photo() -> bloodgram.types.InputStoryContentUnion {
+    bloodgram.types.InputStoryContentUnion.InputStoryContentPhoto(bloodgram.types.InputStoryContentPhoto {
+        type: "photo",
+        photo: bloodgram.types.InputFileUnion.String("photo-id"),
+    })
+}
+
+test "rate limiter matches fixed-window reference over seeded key/time sequences" {
+    provide { bloodgram.util.MemoryRateLimiter } {
+        let keys: Vec<str> = ["k0", "k1", "k2", "k3", "k4", "k5"]
+        let limits: Vec<u64> = [1u64, 3u64, 5u64, 2u64, 0u64, 1u64]
+        let windows: Vec<u64> = [100u64, 1000u64, 50u64, 1u64, 100u64, 0u64]
+        let starts: Vec<u64> = Vec.filled(keys.len(), 0u64)
+        let expires: Vec<u64> = Vec.filled(keys.len(), 0u64)
+        let counts: Vec<u64> = Vec.filled(keys.len(), 0u64)
+        let rng = AudRng { state: 0x5eed_1234_abcd_9876u64 }
+        let now = 0u64
+        for _step in 0..300u64 {
+            now += aud_next(mut rng) % 80u64
+            if aud_next(mut rng) % 23u64 == 0u64 && now >= 5u64 { now -= 5u64 }
+            let idx = aud_next(mut rng) % keys.len()
+            let limit = limits[idx]
+            let window = windows[idx]
+            let key = keys[idx].clone()
+            let decision = bloodgram.util.RateLimiter.check(key, bloodgram.util.RateLimitRule { limit: limit, window_ms: window }, now)
+            if limit == 0u64 || window == 0u64 {
+                assert !decision.allowed && decision.remaining == 0u64 && decision.retry_after_ms == 0u64
+            } else {
+                let start = starts[idx]
+                let expires_at = expires[idx]
+                if now >= expires_at || now < start {
+                    starts[idx] = now
+                    expires[idx] = now.saturating_add(window)
+                    counts[idx] = 0u64
+                }
+                let count = counts[idx]
+                let expected_allowed = count < limit
+                let expected_remaining = if expected_allowed { limit - (count + 1u64) } else { 0u64 }
+                let expected_retry = if expected_allowed { 0u64 } else { expires[idx].saturating_sub(now) }
+                assert decision.allowed == expected_allowed
+                assert decision.remaining == expected_remaining
+                assert decision.retry_after_ms == expected_retry
+                if expected_allowed { counts[idx] = count + 1u64 }
+            }
+        }
+    }
+}
+
+test "generated nested attachment helpers extract only File variants" {
+    let photo_file = bloodgram.types.InputFile { attach_name: "p", filename: "p.jpg", data: std.bytes.of_str("P"), mime_type: Option.None }
+    let video_file = bloodgram.types.InputFile { attach_name: "v", filename: "v.mp4", data: std.bytes.of_str("V"), mime_type: Option.None }
+    let photo_filled = bloodgram.types.InputStoryContentUnion.InputStoryContentPhoto(bloodgram.types.InputStoryContentPhoto { type: "photo", photo: bloodgram.types.InputFileUnion.File(photo_file) })
+    let photo_string = aud_photo()
+    let post_file = bloodgram.methods.PostStory { business_connection_id: "bc", content: photo_filled, active_period: 86_400i64 }
+    let post_string = bloodgram.methods.PostStory { business_connection_id: "bc", content: photo_string, active_period: 86_400i64 }
+    let files1 = post_file.attachments()
+    let files2 = post_string.attachments()
+    assert files1.len() == 1u64 && files1[0u64].attach_name == "p"
+    assert files2.len() == 0u64
+    let video_filled = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: bloodgram.types.InputFileUnion.File(video_file) })
+    let edit_file = bloodgram.methods.EditStory { business_connection_id: "bc", story_id: 5i64, content: video_filled }
+    let files3 = edit_file.attachments()
+    assert files3.len() == 1u64 && files3[0u64].attach_name == "v"
+    let profile_file = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: bloodgram.types.InputFileUnion.String("id") })
+    let set_my_string = bloodgram.methods.SetMyProfilePhoto { photo: profile_file }
+    assert set_my_string.attachments().len() == 0u64
+    let profile_anim = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoAnimated(bloodgram.types.InputProfilePhotoAnimated { type: "animated", animation: bloodgram.types.InputFileUnion.File(bloodgram.types.InputFile { attach_name: "a", filename: "a.tgs", data: std.bytes.of_str("A"), mime_type: Option.None }) })
+    let set_biz = bloodgram.methods.SetBusinessAccountProfilePhoto { business_connection_id: "bc", photo: profile_anim }
+    let files4 = set_biz.attachments()
+    assert files4.len() == 1u64 && files4[0u64].attach_name == "a"
+}
+
+test "download_many_by_id preserves order across repeated deterministic batches" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, std.tasks.Tasks.Deterministic } {
+        http.ClientStubCtrl.on_post("/bot${AUD_TOKEN}/getFile", 200, AUD_FILE_JSON)
+        http.ClientStubCtrl.on_get("/file/bot${AUD_TOKEN}/files/a.bin", 200, "DATA")
+        let bot = bloodgram.bot.Bot.new(AUD_TOKEN)
+        let ids: Vec<str> = ["f1", "f2", "f3", "f4", "f5"]
+        let ok = true
+        for _round in 0..3u64 {
+            let result = bot.download_many_by_id(ids, 2u64)
+            match result {
+                .Ok(files) => {
+                    if files.len() != 5u64 { ok = false }
+                    for i in 0..files.len() {
+                        if std.text.from_utf8_slice(files[i])? != "DATA" { ok = false }
+                    }
+                }
+                .Err(_) => ok = false,
+            }
+        }
+        assert ok
+        assert http.ClientStubCtrl.request_count() == 30u64
+    }
+}
+
+test "story active period validation accepts exactly the four documented periods" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${AUD_TOKEN}/postStory", 200, AUD_STORY_JSON)
+        let bot = bloodgram.bot.Bot.new(AUD_TOKEN)
+        let candidates: Vec<i64> = [-1i64, 0i64, 1i64, 21_599i64, 21_600i64, 21_601i64, 43_199i64, 43_200i64, 43_201i64, 86_399i64, 86_400i64, 86_401i64, 172_799i64, 172_800i64, 172_801i64, 259_200i64]
+        let accepted = 0u64
+        let rejected = 0u64
+        for i in 0..candidates.len() {
+            let ok = try {
+                let _ = bot.post_story_of("bc", aud_photo(), candidates[i])?
+                true
+            } catch { e => match e { bloodgram.errors.BotError.InvalidInput(_) => false, _ => false } }
+            if ok { accepted += 1u64 } else { rejected += 1u64 }
+        }
+        assert accepted == 4u64
+        assert rejected == 12u64
+        assert http.ClientStubCtrl.request_count() == 4u64
+    }
+}

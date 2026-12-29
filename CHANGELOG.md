@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+#### Deterministic audit tests
+- Added 4 deterministic audit tests: seeded 300-step fixed-window throttle oracle with clock rollback and invalid rules, nested generated attachment extraction for story/profile unions, repeated concurrent download order/request-count checks under `Tasks.Deterministic`, and exhaustive story active-period boundary validation.
+
 #### Keyed rate limiting / throttling
 - Added `bloodgram.util.RateLimiter` shareable service and thread-safe `MemoryRateLimiter` layer implementing fixed-window limits (`RateLimitRule`, `RateLimitDecision`) with `check`, `reset`, `clear`; `check_rate_limit` uses `std.sys.Clock`, while explicit `now_ms` checks are deterministic without a clock.
 - Added user/chat/pair key helpers, invalid-rule denial, expiry/back-clock reset semantics, saturating window expiry and stale-bucket pruning beyond 1024 entries; 4 tests including `std.sys.Clock.Test.advance` and `PoolTasks` concurrency.
