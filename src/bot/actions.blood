@@ -3,6 +3,10 @@ namespace bloodgram.bot
 
 /// Send a sendChatAction request (for example "typing").
 pub fn Bot.send_action(b: Bot, chat_id: bloodgram.types.ChatIdUnion, action: str) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    if !valid_chat_action(action) {
+        fail bloodgram.errors.BotError.InvalidInput("unknown chat action: ${action}")
+    }
     let params = bloodgram.methods.SendChatAction { chat_id: chat_id.clone(), action: action.clone() }
     b.send_chat_action(params)?
 }

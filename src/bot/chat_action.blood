@@ -1,0 +1,83 @@
+/// Chat-action keep-alive sender (aiogram ChatActionSender analogue).
+namespace bloodgram.bot
+
+/// Keep-alive timing for `Bot.with_chat_action`.
+/// Telegram shows a chat action for about 5 seconds, so the default
+/// interval re-sends slightly before it expires.
+pub struct ChatActionConfig {
+    pub interval_ms: u64 = 4500u64
+    pub initial_delay_ms: u64 = 0u64
+}
+
+/// Whether action is one of the eleven Bot API chat actions.
+pub fn valid_chat_action(action: str) -> bool {
+    match action {
+        "typing" | "upload_photo" | "record_video" | "upload_video" | "record_voice" | "upload_voice" | "upload_document" | "choose_sticker" | "find_location" | "record_video_note" | "upload_video_note" => true,
+        _ => false,
+    }
+}
+
+priv fn chat_action_loop(b: Bot, chat_id: bloodgram.types.ChatIdUnion, action: str, cfg: ChatActionConfig, move failure: std.sync.Shared<std.sync.Mutex<Option<bloodgram.errors.BotError>>>) -> std.Result<u64, bloodgram.errors.BotError> needs { http.Client, std.sys.Clock, std.tasks.Tasks } {
+    if cfg.initial_delay_ms > 0u64 {
+        match try { std.tasks.sleep(std.time.millis(cfg.initial_delay_ms.to_i64()))?; true } catch { std.tasks.Cancelled { .. } => false } {
+            true => {}
+            false => { std.sync.Shared.release_mutex(move failure); return .Ok(0u64) }
+        }
+    }
+    let sent: u64 = 0u64
+    loop {
+        let attempt: std.Result<bool, bloodgram.errors.BotError> = try { .Ok(b.send_action(chat_id, action)?) } catch { e => .Err(e) }
+        match attempt {
+            .Ok(_) => { sent += 1u64 }
+            .Err(e) => {
+                std.sync.Shared.with_mutex<Option<bloodgram.errors.BotError>, ()>(failure, { mut cell => cell = Option.Some(e.clone()) })
+                std.sync.Shared.release_mutex(move failure)
+                return .Err(e)
+            }
+        }
+        match try { std.tasks.sleep(std.time.millis(cfg.interval_ms.to_i64()))?; true } catch { std.tasks.Cancelled { .. } => false } {
+            true => {}
+            false => { std.sync.Shared.release_mutex(move failure); return .Ok(sent) }
+        }
+    }
+}
+
+/// Run work while a background task keeps the chat action alive,
+/// re-sending it every `cfg.interval_ms` until work finishes.
+/// The sender is cancelled and joined before returning, so no action
+/// is sent after this call. A sender failure surfaces as `BotError`
+/// when work itself succeeds; a work failure takes precedence.
+/// Invalid action, chat id or interval fail before work runs.
+pub fn Bot.with_chat_action<T>(b: Bot, chat_id: bloodgram.types.ChatIdUnion, action: str, cfg: ChatActionConfig, work: () -> std.Result<T, bloodgram.errors.BotError>) -> T needs { http.Client, std.sys.Clock, std.tasks.Tasks } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    if !valid_chat_action(action) {
+        fail bloodgram.errors.BotError.InvalidInput("unknown chat action: ${action}")
+    }
+    if cfg.interval_ms == 0u64 {
+        fail bloodgram.errors.BotError.InvalidInput("chat action interval_ms must be positive")
+    }
+    let bot = b.clone()
+    let chat = chat_id.clone()
+    let act = action.clone()
+    let outcome: std.Result<T, bloodgram.errors.BotError> = .Err(bloodgram.errors.BotError.InvalidInput("unreachable"))
+    let failure: std.sync.Shared<std.sync.Mutex<Option<bloodgram.errors.BotError>>> = std.sync.Shared.new_mutex<Option<bloodgram.errors.BotError>>(Option<bloodgram.errors.BotError>.None)
+    scope {
+        let task = fork { chat_action_loop(bot, chat, act, cfg, move failure.share()) }
+        outcome = work()
+        std.tasks.Task.cancel(move task)
+    }
+    let sender: std.Result<u64, bloodgram.errors.BotError> = match std.sync.Shared.with_mutex<Option<bloodgram.errors.BotError>, Option<bloodgram.errors.BotError>>(failure, { cell => cell.clone() }) {
+        .Some(e) => .Err(e),
+        .None => .Ok(0u64),
+    }
+    std.sync.Shared.release_mutex(move failure)
+    match outcome {
+        .Ok(value) => {
+            match sender {
+                .Ok(_) => value,
+                .Err(e) => fail e,
+            }
+        }
+        .Err(e) => fail e,
+    }
+}

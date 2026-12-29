@@ -153,3 +153,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 
 ## 2026-12-29 — dispatcher perf smoke
 - Added `examples/perf_smoke.blood` (parse_command / matches_message / context_for, 100k iters, checksums). Reason: no perf harness existed; establish a repeatable smoke before hotspot work. First numbers taken under heavy parallel agent load, so they are an upper bound, not a baseline: ~61/98/40/19 us/op respectively.
+- Chat-action keep-alive batch: added `Bot.with_chat_action` scoped sender (fork + Task.cancel/join, sender error surfaces, work error wins), `valid_chat_action` validation in `send_action`, `startgroup_link`/`startapp_link`, base64url payload codec and chat-member status predicates. Reason: aiogram gaps 27/25/28. 7 tests.

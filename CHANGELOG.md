@@ -61,6 +61,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 #### Widget production fallback
 - Telegram blocks `sendWidget`/`sendSharedWidget` in production for general bots (`INPUT_MEDIA_WIDGET_NOT_ALLOWED`, even in private chats; test server only, no return date announced). Docs and helper doc comments now say so instead of implying production use.
 - Added `Bot.send_widget_with_fallback` / `Bot.send_shared_widget_with_fallback` with `WidgetFallback` (explicit text or reused widget caption, parse mode, inline buttons) returning `WidgetSendOutcome { message, used_fallback }`; only the production-block error falls back, other errors propagate, and the fallback is validated before sending. Added `bloodgram.errors.WIDGET_NOT_ALLOWED` plus `TelegramError.is_widget_not_allowed()` / `BotError.is_widget_not_allowed()`. 6 regression tests.
+#### Chat-action keep-alive and deep-link utilities
+- Added `Bot.with_chat_action(chat, action, ChatActionConfig) { work }`: a background task re-sends the chat action every `interval_ms` (default 4500, optional `initial_delay_ms`) while work runs, then is cancelled and joined so nothing is sent afterwards; a sender failure surfaces as `BotError` when work succeeds (aiogram ChatActionSender analogue, without its unretrieved worker exception). `Bot.send_action` now validates the eleven Bot API actions and the chat id before any request (`valid_chat_action`).
+- Added `startgroup_link`, `startapp_link` (512-char payload), `encode_payload`/`decode_payload` unpadded base64url start-payload codec, and `is_chat_member_status`/`is_chat_admin_status` predicates.
+- Added 7 tests (555 total).
 
 #### FSM/scenes completeness
 - Added `FsmStrategy.UserInTopic` (per user inside a forum topic) and destiny namespaces: `StorageKey.destiny` (default keeps historical key text), `StorageKey.with_destiny`, `open_context_destiny`; destiny isolation works identically in Memory, SQLite and Redis backends.
