@@ -1,6 +1,6 @@
 # bloodgram guide
 
-Complete walkthrough of the public API of `bloodgram` on Blood 0.0.26 (Bot API 10.5). For installation and a first bot see [GETTING_STARTED.md](GETTING_STARTED.md); for task recipes see [COOKBOOK.md](COOKBOOK.md); for offline testing see [TESTING.md](TESTING.md).
+Complete walkthrough of the public API of `bloodgram` on Blood 0.0.26 (Bot API 10.5), i.e. current unreleased `main`; the `@v1.1.0` release predates the post-1.1 helpers below. For installation and a first bot see [GETTING_STARTED.md](GETTING_STARTED.md); for task recipes see [COOKBOOK.md](COOKBOOK.md); for offline testing see [TESTING.md](TESTING.md).
 
 ## 1. Bot client
 
@@ -20,11 +20,11 @@ let msg = bot.send_message(bloodgram.methods.SendMessage {
 - `bot.call_with_files<P, R>(method, params, files)` sends multipart requests. Upload methods with `InputFileUnion.File(InputFile { attach_name, filename, data, mime_type })` switch to multipart automatically.
 - `bot.call_raw(method, params_json, files)` returns `std.json.Value` for unmodelled or experimental methods.
 - `bot.get_me()` caches the bot profile and `bot.username()` returns the cached username; `bot.download_file(file_path)` and `bot.download_to_file(file_path, dest_path)` fetch files.
-- `token_bot_id(token)` extracts the numeric prefix without performing I/O. `valid_token` and `redact_token` live in `bloodgram`.
+- `bloodgram.bot.token_bot_id(token)` extracts the numeric prefix without performing I/O. `valid_token` and `redact_token` live in the root `bloodgram` namespace.
 
 ### Convenience helpers on `Bot`
 
-Helpers are thin typed wrappers over generated methods and live in `src/bot/actions.blood` and `src/bot/send_long.blood`:
+Helpers are thin typed wrappers over generated methods and live mainly in `src/bot/actions.blood`, with long-text sending in `src/bot/send_long.blood` and bounded concurrent downloads in `src/bot/concurrent.blood` (see "Bounded concurrent downloads" below); structured presets/validators and rate limiting live in `src/util/` (`admin.blood`, `stickers.blood`, `throttle.blood`):
 
 - Text and formatting: `send_html`, `send_markdown_v2`, `send_long_text` (splits at UTF-16 boundaries preserving entities).
 - Actions: `send_action`, `typing`.
@@ -57,7 +57,7 @@ Helpers are thin typed wrappers over generated methods and live in `src/bot/acti
 - `bloodgram.transport.TransportConfig` controls base URL, connect/headers/total/idle timeouts and maximum response size. `bloodgram.transport.execute_raw` and `execute_with_retry` implement JSON/multipart requests and retry policy.
 - Retryable failures are API `429`/`5xx` responses and transport errors marked retryable; `retry_after` is honoured and delays back off exponentially up to `retry_max_ms`.
 - `bloodgram.errors.TelegramError` carries `code`, `description`, `retry_after` and `migrate_to_chat_id`; `BotError` wraps `Api`, `Transport`, `InvalidToken`, `BadResponse`, `Decode`, `Storage` and `InvalidInput` (pre-flight helper validation) failures.
-- `bloodgram.multipart.build(params_json, files, boundary)` encodes multipart bodies; `content_type(boundary)` returns the header value.
+- `bloodgram.multipart.build(params_json, files, boundary)` encodes multipart bodies; `bloodgram.multipart.content_type(boundary)` returns the header value.
 - Multipart boundaries are validated with `valid_boundary(boundary)` (1-70 chars of `A-Z a-z 0-9 - _ .`); `build` rejects invalid or conflicting boundaries. `boundary_conflicts(params_json, files, boundary)` checks `--boundary` in decoded JSON parameters (including nested values and `\uXXXX` escapes) and file bytes; `choose_boundary(base, params_json, files)` appends `_1`, `_2`, ... with 70-character-safe truncation until no conflict (falling back to `bloodgram` for an invalid base). `Bot.call_raw` uses `choose_boundary` automatically, so params or file payloads containing a would-be boundary cannot corrupt multipart requests. Filenames and field names escape quotes/backslashes and collapse control characters to spaces; MIME types sanitize control characters and fall back to `application/octet-stream` when empty.
 - `parse_response(body, status)` requires a JSON object envelope with boolean `ok`; `ok=false` parses `error_code`/`description`/`parameters` into `BotError.Api`, `ok=true` with a non-2xx HTTP status fails `BadResponse`, and missing/malformed `result` fails `BadResponse`. `retry_delay_ms(attempt, retry_after_secs, base_ms, max_ms)` caps retries at `max_ms`, treats zero base/max as zero delay, ignores non-positive `retry_after` hints and never overflows.
 
@@ -117,7 +117,7 @@ let report = d.dispatch(bot, update)?
 
 - Handlers are plain functions `fn(EventContext, Event) -> HandlerOutput`; they cannot capture or have `needs`/`fails`, so side effects are returned as `Action` values executed by the dispatcher with the bot.
 - `HandlerResult`: `Handled` stops after this handler, `Skip` runs its actions and continues to the next matching handler, `Stop` cancels the update.
-- `HandlerOutput` builders: `handled()`, `skip()`, `stop()`, `text(chat_id, text)`, `answer_callback(id, text)`, `with_fsm_changes(changes)`.
+- `HandlerOutput` builders: `handled()`, `skip()`, `stop()`, `text(chat_id, text)`, `answer_callback(id, text = .None)`, and `out.with_fsm_changes(changes)` (appends FSM changes to an existing output).
 - Actions: `Action.call<P>(method, params)`, `Action.call_with_files`, `Action.answer_callback`, `Action.answer_callback_url`, `Action.chat_action`, `Action.edit_text`, `Action.delete_message`.
 - Registration methods: `use_middleware`, `on_message`, `on_callback_query`, `on_inline_query`, `on_chosen_inline_result`, `on_chat_member`, `on_poll`, `on_poll_answer`, `on_pre_checkout_query`, `on_shipping_query`, `on_chat_join_request`, `on_message_reaction`, `on_business_connection` and `on_update`.
 - Middleware is `fn(EventContext, Update) -> MiddlewareOutcome`; register it with `d.use_middleware(mw)` and return `Continue { ctx, update }` to enrich context or replace the update, or `Stop { ctx }`.
@@ -146,9 +146,9 @@ ctx.set_state(Option.Some("scene:form:name"))?
 ctx.set_data("name", std.json.Value.Str { value: "Ann" })?
 ```
 
-- `FsmStorage` is a service with `load`, `save`, `clear`, `set_state`, `set_data`, `clear_data`; shipped layers are `MemoryStorage`, `SqliteStorage(path)` (on `pkg/bsqlite`), `SqliteStorageTtl(path, ttl_secs)` (sliding expiry, requires `std.sys.Clock`) and `RedisFsmStorage(prefix)` (requires a `RedisLink` layer such as `RedisTcp(addr, port)`, needs `std.sys.Net`).
+- `FsmStorage` is a service with `load`, `save`, `clear`, `set_state`, `set_data`, `clear_data`; shipped layers are `MemoryStorage`, `SqliteStorage(path)` (on `pkg/bsqlite`), `SqliteStorageTtl(path, ttl_secs)` (sliding expiry, requires `std.sys.Clock`) and `RedisFsmStorage(prefix)` (requires a `RedisLink` layer such as `RedisTcp(ipv4_bits, port)`, needs `std.sys.Net`).
 - `SqliteStorage` migrates legacy `fsm` tables automatically, adds `expires_at` and records `schema_version` in `fsm_meta`.
-- Redis storage speaks RESP2; `encode_resp_command` and `decode_resp_reply` are public for reusable client code.
+- Redis storage speaks RESP2 over a new TCP connection per command (no AUTH/TLS/SELECT support; `RedisTcp` takes raw IPv4 bits as `u32`); `encode_resp_command` and `decode_resp_reply` are public for reusable client code.
 - Provide a storage layer: `provide { http.Client.Host, bloodgram.fsm.MemoryStorage }`.
 - Storage keys isolate records by bot, chat, user and thread; `d.set_fsm_strategy(.UserInChat)` selects the default strategy (`UserInChat`), alternatives are `.Chat`, `.ChatTopic`, `.GlobalUser` and `.Global`.
 - Dispatcher loads the record into `ctx.state`/`ctx.fsm_data`, then applies `HandlerOutput.fsm` changes (`SetState`, `ClearState`, `SetData`, `ClearData`, `Keep`).
@@ -162,6 +162,7 @@ ctx.set_data("name", std.json.Value.Str { value: "Ann" })?
 - `enter`, `enter_step` and `leave` return `Vec<FsmChange>`; `step_change` returns a single `FsmChange`. `enter_changes`/`leave_changes` are the pure variants.
 - `history` and `history_from_data` expose the navigation stack stored under the reserved FSM data key (`bloodgram.scenes.HISTORY_FIELD`).
 - `bloodgram.fsm` also exposes step-oriented helpers: `scene_state(scene, step)`, `parse_scene_state(state)`, `is_in_scene(state, scene)`, `scene_enter(scene, step)` and `scene_leave()`.
+- Do not confuse the two helper sets: `bloodgram.scenes` is context/history-oriented (`scene_state(name)`, `is_in_scene(ctx, name)`, `enter`/`leave` returning `Vec<FsmChange>`), while `bloodgram.fsm` is state-string/step-oriented (`scene_state(scene, step)`, `is_in_scene(state, scene)`, `scene_enter`/`scene_leave` returning a single `FsmChange`). Always qualify with the namespace.
 
 ## 5. Polling and webhooks
 
@@ -175,7 +176,7 @@ ctx.set_data("name", std.json.Value.Str { value: "Ann" })?
 
 - Escaping: `escape_html`, `escape_markdown_v2`.
 - UTF-16: `utf16_len`, `utf16_to_byte`, `utf16_slice`.
-- Entity builders: `entity(kind, offset, length)`, `text_link_entity`, `bold_entity`, `italic_entity`, `code_entity`, `pre_entity(offset, length, language)`, `link_entity`, `underline_entity`, `strikethrough_entity`, `spoiler_entity`.
+- Entity builders: `entity(kind, offset, length)`, `text_link_entity`, `bold_entity`, `italic_entity`, `code_entity`, `pre_entity(offset, length, language = .None)` (`language: Option<str>`), `link_entity`, `underline_entity`, `strikethrough_entity`, `spoiler_entity`.
 - Parsing formatted text into plain text plus entities: `parse_html(input)` and `parse_markdown_v2(input)` return `ParsedText` and fail with typed errors on malformed markup.
 - Rendering plain text plus entities back to markup: `unparse_html(text, entities)` and `unparse_markdown_v2(text, entities)` handle nested/crossing entities, links, mentions, code/pre language, HTML-only blockquote/custom emoji and Telegram `date_time` entities (`<tg-time unix="..." format="...">`, with `r|w?[dD]?[tT]?` format validation; `<span class="tg-spoiler">` parses as spoiler). Adjacent identical entities are merged so consecutive italic/underline markers stay unambiguous, and HTML attribute values (pre language, custom emoji ids, link URLs) escape `&`, `<`, `>` and `"`. MarkdownV2 markers for overlapping same-type spans and touching italic/underline runs are inherently ambiguous in the format itself; keep such entities disjoint when targeting MarkdownV2.
 - Splitting: `truncate_text(text, entities, max_utf16)` and `split_text(text, entities, max_utf16)` return `TextChunk` values with entities clipped/shifted; `Bot.send_long_text` sends all chunks. `split_text` never drops text: for a positive `max_utf16`, if the limit is smaller than the next code point (for example 1 with an emoji), that chunk includes the whole surrogate pair.

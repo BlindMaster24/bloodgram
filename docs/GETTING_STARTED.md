@@ -40,7 +40,7 @@ Package {
 }
 ```
 
-Then add the library (the `--caps` flags grant `bloodgram` its clock, filesystem and networking needs):
+Then add the latest release (the `--caps` flags grant `bloodgram` its clock, filesystem and networking needs). Note: `@v1.1.0` is the Blood 0.0.25-era release; the Blood 0.0.26 API described in these docs is unreleased `main` until the next minor release:
 
 ```sh
 blood pkg add github:BlindMaster24/bloodgram@v1.1.0 --caps .Clock --caps .Fs --caps .Net
@@ -124,7 +124,7 @@ For multi-step conversations use FSM state and scenes:
 
 See `examples/fsm_form.blood`, [GUIDE.md](GUIDE.md) section 4 and [COOKBOOK.md](COOKBOOK.md).
 
-For persistence across restarts replace `MemoryStorage` with `bloodgram.fsm.SqliteStorage(path)` and provide `std.sys.SystemFs` / `std.sys.SystemEnv` as needed.
+For persistence across restarts replace `MemoryStorage` with `bloodgram.fsm.SqliteStorage(path)` (or `SqliteStorageTtl(path, ttl_secs)` for sliding expiry, which also needs a `std.sys.Clock` layer) and provide `std.sys.SystemFs` / `std.sys.SystemEnv`; for multiple processes use `RedisFsmStorage(prefix)` with a `RedisTcp(ipv4_bits, port)` link layer instead. The production webhook recipe in [COOKBOOK.md](COOKBOOK.md) shows the full layer set.
 
 ## 7. Next steps
 

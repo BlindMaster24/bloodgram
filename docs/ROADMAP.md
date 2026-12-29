@@ -41,23 +41,25 @@ Every release updates `CHANGELOG.md`, `package.blood`, `blood-resource.json`, RE
 
 ## Post-1.1 backlog (additive, 1.x)
 
+All items below are done on `main` and unreleased; the package version is still `1.1.0` and the next minor release has not been cut yet. Remaining known gaps are tracked in [PLAN.md](PLAN.md).
+
 - [x] Optional Redis FSM storage (RESP2 codec + `FsmStorage` layer) — on main, unreleased.
 - [x] SQLite FSM TTL and schema migrations — on main, unreleased.
 - [x] Dispatcher error handlers and nested `Router` composition (`include`, `to_dispatcher`, `include_router`) done on main (unreleased).
 - [x] Payment/game, inline/WebApp/prepared-message and Stars/gift/paid-media/invoice-link Bot helpers with pre-flight validation done on main (unreleased).
 - [x] Deterministic property corpus tests and full parser/formatter/multipart fuzz hardening done on main (unreleased).
 - [x] Expanded cookbook examples for production webhook deployment (reverse proxy TLS, systemd, persistent storage, secret rotation, status checks) — done on main, unreleased.
-- [x] EventContext coverage audit over every UpdateKind and variant (direct-messages topic thread fallback, business-connection chat synthesis) — on agent/gram, unreleased.
-- [x] Generated Bot API 10.5 surface audit over all 194 schema methods (generator field/wrapper/return/default/attachment tests and runtime stub tests for new method families) — on agent/gram, unreleased.
-- [x] Transport/multipart/retry/webhook hardening (boundary selection/conflict fixes, zero-base backoff guard, strict response status handling, constant-time webhook secret compare, deterministic property corpora) — on agent/gram, unreleased.
-- [x] End-to-end integration tests for nested routers + Memory/SQLite/Redis FSM + error handlers + auto-answer callbacks + WebhookApp — on agent/gram, unreleased.
-- [x] Administration/forum helper batch: moderation, bulk messages, caption/media edits, invite/subscription links, join requests, forum topics, permission/admin-rights presets and topic icon colors — on agent/gram, unreleased.
-- [x] Media/file/sticker helper batch: media URL/coordinate/venue/live-photo validation, download-by-id helpers, full sticker/sticker-set helper family and sticker validation constants — on agent/gram, unreleased.
-- [x] New 10.5 surface helper batch: business accounts, gift/Stars queries and transfers, checklists, managed bots, verification and emoji status — on agent/gram, unreleased.
-- [x] Rich message/widget/profile helper batch: rich messages/drafts, interactive widgets, bot profile/commands, chat/default menu buttons — on agent/gram, unreleased.
-- [x] Nested story/profile upload extraction in generator plus validated story, ephemeral, guest, suggested-post, scoped-command, default-admin-rights and profile-photo helpers - on agent/gram, unreleased.
-- [x] Optional bounded concurrent download batch via `std.tasks.all_n` with PoolTasks and deterministic scheduler tests - on agent/gram, unreleased.
-- [x] Per-chat/user fixed-window rate limiter (`RateLimiter`/`MemoryRateLimiter`) with Clock.Test deterministic tests - on agent/gram, unreleased.
-- [x] Deterministic audit tests for throttling, nested attachment extraction, concurrent download ordering and story period boundaries - on agent/gram, unreleased.
+- [x] EventContext coverage audit over every UpdateKind and variant (direct-messages topic thread fallback, business-connection chat synthesis) — on main, unreleased.
+- [x] Generated Bot API 10.5 surface audit over all 194 schema methods (generator field/wrapper/return/default/attachment tests and runtime stub tests for new method families) — on main, unreleased.
+- [x] Transport/multipart/retry/webhook hardening (boundary selection/conflict fixes, zero-base backoff guard, strict response status handling, constant-time webhook secret compare, deterministic property corpora) — on main, unreleased.
+- [x] End-to-end integration tests for nested routers + Memory/SQLite/Redis FSM + error handlers + auto-answer callbacks + WebhookApp — on main, unreleased.
+- [x] Administration/forum helper batch: moderation, bulk messages, caption/media edits, invite/subscription links, join requests, forum topics, permission/admin-rights presets and topic icon colors — on main, unreleased.
+- [x] Media/file/sticker helper batch: media URL/coordinate/venue/live-photo validation, download-by-id helpers, full sticker/sticker-set helper family and sticker validation constants — on main, unreleased.
+- [x] New 10.5 surface helper batch: business accounts, gift/Stars queries and transfers, checklists, managed bots, verification and emoji status — on main, unreleased.
+- [x] Rich message/widget/profile helper batch: rich messages/drafts, interactive widgets, bot profile/commands, chat/default menu buttons — on main, unreleased.
+- [x] Nested story/profile upload extraction in generator plus validated story, ephemeral, guest, suggested-post, scoped-command, default-admin-rights and profile-photo helpers - on main, unreleased.
+- [x] Optional bounded concurrent download batch via `std.tasks.all_n` with PoolTasks and deterministic scheduler tests - on main, unreleased.
+- [x] Per-chat/user fixed-window rate limiter (`RateLimiter`/`MemoryRateLimiter`) with Clock.Test deterministic tests - on main, unreleased.
+- [x] Deterministic audit tests for throttling, nested attachment extraction, concurrent download ordering and story period boundaries - on main, unreleased.
 
-Items move into `docs/PLAN.md` when actively scheduled.
+New items move into `docs/PLAN.md` when actively scheduled.

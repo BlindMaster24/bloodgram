@@ -10,12 +10,12 @@ Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) p
 
 `v1.1.0` latest release — stable core, **196 tests** at release; current `main` adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game helpers, inline/WebApp and Stars/gift/payment helpers, property/fuzz corpus tests, multipart boundary hardening, nested router composition, PR #3 audit fixes, PR #4 follow-ups, EventContext/generated-surface audits, transport/multipart hardening, end-to-end integration tests, PR #11 audit fixes, PR #12 BloodPkg badge, moderation/topic, media/sticker, business/Stars/checklist/managed-bot/verification and rich-message/widget/profile helper batches, nested story/profile uploads, remaining 10.5 helper gaps and bounded concurrent downloads, keyed rate limiting and deterministic audit tests with **386 tests** passing on Blood `0.0.26` with a pinned Bot API `10.5` schema and reproducible generator.
 
-The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, whose cryptography is unaudited; review [SECURITY.md](SECURITY.md) before deploying to production.
+The public API follows Semantic Versioning (see [docs/ROADMAP.md](docs/ROADMAP.md)); the Awesome Blood catalog still lists maturity as `beta` because the library depends on Blood's pre-alpha HTTP/TLS packages, whose cryptography is unaudited; review [SECURITY.md](SECURITY.md) before deploying to production.
 
 ## Features
 
 ### Generated Bot API 10.5 surface
-- Pinned schema snapshot (`schema/`) plus a deterministic Blood generator (`tools/botapi_gen`).
+- Pinned schema snapshot (`schema/`) plus a deterministic Blood generator (`tools/botapi_gen.blood`).
 - 38 enums, 395 structs, 37 unions, 194 method parameter structs, a method catalog and 193 typed `Bot` wrappers.
 - Generator audit tests verify every schema method produces its parameter struct, field mappings, attachment helper, typed wrapper, catalog return type and `DefaultBotProperties` application; runtime stub tests cover new 10.5 method families and multi-file uploads.
 - `InputFile` attachment support (`attach://`) and typed `MessageOrBoolUnion` / `ChatIdUnion` / media helpers.
@@ -53,7 +53,7 @@ The library API is stable. It depends on Blood's pre-alpha HTTP/TLS packages, wh
 
 ### Testing and examples
 - Offline update builders and action inspection helpers in `bloodgram.test`.
-- Runnable examples: `echo` (smoke), `echo_bot` (polling), `fsm_form` (scenes + SQLite-ready FSM), `webhook_bot` (`WebhookApp`).
+- Runnable examples: `echo` (smoke), `echo_bot` (polling), `fsm_form` (scenes + in-memory FSM), `webhook_bot` (`WebhookApp`).
 
 ### Tooling and CI
 - CI pinned to Blood `0.0.26`, `blood check`, `blood test`, `blood lint`, smoke example build and run, cache pruning.
@@ -89,7 +89,7 @@ Package {
 }
 ```
 
-Then add the library (the `--caps` flags grant `bloodgram` its clock, filesystem and networking needs):
+Then add the latest release (the `--caps` flags grant `bloodgram` its clock, filesystem and networking needs). Note: `@v1.1.0` is the Blood 0.0.25-era release; the Blood 0.0.26 API described in this README is unreleased `main` until the next minor release:
 
 ```sh
 blood pkg add github:BlindMaster24/bloodgram@v1.1.0 --caps .Clock --caps .Fs --caps .Net
@@ -154,7 +154,7 @@ blood build bloodgram.examples.echo_bot.main -o echo_bot
 
 | Path | Package | Description |
 |---|---|---|
-| `src/` | `bloodgram` | Hand-written library sources: `bot/`, `dispatcher/`, `fsm/`, `util/`, `test/`, `types/` |
+| `src/` | `bloodgram` | Hand-written library sources: root modules (`lib`, `errors`, `token`, `polling`, `webhook`) plus `bot/`, `dispatcher/`, `fsm/`, `util/`, `test/`, `types/` |
 | `src/generated/` | `bloodgram` | Generated Bot API enums, types, unions, method structs, catalog and Bot wrappers |
 | `schema/` | — | Pinned Bot API 10.5 snapshot and derived enums/unions/methods metadata |
 | `tools/` | `bloodgram.tools` | Deterministic Bot API 10.5 code generator (`botapi_gen`) |
@@ -171,7 +171,7 @@ blood build bloodgram.examples.echo_bot.main -o echo_bot
 | [docs/COOKBOOK.md](docs/COOKBOOK.md) | Task-oriented recipes for common bot features and production webhook deployment |
 | [docs/TESTING.md](docs/TESTING.md) | Offline testing with stubs, fake updates, temp SQLite and CI gates |
 | [docs/DESIGN.md](docs/DESIGN.md) | Architecture, data model and design decisions |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Release scope, semantic versioning policy and post-1.0 backlog |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Release scope, semantic versioning policy and post-1.1 backlog |
 | [docs/PLAN.md](docs/PLAN.md) | Current development status and checklist |
 | [docs/DEVLOG.md](docs/DEVLOG.md) | Chronological development log |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes in Keep a Changelog format |

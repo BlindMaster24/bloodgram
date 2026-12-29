@@ -7,8 +7,9 @@
 ```sh
 blood check
 blood test
-blood lint
-blood build bloodgram.examples.echo.main -o echo
+blood lint --format=compact
+blood build bloodgram.examples.echo.main -o .tmp_build.exe
+rm .tmp_build.exe
 ```
 
 `blood test` discovers tests in `tests/` and inline `test "..."` blocks. Each test title is a sentence and each fact has its own `assert`.
@@ -178,7 +179,7 @@ See the production deployment section of [COOKBOOK.md](COOKBOOK.md) for reverse 
 
 ## Deterministic and corpus tests
 
-Current suite: **386 tests**. Use fixed tokens, update ids and timestamps.
+Current suite: **386 tests** across the workspace (373 in `tests/`, 11 in `tools/`, 1 inline in `src/lib.blood`, 1 in `examples/echo.blood`). Use fixed tokens, update ids and timestamps.
 
 - Deterministic seeded generators (fixed LCG seeds in `tests/property_corpus_tests.blood`, `tests/parser_fuzz_hardening_tests.blood` and `tests/corpus_hardening_tests.blood`) build text, entity and command corpora without randomness or clock dependence.
 - Escape/parse and unparse/parse invariants cover HTML and MarkdownV2 with ASCII reserved characters, Cyrillic, emoji, attributeless/quoted HTML attributes, crossing/nested entities, links, mentions, pre/code blocks and UTF-16 surrogate offsets. Generated entity sets match valid Telegram combinations: code/pre do not overlap other entities, link-like entities do not overlap, and MarkdownV2 corpora avoid overlapping same-type spans and touching italic/underline boundaries where MarkdownV2 markers are ambiguous.
@@ -201,14 +202,14 @@ The repository lints with Blood's linter; common findings:
 
 ## CI gates
 
-`.github/workflows/ci.yml` runs on pushes and pull requests that touch code:
+`.github/workflows/ci.yml` runs on pushes to `main`, pull requests and manual dispatch, except that `paths-ignore` skips push/PR runs whose changes are only Markdown (`**/*.md`), `docs/**`, `LICENSE`, `blood-resource.json` or `.gitignore` — so documentation-only changes do not run CI and snippet breakage in docs is not caught there. Code runs use the pinned Blood 0.0.26 `setup-blood` action and a cached Blood store (`BLOOD_DB`), then:
 
 1. `blood pkg fetch`
 2. `blood pkg lock --frozen`
 3. `blood check`
 4. `blood test`
 5. `blood lint`
-6. `blood build bloodgram.examples.echo.main`
-7. Run the built example and compare its output to `hello from bloodgram (Telegram Bot API 10.5)`.
+6. `blood build bloodgram.examples.echo.main -o "$RUNNER_TEMP/echo"`
+7. Run `"$RUNNER_TEMP/echo"` and compare its output to `hello from bloodgram (Telegram Bot API 10.5)`.
 
 The Blood package store is cached and pruned daily by the `prune-caches` workflow (`.github/workflows/cache-prune.yml`) to the newest three entries.

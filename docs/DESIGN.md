@@ -13,19 +13,19 @@
 examples/          runnable programs
 tests/             offline unit/integration suites
 src/test/          fake updates and action accessors
-src/util/          pure text, entities, keyboards, links, admin/sticker presets and validators, webapp crypto helpers
+src/util/          pure text, entities, keyboards, links, admin/sticker presets and validators, rate limiting, webapp crypto helpers
 src/dispatcher/    handlers, filters, middleware, actions, update events
-src/fsm/           FsmStorage contract, MemoryStorage, SQLite, scenes, context
+src/fsm/           FsmStorage contract, MemoryStorage, SQLite/TTL, Redis, scenes, context
 src/polling.blood  getUpdates loop
 src/webhook.blood  webhook handler + http.App layer
-src/bot/           Bot client, transport, multipart, convenience helpers
+src/bot/           Bot client, transport, multipart, convenience helpers, concurrent downloads
 src/types/         handwritten InputFile and union helpers
 src/generated/     generated code only (enums, types, methods)
 tools/             deterministic generator
 schema/            pinned Bot API 10.5 snapshot + metadata
 ```
 
-Dependencies point downward: `util` is pure; `fsm` depends only on std/p`bsqlite`; `dispatcher` depends on types/fsm/util; `polling`/`webhook` compose dispatcher and bot; `bot` depends on transport and generated methods.
+Dependencies point downward: `util` is pure apart from service-backed rate limiting (`RateLimiter`/`MemoryRateLimiter`); `fsm` depends on std, `pkg/bsqlite` for SQLite storage and `std.sys.Net` for the Redis TCP transport; `dispatcher` depends on types/fsm/util; `polling`/`webhook` compose dispatcher and bot; `bot` depends on transport, generated methods and util validators/presets, with `std.tasks.Tasks` only for bounded concurrent downloads.
 
 ## Generated data model
 
@@ -33,7 +33,7 @@ Dependencies point downward: `util` is pure; `fsm` depends only on std/p`bsqlite
 - String enums from Bot API are generated as Blood enums with `@std.Json(rename: ...)` values.
 - Union types are generated as Blood enums with payload variants and a handwritten `std.Json` implementation: tagged by the discriminator field where the Bot API defines one, try-decode for untagged object unions, and explicit handling for `ChatId`, `InputFileOrString`, `MaybeInaccessibleMessage` and `RichText`.
 - `InputFile` is a handwritten upload descriptor (`attach_name`, `filename`, `data`, `mime_type`) serialized as `attach://<name>` with multipart file parts.
-- The generator is a deterministic Blood program (`tools/botapi_gen`); regenerating from the pinned schema reproduces `src/generated/` byte-for-byte.
+- The generator is a deterministic Blood program (`tools/botapi_gen.blood`); regenerating from the pinned schema reproduces `src/generated/` byte-for-byte.
 
 ## Bot client and transport
 
@@ -62,7 +62,7 @@ Dependencies point downward: `util` is pure; `fsm` depends only on std/p`bsqlite
 
 ## FSM and scenes
 
-- `FsmStorage` is a shareable service with six operations (`load`, `save`, `clear`, `set_state`, `set_data`, `clear_data`). `MemoryStorage` uses a shared mutex map; `SqliteStorage` opens the database file per operation with `pkg/bsqlite`, stores state nullable and data as JSON.
+- `FsmStorage` is a shareable service with six operations (`load`, `save`, `clear`, `set_state`, `set_data`, `clear_data`). `MemoryStorage` uses a shared mutex map; `SqliteStorage` opens the database file per operation with `pkg/bsqlite`, stores state nullable and data as JSON, migrates legacy tables and records `schema_version`; `SqliteStorageTtl` adds sliding expiry; `RedisFsmStorage` speaks RESP2 over a `RedisLink` layer (`RedisTcp` in production) with atomic per-field updates.
 - `FsmStrategy` determines the key layout through `key_for`: user-in-chat (default), chat-wide, forum-topic, global-user and global.
 - Scenes are encoded in the FSM state string as `scene:<name>` or `scene:<name>:<step>`. Navigation history lives in FSM data and pure helpers return `Vec<FsmChange>` so handlers stay effect-free.
 
@@ -82,7 +82,7 @@ Dependencies point downward: `util` is pure; `fsm` depends only on std/p`bsqlite
 
 - No runtime introspection or pydantic-style dynamic validation: filtering, dependency injection and middleware are typed Blood constructs.
 - Timestamps and durations are integers (Unix time) at the API boundary.
-- The generator is a Blood program (`tools/botapi_gen`), not Python codegen.
+- The generator is a Blood program (`tools/botapi_gen.blood`), not Python codegen.
 - Webhook layer requires a router service layer because Blood function pointers cannot cross worker threads.
 - Error handling uses Blood `fails` rows (`BotError`) rather than exception classes.
 

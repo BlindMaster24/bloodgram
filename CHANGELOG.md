@@ -25,7 +25,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Added ephemeral helpers `send_ephemeral_text_to`, `send_ephemeral_callback_text_to`, `edit_ephemeral_message_text_of`, `edit_ephemeral_message_caption_of`, `edit_ephemeral_message_media_of`, `edit_ephemeral_message_reply_markup_of`, `delete_ephemeral_message_of` (ephemeral sending uses `sendMessage` with `ephemeral_message_parameters`; no `sendEphemeralMessage` exists in pinned schema).
 - Added `answer_guest_query_of`, `approve_suggested_post_of`, `decline_suggested_post_of`, `set_commands_scoped_of`, `get_my_default_administrator_rights_of`, `set_my_default_administrator_rights_of`, `set_my_profile_photo_of`, `remove_my_profile_photo_of` with pre-flight validation and 7 runtime tests plus generator coverage.
 
-- BloodPkg README badge (PR #12).
 #### Rich messages, widgets, bot profile and menu buttons
 - Added rich/draft helpers: `send_rich_message_of`, `send_rich_message_draft_of`, `send_message_draft_of` with content-form, draft-id, thread-id and 4096-char text validation.
 - Added widget helpers: `send_widget_of` (`WidgetOptions`), `send_shared_widget_of` (`SharedWidgetOptions`), `answer_widget_query_of`, `edit_message_widget_data_of`, `edit_shared_widget_data_of` with HTML/data/caption/dimension/cache-time validation.
@@ -89,13 +88,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Fixed `unparse_html` to escape attribute quotes in pre language and custom emoji ids.
 - Fixed `unparse_markdown_v2` to merge adjacent identical entities so consecutive italic/underline markers are not reinterpreted as the wrong entity type.
 - PR #4 follow-ups merged: `EventContext` fills `user` from chat boost/removed boost sources; HTML5 numeric character reference rules (NUL, surrogates and out-of-range map to U+FFFD; C1 controls use the Windows-1252 mapping table); generator `is_file_param` helper and `uploadStickerFile` multipart regression test.
-- PR #5-#8 documentation and doc-comment corrections merged: fresh-project install/grants steps, compiling cookbook snippets, API reference/comment fixes, release-history/test-count/workflow-path/provenance fixes.
 - Imported the audit fixes from PR #3 (merged): safe `retry_after` cap without integer overflow; MIME header CRLF sanitization; `InputFile` attachment collection for `setChatPhoto`, `setWebhook` and `uploadStickerFile`; `RichTextMention` uses the `mention` tag while `text_mention` stays for user mentions; venue variants decode before location subsets; `EventContext` fills user/chat/thread for all update payloads; case-insensitive command mentions; root scene detection in `is_in_scene`; accurate `scene_leave` docs; UTF-16 slice overflow guard; strict deep-link username validation; whitespace-aware `parse_command` trimming; HTML quoted-attribute tag ends and numeric character references; MarkdownV2 pre escapes, link labels with formatting/code spans/escapes, identical-span closing order and missing-user mentions; LivePhoto media conversion.
 - Fixed `split_text` to include the next whole code point when a positive `max_utf16` cannot fit it instead of stopping early and dropping remaining text.
 
 ### Documentation
+- PR #5-#8 documentation and doc-comment corrections merged: fresh-project install/grants steps, compiling cookbook snippets, API reference/comment fixes, release-history/test-count/workflow-path/provenance fixes.
 - Added a production webhook deployment guide to `docs/COOKBOOK.md`: stateless `WebhookRouter` with nested `Router`, persistent SQLite/Redis FSM storage, Caddy/Nginx TLS reverse proxy configs, systemd unit, secret rotation, status-code behavior and staging verification commands.
-- Synchronized README, GUIDE, COOKBOOK, TESTING, GETTING_STARTED, PLAN, ROADMAP, DESIGN and DEVLOG with the post-1.1 batches and the 287-test suite.
+- Synchronized README, GUIDE, COOKBOOK, TESTING, GETTING_STARTED, PLAN, ROADMAP, DESIGN, SECURITY, AGENTS and DEVLOG with the post-1.1 batches on `main`, the Blood 0.0.26 pin and the 386-test suite; corrected layout maps, CI description, scene-helper guidance and cookbook snippet style.
+- Added the BloodPkg README badge (PR #12).
 
 ## [1.1.0] - 2026-12-28
 

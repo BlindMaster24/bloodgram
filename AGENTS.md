@@ -5,13 +5,13 @@ Telegram Bot API framework for the Blood programming language (Bot API 10.5 base
 ## Layout
 
 - `src/` — hand-written library sources: `errors.blood`, `token.blood`, `lib.blood`, `polling.blood`, `webhook.blood`.
-- `src/bot/` — Bot client, HTTP transport, multipart encoder, convenience helpers, long-text sender.
+- `src/bot/` — Bot client, HTTP transport, multipart encoder, convenience helpers, long-text sender, bounded concurrent downloads (`concurrent.blood`).
 - `src/dispatcher/` — dispatcher, nested router composition, filters, actions, context, update events, chat-member filter.
 - `src/fsm/` — FSM contract/storage, context helpers, scenes, SQLite and Redis backends.
-- `src/util/` — text/UTF-16, HTML/MarkdownV2 parse/unparse, keyboards, media, callbacks, links, split, WebApp/Login Widget verification.
+- `src/util/` — text/UTF-16, HTML/MarkdownV2 parse/unparse, keyboards, media, callbacks, links, split, WebApp/Login Widget verification, admin/sticker presets and validators (`admin.blood`, `stickers.blood`), keyed rate limiting (`throttle.blood`).
 - `src/types/` — hand-written type extensions (InputFile, union helpers, shared JSON helpers).
 - `src/test/` — offline update builders and action inspection helpers.
-- `src/generated/` — generated code only (`enums/`, `types/`, `methods/`); regenerate with `tools/botapi_gen`, never edit by hand.
+- `src/generated/` — generated code only (`enums/`, `types/`, `methods/`); regenerate with `tools/botapi_gen.blood`, never edit by hand.
 - `schema/` — pinned Bot API 10.5 snapshot plus derived enums/unions/methods metadata and provenance.
 - `tools/` — deterministic Blood code generator (`bloodgram.tools.botapi_gen`).
 - `tests/` — unit and integration tests.
@@ -21,7 +21,7 @@ Telegram Bot API framework for the Blood programming language (Bot API 10.5 base
 ## Workflow
 
 - Run `blood guide list` and `blood guide` for language syntax and laws; run `blood guide std` for typed standard-library signatures.
-- Inner loop: `blood test`. Finish gate: `blood check`, `blood test`, `blood lint`, then `blood build bloodgram.examples.echo.main -o echo`.
+- Inner loop: `blood test`. Finish gate (same as `docs/PLAN.md`): `blood check`, `blood test`, `blood lint --format=compact`, then `blood build bloodgram.examples.echo.main -o .tmp_build.exe` and delete the binary; update `CHANGELOG.md`, docs and `docs/DEVLOG.md` for the batch.
 - Regenerate after schema changes: `blood build bloodgram.tools.botapi_gen.main -o .tools-gen.exe`, run it from the repository root, then delete the binary.
 - The compiler is pinned to `0.0.26` in `workspace.blood`. In non-interactive shells set `BLOOD_TOOLCHAIN_AUTO=1` so Blood can download the pinned toolchain without prompting.
 - Do not commit build outputs; `.blood/`, `target/`, `outputs/`, and built binaries are ignored.
