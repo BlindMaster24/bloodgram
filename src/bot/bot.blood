@@ -40,6 +40,20 @@ pub struct DefaultBotProperties {
 /// Explicit per-call fields win; sub-flag defaults fill fields the
 /// composite default or the explicit options leave unset. Returns `.None`
 /// only when neither explicit options nor any default is set.
+priv fn opt_bool_or(primary: Option<bool>, secondary: Option<bool>) -> Option<bool> {
+    match primary {
+        .Some(v) => Option.Some(v),
+        .None => secondary,
+    }
+}
+
+priv fn opt_str_or(primary: Option<str>, secondary: Option<str>) -> Option<str> {
+    match primary {
+        .Some(v) => Option.Some(v.clone()),
+        .None => secondary.clone(),
+    }
+}
+
 pub fn DefaultBotProperties.apply_link_preview_options(d: DefaultBotProperties, explicit: Option<bloodgram.types.LinkPreviewOptions>) -> Option<bloodgram.types.LinkPreviewOptions> {
     let has_sub = d.link_preview_is_disabled.is_some() || d.link_preview_prefer_small_media.is_some() || d.link_preview_prefer_large_media.is_some() || d.link_preview_show_above_text.is_some()
     if explicit.is_none() && d.link_preview_options.is_none() && !has_sub {
@@ -50,21 +64,15 @@ pub fn DefaultBotProperties.apply_link_preview_options(d: DefaultBotProperties, 
         .None => bloodgram.types.LinkPreviewOptions {},
     }
     let base = match explicit.clone() {
-        .Some(o) => bloodgram.types.LinkPreviewOptions {
-            is_disabled: o.is_disabled ?? fallback.is_disabled,
-            url: o.url.clone() ?? fallback.url.clone(),
-            prefer_small_media: o.prefer_small_media ?? fallback.prefer_small_media,
-            prefer_large_media: o.prefer_large_media ?? fallback.prefer_large_media,
-            show_above_text: o.show_above_text ?? fallback.show_above_text,
-        },
+        .Some(o) => o,
         .None => fallback,
     }
     .Some(bloodgram.types.LinkPreviewOptions {
-        is_disabled: base.is_disabled ?? d.link_preview_is_disabled,
+        is_disabled: opt_bool_or(base.is_disabled, d.link_preview_is_disabled),
         url: base.url.clone(),
-        prefer_small_media: base.prefer_small_media ?? d.link_preview_prefer_small_media,
-        prefer_large_media: base.prefer_large_media ?? d.link_preview_prefer_large_media,
-        show_above_text: base.show_above_text ?? d.link_preview_show_above_text,
+        prefer_small_media: opt_bool_or(base.prefer_small_media, d.link_preview_prefer_small_media),
+        prefer_large_media: opt_bool_or(base.prefer_large_media, d.link_preview_prefer_large_media),
+        show_above_text: opt_bool_or(base.show_above_text, d.link_preview_show_above_text),
     })
 }
 
@@ -77,7 +85,7 @@ pub fn DefaultBotProperties.apply_reply_parameters(d: DefaultBotProperties, expl
                 message_id: rp.message_id,
                 chat_id: rp.chat_id.clone(),
                 ephemeral_message_id: rp.ephemeral_message_id,
-                allow_sending_without_reply: rp.allow_sending_without_reply ?? d.allow_sending_without_reply,
+                allow_sending_without_reply: opt_bool_or(rp.allow_sending_without_reply, d.allow_sending_without_reply),
                 quote: rp.quote.clone(),
                 quote_parse_mode: rp.quote_parse_mode.clone(),
                 quote_entities: rp.quote_entities.clone(),
@@ -91,14 +99,14 @@ pub fn DefaultBotProperties.apply_reply_parameters(d: DefaultBotProperties, expl
     }
 }
 
-priv fn json_object_has(keys: Vec<str>, key: str) -> bool {
+priv fn json_object_has(keys: buf<str>, key: str) -> bool {
     for i in 0..keys.len() {
         if keys[i] == key { return true }
     }
     false
 }
 
-priv fn json_object_set(mut keys: Vec<str>, mut values: Vec<std.json.Value>, key: str, value: std.json.Value) {
+priv fn json_object_set(mut keys: buf<str>, mut values: buf<std.json.Value>, key: str, value: std.json.Value) {
     for i in 0..keys.len() {
         if keys[i] == key {
             values[i] = value.clone()
@@ -156,7 +164,7 @@ pub fn DefaultBotProperties.apply_to_params_json(d: DefaultBotProperties, method
         let explicit: Option<bloodgram.types.LinkPreviewOptions> = try {
             let raw = std.json.Value.Object { keys: out_keys.clone(), values: out_values.clone() }.get("link_preview_options")?
             Option.Some(std.json.decode<bloodgram.types.LinkPreviewOptions>(raw.encode())?)
-        } catch { _ => Option.None }
+        } catch { std.NotFound { .. } => Option.None, std.json.Bad { .. } => Option.None }
         match d.apply_link_preview_options(explicit) {
             .Some(v) => json_object_set(mut out_keys, mut out_values, "link_preview_options", json_value_of(v)),
             .None => {}
@@ -166,7 +174,7 @@ pub fn DefaultBotProperties.apply_to_params_json(d: DefaultBotProperties, method
         let explicit: Option<bloodgram.types.ReplyParameters> = try {
             let raw = std.json.Value.Object { keys: out_keys.clone(), values: out_values.clone() }.get("reply_parameters")?
             Option.Some(std.json.decode<bloodgram.types.ReplyParameters>(raw.encode())?)
-        } catch { _ => Option.None }
+        } catch { std.NotFound { .. } => Option.None, std.json.Bad { .. } => Option.None }
         match d.apply_reply_parameters(explicit) {
             .Some(v) => json_object_set(mut out_keys, mut out_values, "reply_parameters", json_value_of(v)),
             .None => {}

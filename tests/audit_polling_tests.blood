@@ -3,7 +3,7 @@ namespace bloodgram.tests
 const AU_POLL_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
 
 test "poll_once saturates the offset at the largest update id" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${AU_POLL_TOKEN}/getUpdates", 200, r#"{"ok":true,"result":[{"update_id":9223372036854775807}]}"#)
         let bot = bloodgram.bot.Bot.new(AU_POLL_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()

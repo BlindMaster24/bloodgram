@@ -24,7 +24,7 @@ priv layer PrRouter: bloodgram.webhook.WebhookRouter {
 }
 
 test "poll_once routes dispatch failures with the update id and error" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${PR_TOKEN}/getUpdates", 200, PR_GET_ONE_JSON)
         http.ClientStubCtrl.on_post("/bot${PR_TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}"#)
         let bot = bloodgram.bot.Bot.new(PR_TOKEN)
@@ -52,7 +52,7 @@ test "polling backoff doubles, clamps to the maximum and applies bounded jitter"
 }
 
 test "controlled polling backs off on fetch errors and gives up after the configured retries" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${PR_TOKEN}/getUpdates", 500, r#"{"ok":false,"error_code":500,"description":"Internal Server Error"}"#)
         let bot = bloodgram.bot.Bot.new(PR_TOKEN)
         bot.max_retries = 0
@@ -70,7 +70,7 @@ test "controlled polling backs off on fetch errors and gives up after the config
 }
 
 test "controlled polling propagates a non-retryable fetch error immediately" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${PR_TOKEN}/getUpdates", 401, r#"{"ok":false,"error_code":401,"description":"Unauthorized"}"#)
         let bot = bloodgram.bot.Bot.new(PR_TOKEN)
         bot.max_retries = 0
@@ -84,7 +84,7 @@ test "controlled polling propagates a non-retryable fetch error immediately" {
 }
 
 test "controlled polling stops before fetching when stop was requested" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let bot = bloodgram.bot.Bot.new(PR_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
         let control = bloodgram.polling.PollingControl.new()
@@ -100,7 +100,7 @@ test "controlled polling stops before fetching when stop was requested" {
 }
 
 test "controlled polling drops pending updates before the first fetch when configured" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${PR_TOKEN}/deleteWebhook", 200, r#"{"ok":true,"result":true}"#)
         http.ClientStubCtrl.on_post("/bot${PR_TOKEN}/getUpdates", 200, r#"{"ok":true,"result":[]}"#)
         let bot = bloodgram.bot.Bot.new(PR_TOKEN)
@@ -141,7 +141,7 @@ test "webhook secret validation follows the Bot API charset and length" {
 }
 
 test "strict webhook handling fails closed without a configured secret" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${PR_TOKEN}/sendMessage", 200, PR_SEND_JSON)
         let bot = bloodgram.bot.Bot.new(PR_TOKEN)
         let d = bloodgram.dispatcher.Dispatcher.new()
@@ -158,7 +158,7 @@ test "strict webhook handling fails closed without a configured secret" {
 }
 
 test "WebhookApp fails closed when no secret is configured" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, PrRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(PR_TOKEN), "") } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter, PrRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(PR_TOKEN), "") } {
         http.ClientStubCtrl.on_post("/bot${PR_TOKEN}/sendMessage", 200, PR_SEND_JSON)
         let resp = http.call(http.Method.Post, "/webhook", "", PR_UPDATE_BODY)
         assert resp.status == 500u16

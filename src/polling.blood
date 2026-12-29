@@ -204,7 +204,7 @@ pub fn run_polling_controlled(
     move control: PollingControl,
     max_batches: u64,
     start_offset: i64,
-) -> PollRunOutcome needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } fails { bloodgram.errors.BotError } {
+) -> PollRunOutcome needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
     let reports: Vec<bloodgram.dispatcher.DispatchReport> = []
     let failures: Vec<PollFailure> = []
     let fetch_errors: u64 = 0
@@ -240,7 +240,7 @@ pub fn run_polling_controlled(
         match outcome {
             .Ok(out) => {
                 offset = out.next_offset
-                for i in 0..out.reports.len() { reports.push(out.reports[i]) }
+                for i in 0..out.reports.len() { reports.push(out.reports[i].clone()) }
                 for i in 0..out.failures.len() { failures.push(out.failures[i].clone()) }
                 batches += 1
                 consecutive_errors = 0

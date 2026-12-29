@@ -63,7 +63,7 @@ pub fn handle_webhook_strict(
     secret: str,
     header_secret: str,
     body: str,
-) -> WebhookReply needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } {
+) -> WebhookReply needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } {
     if !valid_webhook_secret(secret) {
         return WebhookReply { status: 500, body: "webhook secret not configured" }
     }

@@ -81,24 +81,36 @@ priv fn validate_media_fields(media: str, caption: Option<str>, parse_mode: Opti
     validate_text_parse_mode(caption, parse_mode)?
 }
 
+priv fn validate_media_file(media: bloodgram.types.InputFileUnion, caption: Option<str>, parse_mode: Option<str>) fails { bloodgram.errors.BotError } {
+    match media {
+        .String(url) => validate_media_fields(url, caption, parse_mode)?,
+        .File(file) => {
+            if file.attach_name.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("media attach_name must not be empty") }
+            if file.filename.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("media filename must not be empty") }
+            validate_optional_text(caption, 1024u64, "caption")?
+            validate_text_parse_mode(caption, parse_mode)?
+        }
+    }
+}
+
 priv fn validate_media_union(item: bloodgram.types.MediaUnion) fails { bloodgram.errors.BotError } {
     match item {
-        .InputMediaAudio(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaDocument(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaLivePhoto(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaPhoto(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaVideo(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaAudio(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaDocument(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaLivePhoto(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaPhoto(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaVideo(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
     }
 }
 
 priv fn validate_input_media(item: bloodgram.types.InputMediaUnion) fails { bloodgram.errors.BotError } {
     match item {
-        .InputMediaAnimation(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaAudio(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaDocument(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaLivePhoto(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaPhoto(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaVideo(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaAnimation(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaAudio(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaDocument(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaLivePhoto(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaPhoto(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaVideo(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
     }
 }
 

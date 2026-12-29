@@ -222,13 +222,10 @@ pub fn evaluate_message(filter: MessageFilter, ctx: EventContext, msg: bloodgram
             }
             outcome_yes()
         }
-        .Custom { func } => func(ctx, msg),
-        .Scene { name } => scene_state_matches(ctx.state.clone(), name.clone(), Option.None),
-        .SceneStep { name, step } => scene_state_matches(ctx.state.clone(), name.clone(), Option.Some(step.clone())),
-        .StateGroup { group } => bloodgram.fsm.state_in_group(ctx.state.clone(), group.clone()),
         .Custom { func } => if func(ctx, msg) { outcome_yes() } else { outcome_no() },
         .Scene { name } => if scene_state_matches(ctx.state.clone(), name.clone(), Option.None) { outcome_yes() } else { outcome_no() },
         .SceneStep { name, step } => if scene_state_matches(ctx.state.clone(), name.clone(), Option.Some(step.clone())) { outcome_yes() } else { outcome_no() },
+        .StateGroup { group } => if bloodgram.fsm.state_in_group(ctx.state.clone(), group.clone()) { outcome_yes() } else { outcome_no() },
         .ChatId { chat_id } => match ctx.chat {
             .Some(c) => if c.id == chat_id { outcome_yes() } else { outcome_no() },
             .None => outcome_no(),
@@ -306,13 +303,10 @@ pub fn evaluate_callback(filter: CallbackFilter, ctx: EventContext, cq: bloodgra
             }
             outcome_yes()
         }
-        .Custom { func } => func(ctx, cq),
-        .Scene { name } => scene_state_matches(ctx.state.clone(), name.clone(), Option.None),
-        .SceneStep { name, step } => scene_state_matches(ctx.state.clone(), name.clone(), Option.Some(step.clone())),
-        .StateGroup { group } => bloodgram.fsm.state_in_group(ctx.state.clone(), group.clone()),
         .Custom { func } => if func(ctx, cq) { outcome_yes() } else { outcome_no() },
         .Scene { name } => if scene_state_matches(ctx.state.clone(), name.clone(), Option.None) { outcome_yes() } else { outcome_no() },
         .SceneStep { name, step } => if scene_state_matches(ctx.state.clone(), name.clone(), Option.Some(step.clone())) { outcome_yes() } else { outcome_no() },
+        .StateGroup { group } => if bloodgram.fsm.state_in_group(ctx.state.clone(), group.clone()) { outcome_yes() } else { outcome_no() },
     }
 }
 
