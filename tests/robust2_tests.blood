@@ -1,0 +1,106 @@
+namespace bloodgram.tests
+
+test "Redis reply buffer cap rejects growth past the limit" {
+    assert !bloodgram.fsm.redis_buffer_would_exceed(0u64, 16u64, 16u64)
+    assert bloodgram.fsm.redis_buffer_would_exceed(16u64, 1u64, 16u64)
+    assert bloodgram.fsm.redis_buffer_would_exceed(8u64, 9u64, 16u64)
+    assert bloodgram.fsm.redis_buffer_would_exceed(8u64, 1u64, 0u64)
+    assert bloodgram.fsm.REDIS_MAX_REPLY_BYTES >= 1_048_576u64
+}
+
+test "Redis send progress requires forward movement within the frame" {
+    assert bloodgram.fsm.redis_send_progress(0u64, 4u64, 10u64) == Option.Some(4u64)
+    assert bloodgram.fsm.redis_send_progress(4u64, 6u64, 10u64) == Option.Some(10u64)
+    assert bloodgram.fsm.redis_send_progress(4u64, 0u64, 10u64) is .None
+    assert bloodgram.fsm.redis_send_progress(4u64, 7u64, 10u64) is .None
+    assert bloodgram.fsm.redis_send_progress(10u64, 1u64, 10u64) is .None
+}
+
+priv fn robust2_serve_once(listener: std.os.Fd, reply: str) -> bool needs { std.sys.Net } {
+    try {
+        let fd = std.sys.Net.accept(listener)?
+        defer std.sys.Net.close_quiet(move fd)
+        let scratch = std.bytes.Bytes.new()
+        let _ = std.sys.Net.recv(fd, mut scratch)?
+        let out = std.bytes.Bytes.new()
+        for i in 0..reply.len() { out.push_byte(reply.byte(i)) }
+        let sent = 0u64
+        while sent < out.len() {
+            let n = std.sys.Net.send_from(fd, out, sent)?
+            if n == 0u64 { return false }
+            sent += n
+        }
+        true
+    } catch { std.sys.IoError { .. } => false }
+}
+
+test "RedisTcp exchange reads a reply over loopback" {
+    provide { std.sys.Net.Live, std.tasks.PoolTasks } {
+        let listener = std.sys.Net.listen(std.sys.SocketAddr.localhost(0u16), std.sys.ListenOptions { backlog: 4 })?
+        defer std.sys.Net.close_quiet(move listener)
+        let port = std.sys.Net.local_port(listener)?
+        scope {
+            let server = fork { robust2_serve_once(listener, "+OK\r\n") }
+            provide { bloodgram.fsm.RedisTcp(0x7f000001u32, port) } {
+                let args: Vec<str> = Vec.new()
+                args.push("PING")
+                let outcome: Result<bloodgram.fsm.RedisReply, bloodgram.fsm.StorageError> = try {
+                    .Ok(bloodgram.fsm.RedisLink.exchange(args)?)
+                } catch { e => .Err(e) }
+                let ok = match outcome { .Ok(.Simple(s)) => s == "OK", _ => false }
+                assert ok
+            }
+            assert std.tasks.Task.join_ok(move server)
+        }
+    }
+}
+
+test "RedisTcp exchange fails instead of buffering an oversized reply" {
+    provide { std.sys.Net.Live, std.tasks.PoolTasks } {
+        let listener = std.sys.Net.listen(std.sys.SocketAddr.localhost(0u16), std.sys.ListenOptions { backlog: 4 })?
+        defer std.sys.Net.close_quiet(move listener)
+        let port = std.sys.Net.local_port(listener)?
+        let big = "$100000\r\n"
+        for i in 0..100u64 { big = "${big}x" }
+        scope {
+            let server = fork { robust2_serve_once(listener, big) }
+            provide { bloodgram.fsm.RedisTcpCapped(0x7f000001u32, port, 64u64) } {
+                let args: Vec<str> = Vec.new()
+                args.push("HGETALL")
+                args.push("k")
+                let outcome: Result<bloodgram.fsm.RedisReply, bloodgram.fsm.StorageError> = try {
+                    .Ok(bloodgram.fsm.RedisLink.exchange(args)?)
+                } catch { e => .Err(e) }
+                let rejected = match outcome {
+                    .Err(err) => err.detail.contains("too large"),
+                    .Ok(_) => false,
+                }
+                assert rejected
+            }
+            assert std.tasks.Task.join_ok(move server)
+        }
+    }
+}
+
+test "Webhook rejects an oversized body before decoding it" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let body = "x"
+        while body.len() <= bloodgram.webhook.WEBHOOK_MAX_BODY_BYTES { body = "${body}${body}" }
+        let reply = bloodgram.webhook.handle_webhook(d, bloodgram.bot.Bot.new("1:a"), "s3cret", "s3cret", body)
+        assert reply.status == 413u16
+        assert http.ClientStubCtrl.request_count() == 0
+    }
+}
+
+test "Webhook returns 400 instead of trapping on deeply nested JSON" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let body = "{\"update_id\":1,\"message\":"
+        for i in 0..2000u64 { body = "${body}[" }
+        for i in 0..2000u64 { body = "${body}]" }
+        body = "${body}}"
+        let reply = bloodgram.webhook.handle_webhook(d, bloodgram.bot.Bot.new("1:a"), "s3cret", "s3cret", body)
+        assert reply.status == 400u16
+    }
+}

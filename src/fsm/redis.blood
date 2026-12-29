@@ -157,25 +157,69 @@ pub fn decode_resp_reply(data: [u8]) -> Option<(RedisReply, u64)> {
     parse_resp(data, 0u64, 0u64)
 }
 
+/// Largest RESP reply RedisTcp buffers before failing closed. A hostile or
+/// broken server must not grow the receive buffer without bound; FSM records
+/// are far below this in practice.
+pub const REDIS_MAX_REPLY_BYTES: u64 = 16_777_216u64
+
+/// Whether appending `incoming` bytes to a `current`-byte reply buffer would
+/// exceed `cap`. A zero cap rejects everything.
+pub fn redis_buffer_would_exceed(current: u64, incoming: u64, cap: u64) -> bool {
+    if cap == 0u64 || current > cap { return true }
+    incoming > cap - current
+}
+
+/// Advance a partial send: `sent` of `total` bytes are out and one send call
+/// moved `n` more. None when the send made no progress or overran the frame,
+/// so callers fail instead of spinning or slicing past the end.
+pub fn redis_send_progress(sent: u64, n: u64, total: u64) -> Option<u64> {
+    if n == 0u64 || sent >= total { return Option<u64>.None }
+    if n > total - sent { return Option<u64>.None }
+    Option.Some(sent + n)
+}
+
+priv fn redis_exchange(addr: u32, port: u16, cap: u64, command: Vec<str>) -> RedisReply needs { std.sys.Net } fails { StorageError } {
+    let sa = std.sys.SocketAddr.v4(std.sys.Ipv4Addr.from_bits(addr), port)
+    let fd = try { std.sys.Net.connect(sa, Option.None)? } catch { e => fail StorageError { detail: "redis connect failed" } }
+    defer std.sys.Net.close_quiet(move fd)
+    let wire = std.bytes.Bytes.new()
+    let encoded = encode_resp_command(command)
+    for i in 0..encoded.len() { wire.push_byte(encoded[i]) }
+    let sent = 0u64
+    while sent < wire.len() {
+        let n = try { std.sys.Net.send_from(fd, wire, sent)? } catch { e => fail StorageError { detail: "redis send failed" } }
+        sent = redis_send_progress(sent, n, wire.len()) ?? fail StorageError { detail: "redis send made no progress" }
+    }
+    let buf: Vec<u8> = Vec.new()
+    loop {
+        match decode_resp_reply(buf.view_of()) {
+            .Some(pair) => return pair.0,
+            .None => {}
+        }
+        let scratch = std.bytes.Bytes.new()
+        let n = try { std.sys.Net.recv(fd, mut scratch)? } catch { e => fail StorageError { detail: "redis recv failed" } }
+        if n == 0u64 { fail StorageError { detail: "redis connection closed" } }
+        if redis_buffer_would_exceed(buf.len(), n, cap) {
+            fail StorageError { detail: "redis reply too large" }
+        }
+        for i in 0..n { buf.push(scratch.view_of()[i]) }
+    }
+}
+
 /// TCP transport for RedisLink using plain RESP2 connections.
+/// Replies are buffered up to REDIS_MAX_REPLY_BYTES, then the exchange
+/// fails closed instead of growing memory without bound.
 pub layer RedisTcp(move addr: u32, move port: u16): RedisLink needs { std.sys.Net } {
     fn exchange(command: Vec<str>) -> RedisReply fails { StorageError } {
-        let sa = std.sys.SocketAddr.v4(std.sys.Ipv4Addr.from_bits(addr), port)
-        let fd = try { std.sys.Net.connect(sa, Option.None)? } catch { e => fail StorageError { detail: "redis connect failed" } }
-        defer std.sys.Net.close_quiet(move fd)
-        let wire = encode_resp_command(command)
-        try { std.sys.Net.send(fd, wire.view_of())? } catch { e => fail StorageError { detail: "redis send failed" } }
-        let buf: Vec<u8> = Vec.new()
-        loop {
-            match decode_resp_reply(buf.view_of()) {
-                .Some(pair) => return pair.0,
-                .None => {}
-            }
-            let scratch = std.bytes.Bytes.new()
-            let n = try { std.sys.Net.recv(fd, mut scratch)? } catch { e => fail StorageError { detail: "redis recv failed" } }
-            if n == 0u64 { fail StorageError { detail: "redis connection closed" } }
-            for i in 0..n { buf.push(scratch.view_of()[i]) }
-        }
+        redis_exchange(addr, port, REDIS_MAX_REPLY_BYTES, command)?
+    }
+}
+
+/// RedisTcp with an explicit reply-size cap in bytes, for deployments whose
+/// FSM records are known to stay below a tighter bound.
+pub layer RedisTcpCapped(move addr: u32, move port: u16, move cap: u64): RedisLink needs { std.sys.Net } {
+    fn exchange(command: Vec<str>) -> RedisReply fails { StorageError } {
+        redis_exchange(addr, port, cap, command)?
     }
 }
 

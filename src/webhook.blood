@@ -8,6 +8,13 @@ pub struct WebhookReply {
     pub body: str
 }
 
+/// Largest webhook body accepted before decoding. Telegram updates are far
+/// below this; anything bigger is rejected with 413 instead of being handed
+/// to the JSON decoder, so untrusted input cannot force unbounded work in
+/// the handler process (a trap there exits the whole server).
+pub const WEBHOOK_MAX_BODY_BYTES: u64 = 1_048_576u64
+
+
 /// Constant-time secret comparison. Always scans the full 256-byte Bot API
 /// secret space and folds the length difference into the accumulator, so
 /// neither the matching prefix nor the configured length leaks through
@@ -53,6 +60,9 @@ pub fn handle_webhook(
 ) -> WebhookReply needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } {
     if secret.len() > 0 && !secret_eq(secret, header_secret) {
         return WebhookReply { status: 403, body: "forbidden" }
+    }
+    if body.len() > WEBHOOK_MAX_BODY_BYTES {
+        return WebhookReply { status: 413, body: "body too large" }
     }
     let update = try { std.json.decode<bloodgram.types.Update>(body)? } catch { std.json.Bad { .. } => return WebhookReply { status: 400, body: "bad update" } }
     let outcome: Result<bloodgram.dispatcher.DispatchReport, bloodgram.errors.BotError> = try {
@@ -357,6 +367,7 @@ priv fn webhook_handle(state: std.sync.Shared<std.sync.Mutex<WebhookState>>, mut
     if http.unmatched_response(req) is .Some(res) { return res }
     let header_secret = req.header("X-Telegram-Bot-Api-Secret-Token") ?? ""
     let forwarded_for = req.header("X-Forwarded-For") ?? ""
+    if req.body_bytes().len() > WEBHOOK_MAX_BODY_BYTES { return http.Response.text(413, "body too large") }
     let body = try { std.text.from_utf8_slice(req.body_bytes())? } catch { std.Malformed { .. } => return http.Response.text(400, "bad utf-8") }
     let snap = std.sync.Shared.with_mutex<WebhookState, (bloodgram.bot.Bot, str, bool)>(state, { st => (st.bot.clone(), st.secret.clone(), st.config.trust_forwarded_for) })
     if snap.2 {
