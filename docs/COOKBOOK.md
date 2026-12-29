@@ -86,6 +86,16 @@ let entities = bloodgram.util.parse_html("<b>hello</b> <a href=\"https://example
 let rendered = bloodgram.util.unparse_markdown_v2(entities.text, entities.entities)
 ```
 
+Or build the message as a formatted-text tree and let `render_text` compute the UTF-16 offsets:
+
+```blood
+let node = bloodgram.util.text_group([
+    bloodgram.util.plain("Hi 😀 "),
+    bloodgram.util.bold([bloodgram.util.plain("world")]),
+])
+let parsed = bloodgram.util.render_text(node)
+```
+
 `parse_html` / `parse_markdown_v2` produce UTF-16 offsets with emoji surrogate-pair accounting. `unparse_html` / `unparse_markdown_v2` handle nested and crossing entities. Use `Bot.send_long_text` to send text longer than 4096 UTF-16 units while keeping entities intact.
 
 ## Sending media groups

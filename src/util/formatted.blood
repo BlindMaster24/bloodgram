@@ -1,0 +1,372 @@
+/// Composable formatted-text tree with automatic UTF-16 entity offsets.
+///
+/// Build a `TextNode` tree instead of hand-computing entity offsets:
+/// `render_text` walks the tree once and produces the same `ParsedText`
+/// that `parse_html` / `parse_markdown_v2` return, so the result composes
+/// with `unparse_html`, `unparse_markdown_v2`, `split_text` and
+/// `truncate_text` without duplication. `text_from_parsed` is the inverse
+/// for properly nested entities.
+namespace bloodgram.util
+
+/// One node of a formatted-text tree. Formatting nodes wrap child nodes;
+/// `Group` sequences children without adding an entity of its own.
+pub enum TextNode {
+    Plain { text: str }
+    Group { children: Vec<TextNode> }
+    Bold { children: Vec<TextNode> }
+    Italic { children: Vec<TextNode> }
+    Underline { children: Vec<TextNode> }
+    Strikethrough { children: Vec<TextNode> }
+    Spoiler { children: Vec<TextNode> }
+    Code { children: Vec<TextNode> }
+    Pre { language: Option<str>, children: Vec<TextNode> }
+    Blockquote { expandable: bool, children: Vec<TextNode> }
+    TextLink { url: str, children: Vec<TextNode> }
+    TextMention { user: bloodgram.types.User, children: Vec<TextNode> }
+    CustomEmoji { custom_emoji_id: str, children: Vec<TextNode> }
+    DateTime { unix_time: i64, format: Option<str>, children: Vec<TextNode> }
+}
+
+/// Plain text leaf.
+pub fn plain(text: str) -> TextNode {
+    TextNode.Plain { text: text.clone() }
+}
+
+/// Sequence of nodes with no entity of its own.
+pub fn text_group(children: Vec<TextNode>) -> TextNode {
+    TextNode.Group { children: children.clone() }
+}
+
+/// Bold children.
+pub fn bold(children: Vec<TextNode>) -> TextNode {
+    TextNode.Bold { children: children.clone() }
+}
+
+/// Italic children.
+pub fn italic(children: Vec<TextNode>) -> TextNode {
+    TextNode.Italic { children: children.clone() }
+}
+
+/// Underlined children.
+pub fn underline(children: Vec<TextNode>) -> TextNode {
+    TextNode.Underline { children: children.clone() }
+}
+
+/// Struck-through children.
+pub fn strikethrough(children: Vec<TextNode>) -> TextNode {
+    TextNode.Strikethrough { children: children.clone() }
+}
+
+/// Spoiler children.
+pub fn spoiler(children: Vec<TextNode>) -> TextNode {
+    TextNode.Spoiler { children: children.clone() }
+}
+
+/// Inline code children; formatting inside code is not emitted as entities.
+pub fn code(children: Vec<TextNode>) -> TextNode {
+    TextNode.Code { children: children.clone() }
+}
+
+/// Preformatted block children with an optional language tag.
+pub fn pre(language: Option<str>, children: Vec<TextNode>) -> TextNode {
+    TextNode.Pre { language: language.clone(), children: children.clone() }
+}
+
+/// Blockquote children, optionally expandable.
+pub fn blockquote(expandable: bool, children: Vec<TextNode>) -> TextNode {
+    TextNode.Blockquote { expandable, children: children.clone() }
+}
+
+/// Children linked to a URL.
+pub fn text_link(url: str, children: Vec<TextNode>) -> TextNode {
+    TextNode.TextLink { url: url.clone(), children: children.clone() }
+}
+
+/// Children mentioning a user who may have no username.
+pub fn text_mention(user: bloodgram.types.User, children: Vec<TextNode>) -> TextNode {
+    TextNode.TextMention { user: user.clone(), children: children.clone() }
+}
+
+/// Children rendered as a custom emoji; the text is the fallback emoji.
+pub fn custom_emoji(custom_emoji_id: str, children: Vec<TextNode>) -> TextNode {
+    TextNode.CustomEmoji { custom_emoji_id: custom_emoji_id.clone(), children: children.clone() }
+}
+
+/// Children rendered as a formatted date/time for a Unix timestamp.
+pub fn date_time(unix_time: i64, format: Option<str>, children: Vec<TextNode>) -> TextNode {
+    TextNode.DateTime { unix_time, format: format.clone(), children: children.clone() }
+}
+
+/// Children followed by a newline.
+pub fn as_line(children: Vec<TextNode>) -> TextNode {
+    let nodes = children.clone()
+    nodes.push(plain("\n"))
+    text_group(nodes)
+}
+
+/// A plain `key: ` label followed by value nodes.
+pub fn key_value(key: str, value: Vec<TextNode>) -> TextNode {
+    let nodes: Vec<TextNode> = [plain("$key: ")]
+    for i in 0..value.len() {
+        nodes.push(value[i].clone())
+    }
+    text_group(nodes)
+}
+
+priv struct RenderState {
+    pub out: std.bytes.Bytes
+    pub entities: Vec<bloodgram.types.MessageEntity>
+    pub offset: u64
+    pub suppressed: u64
+}
+
+priv fn render_children(mut state: RenderState, children: Vec<TextNode>) {
+    for i in 0..children.len() {
+        render_node(mut state, children[i].clone())
+    }
+}
+
+priv fn render_wrapped(mut state: RenderState, entity: bloodgram.types.MessageEntity, children: Vec<TextNode>) {
+    let start = state.offset
+    let slot = state.entities.len()
+    if state.suppressed == 0u64 {
+        state.entities.push(entity.clone())
+    }
+    render_children(mut state, children)
+    let length = state.offset - start
+    if state.suppressed == 0u64 {
+        if length == 0u64 {
+            state.entities = remove_at(state.entities.clone(), slot)
+        } else {
+            let placed = entity.clone()
+            placed.offset = start.to_i64()
+            placed.length = length.to_i64()
+            state.entities = replace_at(state.entities.clone(), slot, placed)
+        }
+    }
+}
+
+priv fn remove_at(items: Vec<bloodgram.types.MessageEntity>, index: u64) -> Vec<bloodgram.types.MessageEntity> {
+    let out: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    for i in 0..items.len() {
+        if i != index { out.push(items[i].clone()) }
+    }
+    out
+}
+
+priv fn replace_at(items: Vec<bloodgram.types.MessageEntity>, index: u64, value: bloodgram.types.MessageEntity) -> Vec<bloodgram.types.MessageEntity> {
+    let out: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    for i in 0..items.len() {
+        if i == index { out.push(value.clone()) } else { out.push(items[i].clone()) }
+    }
+    out
+}
+
+priv fn render_node(mut state: RenderState, node: TextNode) {
+    match node {
+        .Plain { text } => {
+            state.out.push_str(text)
+            state.offset += utf16_len(text)
+        }
+        .Group { children } => render_children(mut state, children),
+        .Bold { children } => render_wrapped(mut state, bold_entity(0i64, 0i64), children),
+        .Italic { children } => render_wrapped(mut state, italic_entity(0i64, 0i64), children),
+        .Underline { children } => render_wrapped(mut state, underline_entity(0i64, 0i64), children),
+        .Strikethrough { children } => render_wrapped(mut state, strikethrough_entity(0i64, 0i64), children),
+        .Spoiler { children } => render_wrapped(mut state, spoiler_entity(0i64, 0i64), children),
+        .Code { children } => {
+            let start = state.offset
+            let slot = state.entities.len()
+            if state.suppressed == 0u64 { state.entities.push(code_entity(0i64, 0i64)) }
+            state.suppressed += 1u64
+            render_children(mut state, children)
+            state.suppressed -= 1u64
+            finish_span(mut state, slot, start, code_entity(0i64, 0i64))
+        }
+        .Pre { language, children } => {
+            let start = state.offset
+            let slot = state.entities.len()
+            if state.suppressed == 0u64 { state.entities.push(pre_entity(0i64, 0i64, language.clone())) }
+            state.suppressed += 1u64
+            render_children(mut state, children)
+            state.suppressed -= 1u64
+            finish_span(mut state, slot, start, pre_entity(0i64, 0i64, language.clone()))
+        }
+        .Blockquote { expandable, children } => {
+            let kind = if expandable { "expandable_blockquote" } else { "blockquote" }
+            render_wrapped(mut state, entity(kind, 0i64, 0i64), children)
+        }
+        .TextLink { url, children } => render_wrapped(mut state, link_entity(0i64, 0i64, url), children),
+        .TextMention { user, children } => {
+            let mention = bloodgram.types.MessageEntity { type: "text_mention", offset: 0i64, length: 0i64, user: Option.Some(user.clone()) }
+            render_wrapped(mut state, mention, children)
+        }
+        .CustomEmoji { custom_emoji_id, children } => {
+            let emoji = bloodgram.types.MessageEntity { type: "custom_emoji", offset: 0i64, length: 0i64, custom_emoji_id: Option.Some(custom_emoji_id.clone()) }
+            render_wrapped(mut state, emoji, children)
+        }
+        .DateTime { unix_time, format, children } => {
+            let stamp = bloodgram.types.MessageEntity { type: "date_time", offset: 0i64, length: 0i64, unix_time: Option.Some(unix_time), date_time_format: format.clone() }
+            render_wrapped(mut state, stamp, children)
+        }
+    }
+}
+
+priv fn finish_span(mut state: RenderState, slot: u64, start: u64, entity: bloodgram.types.MessageEntity) {
+    let length = state.offset - start
+    if slot >= state.entities.len() { return }
+    if length == 0u64 {
+        state.entities = remove_at(state.entities.clone(), slot)
+    } else {
+        let placed = entity.clone()
+        placed.offset = start.to_i64()
+        placed.length = length.to_i64()
+        state.entities = replace_at(state.entities.clone(), slot, placed)
+    }
+}
+
+/// Render a formatted-text tree to plain text plus entities with UTF-16
+/// offsets computed from the tree. Empty formatting nodes emit no entity,
+/// and formatting nested inside code/pre contributes text only, matching
+/// Telegram's rendering of those spans.
+pub fn render_text(node: TextNode) -> ParsedText {
+    let state = RenderState { out: std.bytes.Bytes.new(), entities: Vec.new(), offset: 0u64, suppressed: 0u64 }
+    render_node(mut state, node.clone())
+    ParsedText { text: state.out.to_str() ?? "", entities: state.entities.clone() }
+}
+
+priv fn supported_kind(kind: str) -> bool {
+    if kind == "bold" || kind == "italic" || kind == "underline" { return true }
+    if kind == "strikethrough" || kind == "spoiler" || kind == "code" { return true }
+    if kind == "pre" || kind == "blockquote" || kind == "expandable_blockquote" { return true }
+    if kind == "text_link" || kind == "text_mention" { return true }
+    if kind == "custom_emoji" || kind == "date_time" { return true }
+    false
+}
+
+priv fn span_end(e: bloodgram.types.MessageEntity) -> i64 {
+    e.offset + e.length
+}
+
+priv fn spans_cross(a: bloodgram.types.MessageEntity, b: bloodgram.types.MessageEntity) -> bool {
+    if a.offset < b.offset && b.offset < span_end(a) && span_end(a) < span_end(b) { return true }
+    if b.offset < a.offset && a.offset < span_end(b) && span_end(b) < span_end(a) { return true }
+    false
+}
+
+priv fn sort_entities(items: Vec<bloodgram.types.MessageEntity>) -> Vec<bloodgram.types.MessageEntity> {
+    let sorted = items.clone()
+    let n = sorted.len()
+    for i in 0..n {
+        for j in 0..n {
+            if j + 1u64 < n {
+                let a = sorted[j].clone()
+                let b = sorted[j + 1u64].clone()
+                let swap = a.offset > b.offset || (a.offset == b.offset && a.length < b.length)
+                if swap {
+                    sorted = replace_at(sorted.clone(), j, b)
+                    sorted = replace_at(sorted.clone(), j + 1u64, a)
+                }
+            }
+        }
+    }
+    sorted
+}
+
+priv fn accepted_entities(parsed: ParsedText) -> Vec<bloodgram.types.MessageEntity> {
+    let total = utf16_len(parsed.text.clone()).to_i64()
+    let candidates = sort_entities(parsed.entities.clone())
+    let accepted: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    for i in 0..candidates.len() {
+        let e = candidates[i].clone()
+        if !supported_kind(e.type.clone()) { continue }
+        if e.offset < 0i64 || e.length <= 0i64 || span_end(e) > total { continue }
+        if utf16_slice(parsed.text.clone(), e.offset.to_u64(), e.length.to_u64()).is_none() { continue }
+        let crosses = false
+        for k in 0..accepted.len() {
+            if spans_cross(e.clone(), accepted[k].clone()) { crosses = true }
+        }
+        if !crosses { accepted.push(e.clone()) }
+    }
+    accepted
+}
+
+priv fn node_for(e: bloodgram.types.MessageEntity, children: Vec<TextNode>) -> TextNode {
+    let kind = e.type.clone()
+    if kind == "bold" { return bold(children) }
+    if kind == "italic" { return italic(children) }
+    if kind == "underline" { return underline(children) }
+    if kind == "strikethrough" { return strikethrough(children) }
+    if kind == "spoiler" { return spoiler(children) }
+    if kind == "code" { return code(children) }
+    if kind == "pre" { return pre(e.language.clone(), children) }
+    if kind == "blockquote" { return blockquote(false, children) }
+    if kind == "expandable_blockquote" { return blockquote(true, children) }
+    if kind == "text_link" { return text_link(e.url.clone() ?? "", children) }
+    if kind == "text_mention" {
+        match e.user.clone() {
+            .Some(user) => return text_mention(user, children),
+            .None => return text_group(children),
+        }
+    }
+    if kind == "custom_emoji" { return custom_emoji(e.custom_emoji_id.clone() ?? "", children) }
+    if kind == "date_time" { return date_time(e.unix_time.clone() ?? 0i64, e.date_time_format.clone(), children) }
+    text_group(children)
+}
+
+priv fn build_range(text: str, entities: Vec<bloodgram.types.MessageEntity>, indices: Vec<u64>, start: i64, end: i64) -> Vec<TextNode> {
+    let nodes: Vec<TextNode> = Vec.new()
+    let cursor = start
+    for pos in 0..indices.len() {
+        let i = indices[pos]
+        let e = entities[i].clone()
+        if e.offset < cursor { continue }
+        let nested = false
+        for q in 0..indices.len() {
+            if q == pos { continue }
+            let other = entities[indices[q]].clone()
+            let contains = other.offset <= e.offset && span_end(e) <= span_end(other)
+            let strictly = other.offset < e.offset || span_end(e) < span_end(other)
+            let earlier_equal = other.offset == e.offset && span_end(other) == span_end(e) && q < pos
+            if contains && (strictly || earlier_equal) && other.offset >= cursor { nested = true }
+        }
+        if nested { continue }
+        if e.offset > cursor {
+            let gap = utf16_slice(text.clone(), cursor.to_u64(), (e.offset - cursor).to_u64()) ?? ""
+            if gap.len() > 0u64 { nodes.push(plain(gap)) }
+        }
+        let inner_indices: Vec<u64> = Vec.new()
+        for q in 0..indices.len() {
+            if q == pos { continue }
+            let cand = entities[indices[q]].clone()
+            if cand.offset >= e.offset && span_end(cand) <= span_end(e) { inner_indices.push(indices[q]) }
+        }
+        let inner = build_range(text.clone(), entities.clone(), inner_indices, e.offset, span_end(e))
+        let children = if inner.len() > 0u64 {
+            inner
+        } else {
+            [plain(utf16_slice(text.clone(), e.offset.to_u64(), e.length.to_u64()) ?? "")]
+        }
+        nodes.push(node_for(e.clone(), children))
+        cursor = span_end(e)
+    }
+    if cursor < end {
+        let tail = utf16_slice(text.clone(), cursor.to_u64(), (end - cursor).to_u64()) ?? ""
+        if tail.len() > 0u64 { nodes.push(plain(tail)) }
+    }
+    nodes
+}
+
+/// Rebuild a formatted-text tree from parsed text and entities. Properly
+/// nested supported entities become formatting nodes; automatic entities
+/// (mention, hashtag, url, ...) and entities crossing an earlier span
+/// cannot be represented in a tree and are dropped, keeping the text.
+pub fn text_from_parsed(parsed: ParsedText) -> TextNode {
+    let entities = accepted_entities(parsed.clone())
+    let total = utf16_len(parsed.text.clone()).to_i64()
+    let indices: Vec<u64> = Vec.new()
+    for i in 0..entities.len() { indices.push(i) }
+    let nodes = build_range(parsed.text.clone(), entities, indices, 0i64, total)
+    if nodes.len() == 1u64 { return nodes[0u64].clone() }
+    text_group(nodes)
+}

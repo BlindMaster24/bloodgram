@@ -1,0 +1,191 @@
+namespace bloodgram.tests
+
+priv fn fmt_find(p: bloodgram.util.ParsedText, kind: str) -> Option<bloodgram.types.MessageEntity> {
+    for i in 0..p.entities.len() {
+        if p.entities[i].type == kind { return Option.Some(p.entities[i].clone()) }
+    }
+    Option<bloodgram.types.MessageEntity>.None
+}
+
+test "render computes UTF-16 offsets across emoji and Cyrillic" {
+    let node = bloodgram.util.text_group([
+        bloodgram.util.plain("Привет 😀 "),
+        bloodgram.util.bold([bloodgram.util.plain("мир")]),
+        bloodgram.util.plain("!"),
+    ])
+    let rendered = bloodgram.util.render_text(node)
+    assert rendered.text == "Привет 😀 мир!"
+    let bold = fmt_find(rendered, "bold") ?? return
+    assert bold.offset == 10i64
+    assert bold.length == 3i64
+}
+
+test "render nests entities with outer span covering inner" {
+    let node = bloodgram.util.bold([
+        bloodgram.util.plain("a😀"),
+        bloodgram.util.italic([bloodgram.util.plain("b")]),
+        bloodgram.util.plain("c"),
+    ])
+    let rendered = bloodgram.util.render_text(node)
+    assert rendered.text == "a😀bc"
+    let bold = fmt_find(rendered.clone(), "bold") ?? return
+    assert bold.offset == 0i64 && bold.length == 5i64
+    let italic = fmt_find(rendered, "italic") ?? return
+    assert italic.offset == 3i64 && italic.length == 1i64
+}
+
+test "render of empty children emits no zero-length entities" {
+    let node = bloodgram.util.text_group([
+        bloodgram.util.bold([]),
+        bloodgram.util.plain(""),
+        bloodgram.util.italic([bloodgram.util.plain("")]),
+    ])
+    let rendered = bloodgram.util.render_text(node)
+    assert rendered.text == ""
+    assert rendered.entities.len() == 0u64
+}
+
+test "render supports link mention emoji date-time blockquote pre and code" {
+    let user = bloodgram.types.User { id: 42i64, is_bot: false, first_name: "Ada" }
+    let node = bloodgram.util.text_group([
+        bloodgram.util.text_link("https://example.com", [bloodgram.util.plain("site")]),
+        bloodgram.util.plain(" "),
+        bloodgram.util.text_mention(user, [bloodgram.util.plain("Ada")]),
+        bloodgram.util.plain(" "),
+        bloodgram.util.custom_emoji("5368324170671202286", [bloodgram.util.plain("😀")]),
+        bloodgram.util.plain(" "),
+        bloodgram.util.date_time(1735689600i64, Option.Some("wDT"), [bloodgram.util.plain("Jan 1")]),
+        bloodgram.util.blockquote(true, [bloodgram.util.plain("quote")]),
+        bloodgram.util.pre(Option.Some("python"), [bloodgram.util.plain("x=1")]),
+        bloodgram.util.code([bloodgram.util.plain("y")]),
+        bloodgram.util.spoiler([bloodgram.util.plain("s")]),
+        bloodgram.util.underline([bloodgram.util.plain("u")]),
+        bloodgram.util.strikethrough([bloodgram.util.plain("d")]),
+    ])
+    let rendered = bloodgram.util.render_text(node)
+    assert rendered.entities.len() == 10u64
+    let link = fmt_find(rendered.clone(), "text_link") ?? return
+    assert link.url == Option.Some("https://example.com")
+    let mention = fmt_find(rendered.clone(), "text_mention") ?? return
+    assert (mention.user ?? return).id == 42i64
+    let emoji = fmt_find(rendered.clone(), "custom_emoji") ?? return
+    assert emoji.custom_emoji_id == Option.Some("5368324170671202286")
+    assert emoji.length == 2i64
+    let dt = fmt_find(rendered.clone(), "date_time") ?? return
+    assert dt.unix_time == Option.Some(1735689600i64)
+    assert dt.date_time_format == Option.Some("wDT")
+    assert fmt_find(rendered.clone(), "expandable_blockquote").is_some()
+    let pre = fmt_find(rendered, "pre") ?? return
+    assert pre.language == Option.Some("python")
+}
+
+test "render suppresses formatting entities inside code and pre" {
+    let node = bloodgram.util.code([bloodgram.util.bold([bloodgram.util.plain("x")])])
+    let rendered = bloodgram.util.render_text(node)
+    assert rendered.text == "x"
+    assert rendered.entities.len() == 1u64
+    assert rendered.entities[0u64].type == "code"
+}
+
+test "rendered text roundtrips through HTML unparse and parse" {
+    let node = bloodgram.util.text_group([
+        bloodgram.util.plain("Hi 😀 "),
+        bloodgram.util.bold([
+            bloodgram.util.plain("bold "),
+            bloodgram.util.italic([bloodgram.util.plain("both")]),
+        ]),
+        bloodgram.util.plain(" "),
+        bloodgram.util.text_link("https://example.com/a?b=1&c=2", [bloodgram.util.plain("link")]),
+    ])
+    let rendered = bloodgram.util.render_text(node)
+    let html = bloodgram.util.unparse_html(rendered.text.clone(), rendered.entities.clone())
+    let back = bloodgram.util.parse_html(html)?
+    assert back.text == rendered.text
+    assert back.entities.len() == rendered.entities.len()
+    let bold = fmt_find(back.clone(), "bold") ?? return
+    let want = fmt_find(rendered.clone(), "bold") ?? return
+    assert bold.offset == want.offset && bold.length == want.length
+    let italic = fmt_find(back, "italic") ?? return
+    let want_i = fmt_find(rendered, "italic") ?? return
+    assert italic.offset == want_i.offset && italic.length == want_i.length
+}
+
+test "from_parsed rebuilds a tree that renders back to the same entities" {
+    let parsed = bloodgram.util.parse_html("Hi <b>bold <i>both</i></b> 😀")?
+    let tree = bloodgram.util.text_from_parsed(parsed.clone())
+    let rendered = bloodgram.util.render_text(tree)
+    assert rendered.text == parsed.text
+    assert rendered.entities.len() == parsed.entities.len()
+    let bold = fmt_find(rendered.clone(), "bold") ?? return
+    assert bold.offset == 3i64 && bold.length == 9i64
+    let italic = fmt_find(rendered, "italic") ?? return
+    assert italic.offset == 8i64 && italic.length == 4i64
+}
+
+test "from_parsed keeps text and drops crossing or automatic entities" {
+    let entities: Vec<bloodgram.types.MessageEntity> = Vec.new()
+    entities.push(bloodgram.util.bold_entity(0i64, 4i64))
+    entities.push(bloodgram.util.italic_entity(2i64, 4i64))
+    entities.push(bloodgram.util.entity("mention", 0i64, 2i64))
+    let parsed = bloodgram.util.ParsedText { text: "abcdef", entities }
+    let rendered = bloodgram.util.render_text(bloodgram.util.text_from_parsed(parsed))
+    assert rendered.text == "abcdef"
+    assert rendered.entities.len() == 1u64
+    assert rendered.entities[0u64].type == "bold"
+}
+
+test "layout helpers join lines and key values with computed offsets" {
+    let node = bloodgram.util.text_group([
+        bloodgram.util.as_line([bloodgram.util.bold([bloodgram.util.plain("Name")])]),
+        bloodgram.util.key_value("City", [bloodgram.util.plain("Минск 😀")]),
+    ])
+    let rendered = bloodgram.util.render_text(node)
+    assert rendered.text == "Name\nCity: Минск 😀"
+    let bold = fmt_find(rendered, "bold") ?? return
+    assert bold.offset == 0i64 && bold.length == 4i64
+}
+
+priv struct FmtRng {
+    pub state: u64
+}
+
+priv fn fmt_next(mut r: FmtRng) -> u64 {
+    r.state = r.state.wrapping_mul(6364136223846793005u64).wrapping_add(1442695040888963407u64)
+    r.state >> 17u64
+}
+
+priv fn fmt_leaf(mut rng: FmtRng, alphabet: [str]) -> bloodgram.util.TextNode {
+    bloodgram.util.plain(alphabet[(fmt_next(mut rng) % alphabet.len())].clone())
+}
+
+priv fn fmt_tree(mut rng: FmtRng, alphabet: [str], depth: u64) -> bloodgram.util.TextNode {
+    if depth == 0u64 { return fmt_leaf(mut rng, alphabet) }
+    let kind = fmt_next(mut rng) % 5u64
+    let left = fmt_tree(mut rng, alphabet, depth - 1u64)
+    let right = fmt_tree(mut rng, alphabet, depth - 1u64)
+    if kind == 0u64 { return bloodgram.util.bold([left, right]) }
+    if kind == 1u64 { return bloodgram.util.italic([left, right]) }
+    if kind == 2u64 { return bloodgram.util.spoiler([left, right]) }
+    if kind == 3u64 { return bloodgram.util.text_group([left, bloodgram.util.plain(" "), right]) }
+    bloodgram.util.underline([left, right])
+}
+
+test "rendered entity spans stay inside the text across generated trees" {
+    let rng = FmtRng { state: 0x2545_f491_4f6c_dd1du64 }
+    let alphabet: Vec<str> = ["a", "Ж", "😀", "👩‍💻", "e\u{301}", " ", "\n", "𝄞"]
+    for _case in 0..120u64 {
+        let rendered = bloodgram.util.render_text(fmt_tree(mut rng, alphabet, 3u64))
+        let total = bloodgram.util.utf16_len(rendered.text.clone()).to_i64()
+        for i in 0..rendered.entities.len() {
+            let e = rendered.entities[i].clone()
+            assert e.offset >= 0i64
+            assert e.length > 0i64
+            assert e.offset + e.length <= total
+            let slice = bloodgram.util.utf16_slice(rendered.text.clone(), e.offset.to_u64(), e.length.to_u64())
+            assert slice.is_some()
+        }
+        let back = bloodgram.util.render_text(bloodgram.util.text_from_parsed(rendered.clone()))
+        assert back.text == rendered.text
+        assert back.entities.len() == rendered.entities.len()
+    }
+}

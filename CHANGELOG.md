@@ -37,12 +37,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Added typed `HandlerMeta` per-handler metadata (name, chat action, callback-answer policy, throttle rule/key, bot commands) declared via `on_<kind>_with_meta` on `Dispatcher` and `Router`, replacing aiogram-style flags. The dispatcher sends the chat action before the handler, applies per-handler callback answers over the global toggle in both directions, skips throttled handlers, and exposes `ctx.handler_meta`; `DispatchReport` gains `handler` and `throttled`. `dispatch`/polling/webhook now need `bloodgram.util.RateLimiter` (provide `MemoryRateLimiter`).
 - Added `sync_commands(bot, dispatcher)` / `Router.sync_commands(bot)` collecting metadata commands and `Command`/`CommandStart` filter names, deduplicated, published via validated `setMyCommands`; a filter command without a metadata description fails with `InvalidInput` before HTTP.
 - Added 9 handler-metadata tests (builders, per-handler answer on/off, chat-action ordering, throttling, context visibility, command sync, missing-description rejection, router include).
-=======
 >>>>>>> batch/keyboard
 #### Keyboard builders with adjust and validation
 - Added `bloodgram.util.InlineKeyboardBuilder` and `ReplyKeyboardBuilder` with `add` (tops up the last row), `row`, `attach`, `adjust(sizes, repeat)` row re-chunking, `from_markup` option-preserving seeding, `button_count`, and validating `build()` (`BotError.InvalidInput` on row/total limits, empty text/rows, `callback_data` outside 1-64 bytes, wrong action-field count, bad URL schemes, copy-text/placeholder lengths, unknown style, misplaced pay/callback-game buttons, out-of-range request ids/quantities and poll types).
 - Added missing button constructors: pay, login URL, copy text, switch-inline current/chosen chat, callback game, disabled, packed `inline_callback_button`, style/icon helpers, and request users/chat/managed bot/poll plus Web App reply buttons. Existing plain constructors are unchanged.
 - Added 42 keyboard builder tests covering adjust modes and edge cases, builder composition, constructor encoding, and validation boundaries.
+=======
+#### Formatted-text tree
+- Added `bloodgram.util.TextNode` composable formatted-text tree (`plain`, `text_group`, `bold`, `italic`, `underline`, `strikethrough`, `spoiler`, `code`, `pre`, `blockquote`, `text_link`, `text_mention`, `custom_emoji`, `date_time`, layout helpers `as_line`/`key_value`): `render_text` computes UTF-16 entity offsets automatically and returns `ParsedText`, composing with `unparse_html`/`unparse_markdown_v2`/`split_text`; `text_from_parsed` rebuilds a tree from properly nested entities, dropping automatic/crossing spans. Empty formatting nodes emit no entity; formatting inside code/pre contributes text only.
+- Added 10 tests: emoji/Cyrillic offsets, nesting, empty children, all entity kinds, code suppression, HTML round-trip, `text_from_parsed` inverse and crossing-drop, layout helpers, and a seeded generated-tree property test (span bounds, UTF-16 sliceability, render/from_parsed round-trip).
+
 #### Deterministic audit tests
 - Added 4 deterministic audit tests: seeded 300-step fixed-window throttle oracle with clock rollback and invalid rules, nested generated attachment extraction for story/profile unions, repeated concurrent download order/request-count checks under `Tasks.Deterministic`, and exhaustive story active-period boundary validation.
 
