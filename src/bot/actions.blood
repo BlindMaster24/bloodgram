@@ -57,10 +57,40 @@ pub fn Bot.download_to_file(b: Bot, file_path: str, dest_path: str) -> u64 needs
     bytes.len()
 }
 
-/// Send a media group of MediaUnion items.
+/// Send a media group of 2-10 MediaUnion items; each caption is at most 1024 characters.
 pub fn Bot.send_media_group_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, media: Vec<bloodgram.types.MediaUnion>) -> Vec<bloodgram.types.Message> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    validate_chat_id(chat_id.clone())?
+    if media.len() < 2u64 || media.len() > 10u64 { fail bloodgram.errors.BotError.InvalidInput("media group must contain between 2 and 10 items") }
+    for item in media.clone() { validate_media_union(item)? }
     let params = bloodgram.methods.SendMediaGroup { chat_id: chat_id.clone(), media: media.clone() }
     b.send_media_group(params)?
+}
+
+priv fn validate_media_fields(media: str, caption: Option<str>, parse_mode: Option<str>) fails { bloodgram.errors.BotError } {
+    if media.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("media must not be empty") }
+    validate_optional_text(caption, 1024u64, "caption")?
+    validate_text_parse_mode(caption, parse_mode)?
+}
+
+priv fn validate_media_union(item: bloodgram.types.MediaUnion) fails { bloodgram.errors.BotError } {
+    match item {
+        .InputMediaAudio(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaDocument(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaLivePhoto(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaPhoto(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaVideo(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+    }
+}
+
+priv fn validate_input_media(item: bloodgram.types.InputMediaUnion) fails { bloodgram.errors.BotError } {
+    match item {
+        .InputMediaAnimation(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaAudio(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaDocument(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaLivePhoto(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaPhoto(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaVideo(v) => validate_media_fields(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+    }
 }
 
 /// Send a location pin to a chat.
@@ -914,6 +944,7 @@ pub fn Bot.edit_message_reply_markup_of(b: Bot, chat_id: bloodgram.types.ChatIdU
 pub fn Bot.edit_message_media_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: i64, media: bloodgram.types.InputMediaUnion, reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_chat_id(chat_id.clone())?
     validate_message_id(message_id)?
+    validate_input_media(media.clone())?
     let params = bloodgram.methods.EditMessageMedia {
         chat_id: Option.Some(chat_id.clone()),
         message_id: Option.Some(message_id),
@@ -2533,6 +2564,7 @@ pub fn Bot.edit_ephemeral_message_caption_of(b: Bot, chat_id: bloodgram.types.Ch
 /// Edit an ephemeral message's media.
 pub fn Bot.edit_ephemeral_message_media_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, receiver_user_id: i64, ephemeral_message_id: i64, media: bloodgram.types.InputMediaUnion, reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_ephemeral_target(chat_id.clone(), receiver_user_id, ephemeral_message_id)?
+    validate_input_media(media.clone())?
     let params = bloodgram.methods.EditEphemeralMessageMedia {
         chat_id: chat_id.clone(),
         receiver_user_id,

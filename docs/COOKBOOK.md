@@ -638,7 +638,7 @@ Register the public HTTPS URL with that secret. Use `drop_pending_updates` when 
 let ok = bot.set_webhook(bloodgram.methods.SetWebhook {
     url: "https://bot.example.com/webhook",
     secret_token: Option.Some(secret),
-    allowed_updates: Option.Some(["message", "callback_query"]),
+    allowed_updates: Option.Some(d.allowed_updates()),
     drop_pending_updates: Option.Some(true),
 })?
 ```

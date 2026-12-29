@@ -7,7 +7,8 @@ pub struct PollingConfig {
     pub timeout_secs: i64 = 30
     /// Maximum number of updates per request.
     pub limit: i64 = 100
-    /// Optional allowed_updates filter.
+    /// Optional allowed_updates filter; when .None, derived from the dispatcher's
+    /// registered handlers (empty derivation leaves the Telegram default).
     pub allowed_updates: Option<Vec<str>> = .None
 }
 
@@ -32,7 +33,13 @@ pub fn poll_once(
         offset: .Some(offset),
         timeout: .Some(cfg.timeout_secs),
         limit: .Some(cfg.limit),
-        allowed_updates: cfg.allowed_updates.clone(),
+        allowed_updates: match cfg.allowed_updates.clone() {
+            .Some(list) => .Some(list),
+            .None => {
+                let derived = d.allowed_updates()
+                if derived.len() > 0u64 { .Some(derived) } else { Option<Vec<str>>.None }
+            },
+        },
     }
     let updates = b.get_updates(params)?
     let reports: Vec<bloodgram.dispatcher.DispatchReport> = []

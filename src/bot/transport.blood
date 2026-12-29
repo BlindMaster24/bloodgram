@@ -224,8 +224,10 @@ pub struct TransportConfig {
     pub total_timeout_ms: u64 = 60_000
     /// Idle body-read timeout in milliseconds (0 disables).
     pub idle_timeout_ms: u64 = 30_000
-    /// Maximum response body size in bytes.
+    /// Maximum Bot API JSON response body size in bytes.
     pub max_response_bytes: u64 = 8_388_608
+    /// Maximum downloaded file size in bytes; Telegram bots can download files up to 20 MB.
+    pub max_download_bytes: u64 = 20_971_520
 }
 
 /// Read an object key, returning .None when absent.

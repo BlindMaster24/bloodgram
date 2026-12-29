@@ -179,8 +179,11 @@ See the production deployment section of [COOKBOOK.md](COOKBOOK.md) for reverse 
 
 ## Deterministic and corpus tests
 
+<<<<<<< HEAD
 Current suite: **391 tests** across the workspace (373 in `tests/`, 11 in `tools/`, 1 inline in `src/lib.blood`, 6 in `examples/`). Use fixed tokens, update ids and timestamps.
 Current suite: **395 tests** across the workspace (382 in `tests/`, 11 in `tools/`, 1 inline in `src/lib.blood`, 1 in `examples/echo.blood`). Use fixed tokens, update ids and timestamps.
+=======
+>>>>>>> batch/registration
 Current suite: **396 tests** across the workspace (383 in `tests/`, 11 in `tools/`, 1 inline in `src/lib.blood`, 1 in `examples/echo.blood`). Use fixed tokens, update ids and timestamps.
 
 - Deterministic seeded generators (fixed LCG seeds in `tests/property_corpus_tests.blood`, `tests/parser_fuzz_hardening_tests.blood` and `tests/corpus_hardening_tests.blood`) build text, entity and command corpora without randomness or clock dependence.

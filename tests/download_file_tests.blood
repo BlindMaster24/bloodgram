@@ -9,3 +9,19 @@ test "Bot.download_to_file stores downloaded bytes" {
         assert std.sys.Fs.read_text("/a.bin")? == "hello"
     }
 }
+
+test "TransportConfig download cap covers the 20 MB Telegram limit" {
+    let cfg = bloodgram.transport.TransportConfig {}
+    assert cfg.max_download_bytes == 20_971_520u64
+    assert cfg.max_response_bytes == 8_388_608u64
+}
+
+test "Bot.download_file uses the download cap instead of the API response cap" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        http.ClientStubCtrl.on_get("/file/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/files/big.bin", 200, "hello world")
+        let cfg = bloodgram.bot.BotConfig { token: "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z", transport: bloodgram.transport.TransportConfig { max_response_bytes: 4u64, max_download_bytes: 1024u64 } }
+        let b = bloodgram.bot.Bot.from_config(cfg)
+        let bytes = b.download_file("files/big.bin")?
+        assert bytes.len() == 11u64
+    }
+}

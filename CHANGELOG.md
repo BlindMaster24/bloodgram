@@ -43,6 +43,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 #### Formatted-text tree
 - Added `bloodgram.util.TextNode` composable formatted-text tree (`plain`, `text_group`, `bold`, `italic`, `underline`, `strikethrough`, `spoiler`, `code`, `pre`, `blockquote`, `text_link`, `text_mention`, `custom_emoji`, `date_time`, layout helpers `as_line`/`key_value`): `render_text` computes UTF-16 entity offsets automatically and returns `ParsedText`, composing with `unparse_html`/`unparse_markdown_v2`/`split_text`; `text_from_parsed` rebuilds a tree from properly nested entities, dropping automatic/crossing spans. Empty formatting nodes emit no entity; formatting inside code/pre contributes text only.
 - Added 10 tests: emoji/Cyrillic offsets, nesting, empty children, all entity kinds, code suppression, HTML round-trip, `text_from_parsed` inverse and crossing-drop, layout helpers, and a seeded generated-tree property test (span bounds, UTF-16 sliceability, render/from_parsed round-trip).
+#### Typed registration for all update types
+- Added typed registration for the remaining update kinds (`on_edited_message`, `on_channel_post`, `on_edited_channel_post`, `on_business_message`, `on_edited_business_message`, `on_guest_message`, `on_deleted_business_messages`, `on_message_reaction_count`, `on_widget_query`, `on_shared_widget_query`, `on_purchased_paid_media`, `on_my_chat_member`, `on_chat_boost`, `on_removed_chat_boost`, `on_managed_bot`, `on_subscription`, `on_stopped_message_generation`) on both `Dispatcher` and `Router`, with specific handlers running before combined message/chat-member handlers.
+- Added `Dispatcher.allowed_updates()` deriving the subscription list from registered handlers; polling uses it automatically when `PollingConfig.allowed_updates` is `.None`, so opt-in types (chat_member, reactions, boosts) no longer silently stay unsubscribed.
+
+### Fixed
+#### Media-group validation and download cap
+- `Bot.send_media_group_of` now validates 2-10 items, non-empty media, caption length (1024) and parse_mode coupling before HTTP, matching the other helpers; `edit_message_media_of` and `edit_ephemeral_message_media_of` validate replacement media the same way.
+- File downloads use a separate `TransportConfig.max_download_bytes` cap defaulting to 20 MiB (the Telegram bot download limit) instead of the 8 MiB API response cap, which rejected legitimate large files.
 
 #### Deterministic audit tests
 - Added 4 deterministic audit tests: seeded 300-step fixed-window throttle oracle with clock rollback and invalid rules, nested generated attachment extraction for story/profile unions, repeated concurrent download order/request-count checks under `Tasks.Deterministic`, and exhaustive story active-period boundary validation.

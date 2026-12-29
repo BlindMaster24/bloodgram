@@ -1,0 +1,97 @@
+namespace bloodgram.tests
+
+priv fn tr_chat() -> bloodgram.types.Chat {
+    bloodgram.types.Chat { id: 10, type: "private" }
+}
+
+priv fn tr_msg() -> bloodgram.types.Message {
+    bloodgram.types.Message { message_id: 5, date: 1, chat: tr_chat(), text: .Some("hi") }
+}
+
+priv fn tr_h_msg(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn tr_h_boost(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.ChatBoostUpdated) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn tr_h_reaction_count(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.MessageReactionCountUpdated) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn tr_h_update(_ctx: bloodgram.dispatcher.EventContext, _u: bloodgram.types.Update) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+test "Dispatcher.allowed_updates derives opt-in types from typed handlers" {
+    let d = bloodgram.dispatcher.Dispatcher.new()
+    assert d.allowed_updates().len() == 0u64
+    d.on_chat_boost(bloodgram.dispatcher.BasicFilter.Any, tr_h_boost)
+    d.on_message_reaction_count(bloodgram.dispatcher.BasicFilter.Any, tr_h_reaction_count)
+    d.on_edited_message(bloodgram.dispatcher.MessageFilter.Any, tr_h_msg)
+    let allowed = d.allowed_updates()
+    assert allowed.len() == 3u64
+    assert allowed[0] == "edited_message"
+    assert allowed[1] == "message_reaction_count"
+    assert allowed[2] == "chat_boost"
+}
+
+test "Dispatcher.allowed_updates covers message-like and chat-member handlers" {
+    let d = bloodgram.dispatcher.Dispatcher.new()
+    d.on_message(bloodgram.dispatcher.MessageFilter.Any, tr_h_msg)
+    let allowed = d.allowed_updates()
+    assert allowed.len() == 7u64
+    assert allowed[0] == "message"
+    assert allowed[6] == "guest_message"
+    let d2 = bloodgram.dispatcher.Dispatcher.new()
+    d2.on_my_chat_member(bloodgram.dispatcher.ChatMemberFilter.Any, tr_h_member)
+    let mine = d2.allowed_updates()
+    assert mine.len() == 1u64
+    assert mine[0] == "my_chat_member"
+}
+
+priv fn tr_h_member(_ctx: bloodgram.dispatcher.EventContext, _u: bloodgram.types.ChatMemberUpdated) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+test "Dispatcher.allowed_updates subscribes generic handlers to all 29 types" {
+    let d = bloodgram.dispatcher.Dispatcher.new()
+    d.on_update(bloodgram.dispatcher.UpdateFilter.Any, tr_h_update)
+    let allowed = d.allowed_updates()
+    assert allowed.len() == 29u64
+    assert allowed[0] == "message"
+    assert allowed[28] == "stopped_message_generation"
+}
+
+test "Dispatcher dispatches edited_message and chat_boost to typed handlers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        let bot = bloodgram.bot.Bot.new("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z")
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_edited_message(bloodgram.dispatcher.MessageFilter.Any, tr_h_msg)
+        d.on_chat_boost(bloodgram.dispatcher.BasicFilter.Any, tr_h_boost)
+        let edited = bloodgram.types.Update { update_id: 1, edited_message: .Some(tr_msg()) }
+        let report = d.dispatch(bot, edited)?
+        assert report.handled == true
+        assert report.kind == bloodgram.events.UpdateKind.EditedMessage
+        let boost = bloodgram.types.ChatBoost { boost_id: "b1", add_date: 1, expiration_date: 2, source: bloodgram.types.ChatBoostSourceUnion.ChatBoostSourcePremium(bloodgram.types.ChatBoostSourcePremium { source: "premium", user: bloodgram.types.User { id: 42, is_bot: false, first_name: "Ann" } }) }
+        let boosted = bloodgram.types.Update { update_id: 2, chat_boost: .Some(bloodgram.types.ChatBoostUpdated { chat: tr_chat(), boost }) }
+        let report2 = d.dispatch(bot, boosted)?
+        assert report2.handled == true
+        assert report2.kind == bloodgram.events.UpdateKind.ChatBoost
+    }
+}
+
+test "poll_once derives allowed_updates from registered handlers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage } {
+        http.ClientStubCtrl.on_post("/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z/getUpdates", 200, r#"{"ok":true,"result":[]}"#)
+        let bot = bloodgram.bot.Bot.new("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z")
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_chat_boost(bloodgram.dispatcher.BasicFilter.Any, tr_h_boost)
+        let out = bloodgram.polling.poll_once(d, bot, bloodgram.polling.PollingConfig {}, 0)?
+        assert out.reports.len() == 0u64
+        let reqs = http.ClientStubCtrl.requests()
+        let ok = match reqs[0].body { .Json { data } => data.contains("\"allowed_updates\":[\"chat_boost\"]"), _ => false }
+        assert ok
+    }
+}

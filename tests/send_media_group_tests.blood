@@ -14,3 +14,51 @@ test "Bot.send_media_group_of posts media group" {
         assert ok
     }
 }
+
+priv fn smg_long_text(byte: u8, count: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    for _i in 0..count { out.push_byte(byte) }
+    out.to_str() ?? ""
+}
+
+test "Bot.send_media_group_of rejects groups outside 2-10 items before HTTP" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let b = bloodgram.bot.Bot.new("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z")
+        let cid = bloodgram.types.ChatIdUnion.Integer(10)
+        let empty: Vec<bloodgram.types.MediaUnion> = Vec.new()
+        let empty_rejected = try { let _ = b.send_media_group_of(cid, empty)?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert empty_rejected
+        let single_rejected = try { let _ = b.send_media_group_of(cid, [bloodgram.util.media_photo("p1")])?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert single_rejected
+        let many: Vec<bloodgram.types.MediaUnion> = Vec.new()
+        for _i in 0..11u64 { many.push(bloodgram.util.media_photo("p")) }
+        let many_rejected = try { let _ = b.send_media_group_of(cid, many)?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert many_rejected
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "Bot.send_media_group_of rejects invalid items before HTTP" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let b = bloodgram.bot.Bot.new("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z")
+        let cid = bloodgram.types.ChatIdUnion.Integer(10)
+        let long_caption = bloodgram.util.media_photo("p1", Option.Some(smg_long_text(99u8, 1025u64)))
+        let caption_rejected = try { let _ = b.send_media_group_of(cid, [long_caption, bloodgram.util.media_photo("p2")])?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert caption_rejected
+        let empty_media_rejected = try { let _ = b.send_media_group_of(cid, [bloodgram.util.media_photo(""), bloodgram.util.media_photo("p2")])?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert empty_media_rejected
+        let zero_chat_rejected = try { let _ = b.send_media_group_of(bloodgram.types.ChatIdUnion.Integer(0), [bloodgram.util.media_photo("p1"), bloodgram.util.media_photo("p2")])?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert zero_chat_rejected
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}
+
+test "Bot.edit_message_media_of rejects overlong caption before HTTP" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let b = bloodgram.bot.Bot.new("123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z")
+        let media = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: "p1", caption: Option.Some(smg_long_text(99u8, 1025u64)) })
+        let rejected = try { let _ = b.edit_message_media_of(bloodgram.types.ChatIdUnion.Integer(10), 5i64, media)?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert rejected
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}

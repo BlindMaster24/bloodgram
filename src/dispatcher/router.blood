@@ -186,3 +186,74 @@ pub fn Router.on_update(mut r: Router, filter: UpdateFilter, handler: fn(EventCo
 pub fn Router.on_update_with_meta(mut r: Router, filter: UpdateFilter, meta: HandlerMeta, handler: fn(EventContext, bloodgram.types.Update) -> HandlerOutput) {
     r.dispatcher.update_handlers.push(UpdateHandler { filter: filter.clone(), handler, meta: meta.clone() })
 }
+    r.dispatcher.update_handlers.push(UpdateHandler { filter: filter.clone(), handler })
+}
+
+/// Register a edited_message handler on the router.
+pub fn Router.on_edited_message(mut r: Router, filter: MessageFilter, handler: fn(EventContext, bloodgram.types.Message) -> HandlerOutput) {
+    r.dispatcher.edited_message_handlers.push(MessageHandler { filter: filter.clone(), handler })
+}
+/// Register a channel_post handler on the router.
+pub fn Router.on_channel_post(mut r: Router, filter: MessageFilter, handler: fn(EventContext, bloodgram.types.Message) -> HandlerOutput) {
+    r.dispatcher.channel_post_handlers.push(MessageHandler { filter: filter.clone(), handler })
+}
+/// Register a edited_channel_post handler on the router.
+pub fn Router.on_edited_channel_post(mut r: Router, filter: MessageFilter, handler: fn(EventContext, bloodgram.types.Message) -> HandlerOutput) {
+    r.dispatcher.edited_channel_post_handlers.push(MessageHandler { filter: filter.clone(), handler })
+}
+/// Register a business_message handler on the router.
+pub fn Router.on_business_message(mut r: Router, filter: MessageFilter, handler: fn(EventContext, bloodgram.types.Message) -> HandlerOutput) {
+    r.dispatcher.business_message_handlers.push(MessageHandler { filter: filter.clone(), handler })
+}
+/// Register a edited_business_message handler on the router.
+pub fn Router.on_edited_business_message(mut r: Router, filter: MessageFilter, handler: fn(EventContext, bloodgram.types.Message) -> HandlerOutput) {
+    r.dispatcher.edited_business_message_handlers.push(MessageHandler { filter: filter.clone(), handler })
+}
+/// Register a deleted_business_messages handler on the router.
+pub fn Router.on_deleted_business_messages(mut r: Router, filter: BasicFilter<bloodgram.types.BusinessMessagesDeleted>, handler: fn(EventContext, bloodgram.types.BusinessMessagesDeleted) -> HandlerOutput) {
+    r.dispatcher.deleted_business_messages_handlers.push(BasicHandler<bloodgram.types.BusinessMessagesDeleted> { filter: filter.clone(), handler })
+}
+/// Register a guest_message handler on the router.
+pub fn Router.on_guest_message(mut r: Router, filter: MessageFilter, handler: fn(EventContext, bloodgram.types.Message) -> HandlerOutput) {
+    r.dispatcher.guest_message_handlers.push(MessageHandler { filter: filter.clone(), handler })
+}
+/// Register a message_reaction_count handler on the router.
+pub fn Router.on_message_reaction_count(mut r: Router, filter: BasicFilter<bloodgram.types.MessageReactionCountUpdated>, handler: fn(EventContext, bloodgram.types.MessageReactionCountUpdated) -> HandlerOutput) {
+    r.dispatcher.message_reaction_count_handlers.push(BasicHandler<bloodgram.types.MessageReactionCountUpdated> { filter: filter.clone(), handler })
+}
+/// Register a widget_query handler on the router.
+pub fn Router.on_widget_query(mut r: Router, filter: BasicFilter<bloodgram.types.WidgetQuery>, handler: fn(EventContext, bloodgram.types.WidgetQuery) -> HandlerOutput) {
+    r.dispatcher.widget_query_handlers.push(BasicHandler<bloodgram.types.WidgetQuery> { filter: filter.clone(), handler })
+}
+/// Register a shared_widget_query handler on the router.
+pub fn Router.on_shared_widget_query(mut r: Router, filter: BasicFilter<bloodgram.types.SharedWidgetQuery>, handler: fn(EventContext, bloodgram.types.SharedWidgetQuery) -> HandlerOutput) {
+    r.dispatcher.shared_widget_query_handlers.push(BasicHandler<bloodgram.types.SharedWidgetQuery> { filter: filter.clone(), handler })
+}
+/// Register a purchased_paid_media handler on the router.
+pub fn Router.on_purchased_paid_media(mut r: Router, filter: BasicFilter<bloodgram.types.PaidMediaPurchased>, handler: fn(EventContext, bloodgram.types.PaidMediaPurchased) -> HandlerOutput) {
+    r.dispatcher.purchased_paid_media_handlers.push(BasicHandler<bloodgram.types.PaidMediaPurchased> { filter: filter.clone(), handler })
+}
+/// Register a my_chat_member handler on the router.
+pub fn Router.on_my_chat_member(mut r: Router, filter: ChatMemberFilter, handler: fn(EventContext, bloodgram.types.ChatMemberUpdated) -> HandlerOutput) {
+    r.dispatcher.my_chat_member_handlers.push(ChatMemberHandler { filter: filter.clone(), handler })
+}
+/// Register a chat_boost handler on the router.
+pub fn Router.on_chat_boost(mut r: Router, filter: BasicFilter<bloodgram.types.ChatBoostUpdated>, handler: fn(EventContext, bloodgram.types.ChatBoostUpdated) -> HandlerOutput) {
+    r.dispatcher.chat_boost_handlers.push(BasicHandler<bloodgram.types.ChatBoostUpdated> { filter: filter.clone(), handler })
+}
+/// Register a removed_chat_boost handler on the router.
+pub fn Router.on_removed_chat_boost(mut r: Router, filter: BasicFilter<bloodgram.types.ChatBoostRemoved>, handler: fn(EventContext, bloodgram.types.ChatBoostRemoved) -> HandlerOutput) {
+    r.dispatcher.removed_chat_boost_handlers.push(BasicHandler<bloodgram.types.ChatBoostRemoved> { filter: filter.clone(), handler })
+}
+/// Register a managed_bot handler on the router.
+pub fn Router.on_managed_bot(mut r: Router, filter: BasicFilter<bloodgram.types.ManagedBotUpdated>, handler: fn(EventContext, bloodgram.types.ManagedBotUpdated) -> HandlerOutput) {
+    r.dispatcher.managed_bot_handlers.push(BasicHandler<bloodgram.types.ManagedBotUpdated> { filter: filter.clone(), handler })
+}
+/// Register a subscription handler on the router.
+pub fn Router.on_subscription(mut r: Router, filter: BasicFilter<bloodgram.types.BotSubscriptionUpdated>, handler: fn(EventContext, bloodgram.types.BotSubscriptionUpdated) -> HandlerOutput) {
+    r.dispatcher.subscription_handlers.push(BasicHandler<bloodgram.types.BotSubscriptionUpdated> { filter: filter.clone(), handler })
+}
+/// Register a stopped_message_generation handler on the router.
+pub fn Router.on_stopped_message_generation(mut r: Router, filter: BasicFilter<bloodgram.types.MessageGenerationStopped>, handler: fn(EventContext, bloodgram.types.MessageGenerationStopped) -> HandlerOutput) {
+    r.dispatcher.stopped_message_generation_handlers.push(BasicHandler<bloodgram.types.MessageGenerationStopped> { filter: filter.clone(), handler })
+}
