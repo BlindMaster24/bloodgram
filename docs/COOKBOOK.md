@@ -159,7 +159,7 @@ provide { http.Client.Host, bloodgram.fsm.MemoryStorage, AppRouter, bloodgram.we
 }
 ```
 
-`handle_webhook` returns `403` for a wrong secret (when a secret is configured), `400` for a malformed update, `500` for dispatch errors and `200` on success.
+`handle_webhook` returns `403` for a wrong secret (when a secret is configured), `400` for a malformed update, `500` for dispatch errors and `200` on success. `WebhookApp` and `handle_webhook_strict` additionally fail closed with `500` when the configured secret is empty or invalid, so production deployments must set a valid `TELEGRAM_WEBHOOK_SECRET` (1-256 chars of `[A-Za-z0-9_-]`).
 
 ## Validating WebApp and Login Widget data
 
@@ -215,7 +215,7 @@ Inclusion is ordered and snapshot-based: handlers, middleware and error handlers
 
 - Catch `bloodgram.errors.BotError`; inspect `TelegramError.retry_after` and `migrate_to_chat_id` for API failures.
 - The transport already retries `429` and `5xx` responses when retry budget remains; tune via `BotConfig.max_retries`, `retry_base_ms` and `retry_max_ms`.
-- In polling, `run_polling` propagates fatal `BotError`s; use `poll_once` directly if you want to inspect per-batch `errors`.
+- In polling, retryable fetch failures back off exponentially (`backoff_initial_ms`/`backoff_max_ms`, `max_fetch_errors`); non-retryable failures propagate. Use `run_polling_controlled` with a `PollingControl` for graceful shutdown, routed dispatch `failures`, `drop_pending` and a resume offset persisted with `save_offset`/`load_offset`.
 ## Error handlers
 
 ```blood

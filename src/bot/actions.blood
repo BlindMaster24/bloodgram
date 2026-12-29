@@ -25,7 +25,16 @@ pub fn Bot.send_markdown_v2(b: Bot, chat_id: bloodgram.types.ChatIdUnion, text: 
 }
 
 /// Register a Telegram webhook URL with an optional secret token.
+/// A supplied secret token is validated before any request is sent.
 pub fn Bot.set_webhook_url(b: Bot, url: str, secret_token: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    match secret_token {
+        .Some(secret) => {
+            if !bloodgram.webhook.valid_webhook_secret(secret) {
+                fail bloodgram.errors.BotError.InvalidInput("webhook secret_token must be 1-256 chars of [A-Za-z0-9_-]")
+            }
+        }
+        .None => {}
+    }
     let params = bloodgram.methods.SetWebhook { url: url.clone(), secret_token: secret_token.clone() }
     b.set_webhook(params)?
 }

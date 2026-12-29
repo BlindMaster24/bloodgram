@@ -17,8 +17,23 @@ priv fn secret_eq(a: str, b: str) -> bool {
     diff == 0u8
 }
 
+/// Whether `secret` is a valid Bot API webhook secret token:
+/// 1-256 characters from A-Z, a-z, 0-9, underscore and hyphen.
+pub fn valid_webhook_secret(secret: str) -> bool {
+    if secret.len() == 0 || secret.len() > 256 { return false }
+    for i in 0..secret.len() {
+        let c = secret.byte(i)
+        let ok = (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || (c >= 48u8 && c <= 57u8) || c == 95u8 || c == 45u8
+        if !ok { return false }
+    }
+    true
+}
+
 /// Validate the secret header, decode the update and dispatch it.
 /// Returns 403 on a wrong secret, 400 on a malformed update and 500 when dispatch fails.
+/// An empty configured secret skips the check; that is for local development
+/// and tests only. Production paths use handle_webhook_strict or WebhookApp,
+/// which fail closed without a valid secret.
 pub fn handle_webhook(
     d: bloodgram.dispatcher.Dispatcher,
     b: bloodgram.bot.Bot,
@@ -37,6 +52,22 @@ pub fn handle_webhook(
         .Ok(_) => WebhookReply { status: 200, body: "ok" },
         .Err(_) => WebhookReply { status: 500, body: "error" },
     }
+}
+
+/// Production webhook handling: like handle_webhook, but fails closed with
+/// 500 when the configured secret is empty or not a valid Bot API secret
+/// token, so a misconfigured deployment never accepts unauthenticated updates.
+pub fn handle_webhook_strict(
+    d: bloodgram.dispatcher.Dispatcher,
+    b: bloodgram.bot.Bot,
+    secret: str,
+    header_secret: str,
+    body: str,
+) -> WebhookReply needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } {
+    if !valid_webhook_secret(secret) {
+        return WebhookReply { status: 500, body: "webhook secret not configured" }
+    }
+    handle_webhook(d, b, secret, header_secret, body)
 }
 
 /// User-provided source of a dispatcher for webhook requests.
@@ -59,6 +90,7 @@ priv fn webhook_state_new(move bot: bloodgram.bot.Bot, move secret: str) -> std.
 }
 
 /// http.App layer serving POST /webhook with the X-Telegram-Bot-Api-Secret-Token check.
+/// Fails closed with 500 when the configured secret is empty or invalid.
 ///
 /// Needs a `WebhookRouter` layer that builds the dispatcher for each request.
 pub layer WebhookApp(move bot: bloodgram.bot.Bot, move secret: str): http.App needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter, WebhookRouter } {
@@ -74,7 +106,7 @@ pub layer WebhookApp(move bot: bloodgram.bot.Bot, move secret: str): http.App ne
         let body = try { std.text.from_utf8_slice(req.body_bytes())? } catch { std.Malformed { .. } => return http.Response.text(400, "bad utf-8") }
         let snap = std.sync.Shared.with_mutex<WebhookState, (bloodgram.bot.Bot, str)>(state, { st => (st.bot.clone(), st.secret.clone()) })
         let d = WebhookRouter.build()
-        let reply = handle_webhook(d, snap.0, snap.1, header_secret, body)
+        let reply = handle_webhook_strict(d, snap.0, snap.1, header_secret, body)
         http.Response.text(reply.status, reply.body)
     }
 }

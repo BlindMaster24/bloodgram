@@ -10,6 +10,22 @@ pub struct PollingConfig {
     /// Optional allowed_updates filter; when .None, derived from the dispatcher's
     /// registered handlers (empty derivation leaves the Telegram default).
     pub allowed_updates: Option<Vec<str>> = .None
+    /// Delete the webhook and drop pending updates before the first fetch.
+    pub drop_pending: bool = false
+    /// First fetch-error backoff delay in milliseconds.
+    pub backoff_initial_ms: u64 = 1000
+    /// Upper bound for the fetch-error backoff delay in milliseconds.
+    pub backoff_max_ms: u64 = 60000
+    /// Consecutive retryable fetch failures tolerated before giving up (0 retries forever).
+    pub max_fetch_errors: u64 = 0
+}
+
+/// One update whose dispatch failed, kept for error routing by the caller.
+pub struct PollFailure {
+    /// Telegram update id that failed to dispatch.
+    pub update_id: i64
+    /// The dispatch failure.
+    pub error: bloodgram.errors.BotError
 }
 
 /// Outcome of one polling batch.
@@ -18,8 +34,106 @@ pub struct PollOutcome {
     pub reports: Vec<bloodgram.dispatcher.DispatchReport>
     /// Number of updates whose dispatch failed.
     pub errors: u64
+    /// Dispatch failures with their update ids, in order.
+    pub failures: Vec<PollFailure>
     /// Offset to pass to the next getUpdates call.
     pub next_offset: i64
+}
+
+/// Why a controlled polling run stopped.
+@derive(std.Show, std.Eq, Copy)
+pub enum PollStopReason {
+    /// The configured batch limit was reached.
+    MaxBatches
+    /// Stop was requested through PollingControl.
+    Requested
+    /// Retryable fetch failures exceeded PollingConfig.max_fetch_errors.
+    FetchErrors
+}
+
+/// Outcome of a controlled polling run.
+pub struct PollRunOutcome {
+    /// Reports for dispatched updates, in order.
+    pub reports: Vec<bloodgram.dispatcher.DispatchReport>
+    /// Dispatch failures with their update ids, in order.
+    pub failures: Vec<PollFailure>
+    /// Total retryable fetch failures seen during the run.
+    pub fetch_errors: u64
+    /// The most recent fetch failure, when any occurred.
+    pub last_fetch_error: Option<bloodgram.errors.BotError>
+    /// Offset to resume from, suitable for save_offset.
+    pub next_offset: i64
+    /// Why the run stopped.
+    pub stopped: PollStopReason
+}
+
+/// Shared handle used to request graceful polling shutdown from another task.
+/// Keep one handle, pass a duplicate() to the polling run.
+pub linear struct PollingControl {
+    priv stop: std.sync.Shared<std.sync.Mutex<bool>>
+}
+
+/// Create a polling control that has not requested a stop.
+pub fn PollingControl.new() -> PollingControl {
+    PollingControl { stop: std.sync.Shared.new_mutex<bool>(false) }
+}
+
+/// Another handle sharing the same stop flag.
+pub fn PollingControl.duplicate(c: PollingControl) -> PollingControl {
+    PollingControl { stop: std.sync.Shared.share(c.stop) }
+}
+
+/// Request graceful shutdown; polling stops between batches and during backoff.
+pub fn PollingControl.request_stop(c: PollingControl) {
+    std.sync.Shared.with_mutex<bool, ()>(c.stop, { mut flag => { flag = true } })
+}
+
+/// Whether shutdown was requested through any duplicate of this control.
+pub fn PollingControl.stop_requested(c: PollingControl) -> bool {
+    std.sync.Shared.with_mutex<bool, bool>(c.stop, { flag => flag })
+}
+
+/// Release this handle. Every PollingControl must be closed or consumed by a run.
+pub fn PollingControl.close(move c: PollingControl) {
+    match move c {
+        PollingControl { stop } => std.sync.Shared.release_mutex<bool>(move stop)
+    }
+}
+
+/// Fetch-error backoff delay for `attempt` (0-based) in milliseconds.
+///
+/// The exponential delay doubles from backoff_initial_ms and clamps to
+/// backoff_max_ms. `jitter_permille` (clamped to 0..=1000) selects a point in
+/// the upper half of the exponential delay, so the result is deterministic
+/// for a given injected jitter and never exceeds backoff_max_ms.
+pub fn polling_backoff_ms(cfg: PollingConfig, attempt: u64, jitter_permille: u64) -> u64 {
+    if cfg.backoff_initial_ms == 0 || cfg.backoff_max_ms == 0 { return 0 }
+    let delay = cfg.backoff_initial_ms
+    let n: u64 = 0
+    while n < attempt && delay < cfg.backoff_max_ms {
+        if delay > cfg.backoff_max_ms / 2 {
+            delay = cfg.backoff_max_ms
+        } else {
+            delay *= 2
+        }
+        n += 1
+    }
+    if delay > cfg.backoff_max_ms { delay = cfg.backoff_max_ms }
+    let jitter = if jitter_permille > 1000 { 1000 } else { jitter_permille }
+    let half = delay / 2
+    delay - half + half * jitter / 1000
+}
+
+/// Persist a polling offset atomically so a restart can resume without redelivery.
+pub fn save_offset(path: str, offset: i64) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.write_atomic(path, std.bytes.of_str("${offset}\n"))?
+}
+
+/// Load a persisted polling offset; .None when the file is missing or corrupt.
+pub fn load_offset(path: str) -> Option<i64> needs { std.sys.Fs } fails { std.sys.IoError } {
+    if !std.sys.Fs.exists(path)? { return .None }
+    let text = try { std.sys.Fs.read_text(path)? } catch { std.sys.IoError { .. } => return .None, std.Malformed { .. } => return .None }
+    try { .Some(std.num.parse_i64(text.trim())?) } catch { std.Malformed { .. } => .None, std.Overflow { .. } => .None }
 }
 
 /// Fetch available updates and dispatch them once.
@@ -43,6 +157,7 @@ pub fn poll_once(
     }
     let updates = b.get_updates(params)?
     let reports: Vec<bloodgram.dispatcher.DispatchReport> = []
+    let failures: Vec<PollFailure> = []
     let errors: u64 = 0
     let next = offset
     for i in 0..updates.len() {
@@ -53,29 +168,112 @@ pub fn poll_once(
         } catch { e => .Err(e) }
         match outcome {
             .Ok(r) => reports.push(r),
-            .Err(_) => { errors += 1 }
+            .Err(e) => {
+                errors += 1
+                failures.push(PollFailure { update_id: uid, error: e })
+            }
         }
         if uid + 1 > next { next = uid + 1 }
     }
-    PollOutcome { reports, errors, next_offset: next }
+    PollOutcome { reports, errors, failures, next_offset: next }
 }
 
-/// Poll up to max_batches times (0 means until failure) and return all dispatch reports.
+priv fn sleep_unless_stopped(control: PollingControl, delay_ms: u64) needs { std.sys.Clock } {
+    let remaining = delay_ms
+    while remaining > 0 && !control.stop_requested() {
+        let slice = if remaining > 100 { 100 } else { remaining }
+        std.sys.Clock.sleep(std.time.millis(slice.to_i64()))
+        remaining -= slice
+    }
+}
+
+/// Poll with graceful shutdown, fetch-error backoff and error routing.
+///
+/// Retryable fetch failures (transport errors, HTTP 429 and 5xx) back off
+/// exponentially and are counted in the outcome; the run gives up after
+/// `cfg.max_fetch_errors` consecutive failures (0 retries forever).
+/// Non-retryable fetch failures propagate. Dispatch failures never stop the
+/// run: they are routed into `failures` and the offset still advances, so a
+/// poison update is not redelivered forever. `max_batches` 0 means no batch
+/// limit. Resume later from `next_offset`, persisted with save_offset.
+pub fn run_polling_controlled(
+    d: bloodgram.dispatcher.Dispatcher,
+    b: bloodgram.bot.Bot,
+    cfg: PollingConfig,
+    move control: PollingControl,
+    max_batches: u64,
+    start_offset: i64,
+) -> PollRunOutcome needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } fails { bloodgram.errors.BotError } {
+    let reports: Vec<bloodgram.dispatcher.DispatchReport> = []
+    let failures: Vec<PollFailure> = []
+    let fetch_errors: u64 = 0
+    let consecutive_errors: u64 = 0
+    let last_fetch_error: Option<bloodgram.errors.BotError> = .None
+    let offset = start_offset
+    let batches: u64 = 0
+    if cfg.drop_pending && !control.stop_requested() {
+        let dropped: Result<bool, bloodgram.errors.BotError> = try {
+            .Ok(b.remove_webhook(true)?)
+        } catch { e => .Err(e) }
+        match dropped {
+            .Ok(_) => {}
+            .Err(e) => {
+                control.close()
+                fail e
+            }
+        }
+    }
+    let stopped = PollStopReason.MaxBatches
+    loop {
+        if control.stop_requested() {
+            stopped = .Requested
+            break
+        }
+        if max_batches > 0 && batches >= max_batches {
+            stopped = .MaxBatches
+            break
+        }
+        let outcome: Result<PollOutcome, bloodgram.errors.BotError> = try {
+            .Ok(poll_once(d, b, cfg, offset)?)
+        } catch { e => .Err(e) }
+        match outcome {
+            .Ok(out) => {
+                offset = out.next_offset
+                for i in 0..out.reports.len() { reports.push(out.reports[i]) }
+                for i in 0..out.failures.len() { failures.push(out.failures[i].clone()) }
+                batches += 1
+                consecutive_errors = 0
+            }
+            .Err(e) => {
+                if !bloodgram.transport.retryable(e) {
+                    control.close()
+                    fail e
+                }
+                fetch_errors += 1
+                consecutive_errors += 1
+                last_fetch_error = .Some(e)
+                if cfg.max_fetch_errors > 0 && consecutive_errors > cfg.max_fetch_errors {
+                    stopped = .FetchErrors
+                    break
+                }
+                sleep_unless_stopped(control, polling_backoff_ms(cfg, consecutive_errors - 1, 1000))
+            }
+        }
+    }
+    control.close()
+    PollRunOutcome { reports, failures, fetch_errors, last_fetch_error, next_offset: offset, stopped }
+}
+
+/// Poll up to max_batches times (0 means until failure or shutdown) and return all dispatch reports.
+///
+/// Retryable fetch failures back off according to the config; use
+/// run_polling_controlled for shutdown control and routed failures.
 pub fn run_polling(
     d: bloodgram.dispatcher.Dispatcher,
     b: bloodgram.bot.Bot,
     cfg: PollingConfig,
     max_batches: u64,
 ) -> Vec<bloodgram.dispatcher.DispatchReport> needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
-    let all: Vec<bloodgram.dispatcher.DispatchReport> = []
-    let offset: i64 = 0
-    let batches: u64 = 0
-    loop {
-        if max_batches > 0 && batches >= max_batches { break }
-        let out = poll_once(d, b, cfg, offset)?
-        offset = out.next_offset
-        for i in 0..out.reports.len() { all.push(out.reports[i].clone()) }
-        batches += 1
-    }
-    all
+    let out = run_polling_controlled(d, b, cfg, move PollingControl.new(), max_batches, 0)?
+    out.reports
 }

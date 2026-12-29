@@ -1,6 +1,6 @@
 /// Webhook bot example using the bloodgram.webhook.WebhookApp layer.
 ///
-/// Set TELEGRAM_BOT_TOKEN and optionally TELEGRAM_WEBHOOK_SECRET, then expose port 8080.
+/// Set TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET, then expose port 8080.
 namespace bloodgram.examples.webhook_bot
 
 priv fn on_message(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
@@ -28,6 +28,10 @@ pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloo
         return
     }
     let secret = std.sys.Env.var_non_empty("TELEGRAM_WEBHOOK_SECRET") ?? ""
+    if !bloodgram.webhook.valid_webhook_secret(secret) {
+        std.sys.Stdio.eprintln("set TELEGRAM_WEBHOOK_SECRET to 1-256 chars of [A-Za-z0-9_-] to run the webhook bot")
+        return
+    }
     let bot = bloodgram.bot.Bot.new(token)
     provide { http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter, EchoRouter, bloodgram.webhook.WebhookApp(bot, secret) } {
         std.sys.Stdio.eprintln("listening on http://127.0.0.1:8080/webhook")

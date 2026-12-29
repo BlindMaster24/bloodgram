@@ -52,6 +52,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `Bot.send_media_group_of` now validates 2-10 items, non-empty media, caption length (1024) and parse_mode coupling before HTTP, matching the other helpers; `edit_message_media_of` and `edit_ephemeral_message_media_of` validate replacement media the same way.
 - File downloads use a separate `TransportConfig.max_download_bytes` cap defaulting to 20 MiB (the Telegram bot download limit) instead of the 8 MiB API response cap, which rejected legitimate large files.
 
+#### Polling and webhook robustness
+- Polling dispatch failures are routed into `PollOutcome.failures` / `PollRunOutcome.failures` with update ids; the offset still advances past poison updates.
+- Added `run_polling_controlled` with shared `PollingControl` handle (`duplicate()` for the run) graceful shutdown, exponential fetch-error backoff (`polling_backoff_ms`, bounded jitter), `max_fetch_errors`, `drop_pending`, and atomic offset persistence (`save_offset` / `load_offset`). `run_polling` now backs off on retryable fetch failures instead of dying on the first one.
+- Webhook production paths fail closed: `handle_webhook_strict` and `WebhookApp` return 500 without a valid secret; added `valid_webhook_secret` and pre-flight secret validation in `set_webhook_url`. The webhook example now requires `TELEGRAM_WEBHOOK_SECRET`.
+- Added 10 polling/webhook robustness tests.
 #### Deterministic audit tests
 - Added 4 deterministic audit tests: seeded 300-step fixed-window throttle oracle with clock rollback and invalid rules, nested generated attachment extraction for story/profile unions, repeated concurrent download order/request-count checks under `Tasks.Deterministic`, and exhaustive story active-period boundary validation.
 

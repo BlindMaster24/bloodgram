@@ -53,6 +53,7 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 - [x] Handler metadata batch: typed `HandlerMeta` (name/chat action/callback-answer policy/throttle/commands) via `on_<kind>_with_meta`, dispatcher-interpreted chat action, per-handler callback answer over the global toggle, throttling with `DispatchReport.handler`/`throttled`, and `sync_commands` collecting metadata + command-filter names into validated `setMyCommands` (395 tests).
 - [x] Keyboard builder batch: Inline/ReplyKeyboardBuilder with add/row/attach/adjust/from_markup, validating build() and missing button constructors (428 tests).
 - [x] Deterministic audit batch: seeded 300-step fixed-window throttle oracle, generated nested attachment extraction checks, repeated concurrent download order checks and exhaustive story active-period boundaries (396 tests).
+- [x] Polling/webhook robustness batch: routed dispatch failures with update ids, controlled polling with graceful shutdown, exponential fetch-error backoff with bounded jitter, drop_pending, atomic offset persistence, fail-closed webhook secret enforcement in production paths (396 tests).
 
 Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` method; ephemeral sends go through `sendMessage` with `ephemeral_message_parameters`.
 
