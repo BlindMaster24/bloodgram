@@ -159,6 +159,32 @@ pub fn pre_checkout_query_update(update_id: i64, user_id: i64, invoice_payload: 
     }) }
 }
 
+/// Build a successful-payment message update (Stars by default fields).
+pub fn successful_payment_update(update_id: i64, chat_id: i64, user_id: i64, invoice_payload: str, total_amount: i64) -> bloodgram.types.Update {
+    let msg = bloodgram.types.Message {
+        message_id: update_id, date: 1, chat: private_chat(chat_id),
+        from: .Some(user(user_id, "Test User")),
+        successful_payment: .Some(bloodgram.types.SuccessfulPayment {
+            currency: "XTR", total_amount, invoice_payload: invoice_payload.clone(),
+            telegram_payment_charge_id: "tg-charge-${update_id}", provider_payment_charge_id: "",
+        }),
+    }
+    bloodgram.types.Update { update_id, message: .Some(msg) }
+}
+
+/// Build a refunded-payment message update.
+pub fn refunded_payment_update(update_id: i64, chat_id: i64, user_id: i64, invoice_payload: str, total_amount: i64) -> bloodgram.types.Update {
+    let msg = bloodgram.types.Message {
+        message_id: update_id, date: 1, chat: private_chat(chat_id),
+        from: .Some(user(user_id, "Test User")),
+        refunded_payment: .Some(bloodgram.types.RefundedPayment {
+            currency: "XTR", total_amount, invoice_payload: invoice_payload.clone(),
+            telegram_payment_charge_id: "tg-charge-${update_id}",
+        }),
+    }
+    bloodgram.types.Update { update_id, message: .Some(msg) }
+}
+
 /// Build a purchased paid media update.
 pub fn purchased_paid_media_update(update_id: i64, user_id: i64, payload: str) -> bloodgram.types.Update {
     bloodgram.types.Update { update_id, purchased_paid_media: .Some(bloodgram.types.PaidMediaPurchased {

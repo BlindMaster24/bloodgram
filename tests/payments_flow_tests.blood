@@ -1,0 +1,102 @@
+namespace bloodgram.tests
+
+const FLOW_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+
+priv fn flow_pre_checkout(_ctx: bloodgram.dispatcher.EventContext, query: bloodgram.types.PreCheckoutQuery) -> bloodgram.dispatcher.HandlerOutput {
+    let ok = query.currency == "XTR" && query.total_amount == 25 && query.invoice_payload == "demo-item-1"
+    bloodgram.dispatcher.HandlerOutput {
+        result: .Handled,
+        actions: [bloodgram.dispatcher.Action.call("answerPreCheckoutQuery", bloodgram.methods.AnswerPreCheckoutQuery {
+            pre_checkout_query_id: query.id.clone(),
+            ok,
+            error_message: if ok { .None } else { .Some("This invoice is no longer valid") },
+        })],
+    }
+}
+
+priv fn flow_shipping(_ctx: bloodgram.dispatcher.EventContext, query: bloodgram.types.ShippingQuery) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput {
+        result: .Handled,
+        actions: [bloodgram.dispatcher.Action.call("answerShippingQuery", bloodgram.methods.AnswerShippingQuery {
+            shipping_query_id: query.id.clone(),
+            ok: false,
+            error_message: .Some("Digital items do not need shipping"),
+        })],
+    }
+}
+
+priv fn flow_message(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    match msg.successful_payment.clone() {
+        .Some(payment) => bloodgram.dispatcher.HandlerOutput.text(
+            bloodgram.types.ChatIdUnion.Integer(msg.chat.id),
+            "Payment received: ${payment.total_amount} ${payment.currency}. Charge: ${payment.telegram_payment_charge_id}.",
+        ),
+        .None => match msg.refunded_payment.clone() {
+            .Some(payment) => bloodgram.dispatcher.HandlerOutput.text(
+                bloodgram.types.ChatIdUnion.Integer(msg.chat.id),
+                "Refund issued: ${payment.total_amount} ${payment.currency}.",
+            ),
+            .None => bloodgram.dispatcher.HandlerOutput.skip(),
+        },
+    }
+}
+
+priv fn flow_dispatcher() -> bloodgram.dispatcher.Dispatcher {
+    let d = bloodgram.dispatcher.Dispatcher.new()
+    d.on_pre_checkout_query(bloodgram.dispatcher.BasicFilter.Any, flow_pre_checkout)
+    d.on_shipping_query(bloodgram.dispatcher.BasicFilter.Any, flow_shipping)
+    d.on_message(bloodgram.dispatcher.MessageFilter.Any, flow_message)
+    d
+}
+
+priv fn flow_body_contains(needle: str) -> bool needs { http.ClientStubCtrl } {
+    let reqs = http.ClientStubCtrl.requests()
+    match reqs[0u64].body { .Json { data } => data.contains(needle), _ => false }
+}
+
+test "dispatcher answers a valid Stars pre-checkout query with ok" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${FLOW_TOKEN}/answerPreCheckoutQuery", 200, r#"{"ok":true,"result":true}"#)
+        let user = bloodgram.types.User { id: 42, is_bot: false, first_name: "A" }
+        let query = bloodgram.types.PreCheckoutQuery { id: "checkout-1", from: user, currency: "XTR", total_amount: 25, invoice_payload: "demo-item-1" }
+        let upd = bloodgram.types.Update { update_id: 1, pre_checkout_query: Option.Some(query) }
+        let report = flow_dispatcher().dispatch(bloodgram.bot.Bot.new(FLOW_TOKEN), upd)?
+        assert report.handled && flow_body_contains("\"ok\":true")
+    }
+}
+
+test "dispatcher rejects a pre-checkout query at the wrong amount" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${FLOW_TOKEN}/answerPreCheckoutQuery", 200, r#"{"ok":true,"result":true}"#)
+        let upd = bloodgram.test.pre_checkout_query_update(2, 42, "demo-item-1", 1)
+        let report = flow_dispatcher().dispatch(bloodgram.bot.Bot.new(FLOW_TOKEN), upd)?
+        assert report.handled && flow_body_contains("\"ok\":false") && flow_body_contains("no longer valid")
+    }
+}
+
+test "dispatcher declines shipping for digital goods" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${FLOW_TOKEN}/answerShippingQuery", 200, r#"{"ok":true,"result":true}"#)
+        let upd = bloodgram.test.shipping_query_update(3, 42, "demo-item-1")
+        let report = flow_dispatcher().dispatch(bloodgram.bot.Bot.new(FLOW_TOKEN), upd)?
+        assert report.handled && flow_body_contains("do not need shipping")
+    }
+}
+
+test "successful payment message gets a receipt with the charge id" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${FLOW_TOKEN}/sendMessage", 200, r#"{"ok":true,"result":{"message_id":9,"date":1,"chat":{"id":10,"type":"private"}}}"#)
+        let upd = bloodgram.test.successful_payment_update(4, 10, 42, "demo-item-1", 25)
+        let report = flow_dispatcher().dispatch(bloodgram.bot.Bot.new(FLOW_TOKEN), upd)?
+        assert report.handled && flow_body_contains("Payment received: 25 XTR") && flow_body_contains("tg-charge-4")
+    }
+}
+
+test "refunded payment message gets a refund notice" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${FLOW_TOKEN}/sendMessage", 200, r#"{"ok":true,"result":{"message_id":9,"date":1,"chat":{"id":10,"type":"private"}}}"#)
+        let upd = bloodgram.test.refunded_payment_update(5, 10, 42, "demo-item-1", 25)
+        let report = flow_dispatcher().dispatch(bloodgram.bot.Bot.new(FLOW_TOKEN), upd)?
+        assert report.handled && flow_body_contains("Refund issued: 25 XTR")
+    }
+}

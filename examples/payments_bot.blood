@@ -1,36 +1,104 @@
-/// Telegram Stars payments example: /buy sends an invoice, the bot answers
-/// the pre-checkout query and confirms the successful payment.
+/// Telegram Stars payments example: /buy and /buy_pro send invoices from a
+/// small catalog, the bot validates the pre-checkout query against that
+/// catalog, rejects shipping (digital goods), and confirms successful or
+/// refunded payments with a receipt line.
 ///
 /// Stars invoices use currency "XTR" and an empty provider token.
 /// Run with TELEGRAM_BOT_TOKEN set in the environment.
 namespace bloodgram.examples.payments_bot
 
+/// One sellable item: payload is the stable id echoed back by Telegram.
+pub struct Item {
+    pub payload: str
+    pub title: str
+    pub price_stars: i64
+}
+
+/// The demo catalog. Pre-checkout validation trusts only this table, never
+/// the amount claimed by the client.
+pub fn catalog() -> Vec<Item> {
+    [
+        Item { payload: "demo-item-1", title: "Demo item", price_stars: 25 },
+        Item { payload: "pro-item-1", title: "Pro item", price_stars: 100 },
+    ]
+}
+
+/// Look an item up by its invoice payload.
+pub fn item_for_payload(payload: str) -> Option<Item> {
+    for item in catalog() {
+        if item.payload == payload {
+            return .Some(item.clone())
+        }
+    }
+    .None
+}
+
 /// Price of the demo item in Telegram Stars.
 pub fn demo_price_stars() -> i64 {
-    25
+    catalog()[0].price_stars
+}
+
+/// Build the sendInvoice parameters for a catalog item.
+pub fn invoice_params_for(chat_id: i64, item: Item) -> bloodgram.methods.SendInvoice {
+    bloodgram.methods.SendInvoice {
+        chat_id: bloodgram.types.ChatIdUnion.Integer(chat_id),
+        title: item.title.clone(),
+        description: "A demo purchase paid with Telegram Stars",
+        payload: item.payload.clone(),
+        currency: "XTR",
+        prices: [bloodgram.types.LabeledPrice { label: item.title.clone(), amount: item.price_stars }],
+    }
 }
 
 /// Build the sendInvoice parameters for the demo item.
 pub fn invoice_params(chat_id: i64) -> bloodgram.methods.SendInvoice {
-    bloodgram.methods.SendInvoice {
-        chat_id: bloodgram.types.ChatIdUnion.Integer(chat_id),
-        title: "Demo item",
-        description: "A demo purchase paid with Telegram Stars",
-        payload: "demo-item-1",
-        currency: "XTR",
-        prices: [bloodgram.types.LabeledPrice { label: "Demo item", amount: demo_price_stars() }],
+    invoice_params_for(chat_id, catalog()[0])
+}
+
+/// A pre-checkout query is valid only for a known payload, in Stars, at
+/// exactly the catalog price.
+pub fn pre_checkout_ok(query: bloodgram.types.PreCheckoutQuery) -> bool {
+    match item_for_payload(query.invoice_payload.clone()) {
+        .Some(item) => query.currency == "XTR" && query.total_amount == item.price_stars,
+        .None => false,
+    }
+}
+
+/// Receipt line for a completed payment, including the charge id a user
+/// would quote for a refund.
+pub fn receipt_text(payment: bloodgram.types.SuccessfulPayment) -> str {
+    "Payment received: ${payment.total_amount} ${payment.currency} for ${payment.invoice_payload}. Charge: ${payment.telegram_payment_charge_id}. Thank you!"
+}
+
+/// Notice line for a refunded payment.
+pub fn refund_text(payment: bloodgram.types.RefundedPayment) -> str {
+    "Refund issued: ${payment.total_amount} ${payment.currency} for ${payment.invoice_payload}. Charge: ${payment.telegram_payment_charge_id}."
+}
+
+priv fn buy_output(chat_id: i64, payload: str) -> bloodgram.dispatcher.HandlerOutput {
+    match item_for_payload(payload) {
+        .Some(item) => bloodgram.dispatcher.HandlerOutput {
+            result: .Handled,
+            actions: [bloodgram.dispatcher.Action.call("sendInvoice", invoice_params_for(chat_id, item))],
+        },
+        .None => bloodgram.dispatcher.HandlerOutput.skip(),
     }
 }
 
 priv fn on_buy(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let _ = demo_price_stars()
     bloodgram.dispatcher.HandlerOutput {
         result: .Handled,
         actions: [bloodgram.dispatcher.Action.call("sendInvoice", invoice_params(msg.chat.id))],
     }
 }
 
+priv fn on_buy_pro(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    buy_output(msg.chat.id, "pro-item-1")
+}
+
 priv fn on_pre_checkout(_ctx: bloodgram.dispatcher.EventContext, query: bloodgram.types.PreCheckoutQuery) -> bloodgram.dispatcher.HandlerOutput {
-    let ok = query.currency == "XTR" && query.total_amount == demo_price_stars() && query.invoice_payload == "demo-item-1"
+    let ok = pre_checkout_ok(query.clone())
     let params = bloodgram.methods.AnswerPreCheckoutQuery {
         pre_checkout_query_id: query.id.clone(),
         ok,
@@ -42,17 +110,37 @@ priv fn on_pre_checkout(_ctx: bloodgram.dispatcher.EventContext, query: bloodgra
     }
 }
 
+priv fn on_shipping(_ctx: bloodgram.dispatcher.EventContext, query: bloodgram.types.ShippingQuery) -> bloodgram.dispatcher.HandlerOutput {
+    // Digital goods: there is nothing to ship, so decline with a reason
+    // instead of offering shipping options.
+    let params = bloodgram.methods.AnswerShippingQuery {
+        shipping_query_id: query.id.clone(),
+        ok: false,
+        error_message: .Some("Digital items do not need shipping"),
+    }
+    bloodgram.dispatcher.HandlerOutput {
+        result: .Handled,
+        actions: [bloodgram.dispatcher.Action.call("answerShippingQuery", params)],
+    }
+}
+
 priv fn on_message(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
     match msg.successful_payment.clone() {
         .Some(payment) => bloodgram.dispatcher.HandlerOutput.text(
             bloodgram.types.ChatIdUnion.Integer(msg.chat.id),
-            "Payment received: ${payment.total_amount} ${payment.currency}. Thank you!",
+            receipt_text(payment),
         ),
-        .None => bloodgram.dispatcher.HandlerOutput.skip(),
+        .None => match msg.refunded_payment.clone() {
+            .Some(payment) => bloodgram.dispatcher.HandlerOutput.text(
+                bloodgram.types.ChatIdUnion.Integer(msg.chat.id),
+                refund_text(payment),
+            ),
+            .None => bloodgram.dispatcher.HandlerOutput.skip(),
+        },
     }
 }
 
-/// Entry point: long-poll updates and sell the demo item for Stars.
+/// Entry point: long-poll updates and sell the catalog items for Stars.
 pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloodgram.errors.BotError } {
     let token = std.sys.Env.var_non_empty("TELEGRAM_BOT_TOKEN") ?? ""
     if token.len() == 0 {
@@ -63,7 +151,9 @@ pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloo
         let bot = bloodgram.bot.Bot.new(token)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "buy" }, on_buy)
+        d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "buy_pro" }, on_buy_pro)
         d.on_pre_checkout_query(bloodgram.dispatcher.BasicFilter.Any, on_pre_checkout)
+        d.on_shipping_query(bloodgram.dispatcher.BasicFilter.Any, on_shipping)
         d.on_message(bloodgram.dispatcher.MessageFilter.Any, on_message)
         let _ = bloodgram.polling.run_polling(d, bot, bloodgram.polling.PollingConfig {}, 0)?
     }
@@ -71,10 +161,34 @@ pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloo
 
 test "the demo invoice charges Stars with a matching payload" {
     let params = invoice_params(42)
-    assert params.currency == "XTR"
+    assert params.currency == "XTR" && params.payload == "demo-item-1"
 }
 
 test "the demo invoice price is the advertised Stars amount" {
     let params = invoice_params(42)
     assert params.prices[0].amount == demo_price_stars()
+}
+
+test "catalog payloads resolve and unknown payloads do not" {
+    assert item_for_payload("pro-item-1").is_some() && item_for_payload("nope").is_none()
+}
+
+test "pre-checkout accepts only the catalog price in Stars" {
+    let user = bloodgram.types.User { id: 7, is_bot: false, first_name: "A" }
+    let good = bloodgram.types.PreCheckoutQuery { id: "q1", from: user.clone(), currency: "XTR", total_amount: 100, invoice_payload: "pro-item-1" }
+    let cheap = bloodgram.types.PreCheckoutQuery { id: "q2", from: user.clone(), currency: "XTR", total_amount: 1, invoice_payload: "pro-item-1" }
+    let fiat = bloodgram.types.PreCheckoutQuery { id: "q3", from: user, currency: "USD", total_amount: 100, invoice_payload: "pro-item-1" }
+    assert pre_checkout_ok(good) && !pre_checkout_ok(cheap) && !pre_checkout_ok(fiat)
+}
+
+test "receipt and refund lines carry amount and charge id" {
+    let paid = bloodgram.types.SuccessfulPayment {
+        currency: "XTR", total_amount: 25, invoice_payload: "demo-item-1",
+        telegram_payment_charge_id: "charge-1", provider_payment_charge_id: "",
+    }
+    let back = bloodgram.types.RefundedPayment {
+        currency: "XTR", total_amount: 25, invoice_payload: "demo-item-1",
+        telegram_payment_charge_id: "charge-1",
+    }
+    assert receipt_text(paid).contains("25 XTR") && receipt_text(paid).contains("charge-1") && refund_text(back).contains("Refund issued")
 }

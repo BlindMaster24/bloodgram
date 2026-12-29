@@ -159,3 +159,6 @@ Chronological record of changes, the reason for each, and how it was verified. N
 
 ## 2026-12-29 — documentation accessibility
 - Applied screen-reader fixes to README and examples/README: badge alt text, Status bullets, descriptive link text, slimmer examples table. Docs-only change; full gate to be confirmed at integration (local check OOM-killed under parallel agent load).
+
+## 2026-12-29 — payments example and flow tests
+- Expanded `payments_bot` to a Stars catalog with catalog-validated pre-checkout, shipping decline and receipt/refund lines; added successful/refunded payment update builders and dispatcher flow tests. Reason: payments handlers were only covered at helper level, not as a dispatched update flow.

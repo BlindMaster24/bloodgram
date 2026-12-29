@@ -45,6 +45,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 #### Documentation accessibility
 - README/examples docs are screen-reader friendlier: descriptive BloodPkg badge alt text, Status split into short bullets (duplicate paragraph removed), descriptive documentation link text instead of raw paths, and examples table without per-row build commands (build pattern stated once).
+#### Payments example and flow tests
+- `payments_bot` example now sells a two-item Stars catalog (`/buy`, `/buy_pro`), validates pre-checkout queries against the catalog (payload, `XTR`, exact price), declines shipping for digital goods, and sends receipt/refund lines with the Telegram charge id.
+- Test toolkit builders `successful_payment_update` / `refunded_payment_update`; 5 dispatcher flow tests (pre-checkout accept/reject, shipping decline, successful and refunded payment messages) plus 3 new example tests.
 
 ### Changed
 #### Nested attach:// typed uploads
