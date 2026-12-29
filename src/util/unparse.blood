@@ -193,6 +193,12 @@ priv fn same_entity_kind(a: bloodgram.types.MessageEntity, b: bloodgram.types.Me
     true
 }
 
+priv fn entity_end(e: bloodgram.types.MessageEntity) -> Option<i64> {
+    if e.offset < 0i64 || e.length <= 0i64 { return Option<i64>.None }
+    if e.offset > 9_223_372_036_854_775_807i64 - e.length { return Option<i64>.None }
+    Option.Some(e.offset + e.length)
+}
+
 priv fn merge_adjacent_entities(entities: Vec<bloodgram.types.MessageEntity>) -> Vec<bloodgram.types.MessageEntity> {
     let work = entities.clone()
     let changed = true
@@ -213,15 +219,24 @@ priv fn merge_adjacent_entities(entities: Vec<bloodgram.types.MessageEntity>) ->
                 if !used[k] && k != i {
                     let other = work[k].clone()
                     if other.offset >= 0i64 && other.length > 0i64 && same_entity_kind(cur, other) {
-                        if cur.offset + cur.length == other.offset {
-                            cur.length = cur.length + other.length
-                            used[k] = true
-                            changed = true
-                        } else if other.offset + other.length == cur.offset {
-                            cur.offset = other.offset
-                            cur.length = cur.length + other.length
-                            used[k] = true
-                            changed = true
+                        match entity_end(cur) {
+                            .Some(cur_end) => match entity_end(other) {
+                                .Some(other_end) => {
+                                    let max_len = 9_223_372_036_854_775_807i64
+                                    if cur_end == other.offset && cur.length <= max_len - other.length {
+                                        cur.length = cur.length + other.length
+                                        used[k] = true
+                                        changed = true
+                                    } else if other_end == cur.offset && cur.length <= max_len - other.length {
+                                        cur.offset = other.offset
+                                        cur.length = cur.length + other.length
+                                        used[k] = true
+                                        changed = true
+                                    }
+                                }
+                                .None => {}
+                            }
+                            .None => {}
                         }
                     }
                 }

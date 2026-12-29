@@ -78,6 +78,19 @@ test "parse_html finds tag end outside quoted attributes" {
     assert link.url == .Some("https://e/?a=>")
 }
 
+test "parse_html reads attributes with CR or LF whitespace" {
+    let p = bloodgram.util.parse_html("<a href\n=\n\"https://e\">x</a>")?
+    let link = ent_of(p.clone(), "text_link") ?? bloodgram.types.MessageEntity { type: "missing", offset: -1, length: 0 }
+    assert p.text == "x"
+    assert link.url == Option.Some("https://e")
+}
+
+test "parse_html matches attribute names case-insensitively" {
+    let p = bloodgram.util.parse_html("<a HREF=\"https://e\">x</a>")?
+    let link = ent_of(p.clone(), "text_link") ?? bloodgram.types.MessageEntity { type: "missing", offset: -1, length: 0 }
+    assert link.url == Option.Some("https://e")
+}
+
 test "parse_html decodes decimal and hexadecimal numeric entities" {
     let p = bloodgram.util.parse_html("<b>&#65;&#x1F600;</b>x")?
     let b = ent_of(p.clone(), "bold") ?? bloodgram.types.MessageEntity { type: "missing", offset: -1, length: 0 }
