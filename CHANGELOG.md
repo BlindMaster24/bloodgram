@@ -47,6 +47,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `secret_matches` compares webhook secrets in constant time over the full 256-byte secret space (length folded in, empty configured secret never matches).
 - `IpAllowlist` with IPv4/IPv6 CIDR prefix math, `IpAllowlist.telegram()` sender ranges and fail-closed parsing; `WebhookAppConfigured` + `WebhookConfig` enforce it against the last `X-Forwarded-For` entry only when `trust_forwarded_for` is explicitly set (the header is spoofable and `http.Request` has no peer address).
 - `UpdateReplayGuard` bounded update-id window; `handle_webhook_guarded` and both app layers acknowledge replays with `200 duplicate` without redispatch, recording ids only after the secret check passes. Added 7 webhook security tests.
+#### FSM key dimensions and scene lifecycle hooks
+- `StorageKey` gained `business_connection_id`, `sender_chat_id` and `is_guest` dimensions (`bloodgram.fsm.key_for_event`); default dimensions keep the historical key text so existing records stay valid, non-default dimensions append `:biz=<id>`, `:sender=<id>` and/or `:guest`. `EventContext` now carries `business_connection_id`, `sender_chat` and `is_guest`, and the dispatcher keys FSM state by them, so business, guest and anonymous-sender events never share state with regular ones.
+- Scene lifecycle hooks: `SceneDef.on_enter`/`on_leave` pure handlers registered via `Dispatcher.register_scene` / `Router.register_scene`; the dispatcher fires leave-then-enter when an FSM change moves between scenes (step changes inside one scene do not fire). Hook outputs may carry actions and FSM changes; nested scene changes from hooks do not fire further hooks.
+- Added 3 tests covering dimension isolation, context extraction and hook dispatch on enter/leave.
 
 #### FSM/scenes completeness
 - Added `FsmStrategy.UserInTopic` (per user inside a forum topic) and destiny namespaces: `StorageKey.destiny` (default keeps historical key text), `StorageKey.with_destiny`, `open_context_destiny`; destiny isolation works identically in Memory, SQLite and Redis backends.

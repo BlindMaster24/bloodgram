@@ -145,3 +145,4 @@ Chronological record of changes, the reason for each, and how it was verified. N
 
 ## 2026-12-29 — FSM storage robustness
 - Audited Memory/SQLite/Redis FSM backends: strict RESP lengths/integers, fail-closed Redis reply validation, absent-record clear semantics unified across backends. Added `tests/fsm_robustness_tests.blood` (4 tests).
+- FSM dimensions/hooks batch: added business_connection_id/sender_chat_id/is_guest StorageKey dimensions with back-compatible key text, EventContext extraction from message/business/guest updates, dispatcher FSM keying by dimensions, and SceneDef on_enter/on_leave lifecycle hooks dispatched on scene changes (registered via Dispatcher/Router.register_scene, merged through routers). Reason: close the deferred PLAN items from the FSM/scenes completeness batch. 3 new tests.

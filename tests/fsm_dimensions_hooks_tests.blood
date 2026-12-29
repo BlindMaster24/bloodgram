@@ -1,0 +1,102 @@
+namespace bloodgram.tests
+
+const FSM2_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const FSM2_MSG_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1700000000,"chat":{"id":10,"type":"private"},"text":"ok"}}"#
+
+priv fn fsm2_msg() -> bloodgram.types.Message {
+    bloodgram.types.Message {
+        message_id: 5, date: 1,
+        chat: bloodgram.types.Chat { id: 10, type: "private" },
+        from: .Some(bloodgram.types.User { id: 42, is_bot: false, first_name: "Ann" }),
+        text: .Some("hi"),
+    }
+}
+
+priv fn fsm2_enter_reg(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled().with_fsm_changes([bloodgram.fsm.FsmChange.SetState { state: "scene:reg:email" }])
+}
+
+priv fn fsm2_leave_reg(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled().with_fsm_changes([bloodgram.fsm.FsmChange.ClearState])
+}
+
+priv fn fsm2_hook_enter(ctx: bloodgram.dispatcher.EventContext) -> bloodgram.dispatcher.HandlerOutput {
+    let state = ctx.state ?? "none"
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(10), "enter:${state}")
+}
+
+priv fn fsm2_hook_leave(ctx: bloodgram.dispatcher.EventContext) -> bloodgram.dispatcher.HandlerOutput {
+    let state = ctx.state ?? "none"
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(10), "leave:${state}")
+}
+
+test "business guest and sender chat dimensions isolate FSM keys" {
+    let base = bloodgram.fsm.key_for_event(.UserInChat, 1, 10, 42, 0, "", 0, false)
+    assert base.text() == "1:10:42:0"
+    let biz = bloodgram.fsm.key_for_event(.UserInChat, 1, 10, 42, 0, "conn-1", 0, false)
+    assert biz.text() != base.text()
+    assert biz.business_connection_id == "conn-1"
+    let biz2 = bloodgram.fsm.key_for_event(.UserInChat, 1, 10, 42, 0, "conn-2", 0, false)
+    assert biz2.text() != biz.text()
+    let sender = bloodgram.fsm.key_for_event(.UserInChat, 1, 10, 42, 0, "", -100777, false)
+    assert sender.text() != base.text()
+    assert sender.sender_chat_id == -100777
+    let guest = bloodgram.fsm.key_for_event(.UserInChat, 1, 10, 42, 0, "", 0, true)
+    assert guest.text() != base.text()
+    assert guest.is_guest
+    // destiny preserves dimensions
+    assert biz.with_destiny("hist").business_connection_id == "conn-1"
+    assert guest.with_destiny("hist").is_guest
+    provide { bloodgram.fsm.MemoryStorage } {
+        bloodgram.fsm.FsmStorage.set_state(base, Option.Some("plain"))?
+        bloodgram.fsm.FsmStorage.set_state(biz, Option.Some("business"))?
+        bloodgram.fsm.FsmStorage.set_state(guest, Option.Some("guest"))?
+        assert (bloodgram.fsm.load_record(base)?).state is .Some("plain")
+        assert (bloodgram.fsm.load_record(biz)?).state is .Some("business")
+        assert (bloodgram.fsm.load_record(guest)?).state is .Some("guest")
+    }
+}
+
+test "context carries business sender chat and guest dimensions" {
+    let msg = fsm2_msg()
+    msg.business_connection_id = .Some("conn-9")
+    msg.sender_chat = .Some(bloodgram.types.Chat { id: -100777, type: "channel" })
+    let ctx = bloodgram.dispatcher.context_for(1, "bot", bloodgram.types.Update { update_id: 1, business_message: .Some(msg) })
+    assert ctx.business_connection_id is .Some("conn-9")
+    assert ctx.sender_chat is .Some(c) && c.id == -100777
+    assert !ctx.is_guest
+    let gmsg = fsm2_msg()
+    gmsg.guest_query_id = .Some("gq-1")
+    let gctx = bloodgram.dispatcher.context_for(1, "bot", bloodgram.types.Update { update_id: 2, guest_message: .Some(gmsg) })
+    assert gctx.is_guest
+}
+
+test "scene lifecycle hooks run on enter and leave through dispatch" {
+    let d = bloodgram.dispatcher.Dispatcher.new()
+    assert d.register_scene(bloodgram.scenes.SceneDef { name: "reg", on_enter: .Some(fsm2_hook_enter), on_leave: .Some(fsm2_hook_leave) }) is .Ok(_)
+    assert d.register_scene(bloodgram.scenes.SceneDef { name: "reg" }) is .Err(_)
+    d.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "hi" }, fsm2_enter_reg)
+    let bot = bloodgram.bot.Bot.new(FSM2_TOKEN)
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${FSM2_TOKEN}/sendMessage", 200, FSM2_MSG_JSON)
+        let report = d.dispatch(bot, bloodgram.types.Update { update_id: 1, message: .Some(fsm2_msg()) })?
+        assert report.handled
+        assert http.ClientStubCtrl.request_count() == 1
+        let reqs = http.ClientStubCtrl.requests()
+        assert match reqs[0].body { .Json { data } => data.contains("enter:scene:reg:email"), _ => false }
+    }
+    // leave: handler clears state while in scene
+    let d2 = bloodgram.dispatcher.Dispatcher.new()
+    assert d2.register_scene(bloodgram.scenes.SceneDef { name: "reg", on_enter: .Some(fsm2_hook_enter), on_leave: .Some(fsm2_hook_leave) }) is .Ok(_)
+    d2.on_message(bloodgram.dispatcher.MessageFilter.Text { exact: "hi" }, fsm2_leave_reg)
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let key = bloodgram.fsm.key_for_event(.UserInChat, bot.bot_id, 10, 42, 0, "", 0, false)
+        bloodgram.fsm.FsmStorage.set_state(key, Option.Some("scene:reg:email"))?
+        http.ClientStubCtrl.on_post("/bot${FSM2_TOKEN}/sendMessage", 200, FSM2_MSG_JSON)
+        let report = d2.dispatch(bot, bloodgram.types.Update { update_id: 2, message: .Some(fsm2_msg()) })?
+        assert report.handled
+        assert http.ClientStubCtrl.request_count() == 1
+        let reqs = http.ClientStubCtrl.requests()
+        assert match reqs[0].body { .Json { data } => data.contains("leave:"), _ => false }
+    }
+}

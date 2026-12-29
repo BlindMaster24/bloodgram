@@ -63,13 +63,15 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 
 Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` method; ephemeral sends go through `sendMessage` with `ephemeral_message_parameters`.
 
+- [x] FSM key dimensions and scene lifecycle hooks: `business_connection_id`/`sender_chat_id`/`is_guest` dimensions on `StorageKey` (default dimensions keep historical key text), `EventContext` carries them from message/business/guest updates, dispatcher keys FSM by them; `SceneDef.on_enter`/`on_leave` hooks registered via `Dispatcher.register_scene`/`Router.register_scene` fire on scene changes during dispatch (3 tests).
+
 ## Next
 
 - [ ] Lead review of the unreleased post-1.1 batches now on `main`, then decide and prepare the next minor release (package version is still `1.1.0`): bump `package.blood`/`blood-resource.json`, move CHANGELOG Unreleased into a dated release section, and update README/ROADMAP status.
 
 ## Remaining gaps
 
-- [x] FSM/scenes completeness batch: `UserInTopic` strategy, destiny namespaces with back-compatible key text, scene history cap (10), wizard goto/retake/back/exit transitions, enter reset options, validating `SceneRegistry`, state-group helpers and filters (7 tests). Still deferred: business_connection_id/is_guest/sender_chat key dimensions and scene lifecycle hook dispatch (needs EventContext/dispatcher design).
+- [x] FSM/scenes completeness batch: `UserInTopic` strategy, destiny namespaces with back-compatible key text, scene history cap (10), wizard goto/retake/back/exit transitions, enter reset options, validating `SceneRegistry`, state-group helpers and filters (7 tests).
 
 - [ ] Nested `attach://` strings in other generated unions/types (`InputMedia*`, `InputSticker`, paid media) still use plain `str` fields; cleanup requires a broader generator/type migration so nested file attachments are extracted like story/profile uploads.
 - [ ] Dispatcher `fn` middleware cannot access `RateLimiter`/`Clock` services; per-handler throttling is covered by `HandlerMeta`, but arbitrary service-aware middleware still needs effectful/capturing callbacks or a scoped two-phase middleware design.

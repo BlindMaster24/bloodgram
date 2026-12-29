@@ -266,3 +266,8 @@ pub fn Router.on_subscription(mut r: Router, filter: BasicFilter<bloodgram.types
 pub fn Router.on_stopped_message_generation(mut r: Router, filter: BasicFilter<bloodgram.types.MessageGenerationStopped>, handler: fn(EventContext, bloodgram.types.MessageGenerationStopped) -> HandlerOutput) {
     r.dispatcher.stopped_message_generation_handlers.push(BasicHandler<bloodgram.types.MessageGenerationStopped> { filter: filter.clone(), handler, router: r.name.clone() })
 }
+
+/// Register a scene definition with lifecycle hooks on the router.
+pub fn Router.register_scene(mut r: Router, def: bloodgram.scenes.SceneDef) -> Result<(), bloodgram.scenes.SceneRegistryError> {
+    r.dispatcher.register_scene(def)
+}

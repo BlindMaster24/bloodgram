@@ -226,6 +226,8 @@ pub struct Dispatcher {
     pub auto_answer_callbacks: bool = false
     /// Handlers invoked when executing handler actions fails with a BotError.
     pub error_handlers: Vec<ErrorHandler>
+    /// Registered scenes with lifecycle hooks.
+    pub scenes: bloodgram.scenes.SceneRegistry = bloodgram.scenes.SceneRegistry {}
 }
 
 /// Create an empty dispatcher.
@@ -263,6 +265,7 @@ pub fn Dispatcher.new() -> Dispatcher {
         subscription_handlers: [],
         stopped_message_generation_handlers: [],
         error_handlers: [],
+        scenes: bloodgram.scenes.SceneRegistry {},
         fsm_strategy: .UserInChat,
     }
 }
@@ -275,6 +278,11 @@ pub fn Dispatcher.set_auto_answer_callbacks(mut d: Dispatcher, enabled: bool) {
 /// Set the FSM isolation strategy used by dispatch.
 pub fn Dispatcher.set_fsm_strategy(mut d: Dispatcher, strategy: bloodgram.fsm.FsmStrategy) {
     d.fsm_strategy = strategy
+}
+
+/// Register a scene definition with lifecycle hooks.
+pub fn Dispatcher.register_scene(mut d: Dispatcher, def: bloodgram.scenes.SceneDef) -> Result<(), bloodgram.scenes.SceneRegistryError> {
+    d.scenes.add(def)
 }
 
 /// Merge another dispatcher/router's handlers into this one (middlewares stay on the source).
@@ -310,6 +318,7 @@ pub fn Dispatcher.merge(mut d: Dispatcher, other: Dispatcher) {
     for i in 0..other.subscription_handlers.len() { d.subscription_handlers.push(other.subscription_handlers[i].clone()) }
     for i in 0..other.stopped_message_generation_handlers.len() { d.stopped_message_generation_handlers.push(other.stopped_message_generation_handlers[i].clone()) }
     for i in 0..other.error_handlers.len() { d.error_handlers.push(other.error_handlers[i].clone()) }
+    for i in 0..other.scenes.defs.len() { let _ = d.scenes.add(other.scenes.defs[i].clone()) }
     if other.auto_answer_callbacks { d.auto_answer_callbacks = true }
 }
 
@@ -629,7 +638,12 @@ priv fn run_actions(b: bloodgram.bot.Bot, actions: Vec<Action>, callback_id: str
     (n, answered_callback, failure)
 }
 
-priv fn apply_fsm(key: bloodgram.fsm.StorageKey, mut ctx: EventContext, changes: Vec<bloodgram.fsm.FsmChange>) needs { bloodgram.fsm.FsmStorage } fails { bloodgram.errors.BotError } {
+priv fn apply_fsm(d: Dispatcher, b: bloodgram.bot.Bot, key: bloodgram.fsm.StorageKey, mut ctx: EventContext, changes: Vec<bloodgram.fsm.FsmChange>) needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } fails { bloodgram.errors.BotError } {
+    apply_fsm_inner(d, b, key, mut ctx, changes, true)?
+}
+
+priv fn apply_fsm_inner(d: Dispatcher, b: bloodgram.bot.Bot, key: bloodgram.fsm.StorageKey, mut ctx: EventContext, changes: Vec<bloodgram.fsm.FsmChange>, run_hooks: bool) needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } fails { bloodgram.errors.BotError } {
+    let old_scene = bloodgram.scenes.parse_scene(ctx.state.clone())
     for i in 0..changes.len() {
         let ch = changes[i].clone()
         match ch {
@@ -650,6 +664,39 @@ priv fn apply_fsm(key: bloodgram.fsm.StorageKey, mut ctx: EventContext, changes:
                 try { bloodgram.fsm.FsmStorage.clear_data(key)? } catch { e => fail bloodgram.errors.BotError.Storage(e) }
                 ctx.fsm_data = Map.new<str, std.json.Value>()
             }
+        }
+    }
+    if !run_hooks { return }
+    let new_scene = bloodgram.scenes.parse_scene(ctx.state.clone())
+    let old_name: str = match old_scene { .Some(info) => info.name.clone(), .None => "" }
+    let new_name: str = match new_scene { .Some(info) => info.name.clone(), .None => "" }
+    if old_name == new_name { return }
+    if old_name.len() > 0u64 {
+        match d.scenes.lookup(old_name.clone()) {
+            .Some(def) => match def.on_leave {
+                .Some(hook) => {
+                    let out = hook(ctx.clone())
+                    apply_fsm_inner(d, b, key, mut ctx, out.fsm.clone(), false)?
+                    let run = run_handler_actions(d, b, key, ctx.clone(), out.actions, "")?
+                    ctx = run.2
+                }
+                .None => {}
+            },
+            .None => {}
+        }
+    }
+    if new_name.len() > 0u64 {
+        match d.scenes.lookup(new_name.clone()) {
+            .Some(def) => match def.on_enter {
+                .Some(hook) => {
+                    let out = hook(ctx.clone())
+                    apply_fsm_inner(d, b, key, mut ctx, out.fsm.clone(), false)?
+                    let run = run_handler_actions(d, b, key, ctx.clone(), out.actions, "")?
+                    ctx = run.2
+                }
+                .None => {}
+            },
+            .None => {}
         }
     }
 }
@@ -721,7 +768,7 @@ priv fn run_error_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgr
     let h = d.error_handlers[idx].handler
     let out = h(ctx.clone(), err.clone())
     let err_ctx = ctx.clone()
-    apply_fsm(fsm_key, mut err_ctx, out.fsm.clone())?
+    apply_fsm(d, b, fsm_key, mut err_ctx, out.fsm.clone())?
     let outcome = run_actions(b, out.actions, callback_id.clone())
     let done = outcome.0
     let answered = outcome.1
@@ -919,7 +966,9 @@ priv fn run_before_phase(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgram
     let fsm_chat: i64 = match cur_ctx.chat { .Some(c) => c.id, .None => 0 }
     let fsm_user: i64 = match cur_ctx.user { .Some(u) => u.id, .None => 0 }
     let fsm_thread: i64 = cur_ctx.thread_id ?? 0
-    let fsm_key = bloodgram.fsm.key_for(d.fsm_strategy, cur_ctx.bot_id, fsm_chat, fsm_user, fsm_thread)
+    let fsm_business: str = cur_ctx.business_connection_id ?? ""
+    let fsm_sender: i64 = match cur_ctx.sender_chat { .Some(c) => c.id, .None => 0 }
+    let fsm_key = bloodgram.fsm.key_for_event(d.fsm_strategy, cur_ctx.bot_id, fsm_chat, fsm_user, fsm_thread, fsm_business, fsm_sender, cur_ctx.is_guest)
     let loaded: Option<bloodgram.fsm.FsmRecord> = try { bloodgram.fsm.FsmStorage.load(fsm_key)? } catch { e => fail bloodgram.errors.BotError.Storage(e) }
     match loaded {
         .Some(rec) => {
@@ -976,7 +1025,7 @@ priv fn run_after_phase(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgram.
         match ran[idx].after {
             .Some(after) => {
                 let out = after(cur_ctx.clone(), info)
-                apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                 let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                 total += run.0
                 cur_ctx = run.2
@@ -1010,7 +1059,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut handler_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut handler_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, handler_ctx, out.actions, "")?
                         total_actions += run.0
                         cur_ctx = without_extraction(run.2, outcome)
@@ -1041,7 +1090,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut handler_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut handler_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, handler_ctx, out.actions, "")?
                         total_actions += run.0
                         cur_ctx = without_extraction(run.2, outcome)
@@ -1072,7 +1121,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut handler_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut handler_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, handler_ctx, out.actions, "")?
                         total_actions += run.0
                         cur_ctx = without_extraction(run.2, outcome)
@@ -1103,7 +1152,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut handler_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut handler_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, handler_ctx, out.actions, "")?
                         total_actions += run.0
                         cur_ctx = without_extraction(run.2, outcome)
@@ -1134,7 +1183,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut handler_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut handler_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, handler_ctx, out.actions, "")?
                         total_actions += run.0
                         cur_ctx = without_extraction(run.2, outcome)
@@ -1165,7 +1214,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut handler_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut handler_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, handler_ctx, out.actions, "")?
                         total_actions += run.0
                         cur_ctx = without_extraction(run.2, outcome)
@@ -1194,7 +1243,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         total_actions += gate.1
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1225,7 +1274,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut handler_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut handler_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, handler_ctx, out.actions, "")?
                         total_actions += run.0
                         cur_ctx = without_extraction(run.2, outcome)
@@ -1257,7 +1306,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut handler_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut handler_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, handler_ctx, out.actions, callback_id)?
                         total_actions += run.0
                         cur_ctx = without_extraction(run.2, outcome)
@@ -1295,7 +1344,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut handler_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut handler_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, handler_ctx, out.actions, "")?
                         total_actions += run.0
                         cur_ctx = without_extraction(run.2, outcome)
@@ -1324,7 +1373,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         total_actions += gate.1
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1353,7 +1402,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         total_actions += gate.1
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1382,7 +1431,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         total_actions += gate.1
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1411,7 +1460,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         total_actions += gate.1
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1440,7 +1489,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         total_actions += gate.1
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1469,7 +1518,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         total_actions += gate.1
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1498,7 +1547,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         total_actions += gate.1
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1527,7 +1576,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         total_actions += gate.1
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1557,7 +1606,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         total_actions += gate.1
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1580,7 +1629,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                     let h = d.deleted_business_messages_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1603,7 +1652,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                     let h = d.message_reaction_count_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1626,7 +1675,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                     let h = d.widget_query_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1649,7 +1698,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                     let h = d.shared_widget_query_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1672,7 +1721,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                     let h = d.purchased_paid_media_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1695,7 +1744,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                     let h = d.chat_boost_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1718,7 +1767,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                     let h = d.removed_chat_boost_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1741,7 +1790,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                     let h = d.managed_bot_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1764,7 +1813,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                     let h = d.subscription_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1787,7 +1836,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                     let h = d.stopped_message_generation_handlers[i].handler
                     if matches_basic(f, cur_ctx, ev) {
                         let out = h(cur_ctx.clone(), ev)
-                        apply_fsm(fsm_key, mut cur_ctx, out.fsm.clone())?
+                        apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
                         let run = run_handler_actions(d, b, fsm_key, cur_ctx.clone(), out.actions, "")?
                         total_actions += run.0
                         cur_ctx = run.2
@@ -1820,7 +1869,7 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
             if !gate.0 { was_throttled = true; continue }
             let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
             let out = h(handler_ctx.clone(), handler_update)
-            apply_fsm(fsm_key, mut handler_ctx, out.fsm.clone())?
+            apply_fsm(d, b, fsm_key, mut handler_ctx, out.fsm.clone())?
             let run = run_handler_actions(d, b, fsm_key, handler_ctx, out.actions, update_callback_id)?
             total_actions += run.0
             cur_ctx = without_extraction(run.2, outcome)
@@ -1857,7 +1906,9 @@ pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgra
     let fsm_chat: i64 = match cur_ctx.chat { .Some(c) => c.id, .None => 0 }
     let fsm_user: i64 = match cur_ctx.user { .Some(u) => u.id, .None => 0 }
     let fsm_thread: i64 = cur_ctx.thread_id ?? 0
-    let fsm_key = bloodgram.fsm.key_for(d.fsm_strategy, cur_ctx.bot_id, fsm_chat, fsm_user, fsm_thread)
+    let fsm_business: str = cur_ctx.business_connection_id ?? ""
+    let fsm_sender: i64 = match cur_ctx.sender_chat { .Some(c) => c.id, .None => 0 }
+    let fsm_key = bloodgram.fsm.key_for_event(d.fsm_strategy, cur_ctx.bot_id, fsm_chat, fsm_user, fsm_thread, fsm_business, fsm_sender, cur_ctx.is_guest)
     let loaded: Option<bloodgram.fsm.FsmRecord> = try { bloodgram.fsm.FsmStorage.load(fsm_key)? } catch { e => fail bloodgram.errors.BotError.Storage(e) }
     match loaded {
         .Some(rec) => {

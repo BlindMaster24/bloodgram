@@ -29,6 +29,12 @@ pub struct EventContext {
     pub command: Option<CommandMatch> = .None
     /// Callback data unpacked by the matched callback filter, when it extracted one.
     pub callback: Option<CallbackMatch> = .None
+    /// Business connection id of the event, when present (FSM key dimension).
+    pub business_connection_id: Option<str> = .None
+    /// Sender chat (anonymous/channel post) of the event, when present.
+    pub sender_chat: Option<bloodgram.types.Chat> = .None
+    /// Whether the event arrived in guest mode (FSM key dimension).
+    pub is_guest: bool = false
 }
 
 priv fn boost_source_user(source: bloodgram.types.ChatBoostSourceUnion) -> Option<bloodgram.types.User> {
@@ -64,6 +70,9 @@ pub fn context_for(bot_id: i64, bot_username: str, update: bloodgram.types.Updat
                 ctx.user = m.from.clone()
                 ctx.chat = .Some(m.chat.clone())
                 ctx.thread_id = message_thread_of(m.clone())
+                ctx.business_connection_id = m.business_connection_id.clone()
+                ctx.sender_chat = m.sender_chat.clone()
+                ctx.is_guest = k == bloodgram.events.UpdateKind.GuestMessage || m.guest_query_id is .Some(_)
             }
             .None => {}
         }
@@ -155,6 +164,7 @@ pub fn context_for(bot_id: i64, bot_username: str, update: bloodgram.types.Updat
             .Some(c) => {
                 ctx.user = .Some(c.user.clone())
                 ctx.chat = .Some(bloodgram.types.Chat { id: c.user_chat_id, type: "private" })
+                ctx.business_connection_id = .Some(c.id.clone())
             }
             .None => {}
         }
@@ -176,7 +186,10 @@ pub fn context_for(bot_id: i64, bot_username: str, update: bloodgram.types.Updat
     }
     if k == bloodgram.events.UpdateKind.DeletedBusinessMessages {
         match update.deleted_business_messages.clone() {
-            .Some(d) => { ctx.chat = .Some(d.chat.clone()) }
+            .Some(d) => {
+                ctx.chat = .Some(d.chat.clone())
+                ctx.business_connection_id = .Some(d.business_connection_id.clone())
+            }
             .None => {}
         }
         return ctx

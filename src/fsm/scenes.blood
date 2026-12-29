@@ -206,12 +206,18 @@ pub fn exit_changes(data: Map<str, std.json.Value>, clear_data: bool) -> Vec<blo
 }
 
 /// Declarative scene definition registered in a SceneRegistry.
-@derive(std.Show, std.Eq)
+/// Lifecycle hooks are pure handlers: the dispatcher runs on_leave for the
+/// old scene and on_enter for the new scene when an FSM change moves between
+/// scenes (step changes inside one scene do not fire hooks). Hook outputs may
+/// carry actions and FSM changes; nested scene changes from hooks do not
+/// fire further hooks.
 pub struct SceneDef {
     pub name: str
     pub reset_data_on_enter: bool = false
     pub reset_history_on_enter: bool = false
     pub callback_query_without_state: bool = false
+    pub on_enter: Option<fn(bloodgram.dispatcher.EventContext) -> bloodgram.dispatcher.HandlerOutput> = .None
+    pub on_leave: Option<fn(bloodgram.dispatcher.EventContext) -> bloodgram.dispatcher.HandlerOutput> = .None
 }
 
 /// Why a scene definition was rejected.

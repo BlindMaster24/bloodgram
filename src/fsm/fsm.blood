@@ -27,20 +27,27 @@ pub struct StorageKey {
     pub thread_id: i64 = 0
     /// Namespaced sub-record under the same scope ("default" is the main record).
     pub destiny: str = "default"
+    /// Business connection id dimension (empty = not a business event).
+    pub business_connection_id: str = ""
+    /// Sender chat (anonymous/channel) dimension, 0 = none.
+    pub sender_chat_id: i64 = 0
+    /// Guest-mode dimension: guest events never share state with regular ones.
+    pub is_guest: bool = false
 }
 
 /// Stable string form of a storage key.
 pub fn StorageKey.text(k: StorageKey) -> str {
-    if k.destiny == "default" {
-        "${k.bot_id}:${k.chat_id}:${k.user_id}:${k.thread_id}"
-    } else {
-        "${k.bot_id}:${k.chat_id}:${k.user_id}:${k.thread_id}:${k.destiny}"
-    }
+    let out = "${k.bot_id}:${k.chat_id}:${k.user_id}:${k.thread_id}"
+    if k.destiny != "default" { out = "${out}:${k.destiny}" }
+    if k.business_connection_id.len() > 0u64 { out = "${out}:biz=${k.business_connection_id}" }
+    if k.sender_chat_id != 0i64 { out = "${out}:sender=${k.sender_chat_id}" }
+    if k.is_guest { out = "${out}:guest" }
+    out
 }
 
 /// Same scope under a different destiny namespace (for example "scenes_history").
 pub fn StorageKey.with_destiny(k: StorageKey, destiny: str) -> StorageKey {
-    StorageKey { bot_id: k.bot_id, chat_id: k.chat_id, user_id: k.user_id, thread_id: k.thread_id, destiny: destiny.clone() }
+    StorageKey { bot_id: k.bot_id, chat_id: k.chat_id, user_id: k.user_id, thread_id: k.thread_id, destiny: destiny.clone(), business_connection_id: k.business_connection_id.clone(), sender_chat_id: k.sender_chat_id, is_guest: k.is_guest }
 }
 
 /// An FSM state and its data map for one scope.
@@ -81,6 +88,16 @@ pub fn key_for(strategy: FsmStrategy, bot_id: i64, chat_id: i64, user_id: i64, t
         .Global => StorageKey { bot_id, chat_id: 0, user_id: 0, thread_id: 0 },
         .UserInTopic => StorageKey { bot_id, chat_id, user_id, thread_id },
     }
+}
+
+/// Compute the FSM key including business/guest/sender-chat dimensions.
+/// Default dimensions keep the historical key text, so existing records stay valid.
+pub fn key_for_event(strategy: FsmStrategy, bot_id: i64, chat_id: i64, user_id: i64, thread_id: i64, business_connection_id: str, sender_chat_id: i64, is_guest: bool) -> StorageKey {
+    let key = key_for(strategy, bot_id, chat_id, user_id, thread_id)
+    key.business_connection_id = business_connection_id.clone()
+    key.sender_chat_id = sender_chat_id
+    key.is_guest = is_guest
+    key
 }
 
 /// Load a record, returning an empty one when the key has no stored state.
