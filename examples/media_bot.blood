@@ -1,0 +1,68 @@
+/// Media example: /photo sends one photo by URL, /album sends a media
+/// group of two photos with captions.
+///
+/// Run with TELEGRAM_BOT_TOKEN set in the environment.
+namespace bloodgram.examples.media_bot
+
+priv fn photo_url(seed: str) -> str {
+    "https://picsum.photos/seed/${seed}/800/600"
+}
+
+/// Build the media group items for the demo album.
+pub fn album_media() -> Vec<bloodgram.types.MediaUnion> {
+    [
+        bloodgram.types.MediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto {
+            type: "photo",
+            media: photo_url("bloodgram-one"),
+            caption: .Some("First photo of the album"),
+        }),
+        bloodgram.types.MediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto {
+            type: "photo",
+            media: photo_url("bloodgram-two"),
+        }),
+    ]
+}
+
+priv fn on_photo(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let params = bloodgram.methods.SendPhoto {
+        chat_id: .Some(bloodgram.types.ChatIdUnion.Integer(msg.chat.id)),
+        photo: bloodgram.types.InputFileUnion.String(photo_url("bloodgram")),
+        caption: .Some("A photo sent by bloodgram"),
+    }
+    bloodgram.dispatcher.HandlerOutput {
+        result: .Handled,
+        actions: [bloodgram.dispatcher.Action.call("sendPhoto", params)],
+    }
+}
+
+priv fn on_album(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let params = bloodgram.methods.SendMediaGroup {
+        chat_id: bloodgram.types.ChatIdUnion.Integer(msg.chat.id),
+        media: album_media(),
+    }
+    bloodgram.dispatcher.HandlerOutput {
+        result: .Handled,
+        actions: [bloodgram.dispatcher.Action.call("sendMediaGroup", params)],
+    }
+}
+
+/// Entry point: long-poll updates and answer /photo and /album.
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloodgram.errors.BotError } {
+    let token = std.sys.Env.var_non_empty("TELEGRAM_BOT_TOKEN") ?? ""
+    if token.len() == 0 {
+        std.sys.Stdio.eprintln("set TELEGRAM_BOT_TOKEN to run the media bot")
+        return
+    }
+    provide { http.Client.Host, bloodgram.fsm.MemoryStorage } {
+        let bot = bloodgram.bot.Bot.new(token)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "photo" }, on_photo)
+        d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "album" }, on_album)
+        let _ = bloodgram.polling.run_polling(d, bot, bloodgram.polling.PollingConfig {}, 0)?
+    }
+}
+
+test "the demo album stays inside the media group size limits" {
+    let media = album_media()
+    assert media.len() >= 2 && media.len() <= 10
+}

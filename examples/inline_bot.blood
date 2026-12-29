@@ -1,0 +1,70 @@
+/// Inline mode example: answers inline queries with article results that
+/// echo the query text back into the chat.
+///
+/// Enable inline mode for the bot in BotFather, then type @yourbot text
+/// in any chat. Run with TELEGRAM_BOT_TOKEN set in the environment.
+namespace bloodgram.examples.inline_bot
+
+/// Build the inline results for one query text.
+pub fn results_for(query: str) -> Vec<bloodgram.types.InlineQueryResultUnion> {
+    let text = if query.len() == 0 { "Hello from bloodgram!" } else { query.clone() }
+    [
+        bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle {
+            type: "article",
+            id: "echo",
+            title: "Send: ${text}",
+            description: .Some("Sends the text as a message"),
+            input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(
+                bloodgram.types.InputTextMessageContent { message_text: text.clone() },
+            ),
+        }),
+        bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle {
+            type: "article",
+            id: "shout",
+            title: "Shout it",
+            description: .Some("Sends the text in bold HTML"),
+            input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(
+                bloodgram.types.InputTextMessageContent {
+                    message_text: "<b>${text}</b>",
+                    parse_mode: .Some("HTML"),
+                },
+            ),
+        }),
+    ]
+}
+
+priv fn on_inline_query(_ctx: bloodgram.dispatcher.EventContext, query: bloodgram.types.InlineQuery) -> bloodgram.dispatcher.HandlerOutput {
+    let params = bloodgram.methods.AnswerInlineQuery {
+        inline_query_id: query.id.clone(),
+        results: results_for(query.query.clone()),
+        cache_time: .Some(0),
+        is_personal: .Some(true),
+    }
+    bloodgram.dispatcher.HandlerOutput {
+        result: .Handled,
+        actions: [bloodgram.dispatcher.Action.call("answerInlineQuery", params)],
+    }
+}
+
+/// Entry point: long-poll updates and answer inline queries.
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloodgram.errors.BotError } {
+    let token = std.sys.Env.var_non_empty("TELEGRAM_BOT_TOKEN") ?? ""
+    if token.len() == 0 {
+        std.sys.Stdio.eprintln("set TELEGRAM_BOT_TOKEN to run the inline bot")
+        return
+    }
+    provide { http.Client.Host, bloodgram.fsm.MemoryStorage } {
+        let bot = bloodgram.bot.Bot.new(token)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_inline_query(bloodgram.dispatcher.InlineFilter.Any, on_inline_query)
+        let _ = bloodgram.polling.run_polling(d, bot, bloodgram.polling.PollingConfig {}, 0)?
+    }
+}
+
+test "an inline query yields an echo and a shout result" {
+    assert results_for("hi").len() == 2
+}
+
+test "an empty inline query still yields results" {
+    assert results_for("").len() == 2
+}

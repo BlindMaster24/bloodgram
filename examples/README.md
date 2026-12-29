@@ -8,5 +8,10 @@ Each example is a runnable Blood program under the `bloodgram.examples` package.
 | `echo_bot` | `blood build bloodgram.examples.echo_bot.main -o echo_bot` | Long polling bot replying with `echo: <text>`. Requires `TELEGRAM_BOT_TOKEN`. |
 | `fsm_form` | `blood build bloodgram.examples.fsm_form.main -o fsm_form` | Scene-based name/age form using FSM state and data. Requires `TELEGRAM_BOT_TOKEN`. |
 | `webhook_bot` | `blood build bloodgram.examples.webhook_bot.main -o webhook_bot` | `WebhookApp` + `WebhookRouter` serving `POST /webhook` on port 8080; optional `TELEGRAM_WEBHOOK_SECRET`. |
+| `payments_bot` | `blood build bloodgram.examples.payments_bot.main -o payments_bot` | Telegram Stars invoice on `/buy`, pre-checkout answer and successful-payment confirmation. Requires `TELEGRAM_BOT_TOKEN`. |
+| `inline_bot` | `blood build bloodgram.examples.inline_bot.main -o inline_bot` | Inline mode article results echoing the query. Enable inline mode in BotFather; requires `TELEGRAM_BOT_TOKEN`. |
+| `media_bot` | `blood build bloodgram.examples.media_bot.main -o media_bot` | `/photo` sends one photo by URL, `/album` sends a two-photo media group. Requires `TELEGRAM_BOT_TOKEN`. |
 
-The `echo` example needs no token and is used by CI as a smoke test.
+The `echo` example needs no token and is used by CI as a smoke test. CI builds
+every example so the whole set stays compilable; the token-requiring examples
+print a hint and exit when `TELEGRAM_BOT_TOKEN` is unset.

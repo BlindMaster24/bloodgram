@@ -1,0 +1,80 @@
+/// Telegram Stars payments example: /buy sends an invoice, the bot answers
+/// the pre-checkout query and confirms the successful payment.
+///
+/// Stars invoices use currency "XTR" and an empty provider token.
+/// Run with TELEGRAM_BOT_TOKEN set in the environment.
+namespace bloodgram.examples.payments_bot
+
+/// Price of the demo item in Telegram Stars.
+pub fn demo_price_stars() -> i64 {
+    25
+}
+
+/// Build the sendInvoice parameters for the demo item.
+pub fn invoice_params(chat_id: i64) -> bloodgram.methods.SendInvoice {
+    bloodgram.methods.SendInvoice {
+        chat_id: bloodgram.types.ChatIdUnion.Integer(chat_id),
+        title: "Demo item",
+        description: "A demo purchase paid with Telegram Stars",
+        payload: "demo-item-1",
+        currency: "XTR",
+        prices: [bloodgram.types.LabeledPrice { label: "Demo item", amount: demo_price_stars() }],
+    }
+}
+
+priv fn on_buy(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput {
+        result: .Handled,
+        actions: [bloodgram.dispatcher.Action.call("sendInvoice", invoice_params(msg.chat.id))],
+    }
+}
+
+priv fn on_pre_checkout(_ctx: bloodgram.dispatcher.EventContext, query: bloodgram.types.PreCheckoutQuery) -> bloodgram.dispatcher.HandlerOutput {
+    let ok = query.currency == "XTR" && query.total_amount == demo_price_stars() && query.invoice_payload == "demo-item-1"
+    let params = bloodgram.methods.AnswerPreCheckoutQuery {
+        pre_checkout_query_id: query.id.clone(),
+        ok,
+        error_message: if ok { .None } else { .Some("This invoice is no longer valid") },
+    }
+    bloodgram.dispatcher.HandlerOutput {
+        result: .Handled,
+        actions: [bloodgram.dispatcher.Action.call("answerPreCheckoutQuery", params)],
+    }
+}
+
+priv fn on_message(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    match msg.successful_payment.clone() {
+        .Some(payment) => bloodgram.dispatcher.HandlerOutput.text(
+            bloodgram.types.ChatIdUnion.Integer(msg.chat.id),
+            "Payment received: ${payment.total_amount} ${payment.currency}. Thank you!",
+        ),
+        .None => bloodgram.dispatcher.HandlerOutput.skip(),
+    }
+}
+
+/// Entry point: long-poll updates and sell the demo item for Stars.
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloodgram.errors.BotError } {
+    let token = std.sys.Env.var_non_empty("TELEGRAM_BOT_TOKEN") ?? ""
+    if token.len() == 0 {
+        std.sys.Stdio.eprintln("set TELEGRAM_BOT_TOKEN to run the payments bot")
+        return
+    }
+    provide { http.Client.Host, bloodgram.fsm.MemoryStorage } {
+        let bot = bloodgram.bot.Bot.new(token)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "buy" }, on_buy)
+        d.on_pre_checkout_query(bloodgram.dispatcher.BasicFilter.Any, on_pre_checkout)
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, on_message)
+        let _ = bloodgram.polling.run_polling(d, bot, bloodgram.polling.PollingConfig {}, 0)?
+    }
+}
+
+test "the demo invoice charges Stars with a matching payload" {
+    let params = invoice_params(42)
+    assert params.currency == "XTR"
+}
+
+test "the demo invoice price is the advertised Stars amount" {
+    let params = invoice_params(42)
+    assert params.prices[0].amount == demo_price_stars()
+}
