@@ -54,7 +54,7 @@ The public API follows Semantic Versioning (see [docs/ROADMAP.md](docs/ROADMAP.m
 
 ### Testing and examples
 - Offline update builders and action inspection helpers in `bloodgram.test`.
-- Runnable examples: `echo` (smoke), `echo_bot` (polling), `fsm_form` (scenes + in-memory FSM), `webhook_bot` (`WebhookApp`).
+- Runnable examples: `echo` (smoke), `echo_bot` (polling), `fsm_form` (scenes + in-memory FSM), `webhook_bot` (`WebhookApp`), `payments_bot` (Stars), `inline_bot` (inline mode), `media_bot` (media groups), `keyboard_bot` (inline keyboard + callbacks + middleware), `i18n_catalog` (typed i18n).
 
 ### Tooling and CI
 - CI pinned to Blood `0.0.26`, `blood check`, `blood test`, `blood lint`, smoke example build and run, cache pruning.
@@ -150,6 +150,11 @@ blood build bloodgram.examples.echo_bot.main -o echo_bot
 | `echo_bot` | Long polling with a text handler |
 | `fsm_form` | Scene-based form using FSM state and data |
 | `webhook_bot` | `WebhookApp` + stateless `WebhookRouter` service serving `POST /webhook` |
+| `payments_bot` | Telegram Stars invoice, pre-checkout and successful-payment handlers |
+| `inline_bot` | Inline mode article results |
+| `media_bot` | Photo by URL and media groups |
+| `keyboard_bot` | Inline vote keyboard, callback answers, logging middleware |
+| `i18n_catalog` | Exhaustive typed message catalog with CLDR plurals |
 
 ## Repository layout
 

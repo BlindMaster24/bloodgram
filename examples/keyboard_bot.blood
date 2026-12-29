@@ -1,0 +1,60 @@
+/// Inline keyboard + callback query example with a logging middleware.
+///
+/// `/menu` sends a message with vote buttons; pressing one answers the
+/// callback query and confirms the choice. Run with TELEGRAM_BOT_TOKEN
+/// set in the environment.
+namespace bloodgram.examples.keyboard_bot
+
+/// Build the vote keyboard shown by `/menu`.
+pub fn vote_keyboard() -> bloodgram.types.InlineKeyboardMarkup {
+    bloodgram.util.inline_keyboard([
+        [
+            bloodgram.util.inline_button("👍 Yes", "vote:yes"),
+            bloodgram.util.inline_button("👎 No", "vote:no"),
+        ],
+        [bloodgram.util.inline_url_button("Bot API docs", "https://core.telegram.org/bots/api")],
+    ])
+}
+
+priv fn log_update(ctx: bloodgram.dispatcher.EventContext, update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareOutcome {
+    bloodgram.dispatcher.MiddlewareOutcome.Continue { ctx: ctx.clone(), update: update.clone() }
+}
+
+priv fn on_menu(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let params = bloodgram.methods.SendMessage {
+        chat_id: .Some(bloodgram.types.ChatIdUnion.Integer(msg.chat.id)),
+        text: "Do you like bloodgram?",
+        reply_markup: .Some(bloodgram.types.ReplyMarkupUnion.InlineKeyboardMarkup(vote_keyboard())),
+    }
+    bloodgram.dispatcher.HandlerOutput {
+        result: .Handled,
+        actions: [bloodgram.dispatcher.Action.call("sendMessage", params)],
+    }
+}
+
+priv fn on_vote(_ctx: bloodgram.dispatcher.EventContext, query: bloodgram.types.CallbackQuery) -> bloodgram.dispatcher.HandlerOutput {
+    let choice = query.data ?? ""
+    let answer = if choice == "vote:yes" { "Thanks for voting yes!" } else { "Thanks for voting no!" }
+    bloodgram.dispatcher.HandlerOutput.answer_callback(query.id.clone(), .Some(answer))
+}
+
+/// Entry point: long-poll updates and serve the vote keyboard.
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloodgram.errors.BotError } {
+    let token = std.sys.Env.var_non_empty("TELEGRAM_BOT_TOKEN") ?? ""
+    if token.len() == 0 {
+        std.sys.Stdio.eprintln("set TELEGRAM_BOT_TOKEN to run the keyboard bot")
+        return
+    }
+    provide { http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let bot = bloodgram.bot.Bot.new(token)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.use_middleware(log_update)
+        d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "menu" }, on_menu)
+        d.on_callback_query(bloodgram.dispatcher.CallbackFilter.Prefix { prefix: "vote:" }, on_vote)
+        let _ = bloodgram.polling.run_polling(d, bot, bloodgram.polling.PollingConfig {}, 0)?
+    }
+}
+
+test "the vote keyboard has two rows" {
+    assert vote_keyboard().inline_keyboard.len() == 2
+}

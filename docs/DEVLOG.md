@@ -139,3 +139,6 @@ Chronological record of changes, the reason for each, and how it was verified. N
 
 ## 2026-12-29 — performance pass on text hot paths
 - Profiled escaping, UTF-16 slicing and formatted-text render/rebuild. Found cubic entity handling: bubble sort rebuilt the whole entity vector on every swap and span placement copied it per entity. Replaced with stable in-place insertion sort and index assignment; `escape_html`/`escape_markdown_v2` single-pass bulk copies; `utf16_slice` one scan. Bench (50 reversed entities, 20k `text_from_parsed` + 3M escapes): old code did not finish the entity section within 4 minutes under load, new code completes the whole bench in ~9s user time. 4 regression tests added.
+
+## 2026-12-29 — examples audit
+- Audited examples against main features: polling, FSM/scenes, webhook, payments, inline, media and i18n were covered; inline keyboards/callbacks and middleware had no runnable example, and the README example index omitted four examples. Added `keyboard_bot` (`/menu` vote keyboard, `CallbackFilter.Prefix`, logging middleware, shape test) and completed README/`examples/README.md`/AGENTS indexes.

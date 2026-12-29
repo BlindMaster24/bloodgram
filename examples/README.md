@@ -11,6 +11,7 @@ Each example is a runnable Blood program under the `bloodgram.examples` package.
 | `payments_bot` | `blood build bloodgram.examples.payments_bot.main -o payments_bot` | Telegram Stars invoice on `/buy`, pre-checkout answer and successful-payment confirmation. Requires `TELEGRAM_BOT_TOKEN`. |
 | `inline_bot` | `blood build bloodgram.examples.inline_bot.main -o inline_bot` | Inline mode article results echoing the query. Enable inline mode in BotFather; requires `TELEGRAM_BOT_TOKEN`. |
 | `media_bot` | `blood build bloodgram.examples.media_bot.main -o media_bot` | `/photo` sends one photo by URL, `/album` sends a two-photo media group. Requires `TELEGRAM_BOT_TOKEN`. |
+| `keyboard_bot` | `blood build bloodgram.examples.keyboard_bot.main -o keyboard_bot` | `/menu` inline vote keyboard, callback-query answers and a logging middleware. Requires `TELEGRAM_BOT_TOKEN`. |
 | `i18n_catalog` | `blood build bloodgram.examples.i18n_catalog.main -o i18n_catalog` | Exhaustive English/Russian message catalog: missing translations are compile errors, CLDR plurals, `language_code` resolution. No token needed. |
 
 `doc_snippets.blood` is not a runnable bot: it mirrors every GUIDE/COOKBOOK snippet so `blood check` proves the documented code compiles against the API. Keep it in sync when editing those docs.

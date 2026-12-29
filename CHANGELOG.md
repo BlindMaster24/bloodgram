@@ -35,6 +35,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Added 5 nested-attach runtime tests and 1 generator audit test (392 total).
 
 ### Added
+#### Examples: keyboard/callback bot and complete index
+- New `examples/keyboard_bot.blood`: `/menu` inline vote keyboard, callback-query prefix filter with answers, logging middleware; includes a keyboard-shape test.
+- README and `examples/README.md` indexes now list every example (`payments_bot`, `inline_bot`, `media_bot`, `keyboard_bot`, `i18n_catalog` were missing from the README table).
+
 #### Webhook security: constant-time secret, IP allowlist, replay guard
 - `secret_matches` compares webhook secrets in constant time over the full 256-byte secret space (length folded in, empty configured secret never matches).
 - `IpAllowlist` with IPv4/IPv6 CIDR prefix math, `IpAllowlist.telegram()` sender ranges and fail-closed parsing; `WebhookAppConfigured` + `WebhookConfig` enforce it against the last `X-Forwarded-For` entry only when `trust_forwarded_for` is explicitly set (the header is spoofable and `http.Request` has no peer address).
