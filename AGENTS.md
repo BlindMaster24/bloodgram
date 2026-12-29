@@ -8,7 +8,6 @@ Telegram Bot API framework for the Blood programming language (Bot API 10.5 base
 - `src/bot/` — Bot client, HTTP transport, multipart encoder, convenience helpers, long-text sender, bounded concurrent downloads (`concurrent.blood`).
 - `src/dispatcher/` — dispatcher, nested router composition, filters, actions, context, update events, chat-member filter.
 - `src/fsm/` — FSM contract/storage, context helpers, scenes, SQLite and Redis backends.
-- `src/util/` — text/UTF-16, formatted-text tree, HTML/MarkdownV2 parse/unparse, keyboards, media, callbacks, links, split, WebApp/Login Widget verification, admin/sticker presets and validators (`admin.blood`, `stickers.blood`), keyed rate limiting (`throttle.blood`).
 - `src/util/` — text/UTF-16, HTML/MarkdownV2 parse/unparse, keyboards, media, callbacks, links, split, WebApp/Login Widget verification, admin/sticker presets and validators (`admin.blood`, `stickers.blood`), keyed rate limiting (`throttle.blood`), typed i18n catalog primitives (`i18n.blood`).
 - `src/types/` — hand-written type extensions (InputFile, union helpers, shared JSON helpers).
 - `src/test/` — offline update builders and action inspection helpers.
@@ -17,6 +16,7 @@ Telegram Bot API framework for the Blood programming language (Bot API 10.5 base
 - `tools/` — deterministic Blood code generator (`bloodgram.tools.botapi_gen`).
 - `tests/` — unit and integration tests.
 - `examples/` — runnable examples (`echo`, `echo_bot`, `fsm_form`, `webhook_bot`, `payments_bot`, `inline_bot`, `media_bot`, `keyboard_bot`, `i18n_catalog`); CI builds all of them.
+- `examples/` — runnable examples (`echo`, `echo_bot`, `fsm_form`, `webhook_bot`, `payments_bot`, `inline_bot`, `media_bot`, `i18n_catalog`; `doc_snippets` compile-checks GUIDE/COOKBOOK); CI builds all of them.
 - `docs/` — getting-started, guide, cookbook, testing guide, design notes, roadmap, plan and development log.
 
 ## Workflow

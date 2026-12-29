@@ -5,6 +5,7 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **393 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 393.
 Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **391 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 391.
 Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **396 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 396.
+Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **609 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries below are historical snapshots from parallel branches at merge time, so they are not monotonic; the current total is 609.
 
 ## Done
 

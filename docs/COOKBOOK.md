@@ -216,7 +216,7 @@ Inclusion is ordered and snapshot-based: handlers, middleware and error handlers
 ## Handling errors and retries
 
 - Catch `bloodgram.errors.BotError`; inspect `TelegramError.retry_after` and `migrate_to_chat_id` for API failures.
-- The transport already retries `429` and `5xx` responses when retry budget remains; tune via `BotConfig.max_retries`, `retry_base_ms` and `retry_max_ms`.
+- The transport already retries `429`/`5xx` and retryable transport failures when retry budget remains, for every method including non-idempotent ones; tune via `BotConfig.max_retries` (set `0` where a duplicate send/payment is worse than a failure), `retry_base_ms` and `retry_max_ms` (a longer server `retry_after` is capped at `retry_max_ms`).
 - In polling, retryable fetch failures back off exponentially (`backoff_initial_ms`/`backoff_max_ms`, `max_fetch_errors`); non-retryable failures propagate. Use `run_polling_controlled` with a `PollingControl` for graceful shutdown, routed dispatch `failures`, `drop_pending` and a resume offset persisted with `save_offset`/`load_offset`.
 ## Error handlers
 

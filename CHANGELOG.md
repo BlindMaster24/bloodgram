@@ -19,6 +19,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Performance
 - `escape_html` / `escape_markdown_v2` are single-pass with bulk run copies (was three full `replace` scans / byte-by-byte pushes); `utf16_slice` locates both boundaries in one scan; formatted-text entity sort is a stable in-place insertion sort and span placement writes by index instead of rebuilding the entity vector per swap/placement (was cubic in entity count).
+Test totals in individual entries below are snapshots from the batch that added them; the current suite total is **609 tests** (see README/PLAN/TESTING).
+
+### Documentation
+- Single source of truth for status/test counts: removed duplicated, contradictory status lines from README, `docs/PLAN.md` and `docs/TESTING.md` (now 609 tests: 585 in `tests/`, 13 in `tools/`, 1 in `src/`, 10 in `examples/`); README now states plainly that the documented API is unreleased `main`, not the `@v1.1.0` install.
+- Fixed the README/GETTING_STARTED quick-start snippets, which did not compile against `main` (missing `MemoryRateLimiter` provider); completed the README example list/table and corrected `examples/README.md` (`webhook_bot` requires, not optionally uses, `TELEGRAM_WEBHOOK_SECRET`).
+- Deduplicated merge-duplicated paragraphs in GUIDE, DESIGN and AGENTS.
+- Documented known limitations honestly in README, GUIDE, DESIGN, COOKBOOK and SECURITY: `fn` handlers with no captures/Bot access, default retries for non-idempotent methods and capped `retry_after`, at-most-once polling with in-memory report accumulation, empty-secret `handle_webhook` as development-only, WebApp/Login `auth_date` freshness being the caller's job, and Redis FSM having no AUTH/TLS.
+
 
 ### Fixed
 #### Transport security audit
