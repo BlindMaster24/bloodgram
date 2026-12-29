@@ -1,0 +1,333 @@
+namespace bloodgram.tests
+
+priv fn kb_btn(n: u64) -> bloodgram.types.InlineKeyboardButton {
+    bloodgram.util.inline_button("b${n}", "cb:${n}")
+}
+
+priv fn kb_builder_with(count: u64) -> bloodgram.util.InlineKeyboardBuilder {
+    let b = bloodgram.util.inline_keyboard_builder()
+    for i in 0..count {
+        b.add(kb_btn(i))
+    }
+    b
+}
+
+priv fn kb_row_sizes(rows: Vec<Vec<bloodgram.types.InlineKeyboardButton>>) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for i in 0..rows.len() {
+        out.push(rows[i].len())
+    }
+    out
+}
+
+priv fn kb_invalid_inline(b: bloodgram.util.InlineKeyboardBuilder) -> bool {
+    try { let _ = b.build()?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+}
+
+priv fn kb_invalid_reply(b: bloodgram.util.ReplyKeyboardBuilder) -> bool {
+    try { let _ = b.build()?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+}
+
+test "adjust repeats the last size for the tail by default" {
+    let b = kb_builder_with(7u64)
+    b.adjust([2u64, 3u64])?
+    let markup = b.build()?
+    assert kb_row_sizes(markup.inline_keyboard) == [2u64, 3u64, 2u64]
+}
+
+test "adjust cycles sizes when repeat is true" {
+    let b = kb_builder_with(7u64)
+    b.adjust([2u64, 1u64], true)?
+    let markup = b.build()?
+    assert kb_row_sizes(markup.inline_keyboard) == [2u64, 1u64, 2u64, 1u64, 1u64]
+}
+
+test "adjust keeps button order and a short final row" {
+    let b = kb_builder_with(4u64)
+    b.adjust([3u64, 3u64])?
+    let markup = b.build()?
+    assert markup.inline_keyboard[0][2].text == "b2" && markup.inline_keyboard[1][0].text == "b3"
+}
+
+test "adjust on an empty builder stays empty" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.adjust([2u64])?
+    assert b.button_count() == 0u64 && b.rows.len() == 0u64
+}
+
+test "adjust rejects empty sizes" {
+    let b = kb_builder_with(2u64)
+    let rejected = try { b.adjust([])?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert rejected
+}
+
+test "adjust rejects a zero row size" {
+    let b = kb_builder_with(2u64)
+    let rejected = try { b.adjust([0u64])?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert rejected
+}
+
+test "adjust rejects an inline row size above eight" {
+    let b = kb_builder_with(2u64)
+    let rejected = try { b.adjust([9u64])?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert rejected
+}
+
+test "adjust rejects a reply row size above ten" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.add(bloodgram.util.reply_button("a"))
+    let rejected = try { b.adjust([11u64])?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert rejected
+}
+
+test "add tops up the last row" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.row([kb_btn(0u64)])
+    b.add(kb_btn(1u64))
+    assert b.rows.len() == 1u64 && b.rows[0].len() == 2u64
+}
+
+test "add starts a new row when the last row is full" {
+    let b = kb_builder_with(8u64)
+    b.add(kb_btn(8u64))
+    assert b.rows.len() == 2u64 && b.rows[1].len() == 1u64
+}
+
+test "attach appends the other builder rows" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.row([kb_btn(0u64)])
+    let other = bloodgram.util.inline_keyboard_builder()
+    other.row([kb_btn(1u64), kb_btn(2u64)])
+    b.attach(other)
+    assert b.button_count() == 3u64 && b.rows.len() == 2u64
+}
+
+test "inline from_markup round-trips rows and options" {
+    let markup = bloodgram.types.InlineKeyboardMarkup {
+        inline_keyboard: [[kb_btn(0u64)]],
+        force_reply: Option.Some(true),
+    }
+    let b = bloodgram.util.InlineKeyboardBuilder.from_markup(markup)
+    let built = b.build()?
+    assert built.inline_keyboard[0][0].text == "b0" && built.force_reply == Option.Some(true)
+}
+
+test "reply from_markup round-trips rows and options" {
+    let markup = bloodgram.types.ReplyKeyboardMarkup {
+        keyboard: [[bloodgram.util.reply_button("a")]],
+        is_persistent: Option.Some(true),
+        resize_keyboard: Option.Some(true),
+        one_time_keyboard: Option.Some(false),
+        input_field_placeholder: Option.Some("Type here"),
+        selective: Option.Some(true),
+    }
+    let b = bloodgram.util.ReplyKeyboardBuilder.from_markup(markup)
+    let built = b.build()?
+    assert built.keyboard[0][0].text == "a" && built.input_field_placeholder == Option.Some("Type here") && built.is_persistent == Option.Some(true)
+}
+
+test "build rejects an empty inline keyboard" {
+    assert kb_invalid_inline(bloodgram.util.inline_keyboard_builder())
+}
+
+test "build rejects a button with empty text" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_button("", "cb:1"))
+    assert kb_invalid_inline(b)
+}
+
+test "build rejects empty callback data" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_button("a", ""))
+    assert kb_invalid_inline(b)
+}
+
+test "build rejects callback data above 64 bytes" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_button("a", "12345678901234567890123456789012345678901234567890123456789012345"))
+    assert kb_invalid_inline(b)
+}
+
+test "build accepts callback data of exactly 64 bytes" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_button("a", "1234567890123456789012345678901234567890123456789012345678901234"))
+    let markup = b.build()?
+    assert markup.inline_keyboard[0][0].callback_data == Option.Some("1234567890123456789012345678901234567890123456789012345678901234")
+}
+
+test "build measures callback data in bytes not characters" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_button("a", "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя"))
+    assert kb_invalid_inline(b)
+}
+
+test "build rejects a button with two action fields" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.types.InlineKeyboardButton { text: "a", url: Option.Some("https://example.com"), callback_data: Option.Some("cb:1") })
+    assert kb_invalid_inline(b)
+}
+
+test "build rejects a button with no action field" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.types.InlineKeyboardButton { text: "a" })
+    assert kb_invalid_inline(b)
+}
+
+test "build rejects a non-http button url" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_url_button("a", "ftp://example.com"))
+    assert kb_invalid_inline(b)
+}
+
+test "build rejects a button url with whitespace" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_url_button("a", "https://example.com/a b"))
+    assert kb_invalid_inline(b)
+}
+
+test "build accepts a tg url button" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_url_button("a", "tg://user?id=42"))
+    let markup = b.build()?
+    assert markup.inline_keyboard[0][0].url == Option.Some("tg://user?id=42")
+}
+
+test "build rejects a web app button without https" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_web_app_button("a", "http://example.com"))
+    assert kb_invalid_inline(b)
+}
+
+test "build rejects a login url button without https" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_login_url_button("a", "http://example.com"))
+    assert kb_invalid_inline(b)
+}
+
+test "build rejects copy text above 256 characters" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    let long: Vec<str> = []
+    for _ in 0..257u64 {
+        long.push("x")
+    }
+    b.add(bloodgram.util.inline_copy_text_button("a", std.text.join(long, "")))
+    assert kb_invalid_inline(b)
+}
+
+test "build rejects an unknown button style" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_button_with_style(kb_btn(0u64), Option.Some("warning"), Option.None))
+    assert kb_invalid_inline(b)
+}
+
+test "build rejects a pay button that is not first" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.row([kb_btn(0u64), bloodgram.util.inline_pay_button("Pay")])
+    assert kb_invalid_inline(b)
+}
+
+test "build rejects a callback game button that is not first" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.row([kb_btn(0u64)])
+    b.row([bloodgram.util.inline_callback_game_button("Play")])
+    assert kb_invalid_inline(b)
+}
+
+test "build rejects an inline row above eight buttons" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    let row: Vec<bloodgram.types.InlineKeyboardButton> = []
+    for i in 0..9u64 {
+        row.push(kb_btn(i))
+    }
+    b.row(row)
+    assert kb_invalid_inline(b)
+}
+
+test "build rejects more than 100 inline buttons" {
+    let b = kb_builder_with(101u64)
+    b.adjust([8u64])?
+    assert kb_invalid_inline(b)
+}
+
+test "build rejects a reply row above ten buttons" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    let row: Vec<bloodgram.types.KeyboardButton> = []
+    for i in 0..11u64 {
+        row.push(bloodgram.util.reply_button("b${i}"))
+    }
+    b.row(row)
+    assert kb_invalid_reply(b)
+}
+
+test "build rejects a reply placeholder above 64 characters" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.add(bloodgram.util.reply_button("a"))
+    b.input_field_placeholder = Option.Some("12345678901234567890123456789012345678901234567890123456789012345")
+    assert kb_invalid_reply(b)
+}
+
+test "build rejects request users max quantity above ten" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.add(bloodgram.util.reply_request_users_button("Pick", bloodgram.types.KeyboardButtonRequestUsers { request_id: 1i64, max_quantity: Option.Some(11i64) }))
+    assert kb_invalid_reply(b)
+}
+
+test "build rejects a request id outside signed 32 bits" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.add(bloodgram.util.reply_request_chat_button("Pick", bloodgram.types.KeyboardButtonRequestChat { request_id: 3000000000i64, chat_is_channel: true }))
+    assert kb_invalid_reply(b)
+}
+
+test "build rejects an unknown request poll type" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.add(bloodgram.util.reply_request_poll_button("Poll", Option.Some("ranked")))
+    assert kb_invalid_reply(b)
+}
+
+test "build rejects a reply button with two action fields" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.add(bloodgram.types.KeyboardButton { text: "a", request_contact: Option.Some(true), request_location: Option.Some(true) })
+    assert kb_invalid_reply(b)
+}
+
+test "new inline button constructors encode their action fields" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.row([bloodgram.util.inline_pay_button("Pay")])
+    b.row([
+        bloodgram.util.inline_login_url_button("Login", "https://example.com"),
+        bloodgram.util.inline_copy_text_button("Copy", "hello"),
+        bloodgram.util.inline_switch_inline_current_chat_button("Here", "cats"),
+    ])
+    b.row([
+        bloodgram.util.inline_switch_inline_chosen_chat_button("Pick", bloodgram.types.SwitchInlineQueryChosenChat { query: Option.Some("cats"), allow_user_chats: Option.Some(true) }),
+        bloodgram.util.inline_disabled_button("Off"),
+    ])
+    let markup = b.build()?
+    let j = std.json.encode(markup)
+    assert j.contains("\"pay\":true") && j.contains("\"login_url\"") && j.contains("\"copy_text\"") && j.contains("\"switch_inline_query_current_chat\":\"cats\"") && j.contains("\"switch_inline_query_chosen_chat\"") && j.contains("\"disabled\"")
+}
+
+test "new reply button constructors encode their action fields" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.row([
+        bloodgram.util.reply_request_users_button("Users", bloodgram.types.KeyboardButtonRequestUsers { request_id: 1i64 }),
+        bloodgram.util.reply_request_chat_button("Chat", bloodgram.types.KeyboardButtonRequestChat { request_id: 2i64, chat_is_channel: false }),
+    ])
+    b.row([
+        bloodgram.util.reply_request_poll_button("Poll", Option.Some("quiz")),
+        bloodgram.util.reply_web_app_button("App", "https://example.com"),
+    ])
+    let markup = b.build()?
+    let j = std.json.encode(markup)
+    assert j.contains("\"request_users\"") && j.contains("\"request_chat\"") && j.contains("\"request_poll\"") && j.contains("\"web_app\"")
+}
+
+test "inline callback button packs prefix and parts" {
+    let button = bloodgram.util.inline_callback_button("Next", "page", ["2"])?
+    assert button.callback_data == Option.Some("page:2")
+}
+
+test "inline callback button rejects parts that cannot pack" {
+    let rejected = try { let _ = bloodgram.util.inline_callback_button("Next", "page", ["a:b"])?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert rejected
+}

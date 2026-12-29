@@ -50,3 +50,451 @@ pub fn reply_contact_button(text: str) -> bloodgram.types.KeyboardButton {
 pub fn reply_location_button(text: str) -> bloodgram.types.KeyboardButton {
     bloodgram.types.KeyboardButton { text: text.clone(), request_location: Option.Some(true) }
 }
+
+/// Maximum buttons in one inline keyboard row.
+pub const INLINE_KEYBOARD_MAX_ROW: u64 = 8
+
+/// Maximum buttons in one inline keyboard.
+pub const INLINE_KEYBOARD_MAX_BUTTONS: u64 = 100
+
+/// Maximum buttons in one reply keyboard row.
+pub const REPLY_KEYBOARD_MAX_ROW: u64 = 10
+
+/// Maximum buttons in one reply keyboard.
+pub const REPLY_KEYBOARD_MAX_BUTTONS: u64 = 300
+
+/// Inline button that sends a Pay action; must be first in the first row of an invoice message.
+pub fn inline_pay_button(text: str) -> bloodgram.types.InlineKeyboardButton {
+    bloodgram.types.InlineKeyboardButton { text: text.clone(), pay: Option.Some(true) }
+}
+
+/// Inline button opening an HTTPS login URL.
+pub fn inline_login_url_button(text: str, url: str) -> bloodgram.types.InlineKeyboardButton {
+    bloodgram.types.InlineKeyboardButton { text: text.clone(), login_url: Option.Some(bloodgram.types.LoginUrl { url: url.clone() }) }
+}
+
+/// Inline button copying text to the clipboard (1-256 characters).
+pub fn inline_copy_text_button(text: str, copy_text: str) -> bloodgram.types.InlineKeyboardButton {
+    bloodgram.types.InlineKeyboardButton { text: text.clone(), copy_text: Option.Some(bloodgram.types.CopyTextButton { text: copy_text.clone() }) }
+}
+
+/// Inline button inserting an inline query in the current chat.
+pub fn inline_switch_inline_current_chat_button(text: str, query: str) -> bloodgram.types.InlineKeyboardButton {
+    bloodgram.types.InlineKeyboardButton { text: text.clone(), switch_inline_query_current_chat: Option.Some(query.clone()) }
+}
+
+/// Inline button prompting the user to pick a chat for an inline query.
+pub fn inline_switch_inline_chosen_chat_button(text: str, chosen: bloodgram.types.SwitchInlineQueryChosenChat) -> bloodgram.types.InlineKeyboardButton {
+    bloodgram.types.InlineKeyboardButton { text: text.clone(), switch_inline_query_chosen_chat: Option.Some(chosen.clone()) }
+}
+
+/// Inline button launching a game; must be first in the first row.
+pub fn inline_callback_game_button(text: str) -> bloodgram.types.InlineKeyboardButton {
+    bloodgram.types.InlineKeyboardButton { text: text.clone(), callback_game: Option.Some(bloodgram.types.CallbackGame {}) }
+}
+
+/// Disabled inline button that does nothing when pressed.
+pub fn inline_disabled_button(text: str) -> bloodgram.types.InlineKeyboardButton {
+    bloodgram.types.InlineKeyboardButton { text: text.clone(), disabled: Option.Some(bloodgram.types.DisabledButton {}) }
+}
+
+/// Inline callback button packed with the ':' callback codec; fails when it cannot pack.
+pub fn inline_callback_button(text: str, prefix: str, parts: Vec<str>) -> bloodgram.types.InlineKeyboardButton fails { bloodgram.errors.BotError } {
+    match callback_pack(prefix, parts) {
+        .Some(data) => inline_button(text, data),
+        .None => fail bloodgram.errors.BotError.InvalidInput("callback data must pack within 64 bytes without ':' in prefix or parts"),
+    }
+}
+
+/// Copy of an inline button with style and custom emoji icon set.
+pub fn inline_button_with_style(button: bloodgram.types.InlineKeyboardButton, style: Option<str>, icon_custom_emoji_id: Option<str>) -> bloodgram.types.InlineKeyboardButton {
+    let out = button.clone()
+    out.style = style.clone()
+    out.icon_custom_emoji_id = icon_custom_emoji_id.clone()
+    out
+}
+
+/// Copy of a reply button with style and custom emoji icon set.
+pub fn reply_button_with_style(button: bloodgram.types.KeyboardButton, style: Option<str>, icon_custom_emoji_id: Option<str>) -> bloodgram.types.KeyboardButton {
+    let out = button.clone()
+    out.style = style.clone()
+    out.icon_custom_emoji_id = icon_custom_emoji_id.clone()
+    out
+}
+
+/// Reply button requesting suitable users.
+pub fn reply_request_users_button(text: str, request: bloodgram.types.KeyboardButtonRequestUsers) -> bloodgram.types.KeyboardButton {
+    bloodgram.types.KeyboardButton { text: text.clone(), request_users: Option.Some(request.clone()) }
+}
+
+/// Reply button requesting a suitable chat.
+pub fn reply_request_chat_button(text: str, request: bloodgram.types.KeyboardButtonRequestChat) -> bloodgram.types.KeyboardButton {
+    bloodgram.types.KeyboardButton { text: text.clone(), request_chat: Option.Some(request.clone()) }
+}
+
+/// Reply button requesting creation of a managed bot.
+pub fn reply_request_managed_bot_button(text: str, request: bloodgram.types.KeyboardButtonRequestManagedBot) -> bloodgram.types.KeyboardButton {
+    bloodgram.types.KeyboardButton { text: text.clone(), request_managed_bot: Option.Some(request.clone()) }
+}
+
+/// Reply button requesting a poll, optionally restricted to "quiz" or "regular".
+pub fn reply_request_poll_button(text: str, poll_type: Option<str>) -> bloodgram.types.KeyboardButton {
+    bloodgram.types.KeyboardButton { text: text.clone(), request_poll: Option.Some(bloodgram.types.KeyboardButtonPollType { type: poll_type.clone() }) }
+}
+
+/// Reply button launching a Telegram Web App.
+pub fn reply_web_app_button(text: str, url: str) -> bloodgram.types.KeyboardButton {
+    bloodgram.types.KeyboardButton { text: text.clone(), web_app: Option.Some(bloodgram.types.WebAppInfo { url: url.clone() }) }
+}
+
+/// Mutable builder for inline keyboards; build validates Bot API limits.
+pub struct InlineKeyboardBuilder {
+    pub rows: Vec<Vec<bloodgram.types.InlineKeyboardButton>> = []
+    pub force_reply: Option<bool> = .None
+}
+
+/// Mutable builder for reply keyboards; build validates Bot API limits.
+pub struct ReplyKeyboardBuilder {
+    pub rows: Vec<Vec<bloodgram.types.KeyboardButton>> = []
+    pub is_persistent: Option<bool> = .None
+    pub resize_keyboard: Option<bool> = .None
+    pub one_time_keyboard: Option<bool> = .None
+    pub input_field_placeholder: Option<str> = .None
+    pub selective: Option<bool> = .None
+    pub force_reply: Option<bool> = .None
+}
+
+/// Empty inline keyboard builder.
+pub fn inline_keyboard_builder() -> InlineKeyboardBuilder {
+    InlineKeyboardBuilder {}
+}
+
+/// Empty reply keyboard builder.
+pub fn reply_keyboard_builder() -> ReplyKeyboardBuilder {
+    ReplyKeyboardBuilder {}
+}
+
+/// Builder seeded from existing inline markup, preserving its options.
+pub fn InlineKeyboardBuilder.from_markup(markup: bloodgram.types.InlineKeyboardMarkup) -> InlineKeyboardBuilder {
+    InlineKeyboardBuilder { rows: markup.inline_keyboard.clone(), force_reply: markup.force_reply.clone() }
+}
+
+/// Builder seeded from existing reply markup, preserving its options.
+pub fn ReplyKeyboardBuilder.from_markup(markup: bloodgram.types.ReplyKeyboardMarkup) -> ReplyKeyboardBuilder {
+    ReplyKeyboardBuilder {
+        rows: markup.keyboard.clone(),
+        is_persistent: markup.is_persistent.clone(),
+        resize_keyboard: markup.resize_keyboard.clone(),
+        one_time_keyboard: markup.one_time_keyboard.clone(),
+        input_field_placeholder: markup.input_field_placeholder.clone(),
+        selective: markup.selective.clone(),
+        force_reply: markup.force_reply.clone(),
+    }
+}
+
+/// Total inline buttons currently in the builder.
+pub fn InlineKeyboardBuilder.button_count(b: InlineKeyboardBuilder) -> u64 {
+    let total: u64 = 0
+    for i in 0..b.rows.len() {
+        total += b.rows[i].len()
+    }
+    total
+}
+
+/// Total reply buttons currently in the builder.
+pub fn ReplyKeyboardBuilder.button_count(b: ReplyKeyboardBuilder) -> u64 {
+    let total: u64 = 0
+    for i in 0..b.rows.len() {
+        total += b.rows[i].len()
+    }
+    total
+}
+
+/// Append a button, topping up the last row until it holds eight buttons.
+pub fn InlineKeyboardBuilder.add(mut b: InlineKeyboardBuilder, button: bloodgram.types.InlineKeyboardButton) {
+    if b.rows.len() == 0u64 || b.rows[b.rows.len() - 1].len() >= INLINE_KEYBOARD_MAX_ROW {
+        b.rows.push([button.clone()])
+    } else {
+        b.rows[b.rows.len() - 1].push(button.clone())
+    }
+}
+
+/// Append a button, topping up the last row until it holds ten buttons.
+pub fn ReplyKeyboardBuilder.add(mut b: ReplyKeyboardBuilder, button: bloodgram.types.KeyboardButton) {
+    if b.rows.len() == 0u64 || b.rows[b.rows.len() - 1].len() >= REPLY_KEYBOARD_MAX_ROW {
+        b.rows.push([button.clone()])
+    } else {
+        b.rows[b.rows.len() - 1].push(button.clone())
+    }
+}
+
+/// Append a whole row of inline buttons.
+pub fn InlineKeyboardBuilder.row(mut b: InlineKeyboardBuilder, buttons: Vec<bloodgram.types.InlineKeyboardButton>) {
+    b.rows.push(buttons.clone())
+}
+
+/// Append a whole row of reply buttons.
+pub fn ReplyKeyboardBuilder.row(mut b: ReplyKeyboardBuilder, buttons: Vec<bloodgram.types.KeyboardButton>) {
+    b.rows.push(buttons.clone())
+}
+
+/// Append every row of another inline builder.
+pub fn InlineKeyboardBuilder.attach(mut b: InlineKeyboardBuilder, other: InlineKeyboardBuilder) {
+    for i in 0..other.rows.len() {
+        b.rows.push(other.rows[i].clone())
+    }
+}
+
+/// Append every row of another reply builder.
+pub fn ReplyKeyboardBuilder.attach(mut b: ReplyKeyboardBuilder, other: ReplyKeyboardBuilder) {
+    for i in 0..other.rows.len() {
+        b.rows.push(other.rows[i].clone())
+    }
+}
+
+priv fn adjust_row_sizes(total: u64, sizes: Vec<u64>, repeat: bool, max_row: u64) -> Vec<u64> fails { bloodgram.errors.BotError } {
+    if sizes.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("adjust requires at least one row size") }
+    for i in 0..sizes.len() {
+        if sizes[i] == 0u64 || sizes[i] > max_row {
+            fail bloodgram.errors.BotError.InvalidInput("adjust row size must be between 1 and ${max_row}")
+        }
+    }
+    let out: Vec<u64> = []
+    let done: u64 = 0
+    let idx: u64 = 0
+    while done < total {
+        let size = if repeat {
+            sizes[idx % sizes.len()]
+        } else if idx < sizes.len() {
+            sizes[idx]
+        } else {
+            sizes[sizes.len() - 1]
+        }
+        let take = if done + size > total { total - done } else { size }
+        out.push(take)
+        done += take
+        idx += 1
+    }
+    out
+}
+
+/// Re-chunk all buttons into rows of the given sizes; the last size repeats
+/// for the tail unless repeat cycles through every size.
+pub fn InlineKeyboardBuilder.adjust(mut b: InlineKeyboardBuilder, sizes: Vec<u64>, repeat: bool = false) fails { bloodgram.errors.BotError } {
+    let flat: Vec<bloodgram.types.InlineKeyboardButton> = []
+    for i in 0..b.rows.len() {
+        for j in 0..b.rows[i].len() {
+            flat.push(b.rows[i][j].clone())
+        }
+    }
+    let chunks = adjust_row_sizes(flat.len(), sizes, repeat, INLINE_KEYBOARD_MAX_ROW)?
+    let rows: Vec<Vec<bloodgram.types.InlineKeyboardButton>> = []
+    let at: u64 = 0
+    for i in 0..chunks.len() {
+        let row: Vec<bloodgram.types.InlineKeyboardButton> = []
+        for _ in 0..chunks[i] {
+            row.push(flat[at].clone())
+            at += 1
+        }
+        rows.push(row)
+    }
+    b.rows = rows
+}
+
+/// Re-chunk all buttons into rows of the given sizes; the last size repeats
+/// for the tail unless repeat cycles through every size.
+pub fn ReplyKeyboardBuilder.adjust(mut b: ReplyKeyboardBuilder, sizes: Vec<u64>, repeat: bool = false) fails { bloodgram.errors.BotError } {
+    let flat: Vec<bloodgram.types.KeyboardButton> = []
+    for i in 0..b.rows.len() {
+        for j in 0..b.rows[i].len() {
+            flat.push(b.rows[i][j].clone())
+        }
+    }
+    let chunks = adjust_row_sizes(flat.len(), sizes, repeat, REPLY_KEYBOARD_MAX_ROW)?
+    let rows: Vec<Vec<bloodgram.types.KeyboardButton>> = []
+    let at: u64 = 0
+    for i in 0..chunks.len() {
+        let row: Vec<bloodgram.types.KeyboardButton> = []
+        for _ in 0..chunks[i] {
+            row.push(flat[at].clone())
+            at += 1
+        }
+        rows.push(row)
+    }
+    b.rows = rows
+}
+
+priv fn valid_button_url(url: str, https_only: bool, allow_tg: bool) -> bool {
+    let prefix_len: u64 = 0
+    if url.starts_with("https://") {
+        prefix_len = 8
+    } else if !https_only && url.starts_with("http://") {
+        prefix_len = 7
+    } else if allow_tg && url.starts_with("tg://") {
+        prefix_len = 5
+    } else {
+        return false
+    }
+    if url.len() <= prefix_len { return false }
+    for i in prefix_len..url.len() {
+        let byte = url.byte(i)
+        if byte <= 32u8 || byte == 127u8 { return false }
+    }
+    true
+}
+
+priv fn validate_button_style(style: Option<str>) fails { bloodgram.errors.BotError } {
+    match style {
+        .Some(s) => if s != "danger" && s != "success" && s != "primary" {
+            fail bloodgram.errors.BotError.InvalidInput("button style must be danger, success or primary")
+        },
+        .None => {},
+    }
+}
+
+priv fn validate_inline_button(button: bloodgram.types.InlineKeyboardButton, first: bool) fails { bloodgram.errors.BotError } {
+    if button.text.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("button text must not be empty") }
+    validate_button_style(button.style)?
+    let actions: u64 = 0
+    if button.url.is_some() { actions += 1 }
+    if button.callback_data.is_some() { actions += 1 }
+    if button.web_app.is_some() { actions += 1 }
+    if button.login_url.is_some() { actions += 1 }
+    if button.switch_inline_query.is_some() { actions += 1 }
+    if button.switch_inline_query_current_chat.is_some() { actions += 1 }
+    if button.switch_inline_query_chosen_chat.is_some() { actions += 1 }
+    if button.copy_text.is_some() { actions += 1 }
+    if button.callback_game.is_some() { actions += 1 }
+    if button.pay.is_some() { actions += 1 }
+    if button.disabled.is_some() { actions += 1 }
+    if actions != 1u64 { fail bloodgram.errors.BotError.InvalidInput("inline button must use exactly one action field") }
+    match button.url {
+        .Some(url) => if !valid_button_url(url, false, true) {
+            fail bloodgram.errors.BotError.InvalidInput("button url must be an http, https or tg:// URL without whitespace")
+        },
+        .None => {},
+    }
+    match button.callback_data {
+        .Some(data) => if data.len() == 0u64 || data.len() > CALLBACK_DATA_MAX_BYTES {
+            fail bloodgram.errors.BotError.InvalidInput("callback_data must be 1-64 bytes")
+        },
+        .None => {},
+    }
+    match button.web_app {
+        .Some(app) => if !valid_button_url(app.url, true, false) {
+            fail bloodgram.errors.BotError.InvalidInput("web app url must be an https URL without whitespace")
+        },
+        .None => {},
+    }
+    match button.login_url {
+        .Some(login) => if !valid_button_url(login.url, true, false) {
+            fail bloodgram.errors.BotError.InvalidInput("login url must be an https URL without whitespace")
+        },
+        .None => {},
+    }
+    match button.copy_text {
+        .Some(copy) => if utf16_len(copy.text) == 0u64 || utf16_len(copy.text) > 256u64 {
+            fail bloodgram.errors.BotError.InvalidInput("copy text must be 1-256 characters")
+        },
+        .None => {},
+    }
+    if button.pay.is_some() && !first { fail bloodgram.errors.BotError.InvalidInput("pay button must be the first button in the first row") }
+    if button.callback_game.is_some() && !first { fail bloodgram.errors.BotError.InvalidInput("callback game button must be the first button in the first row") }
+}
+
+priv fn validate_request_id(request_id: i64) fails { bloodgram.errors.BotError } {
+    if request_id < -2147483648i64 || request_id > 2147483647i64 {
+        fail bloodgram.errors.BotError.InvalidInput("request_id must fit in a signed 32-bit integer")
+    }
+}
+
+priv fn validate_reply_button(button: bloodgram.types.KeyboardButton) fails { bloodgram.errors.BotError } {
+    if button.text.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("button text must not be empty") }
+    validate_button_style(button.style)?
+    let actions: u64 = 0
+    if button.request_users.is_some() { actions += 1 }
+    if button.request_chat.is_some() { actions += 1 }
+    if button.request_managed_bot.is_some() { actions += 1 }
+    if button.request_contact.is_some() { actions += 1 }
+    if button.request_location.is_some() { actions += 1 }
+    if button.request_poll.is_some() { actions += 1 }
+    if button.web_app.is_some() { actions += 1 }
+    if actions > 1u64 { fail bloodgram.errors.BotError.InvalidInput("reply button must use at most one action field") }
+    match button.request_users {
+        .Some(request) => {
+            validate_request_id(request.request_id)?
+            match request.max_quantity {
+                .Some(q) => if q < 1i64 || q > 10i64 {
+                    fail bloodgram.errors.BotError.InvalidInput("request_users max_quantity must be 1-10")
+                },
+                .None => {},
+            }
+        },
+        .None => {},
+    }
+    match button.request_chat {
+        .Some(request) => validate_request_id(request.request_id)?,
+        .None => {},
+    }
+    match button.request_managed_bot {
+        .Some(request) => validate_request_id(request.request_id)?,
+        .None => {},
+    }
+    match button.request_poll {
+        .Some(poll) => match poll.type {
+            .Some(kind) => if kind != "quiz" && kind != "regular" {
+                fail bloodgram.errors.BotError.InvalidInput("request_poll type must be quiz or regular")
+            },
+            .None => {},
+        },
+        .None => {},
+    }
+    match button.web_app {
+        .Some(app) => if !valid_button_url(app.url, true, false) {
+            fail bloodgram.errors.BotError.InvalidInput("web app url must be an https URL without whitespace")
+        },
+        .None => {},
+    }
+}
+
+/// Validate and build inline markup; fails with InvalidInput on Bot API limit violations.
+pub fn InlineKeyboardBuilder.build(b: InlineKeyboardBuilder) -> bloodgram.types.InlineKeyboardMarkup fails { bloodgram.errors.BotError } {
+    if b.button_count() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("inline keyboard must contain at least one button") }
+    if b.button_count() > INLINE_KEYBOARD_MAX_BUTTONS { fail bloodgram.errors.BotError.InvalidInput("inline keyboard accepts at most 100 buttons") }
+    for i in 0..b.rows.len() {
+        if b.rows[i].len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("keyboard rows must not be empty") }
+        if b.rows[i].len() > INLINE_KEYBOARD_MAX_ROW { fail bloodgram.errors.BotError.InvalidInput("inline keyboard row accepts at most 8 buttons") }
+        for j in 0..b.rows[i].len() {
+            validate_inline_button(b.rows[i][j].clone(), i == 0u64 && j == 0u64)?
+        }
+    }
+    bloodgram.types.InlineKeyboardMarkup { inline_keyboard: b.rows.clone(), force_reply: b.force_reply.clone() }
+}
+
+/// Validate and build reply markup; fails with InvalidInput on Bot API limit violations.
+pub fn ReplyKeyboardBuilder.build(b: ReplyKeyboardBuilder) -> bloodgram.types.ReplyKeyboardMarkup fails { bloodgram.errors.BotError } {
+    if b.button_count() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("reply keyboard must contain at least one button") }
+    if b.button_count() > REPLY_KEYBOARD_MAX_BUTTONS { fail bloodgram.errors.BotError.InvalidInput("reply keyboard accepts at most 300 buttons") }
+    match b.input_field_placeholder {
+        .Some(placeholder) => if utf16_len(placeholder) == 0u64 || utf16_len(placeholder) > 64u64 {
+            fail bloodgram.errors.BotError.InvalidInput("input_field_placeholder must be 1-64 characters")
+        },
+        .None => {},
+    }
+    for i in 0..b.rows.len() {
+        if b.rows[i].len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("keyboard rows must not be empty") }
+        if b.rows[i].len() > REPLY_KEYBOARD_MAX_ROW { fail bloodgram.errors.BotError.InvalidInput("reply keyboard row accepts at most 10 buttons") }
+        for j in 0..b.rows[i].len() {
+            validate_reply_button(b.rows[i][j].clone())?
+        }
+    }
+    bloodgram.types.ReplyKeyboardMarkup {
+        keyboard: b.rows.clone(),
+        is_persistent: b.is_persistent.clone(),
+        resize_keyboard: b.resize_keyboard.clone(),
+        one_time_keyboard: b.one_time_keyboard.clone(),
+        input_field_placeholder: b.input_field_placeholder.clone(),
+        selective: b.selective.clone(),
+        force_reply: b.force_reply.clone(),
+    }
+}

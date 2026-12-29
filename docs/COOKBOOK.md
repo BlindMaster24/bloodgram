@@ -52,6 +52,32 @@ let markup = bloodgram.util.inline_keyboard([
 Reply keyboards: `reply_keyboard(rows, resize, one_time)`, `reply_contact_button`, `reply_location_button`, `remove_keyboard()`.
 WebApp and switch-inline buttons: `inline_web_app_button`, `inline_switch_inline_button`.
 
+For larger keyboards use the builders. `add` tops up the last row, `row`
+appends a whole row, `attach` appends another builder's rows, and `adjust`
+re-chunks every button into the given row sizes (the last size repeats for
+the tail; pass `true` to cycle through the sizes). `build()` validates Bot
+API limits (row/total button counts, non-empty text, `callback_data` 1-64
+bytes, exactly one inline action field, URL schemes, copy-text and
+placeholder lengths) and fails with `BotError.InvalidInput` before any HTTP
+request:
+
+```blood
+let builder = bloodgram.util.inline_keyboard_builder()
+for i in 1..=7 {
+    builder.add(bloodgram.util.inline_callback_button("Page ${i}", "page", ["${i}"])?)
+}
+builder.adjust([2u64, 3u64])?
+let markup = builder.build()?
+```
+
+`ReplyKeyboardBuilder` works the same way (`reply_keyboard_builder()`,
+options such as `resize_keyboard` and `input_field_placeholder` are builder
+fields), and `InlineKeyboardBuilder.from_markup` /
+`ReplyKeyboardBuilder.from_markup` seed a builder from existing markup
+without losing its options. Extra constructors cover pay, login URL, copy
+text, switch-inline current/chosen chat, callback game and disabled inline
+buttons, plus request users/chat/managed bot/poll and Web App reply buttons.
+
 ## Formatting text safely
 
 ```blood
