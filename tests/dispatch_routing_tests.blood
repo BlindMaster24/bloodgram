@@ -1,0 +1,361 @@
+namespace bloodgram.tests
+
+const TE_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+
+priv fn te_h_msg(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_cb(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.CallbackQuery) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_inline(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.InlineQuery) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_chosen(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.ChosenInlineResult) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_poll(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.Poll) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_poll_answer(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.PollAnswer) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_pre_checkout(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.PreCheckoutQuery) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_shipping(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.ShippingQuery) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_join(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.ChatJoinRequest) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_reaction(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.MessageReactionUpdated) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_biz_conn(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.BusinessConnection) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_member(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.ChatMemberUpdated) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_deleted(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.BusinessMessagesDeleted) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_reaction_count(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.MessageReactionCountUpdated) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_widget(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.WidgetQuery) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_shared_widget(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.SharedWidgetQuery) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_paid(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.PaidMediaPurchased) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_boost(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.ChatBoostUpdated) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_removed_boost(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.ChatBoostRemoved) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_managed(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.ManagedBotUpdated) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_subscription(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.BotSubscriptionUpdated) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_stopped(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.MessageGenerationStopped) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_update(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.Update) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv fn te_h_msg_skip(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput { result: .Skip, actions: [] }
+}
+
+priv fn te_h_member_skip(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.ChatMemberUpdated) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput { result: .Skip, actions: [] }
+}
+
+priv fn te_poll_never(_ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.Poll) -> bool {
+    false
+}
+
+priv fn te_checkout_big(_ctx: bloodgram.dispatcher.EventContext, ev: bloodgram.types.PreCheckoutQuery) -> bool {
+    ev.total_amount >= 100
+}
+
+priv fn te_full_dispatcher() -> bloodgram.dispatcher.Dispatcher {
+    let d = bloodgram.dispatcher.Dispatcher.new()
+    d.on_message(bloodgram.dispatcher.MessageFilter.Any, te_h_msg)
+    d.on_edited_message(bloodgram.dispatcher.MessageFilter.Any, te_h_msg)
+    d.on_channel_post(bloodgram.dispatcher.MessageFilter.Any, te_h_msg)
+    d.on_edited_channel_post(bloodgram.dispatcher.MessageFilter.Any, te_h_msg)
+    d.on_business_connection(bloodgram.dispatcher.BasicFilter.Any, te_h_biz_conn)
+    d.on_business_message(bloodgram.dispatcher.MessageFilter.Any, te_h_msg)
+    d.on_edited_business_message(bloodgram.dispatcher.MessageFilter.Any, te_h_msg)
+    d.on_deleted_business_messages(bloodgram.dispatcher.BasicFilter.Any, te_h_deleted)
+    d.on_guest_message(bloodgram.dispatcher.MessageFilter.Any, te_h_msg)
+    d.on_message_reaction(bloodgram.dispatcher.BasicFilter.Any, te_h_reaction)
+    d.on_message_reaction_count(bloodgram.dispatcher.BasicFilter.Any, te_h_reaction_count)
+    d.on_inline_query(bloodgram.dispatcher.InlineFilter.Any, te_h_inline)
+    d.on_chosen_inline_result(bloodgram.dispatcher.BasicFilter.Any, te_h_chosen)
+    d.on_callback_query(bloodgram.dispatcher.CallbackFilter.Any, te_h_cb)
+    d.on_widget_query(bloodgram.dispatcher.BasicFilter.Any, te_h_widget)
+    d.on_shared_widget_query(bloodgram.dispatcher.BasicFilter.Any, te_h_shared_widget)
+    d.on_shipping_query(bloodgram.dispatcher.BasicFilter.Any, te_h_shipping)
+    d.on_pre_checkout_query(bloodgram.dispatcher.BasicFilter.Any, te_h_pre_checkout)
+    d.on_purchased_paid_media(bloodgram.dispatcher.BasicFilter.Any, te_h_paid)
+    d.on_poll(bloodgram.dispatcher.BasicFilter.Any, te_h_poll)
+    d.on_poll_answer(bloodgram.dispatcher.BasicFilter.Any, te_h_poll_answer)
+    d.on_my_chat_member(bloodgram.dispatcher.ChatMemberFilter.Any, te_h_member)
+    d.on_chat_member(bloodgram.dispatcher.ChatMemberFilter.Any, te_h_member)
+    d.on_chat_join_request(bloodgram.dispatcher.BasicFilter.Any, te_h_join)
+    d.on_chat_boost(bloodgram.dispatcher.BasicFilter.Any, te_h_boost)
+    d.on_removed_chat_boost(bloodgram.dispatcher.BasicFilter.Any, te_h_removed_boost)
+    d.on_managed_bot(bloodgram.dispatcher.BasicFilter.Any, te_h_managed)
+    d.on_subscription(bloodgram.dispatcher.BasicFilter.Any, te_h_subscription)
+    d.on_stopped_message_generation(bloodgram.dispatcher.BasicFilter.Any, te_h_stopped)
+    d
+}
+
+test "all_update_builders classify into every UpdateKind in order" {
+    let updates = bloodgram.test.all_update_builders()
+    assert updates.len() == 30u64
+    let kinds = [
+        bloodgram.events.UpdateKind.Message, bloodgram.events.UpdateKind.EditedMessage,
+        bloodgram.events.UpdateKind.ChannelPost, bloodgram.events.UpdateKind.EditedChannelPost,
+        bloodgram.events.UpdateKind.BusinessConnection, bloodgram.events.UpdateKind.BusinessMessage,
+        bloodgram.events.UpdateKind.EditedBusinessMessage, bloodgram.events.UpdateKind.DeletedBusinessMessages,
+        bloodgram.events.UpdateKind.GuestMessage, bloodgram.events.UpdateKind.MessageReaction,
+        bloodgram.events.UpdateKind.MessageReactionCount, bloodgram.events.UpdateKind.InlineQuery,
+        bloodgram.events.UpdateKind.ChosenInlineResult, bloodgram.events.UpdateKind.CallbackQuery,
+        bloodgram.events.UpdateKind.WidgetQuery, bloodgram.events.UpdateKind.SharedWidgetQuery,
+        bloodgram.events.UpdateKind.ShippingQuery, bloodgram.events.UpdateKind.PreCheckoutQuery,
+        bloodgram.events.UpdateKind.PurchasedPaidMedia, bloodgram.events.UpdateKind.Poll,
+        bloodgram.events.UpdateKind.PollAnswer, bloodgram.events.UpdateKind.MyChatMember,
+        bloodgram.events.UpdateKind.ChatMember, bloodgram.events.UpdateKind.ChatJoinRequest,
+        bloodgram.events.UpdateKind.ChatBoost, bloodgram.events.UpdateKind.RemovedChatBoost,
+        bloodgram.events.UpdateKind.ManagedBot, bloodgram.events.UpdateKind.Subscription,
+        bloodgram.events.UpdateKind.StoppedMessageGeneration, bloodgram.events.UpdateKind.Other,
+    ]
+    for i in 0..updates.len() {
+        assert bloodgram.events.kind_of(updates[i].clone()) == kinds[i]
+        assert updates[i].update_id == i.to_i64() + 1
+    }
+}
+
+test "is_message_kind and message_of agree for every builder update" {
+    let updates = bloodgram.test.all_update_builders()
+    for i in 0..updates.len() {
+        let kind = bloodgram.events.kind_of(updates[i].clone())
+        let has_message = bloodgram.events.message_of(updates[i].clone()) is .Some(_)
+        assert bloodgram.events.is_message_kind(kind) == has_message
+    }
+}
+
+test "dispatcher routes every typed update kind to its handler" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let bot = bloodgram.bot.Bot.new(TE_TOKEN.clone())
+        let d = te_full_dispatcher()
+        let updates = bloodgram.test.all_update_builders()
+        for i in 0..29u64 {
+            let report = d.dispatch(bot, updates[i].clone())?
+            assert report.handled == true
+            assert report.update_id == updates[i].update_id
+            assert report.kind == bloodgram.events.kind_of(updates[i].clone())
+        }
+        let other = d.dispatch(bot, updates[29].clone())?
+        assert other.handled == false
+        assert other.kind == bloodgram.events.UpdateKind.Other
+    }
+}
+
+test "dispatcher with only a poll handler leaves other kinds unhandled" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let bot = bloodgram.bot.Bot.new(TE_TOKEN.clone())
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_poll(bloodgram.dispatcher.BasicFilter.Any, te_h_poll)
+        let msg = d.dispatch(bot, bloodgram.test.message_update(1, 10, 42, "hi"))?
+        assert msg.handled == false
+        let poll = d.dispatch(bot, bloodgram.test.poll_update(2, "Q?"))?
+        assert poll.handled == true
+        assert d.allowed_updates() == ["poll"]
+    }
+}
+
+test "BasicFilter State and Custom reject typed handlers that do not match" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let bot = bloodgram.bot.Bot.new(TE_TOKEN.clone())
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_poll(bloodgram.dispatcher.BasicFilter.Custom { func: te_poll_never }, te_h_poll)
+        d.on_poll_answer(bloodgram.dispatcher.BasicFilter.State { state: "nope" }, te_h_poll_answer)
+        d.on_pre_checkout_query(bloodgram.dispatcher.BasicFilter.Custom { func: te_checkout_big }, te_h_pre_checkout)
+        let poll = d.dispatch(bot, bloodgram.test.poll_update(1, "Q?"))?
+        assert poll.handled == false
+        let answer = d.dispatch(bot, bloodgram.test.poll_answer_update(2, 42, "poll-1", [0]))?
+        assert answer.handled == false
+        let small = d.dispatch(bot, bloodgram.test.pre_checkout_query_update(3, 42, "p", 99))?
+        assert small.handled == false
+        let big = d.dispatch(bot, bloodgram.test.pre_checkout_query_update(4, 42, "p", 100))?
+        assert big.handled == true
+    }
+}
+
+test "with_meta typed handlers report their handler name" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let bot = bloodgram.bot.Bot.new(TE_TOKEN.clone())
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_poll_with_meta(bloodgram.dispatcher.BasicFilter.Any, bloodgram.dispatcher.HandlerMeta.new("polls"), te_h_poll)
+        d.on_shipping_query_with_meta(bloodgram.dispatcher.BasicFilter.Any, bloodgram.dispatcher.HandlerMeta.new("ship"), te_h_shipping)
+        d.on_chat_join_request_with_meta(bloodgram.dispatcher.BasicFilter.Any, bloodgram.dispatcher.HandlerMeta.new("join"), te_h_join)
+        d.on_business_connection_with_meta(bloodgram.dispatcher.BasicFilter.Any, bloodgram.dispatcher.HandlerMeta.new("biz"), te_h_biz_conn)
+        d.on_update_with_meta(bloodgram.dispatcher.UpdateFilter.Any, bloodgram.dispatcher.HandlerMeta.new("any"), te_h_update)
+        let poll = d.dispatch(bot, bloodgram.test.poll_update(1, "Q?"))?
+        assert poll.handler == "polls"
+        let ship = d.dispatch(bot, bloodgram.test.shipping_query_update(2, 42, "p"))?
+        assert ship.handler == "ship"
+        let join = d.dispatch(bot, bloodgram.test.chat_join_request_update(3, 10, 42))?
+        assert join.handler == "join"
+        let biz = d.dispatch(bot, bloodgram.test.business_connection_update(4, 42, 10))?
+        assert biz.handler == "biz"
+        let other = d.dispatch(bot, bloodgram.test.other_update(5))?
+        assert other.handled == true
+        assert other.handler == "any"
+    }
+}
+
+test "Skip from a channel post handler falls through to message handlers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let bot = bloodgram.bot.Bot.new(TE_TOKEN.clone())
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_channel_post(bloodgram.dispatcher.MessageFilter.Any, te_h_msg_skip)
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, te_h_msg)
+        let report = d.dispatch(bot, bloodgram.test.channel_post_update(1, 10, "post"))?
+        assert report.handled == true
+        assert report.kind == bloodgram.events.UpdateKind.ChannelPost
+    }
+}
+
+test "Skip from a my_chat_member handler falls through to chat_member handlers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let bot = bloodgram.bot.Bot.new(TE_TOKEN.clone())
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_my_chat_member(bloodgram.dispatcher.ChatMemberFilter.Any, te_h_member_skip)
+        d.on_chat_member(bloodgram.dispatcher.ChatMemberFilter.Any, te_h_member)
+        let report = d.dispatch(bot, bloodgram.test.my_chat_member_update(1, 10, 42))?
+        assert report.handled == true
+        assert report.kind == bloodgram.events.UpdateKind.MyChatMember
+    }
+}
+
+test "router typed handlers survive include and dispatch" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let bot = bloodgram.bot.Bot.new(TE_TOKEN.clone())
+        let child = bloodgram.dispatcher.Router.new("child")
+        child.on_poll(bloodgram.dispatcher.BasicFilter.Any, te_h_poll)
+        child.on_pre_checkout_query_with_meta(bloodgram.dispatcher.BasicFilter.Any, bloodgram.dispatcher.HandlerMeta.new("pay"), te_h_pre_checkout)
+        child.on_subscription(bloodgram.dispatcher.BasicFilter.Any, te_h_subscription)
+        child.on_managed_bot(bloodgram.dispatcher.BasicFilter.Any, te_h_managed)
+        child.on_removed_chat_boost(bloodgram.dispatcher.BasicFilter.Any, te_h_removed_boost)
+        child.on_stopped_message_generation(bloodgram.dispatcher.BasicFilter.Any, te_h_stopped)
+        child.on_guest_message(bloodgram.dispatcher.MessageFilter.Any, te_h_msg)
+        let root = bloodgram.dispatcher.Router.new("root")
+        root.include(child)
+        let d = root.to_dispatcher()
+        assert d.allowed_updates() == ["guest_message", "pre_checkout_query", "poll", "removed_chat_boost", "managed_bot", "subscription", "stopped_message_generation"]
+        let poll = d.dispatch(bot, bloodgram.test.poll_update(1, "Q?"))?
+        assert poll.handled == true
+        let pay = d.dispatch(bot, bloodgram.test.pre_checkout_query_update(2, 42, "p", 100))?
+        assert pay.handled == true
+        assert pay.handler == "pay"
+        let sub = d.dispatch(bot, bloodgram.test.subscription_update(3, 42, "p"))?
+        assert sub.handled == true
+        let guest = d.dispatch(bot, bloodgram.test.guest_message_update(4, 10, 42, "hi"))?
+        assert guest.handled == true
+    }
+}
+
+test "allowed_updates lists typed handlers in Update field order" {
+    let d = te_full_dispatcher()
+    assert d.allowed_updates() == bloodgram.dispatcher.all_update_types()
+    assert bloodgram.dispatcher.all_update_types().len() == 29u64
+    let only = bloodgram.dispatcher.Dispatcher.new()
+    only.on_subscription(bloodgram.dispatcher.BasicFilter.Any, te_h_subscription)
+    only.on_poll(bloodgram.dispatcher.BasicFilter.Any, te_h_poll)
+    only.on_inline_query(bloodgram.dispatcher.InlineFilter.Any, te_h_inline)
+    assert only.allowed_updates() == ["inline_query", "poll", "subscription"]
+}
+
+test "update builders carry the payload fields they promise" {
+    let deleted = bloodgram.test.deleted_business_messages_update(7, 10, [3, 4])
+    match deleted.deleted_business_messages.clone() {
+        .Some(ev) => {
+            assert ev.message_ids == [3, 4]
+            assert ev.chat.id == 10
+        }
+        .None => assert false
+    }
+    let poll = bloodgram.test.poll_update(8, "Best?")
+    match poll.poll.clone() {
+        .Some(ev) => {
+            assert ev.question == "Best?"
+            assert ev.options.len() == 2u64
+            assert ev.is_closed == false
+        }
+        .None => assert false
+    }
+    let checkout = bloodgram.test.pre_checkout_query_update(9, 42, "order-1", 250)
+    match checkout.pre_checkout_query.clone() {
+        .Some(ev) => {
+            assert ev.invoice_payload == "order-1"
+            assert ev.total_amount == 250
+            assert ev.from.id == 42
+        }
+        .None => assert false
+    }
+    let other = bloodgram.test.other_update(10)
+    assert bloodgram.events.kind_of(other) == bloodgram.events.UpdateKind.Other
+    assert bloodgram.events.message_of(other) is .None
+}
+
+test "error_from_value parses Telegram error envelopes and rejects junk" {
+    let ok = try { std.json.Value.parse(r#"{"ok":false,"error_code":429,"description":"Too Many Requests","parameters":{"retry_after":7,"migrate_to_chat_id":-100}}"#)? } catch { std.json.Bad { .. } => std.json.Value.Null }
+    match bloodgram.errors.error_from_value(ok) {
+        .Some(e) => {
+            assert e.code == 429
+            assert e.description == "Too Many Requests"
+            assert e.retry_after == .Some(7)
+            assert e.migrate_to_chat_id == .Some(-100)
+        }
+        .None => assert false
+    }
+    let no_code = try { std.json.Value.parse(r#"{"ok":true,"result":true}"#)? } catch { std.json.Bad { .. } => std.json.Value.Null }
+    assert bloodgram.errors.error_from_value(no_code) is .None
+    assert bloodgram.errors.error_from_value(std.json.Value.Null) is .None
+}

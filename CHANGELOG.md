@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+#### Dispatch routing test coverage
+- Added 12 tests routing every typed update kind (all 29 payload kinds plus `Other`) through its dispatcher handler, `BasicFilter.State`/`Custom` rejection, `with_meta` handler names, Skip fall-through (channel post to message handlers, my_chat_member to chat_member handlers), router include of typed handlers, exact `allowed_updates` ordering, builder payload fields and `error_from_value` parsing. Suite: 621 tests.
+
 ### Fixed
 #### Security audit: auth freshness, webhook body cap, Redis reply cap
 - WebApp `initData` and Login Widget verification reject duplicate/empty keys and oversized payloads; WebApp now requires a positive `auth_date`. New `auth_date_fresh`, `verify_webapp_init_data_fresh`, `verify_auth_widget_query_fresh` and `verify_auth_widget_fresh` enforce `auth_date` age so signed payloads are not replayable forever.
