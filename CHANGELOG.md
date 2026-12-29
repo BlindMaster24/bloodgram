@@ -73,6 +73,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Combinator semantics: `AllOf` merges inner outcomes (first command/callback wins, later entries overwrite), `AnyOf` keeps the first matching outcome, `NoneOf` discards inner extractions; a non-match extracts nothing and extraction does not leak across a `Skip` chain.
 - Added 13 extraction tests (outcome contents, combinator merge/precedence, handler-visible `ctx.command.args`/`ctx.callback.parts`, no-extraction and skip-chain isolation).
 
+#### Typed i18n catalog primitives
+- Added `bloodgram.util` i18n helpers (`src/util/i18n.blood`): `Locale`, `parse_locale`/`locale_tag` (BCP 47 style tags with script skipping), `resolve_locale` (exact territory, then language, then default) for Telegram `language_code`, CLDR cardinal `plural_category` (Slavic one/few/many, Arabic six forms, French zero-or-one, invariant ja/zh/ko and common one/other languages), `PluralForms`/`plural_form`/`plural_message` with `{count}` interpolation, and `format_message` named-argument substitution.
+- Translations stay ordinary Blood code: one locale enum plus exhaustive `match` per message key makes a missing translation a compile error instead of a gettext runtime fallback. Added runnable `examples/i18n_catalog.blood` English/Russian catalog (no token needed) and 10 tests.
 #### Deterministic audit tests
 - Added 4 deterministic audit tests: seeded 300-step fixed-window throttle oracle with clock rollback and invalid rules, nested generated attachment extraction for story/profile unions, repeated concurrent download order/request-count checks under `Tasks.Deterministic`, and exhaustive story active-period boundary validation.
 

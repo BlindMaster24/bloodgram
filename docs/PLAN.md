@@ -58,6 +58,7 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 - [x] Polling/webhook robustness batch: routed dispatch failures with update ids, controlled polling with graceful shutdown, exponential fetch-error backoff with bounded jitter, drop_pending, atomic offset persistence, fail-closed webhook secret enforcement in production paths (396 tests).
 - [x] Offline test toolkit batch: `bloodgram.test` builders for all 29 update kinds + `Other`, actor helpers, `CallLog` assertions over actions/stub requests, failure-injection recipes with `FailurePlan`, and generated `fake_result_json` for all 194 methods (393 tests).
 - [x] Filter extraction batch: `FilterOutcome`/`CallbackMatch`, `evaluate_*` filter evaluation, `ctx.command`/`ctx.callback`/scalar captures delivered to matched handlers with combinator merge semantics and skip-chain isolation (399 tests).
+- [x] Typed i18n catalog batch: `bloodgram.util` locale parsing/resolution with territory fallback, CLDR cardinal plural categories, `PluralForms`/`plural_message` and named-argument `format_message`; exhaustive-match catalog design (missing translation = compile error, no gettext) with runnable English/Russian `i18n_catalog` example (396 tests).
 
 Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` method; ephemeral sends go through `sendMessage` with `ephemeral_message_parameters`.
 

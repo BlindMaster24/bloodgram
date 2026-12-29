@@ -1,0 +1,236 @@
+/// Typed internationalization primitives: locales as data, CLDR plural
+/// categories, and message interpolation.
+///
+/// bloodgram deliberately does not ship a gettext-style runtime catalog:
+/// translations are ordinary Blood code. An application defines one enum of
+/// its locales and one function per message key with an exhaustive `match`
+/// over that enum, so a missing translation is a compile error instead of a
+/// runtime fallback. This module provides the shared building blocks such a
+/// catalog needs: parsing and resolving Telegram `language_code` values,
+/// selecting CLDR plural forms, and substituting named arguments. See
+/// `examples/i18n_catalog.blood` for a complete two-locale catalog.
+namespace bloodgram.util
+
+/// A parsed locale: lowercase language subtag plus optional uppercase
+/// territory subtag, for example `en`/`US` or `ru` with no territory.
+@derive(std.Show, std.Eq)
+pub struct Locale {
+    pub language: str
+    pub territory: Option<str>
+}
+
+/// CLDR cardinal plural categories.
+@derive(std.Show, std.Eq, Copy)
+pub enum PluralCategory {
+    Zero
+    One
+    Two
+    Few
+    Many
+    Other
+}
+
+/// Plural forms of one message. `other` is required because every language
+/// uses it; the remaining categories are optional and fall back to `other`.
+@derive(std.Show, std.Eq)
+pub struct PluralForms {
+    pub zero: Option<str>
+    pub one: Option<str>
+    pub two: Option<str>
+    pub few: Option<str>
+    pub many: Option<str>
+    pub other: str
+}
+
+/// One named argument for `format_message` interpolation.
+@derive(std.Show, std.Eq)
+pub struct MessageArg {
+    pub name: str
+    pub value: str
+}
+
+priv fn is_ascii_alpha(b: u8) -> bool {
+    (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
+}
+
+priv fn is_ascii_digit(b: u8) -> bool {
+    b >= '0' && b <= '9'
+}
+
+priv fn all_alpha(s: str) -> bool {
+    if s.is_empty() { return false }
+    for i in 0..s.len() {
+        if !is_ascii_alpha(s.byte(i)) { return false }
+    }
+    true
+}
+
+priv fn all_digits(s: str) -> bool {
+    if s.is_empty() { return false }
+    for i in 0..s.len() {
+        if !is_ascii_digit(s.byte(i)) { return false }
+    }
+    true
+}
+
+priv fn ascii_case(s: str, upper: bool) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if upper && b >= 'a' && b <= 'z' {
+            out.push_byte(b - 32u8)
+        } else if !upper && b >= 'A' && b <= 'Z' {
+            out.push_byte(b + 32u8)
+        } else {
+            out.push_byte(b)
+        }
+    }
+    out.to_str() ?? s.clone()
+}
+
+/// Parse a BCP 47 style locale tag such as `en`, `en-US`, `pt_BR` or
+/// `zh-Hans-CN` into a normalized `Locale`. The language subtag must be 2-3
+/// ASCII letters; a 4-letter script subtag is skipped; the first 2-letter or
+/// 3-digit subtag after the language becomes the territory. Returns `.None`
+/// for malformed tags.
+pub fn parse_locale(tag: str) -> Option<Locale> {
+    let normalized = tag.trim().replace("_", "-")
+    if normalized.is_empty() { return .None }
+    let parts = normalized.split("-")
+    let language = parts.get_cloned(0u64) ?? ""
+    if language.len() < 2u64 || language.len() > 3u64 || !all_alpha(language) { return .None }
+    let territory: Option<str> = .None
+    for i in 1u64..parts.len() {
+        let part = parts.get_cloned(i) ?? ""
+        if part.is_empty() { return .None }
+        if territory.is_none() && ((part.len() == 2u64 && all_alpha(part)) || (part.len() == 3u64 && all_digits(part))) {
+            territory = .Some(ascii_case(part, true))
+        } else if part.len() == 4u64 && all_alpha(part) {
+            // Script subtag (Hans, Latn, ...): accepted and not retained.
+        } else if part.len() >= 5u64 && part.len() <= 8u64 && (all_alpha(part) || all_digits(part)) {
+            // Variant subtag (posix, 1996, ...): accepted and not retained.
+        } else {
+            return .None
+        }
+    }
+    .Some(Locale { language: ascii_case(language, false), territory })
+}
+
+/// Render a locale as a BCP 47 style tag: `en-US`, or `ru` without territory.
+pub fn locale_tag(locale: Locale) -> str {
+    match locale.territory {
+        .Some(territory) => "${locale.language}-${territory}"
+        .None => locale.language.clone()
+    }
+}
+
+/// Resolve a requested language code (for example Telegram's
+/// `User.language_code`) against the locales an application ships. Exact
+/// language+territory wins, then any locale with the same language, then
+/// `default_locale`. A missing or malformed request resolves to the default.
+pub fn resolve_locale(requested: Option<str>, available: Vec<Locale>, default_locale: Locale) -> Locale {
+    let tag = requested ?? ""
+    let parsed = parse_locale(tag)
+    let wanted = match parsed {
+        .Some(locale) => locale
+        .None => return default_locale.clone()
+    }
+    for i in 0..available.len() {
+        let candidate = available.get_cloned(i) ?? default_locale.clone()
+        if candidate.language == wanted.language && candidate.territory == wanted.territory {
+            return candidate
+        }
+    }
+    for i in 0..available.len() {
+        let candidate = available.get_cloned(i) ?? default_locale.clone()
+        if candidate.language == wanted.language {
+            return candidate
+        }
+    }
+    default_locale.clone()
+}
+
+/// CLDR cardinal plural category of `n` in `language` (a language subtag such
+/// as `en` or `ru`). Covers the Slavic one/few/many rules, Arabic's six
+/// forms, French-style zero-or-one, invariant languages (Japanese, Chinese,
+/// Korean, ...) and the common one/other languages. Unknown languages return
+/// `Other`, which always selects the required `other` form.
+pub fn plural_category(language: str, n: u64) -> PluralCategory {
+    let lang = ascii_case(language.trim(), false)
+    if lang == "ja" || lang == "zh" || lang == "ko" || lang == "vi" || lang == "th" || lang == "id" || lang == "ms" {
+        return .Other
+    }
+    if lang == "ar" {
+        if n == 0u64 { return .Zero }
+        if n == 1u64 { return .One }
+        if n == 2u64 { return .Two }
+        let r = n % 100u64
+        if r >= 3u64 && r <= 10u64 { return .Few }
+        if r >= 11u64 { return .Many }
+        return .Other
+    }
+    if lang == "ru" || lang == "uk" || lang == "be" || lang == "hr" || lang == "sr" || lang == "bs" {
+        let r10 = n % 10u64
+        let r100 = n % 100u64
+        if r10 == 1u64 && r100 != 11u64 { return .One }
+        if r10 >= 2u64 && r10 <= 4u64 && (r100 < 12u64 || r100 > 14u64) { return .Few }
+        return .Many
+    }
+    if lang == "pl" {
+        if n == 1u64 { return .One }
+        let r10 = n % 10u64
+        let r100 = n % 100u64
+        if r10 >= 2u64 && r10 <= 4u64 && (r100 < 12u64 || r100 > 14u64) { return .Few }
+        return .Many
+    }
+    if lang == "cs" || lang == "sk" {
+        if n == 1u64 { return .One }
+        if n >= 2u64 && n <= 4u64 { return .Few }
+        return .Other
+    }
+    if lang == "fr" || lang == "pt" {
+        if n <= 1u64 { return .One }
+        return .Other
+    }
+    if lang == "en" || lang == "de" || lang == "es" || lang == "it" || lang == "nl" || lang == "sv" || lang == "da" || lang == "fi" || lang == "nb" || lang == "no" || lang == "tr" || lang == "el" || lang == "hu" {
+        if n == 1u64 { return .One }
+        return .Other
+    }
+    .Other
+}
+
+/// Pick the form for `category`, falling back to the required `other` form
+/// when that category was not provided.
+pub fn plural_form(forms: PluralForms, category: PluralCategory) -> str {
+    let picked = match category {
+        .Zero => forms.zero.clone()
+        .One => forms.one.clone()
+        .Two => forms.two.clone()
+        .Few => forms.few.clone()
+        .Many => forms.many.clone()
+        .Other => Option<str>.None
+    }
+    picked ?? forms.other.clone()
+}
+
+/// Substitute `{name}` placeholders in `template` with the matching argument
+/// values. Unknown placeholders are left untouched so a missing argument is
+/// visible in output instead of silently dropping text.
+pub fn format_message(template: str, args: Vec<MessageArg>) -> str {
+    let out = template.clone()
+    for i in 0..args.len() {
+        let arg = args.get_cloned(i) ?? MessageArg { name: "", value: "" }
+        if !arg.name.is_empty() {
+            out = out.replace("{${arg.name}}", arg.value)
+        }
+    }
+    out
+}
+
+/// Select the plural form of a message for `n` in `locale` and interpolate
+/// `{count}` with `n`. Additional named arguments can be applied afterwards
+/// with `format_message`.
+pub fn plural_message(locale: Locale, n: u64, forms: PluralForms) -> str {
+    let form = plural_form(forms, plural_category(locale.language, n))
+    format_message(form, [MessageArg { name: "count", value: "${n}" }])
+}

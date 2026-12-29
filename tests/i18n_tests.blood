@@ -1,0 +1,106 @@
+namespace bloodgram.tests
+
+priv fn i18n_locales() -> Vec<bloodgram.util.Locale> {
+    [
+        bloodgram.util.Locale { language: "en", territory: .Some("US") },
+        bloodgram.util.Locale { language: "ru", territory: .None },
+        bloodgram.util.Locale { language: "de", territory: .Some("DE") },
+    ]
+}
+
+test "parse_locale normalizes language and territory subtags" {
+    let parsed = bloodgram.util.parse_locale("EN-us")
+    assert parsed.is_some()
+    assert bloodgram.util.locale_tag(parsed.unwrap_or(bloodgram.util.Locale { language: "x", territory: .None })) == "en-US"
+    let bare = bloodgram.util.parse_locale("ru")
+    assert bare.is_some()
+    assert bloodgram.util.locale_tag(bare.unwrap_or(bloodgram.util.Locale { language: "x", territory: .None })) == "ru"
+    let underscore = bloodgram.util.parse_locale("pt_BR")
+    assert underscore.is_some()
+    assert bloodgram.util.locale_tag(underscore.unwrap_or(bloodgram.util.Locale { language: "x", territory: .None })) == "pt-BR"
+}
+
+test "parse_locale rejects malformed tags" {
+    assert bloodgram.util.parse_locale("").is_none()
+    assert bloodgram.util.parse_locale("e").is_none()
+    assert bloodgram.util.parse_locale("english").is_none()
+    assert bloodgram.util.parse_locale("en-").is_none()
+    assert bloodgram.util.parse_locale("-US").is_none()
+    assert bloodgram.util.parse_locale("en-U").is_none()
+    assert bloodgram.util.parse_locale("123").is_none()
+}
+
+test "resolve_locale prefers exact territory then language then default" {
+    let available = i18n_locales()
+    let fallback = bloodgram.util.Locale { language: "en", territory: .Some("US") }
+    assert bloodgram.util.locale_tag(bloodgram.util.resolve_locale(.Some("de-DE"), available, fallback)) == "de-DE"
+    assert bloodgram.util.locale_tag(bloodgram.util.resolve_locale(.Some("de-AT"), available, fallback)) == "de-DE"
+    assert bloodgram.util.locale_tag(bloodgram.util.resolve_locale(.Some("ru-RU"), available, fallback)) == "ru"
+    assert bloodgram.util.locale_tag(bloodgram.util.resolve_locale(.Some("fr-FR"), available, fallback)) == "en-US"
+    assert bloodgram.util.locale_tag(bloodgram.util.resolve_locale(.None, available, fallback)) == "en-US"
+    assert bloodgram.util.locale_tag(bloodgram.util.resolve_locale(.Some("not a locale"), available, fallback)) == "en-US"
+}
+
+test "plural_category follows CLDR cardinal rules for English and Russian" {
+    assert bloodgram.util.plural_category("en", 1u64) == bloodgram.util.PluralCategory.One
+    assert bloodgram.util.plural_category("en", 0u64) == bloodgram.util.PluralCategory.Other
+    assert bloodgram.util.plural_category("en", 2u64) == bloodgram.util.PluralCategory.Other
+    assert bloodgram.util.plural_category("ru", 1u64) == bloodgram.util.PluralCategory.One
+    assert bloodgram.util.plural_category("ru", 21u64) == bloodgram.util.PluralCategory.One
+    assert bloodgram.util.plural_category("ru", 101u64) == bloodgram.util.PluralCategory.One
+    assert bloodgram.util.plural_category("ru", 2u64) == bloodgram.util.PluralCategory.Few
+    assert bloodgram.util.plural_category("ru", 25u64) == bloodgram.util.PluralCategory.Many
+    assert bloodgram.util.plural_category("ru", 11u64) == bloodgram.util.PluralCategory.Many
+    assert bloodgram.util.plural_category("ru", 5u64) == bloodgram.util.PluralCategory.Many
+    assert bloodgram.util.plural_category("ru", 0u64) == bloodgram.util.PluralCategory.Many
+}
+
+test "plural_category covers Arabic six forms and invariant languages" {
+    assert bloodgram.util.plural_category("ar", 0u64) == bloodgram.util.PluralCategory.Zero
+    assert bloodgram.util.plural_category("ar", 1u64) == bloodgram.util.PluralCategory.One
+    assert bloodgram.util.plural_category("ar", 2u64) == bloodgram.util.PluralCategory.Two
+    assert bloodgram.util.plural_category("ar", 5u64) == bloodgram.util.PluralCategory.Few
+    assert bloodgram.util.plural_category("ar", 25u64) == bloodgram.util.PluralCategory.Many
+    assert bloodgram.util.plural_category("ar", 100u64) == bloodgram.util.PluralCategory.Other
+    assert bloodgram.util.plural_category("ja", 1u64) == bloodgram.util.PluralCategory.Other
+    assert bloodgram.util.plural_category("zh", 2u64) == bloodgram.util.PluralCategory.Other
+    assert bloodgram.util.plural_category("xx", 1u64) == bloodgram.util.PluralCategory.Other
+}
+
+test "plural_message selects the form and interpolates the count" {
+    let ru = bloodgram.util.Locale { language: "ru", territory: .None }
+    let forms = bloodgram.util.PluralForms {
+        zero: .None,
+        one: .Some("{count} сообщение"),
+        two: .None,
+        few: .Some("{count} сообщения"),
+        many: .Some("{count} сообщений"),
+        other: "{count} сообщений",
+    }
+    assert bloodgram.util.plural_message(ru, 1u64, forms) == "1 сообщение"
+    assert bloodgram.util.plural_message(ru, 3u64, forms) == "3 сообщения"
+    assert bloodgram.util.plural_message(ru, 12u64, forms) == "12 сообщений"
+}
+
+test "plural_form falls back to the other form when a category is missing" {
+    let forms = bloodgram.util.PluralForms {
+        zero: .None,
+        one: .Some("one thing"),
+        two: .None,
+        few: .None,
+        many: .None,
+        other: "things",
+    }
+    assert bloodgram.util.plural_form(forms, bloodgram.util.PluralCategory.Few) == "things"
+    assert bloodgram.util.plural_form(forms, bloodgram.util.PluralCategory.One) == "one thing"
+}
+
+test "format_message substitutes named arguments and leaves unknown placeholders" {
+    let args: Vec<bloodgram.util.MessageArg> = [
+        bloodgram.util.MessageArg { name: "name", value: "Sergey" },
+        bloodgram.util.MessageArg { name: "count", value: "3" },
+    ]
+    assert bloodgram.util.format_message("Hi {name}, {count} new", args) == "Hi Sergey, 3 new"
+    assert bloodgram.util.format_message("Hi {missing}", args) == "Hi {missing}"
+    assert bloodgram.util.format_message("no placeholders", args) == "no placeholders"
+}

@@ -11,6 +11,7 @@ Each example is a runnable Blood program under the `bloodgram.examples` package.
 | `payments_bot` | `blood build bloodgram.examples.payments_bot.main -o payments_bot` | Telegram Stars invoice on `/buy`, pre-checkout answer and successful-payment confirmation. Requires `TELEGRAM_BOT_TOKEN`. |
 | `inline_bot` | `blood build bloodgram.examples.inline_bot.main -o inline_bot` | Inline mode article results echoing the query. Enable inline mode in BotFather; requires `TELEGRAM_BOT_TOKEN`. |
 | `media_bot` | `blood build bloodgram.examples.media_bot.main -o media_bot` | `/photo` sends one photo by URL, `/album` sends a two-photo media group. Requires `TELEGRAM_BOT_TOKEN`. |
+| `i18n_catalog` | `blood build bloodgram.examples.i18n_catalog.main -o i18n_catalog` | Exhaustive English/Russian message catalog: missing translations are compile errors, CLDR plurals, `language_code` resolution. No token needed. |
 
 The `echo` example needs no token and is used by CI as a smoke test. CI builds
 every example so the whole set stays compilable; the token-requiring examples

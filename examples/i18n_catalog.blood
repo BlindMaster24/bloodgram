@@ -1,0 +1,95 @@
+/// Exhaustive two-locale message catalog example.
+///
+/// Translations are ordinary Blood code: one enum of shipped locales and one
+/// function per message key with an exhaustive `match`. Adding a locale
+/// variant makes every message function fail to compile until it is
+/// translated, so a missing translation cannot reach users. Locale
+/// resolution and plural selection come from `bloodgram.util` i18n helpers;
+/// there is no gettext file, `.mo` parser, or runtime catalog lookup.
+namespace bloodgram.examples.i18n_catalog
+
+/// Locales this bot ships. Adding a variant is a compile error in every
+/// message function below until the new locale is translated everywhere.
+@derive(std.Show, std.Eq, Copy)
+pub enum AppLocale {
+    En
+    Ru
+}
+
+/// The Blood locale behind each catalog locale, for plural rules.
+pub fn locale_of(app_locale: AppLocale) -> bloodgram.util.Locale {
+    match app_locale {
+        .En => bloodgram.util.Locale { language: "en", territory: .Some("US") }
+        .Ru => bloodgram.util.Locale { language: "ru", territory: .None }
+    }
+}
+
+/// Every locale the catalog ships, for `resolve_locale`.
+pub fn available_locales() -> Vec<bloodgram.util.Locale> {
+    [locale_of(.En), locale_of(.Ru)]
+}
+
+/// Resolve a Telegram `language_code` to a catalog locale, defaulting to
+/// English for missing or unsupported codes.
+pub fn resolve_app_locale(language_code: Option<str>) -> AppLocale {
+    let resolved = bloodgram.util.resolve_locale(language_code, available_locales(), locale_of(.En))
+    if resolved.language == "ru" { return .Ru }
+    .En
+}
+
+/// Greeting message with the user's name interpolated.
+pub fn greeting(app_locale: AppLocale, name: str) -> str {
+    let template = match app_locale {
+        .En => "Hello, {name}!"
+        .Ru => "Привет, {name}!"
+    }
+    bloodgram.util.format_message(template, [bloodgram.util.MessageArg { name: "name", value: name.clone() }])
+}
+
+/// Unread-message count with CLDR plural forms per locale.
+pub fn unread_messages(app_locale: AppLocale, count: u64) -> str {
+    let forms = match app_locale {
+        .En => bloodgram.util.PluralForms {
+            zero: .None,
+            one: .Some("{count} unread message"),
+            two: .None,
+            few: .None,
+            many: .None,
+            other: "{count} unread messages",
+        }
+        .Ru => bloodgram.util.PluralForms {
+            zero: .None,
+            one: .Some("{count} непрочитанное сообщение"),
+            two: .None,
+            few: .Some("{count} непрочитанных сообщения"),
+            many: .Some("{count} непрочитанных сообщений"),
+            other: "{count} непрочитанных сообщений",
+        }
+    }
+    bloodgram.util.plural_message(locale_of(app_locale), count, forms)
+}
+
+/// Entry point that prints the catalog in both locales; needs no bot token.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for code in ["en-US", "ru-RU", "fr-FR"] {
+        let app_locale = resolve_app_locale(.Some(code.clone()))
+        std.sys.Stdio.write_out("${code}: ${greeting(app_locale, "Sergey")} ${unread_messages(app_locale, 5u64)}\n")?
+    }
+}
+
+test "the catalog resolves Telegram language codes with English fallback" {
+    assert resolve_app_locale(.Some("ru-RU")) == .Ru
+    assert resolve_app_locale(.Some("en-GB")) == .En
+    assert resolve_app_locale(.Some("fr-FR")) == .En
+    assert resolve_app_locale(.None) == .En
+}
+
+test "the catalog greets and pluralizes in both locales" {
+    assert greeting(.En, "Sergey") == "Hello, Sergey!"
+    assert greeting(.Ru, "Sergey") == "Привет, Sergey!"
+    assert unread_messages(.En, 1u64) == "1 unread message"
+    assert unread_messages(.En, 5u64) == "5 unread messages"
+    assert unread_messages(.Ru, 1u64) == "1 непрочитанное сообщение"
+    assert unread_messages(.Ru, 3u64) == "3 непрочитанных сообщения"
+    assert unread_messages(.Ru, 12u64) == "12 непрочитанных сообщений"
+}

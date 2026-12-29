@@ -90,6 +90,7 @@ Dependencies point downward: `util` is pure apart from service-backed rate limit
 - The generator is a Blood program (`tools/botapi_gen.blood`), not Python codegen.
 - Webhook layer requires a router service layer because Blood function pointers cannot cross worker threads.
 - Error handling uses Blood `fails` rows (`BotError`) rather than exception classes.
+- Internationalization is a typed message catalog, not gettext: one locale enum plus exhaustive `match` per message key makes a missing translation a compile error; `bloodgram.util` i18n helpers provide locale parsing/resolution, CLDR plural categories and named-argument interpolation. No `.po`/`.mo` files, lazy proxies, or ambient locale context.
 
 ## Testing strategy
 

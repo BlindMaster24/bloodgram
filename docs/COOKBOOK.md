@@ -789,3 +789,38 @@ curl -i -X POST https://bot.example.com/webhook \
 - `pending_update_count` growing with `last_error_message` usually means TLS/certificate, wrong URL, firewall or a `5xx` from the app.
 - Use `WebhookRouter` with `Router.on_error` to recover from action failures instead of returning `500`; keep handler code side-effect-free and return actions, since webhook handlers run on `http.App` worker threads.
 - For local verification without Telegram, test `handle_webhook` with status `403`, `400`, `500` and `200` cases as described in [TESTING.md](TESTING.md).
+## Localized messages with a typed catalog
+
+Do not load gettext files at runtime. Define the locales you ship as an enum
+and write one function per message key with an exhaustive `match`; adding a
+locale variant breaks compilation of every message that is not translated
+yet. Resolve Telegram's `language_code` once per update and pass the locale
+explicitly. The complete runnable version is `examples/i18n_catalog.blood`:
+
+```blood
+pub enum AppLocale { En Ru }
+
+pub fn greeting(app_locale: AppLocale, name: str) -> str {
+    let template = match app_locale {
+        .En => "Hello, {name}!"
+        .Ru => "Привет, {name}!"
+    }
+    bloodgram.util.format_message(template, [bloodgram.util.MessageArg { name: "name", value: name.clone() }])
+}
+```
+
+Pluralized messages use `PluralForms` plus `plural_message`, which applies
+CLDR cardinal rules for the locale and interpolates `{count}`:
+
+```blood
+let forms = bloodgram.util.PluralForms {
+    zero: .None,
+    one: .Some("{count} непрочитанное сообщение"),
+    two: .None,
+    few: .Some("{count} непрочитанных сообщения"),
+    many: .Some("{count} непрочитанных сообщений"),
+    other: "{count} непрочитанных сообщений",
+}
+let text = bloodgram.util.plural_message(
+    bloodgram.util.Locale { language: "ru", territory: .None }, count, forms)
+```

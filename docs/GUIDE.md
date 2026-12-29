@@ -226,13 +226,25 @@ ctx.set_data("name", std.json.Value.Str { value: "Ann" })?
 - Deep links: `deep_link(username, payload)` accepts only ASCII letters, digits and `_` in the username (optionally prefixed with `@`) and validates the payload with `valid_start_payload(payload)`.
 - Commands: `bloodgram.util.parse_command("/ban@mybot user 1")` returns `Some(("ban", "user 1"))`, splitting on any whitespace and trimming the argument tail; `bloodgram.dispatcher.parse_command` returns `Option<CommandMatch>` with the mention.
 
-## 8. WebApp and Login Widget verification
+## 8. Internationalization (typed catalog, not gettext)
+
+Translations are ordinary Blood code, not a runtime catalog: define one enum of shipped locales and one function per message key with an exhaustive `match` over that enum, so adding a locale makes every untranslated message a compile error. `bloodgram.util` provides the shared primitives:
+
+- `parse_locale(tag)` parses BCP 47 style tags (`en`, `en-US`, `pt_BR`, `zh-Hans-CN`) into `Locale { language, territory }`; `locale_tag(locale)` renders the normalized tag.
+- `resolve_locale(requested, available, default)` resolves a Telegram `language_code`: exact language+territory, then same language, then the default. Missing or malformed codes resolve to the default.
+- `plural_category(language, n)` returns the CLDR cardinal category (`Zero`/`One`/`Two`/`Few`/`Many`/`Other`) for Slavic one/few/many rules, Arabic's six forms, French-style zero-or-one, invariant languages (ja/zh/ko/...) and common one/other languages; unknown languages return `Other`.
+- `PluralForms { zero, one, two, few, many, other }` holds the forms of one message (`other` is required, the rest fall back to it); `plural_message(locale, n, forms)` selects the form and interpolates `{count}`.
+- `format_message(template, args)` substitutes `{name}` placeholders from `MessageArg` values and leaves unknown placeholders untouched.
+
+See `examples/i18n_catalog.blood` for a complete English/Russian catalog with greeting interpolation, pluralized unread counts and `language_code` resolution.
+
+## 9. WebApp and Login Widget verification
 
 - `verify_webapp_init_data(init_data, bot_token)` checks the HMAC-SHA256 signature and returns `Option<WebAppInitData>` (`Some` when valid).
 - `auth_widget_check_string(data)` builds the canonical check string from `AuthWidgetData`.
 - `verify_auth_widget(data, bot_token)` returns `bool` and verifies an already parsed `AuthWidgetData`; `verify_auth_widget_query(query, bot_token)` returns `Option<AuthWidgetData>`, percent-decodes the raw query string and verifies its HMAC-SHA256 signature. Both check the signature.
 
-## 9. Offline testing
+## 10. Offline testing
 
 See [TESTING.md](TESTING.md) for the full workflow. At a glance:
 
