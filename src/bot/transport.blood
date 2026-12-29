@@ -34,8 +34,11 @@ priv fn trim_trailing_slashes(url: str) -> str {
     url[0..end].clone()
 }
 
-/// Validate a server origin: http(s) scheme, a host, no whitespace/query/fragment.
-priv fn validate_origin(url: str) -> str fails { bloodgram.errors.BotError } {
+/// Validate a server origin: http(s) scheme, a host, no userinfo,
+/// whitespace, query or fragment. Userinfo is rejected so a look-alike
+/// origin such as `https://api.telegram.org@evil.example` cannot silently
+/// send the bot token to a different host than the one it appears to name.
+pub fn validate_origin(url: str) -> str fails { bloodgram.errors.BotError } {
     let trimmed = trim_trailing_slashes(url)
     let rest = if trimmed.starts_with("https://") {
         trimmed[8..trimmed.len()].clone()
@@ -49,11 +52,30 @@ priv fn validate_origin(url: str) -> str fails { bloodgram.errors.BotError } {
     }
     for i in 0..trimmed.len() {
         let c = trimmed.byte(i)
-        if c <= ' ' || c == '?' || c == '#' {
-            fail bloodgram.errors.BotError.InvalidInput("api server base_url must not contain whitespace, a query or a fragment")
+        if c <= ' ' || c == 127u8 || c == '?' || c == '#' || c == '\\' {
+            fail bloodgram.errors.BotError.InvalidInput("api server base_url must not contain whitespace, a backslash, a query or a fragment")
         }
     }
+    let authority_end = try { rest.find("/")? } catch { NotFound {} => rest.len() }
+    if rest[0..authority_end].contains("@") {
+        fail bloodgram.errors.BotError.InvalidInput("api server base_url must not contain userinfo")
+    }
     trimmed
+}
+
+/// Whether `method` is a plain Bot API method name: a letter followed by
+/// letters and digits. Anything else (slashes, dot segments, query or
+/// fragment delimiters, whitespace) could escape the `/bot<token>/`
+/// endpoint when interpolated into the request URL.
+pub fn valid_method_name(method: str) -> bool {
+    if method.len() == 0u64 || method.len() > 64u64 { return false }
+    for i in 0..method.len() {
+        let c = method.byte(i)
+        let letter = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+        let digit = c >= '0' && c <= '9'
+        if !letter && !(digit && i > 0u64) { return false }
+    }
+    true
 }
 
 /// The production Telegram Bot API server.
@@ -235,17 +257,22 @@ priv fn json_field(v: std.json.Value, key: str) -> Option<std.json.Value> {
     try { .Some(v.get(key)?) } catch { NotFound {} => .None }
 }
 
-/// Effective byte cap for file downloads. A local Bot API server has no
-/// 20 MB download limit (files up to 2 GB), so in local mode the default
-/// response cap is raised to 2 GiB. Setting `max_response_bytes` to any
-/// other value is an explicit choice and is honored as-is.
+/// Effective byte cap for file downloads. An explicitly set
+/// `max_download_bytes` always wins, including in local mode. Otherwise a
+/// local Bot API server has no 20 MB download limit (files up to 2 GB), so
+/// the cap is raised to 2 GiB unless `max_response_bytes` was explicitly
+/// set, which is then honored as-is. In production the default is the
+/// 20 MiB Telegram bot download limit, raised only by an explicitly
+/// larger `max_response_bytes`.
 pub fn TransportConfig.download_max_bytes(config: TransportConfig) -> u64 {
-    if config.server.is_local && config.max_response_bytes == 8_388_608u64 {
-        2_147_483_648u64
-    } else if config.max_download_bytes != 20_971_520u64 {
+    if config.max_download_bytes != 20_971_520u64 {
         config.max_download_bytes
-    } else {
+    } else if config.server.is_local {
+        if config.max_response_bytes == 8_388_608u64 { 2_147_483_648u64 } else { config.max_response_bytes }
+    } else if config.max_response_bytes > 20_971_520u64 {
         config.max_response_bytes
+    } else {
+        20_971_520u64
     }
 }
 
@@ -314,18 +341,40 @@ pub fn execute_raw(
     if !bloodgram.valid_token(token) {
         fail bloodgram.errors.BotError.InvalidToken("token must be <digits>:<35 chars of [A-Za-z0-9_-]>")
     }
-    let req = try { build_request(config, token, method, params_json, files, boundary)? } catch { _ => fail bloodgram.errors.BotError.BadResponse("could not build request") }
+    if !valid_method_name(method) {
+        fail bloodgram.errors.BotError.InvalidInput("method must be a plain Bot API method name")
+    }
+    // Re-validate the origin even for directly constructed ApiServer
+    // values, and normalize trailing slashes before building the URL.
+    let effective = TransportConfig {
+        server: ApiServer {
+            base_url: validate_origin(config.server.base_url)?,
+            file_base_url: config.server.file_base_url.clone(),
+            is_local: config.server.is_local,
+            is_test: config.server.is_test,
+            local_file_root: config.server.local_file_root.clone(),
+        },
+        connect_timeout_ms: config.connect_timeout_ms,
+        headers_timeout_ms: config.headers_timeout_ms,
+        total_timeout_ms: config.total_timeout_ms,
+        idle_timeout_ms: config.idle_timeout_ms,
+        max_response_bytes: config.max_response_bytes,
+        max_download_bytes: config.max_download_bytes,
+    }
+    let req = try { build_request(effective, token, method, params_json, files, boundary)? } catch { _ => fail bloodgram.errors.BotError.BadResponse("could not build request") }
     let resp = try { http.Client.execute(req)? } catch { e => fail bloodgram.errors.BotError.Transport(bloodgram.errors.redact_transport_error(e, token)) }
     let body = try { std.text.from_utf8_slice(resp.body)? } catch { _ => fail bloodgram.errors.BotError.BadResponse("response body is not UTF-8") }
-    try { parse_response(body, resp.status)? } catch { e => fail with_method(e, method) }
+    try { parse_response(body, resp.status)? } catch { e => fail with_method(e, method, token) }
 }
 
-/// Attach the Bot API method name to an Api error for context.
-priv fn with_method(e: bloodgram.errors.BotError, method: str) -> bloodgram.errors.BotError {
+/// Attach the Bot API method name to an Api error for context, redacting
+/// the bot token from the server-supplied description so a hostile or
+/// compromised endpoint cannot reflect it into logs.
+priv fn with_method(e: bloodgram.errors.BotError, method: str, token: str) -> bloodgram.errors.BotError {
     match e {
         .Api(t) => bloodgram.errors.BotError.Api(bloodgram.errors.TelegramError {
             code: t.code,
-            description: t.description.clone(),
+            description: bloodgram.redact_token(t.description, token),
             retry_after: t.retry_after,
             migrate_to_chat_id: t.migrate_to_chat_id,
             method: method.clone(),

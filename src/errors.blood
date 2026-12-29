@@ -168,7 +168,7 @@ pub fn redact_transport_error(e: http.ClientError, token: str) -> http.ClientErr
             method,
             url: bloodgram.redact_token(url, token),
             status,
-            headers: headers.clone(),
+            headers: redact_headers(headers, token),
             body: redact_body(body, token),
             kind: redact_response_error(kind, token),
         }
@@ -198,10 +198,53 @@ priv fn redact_response_error(kind: http.ResponseError, token: str) -> http.Resp
     }
 }
 
+/// Replace every byte-level occurrence of the token, so redaction also
+/// covers bodies and header values that are not valid UTF-8.
+priv fn redact_bytes(body: Vec<u8>, token: str) -> Vec<u8> {
+    if token.is_empty() { return body.clone() }
+    let needle = std.bytes.of_str(token)
+    let marker = std.bytes.of_str("<redacted>")
+    if body.len() < needle.len() { return body.clone() }
+    let out: Vec<u8> = []
+    let i = 0u64
+    while i < body.len() {
+        let matched = i + needle.len() <= body.len()
+        if matched {
+            for j in 0..needle.len() {
+                if body[i + j] != needle[j] {
+                    matched = false
+                    break
+                }
+            }
+        }
+        if matched {
+            for j in 0..marker.len() {
+                out.push(marker[j])
+            }
+            i += needle.len()
+        } else {
+            out.push(body[i])
+            i += 1u64
+        }
+    }
+    out
+}
+
 priv fn redact_body(body: Vec<u8>, token: str) -> Vec<u8> {
-    let text = try { std.text.from_utf8_slice(body)? } catch { std.Malformed { .. } => return body.clone() }
-    if !text.contains(token) { return body.clone() }
-    std.bytes.of_str(bloodgram.redact_token(text, token))
+    redact_bytes(body, token)
+}
+
+/// Redact the token from response header names and values; a header such
+/// as `Location` can echo the token-bearing request URL. Names use a
+/// plain marker because `<redacted>` is not a valid header name.
+priv fn redact_headers(headers: http.ClientHeaders, token: str) -> http.ClientHeaders {
+    let out = http.ClientHeaders.new()
+    for entry in headers.entries() {
+        let name = entry.name.replace(token, "redacted")
+        let value = redact_bytes(entry.value.clone(), token)
+        http.ClientHeaders.append_bytes(mut out, name, value.view_of()) ?? ()
+    }
+    out
 }
 
 /// One-line human-readable description of a client error. Safe to log:

@@ -340,7 +340,14 @@ pub fn Bot.download_file(b: Bot, file_path: str) -> Vec<u8> needs { http.Client 
     if b.transport.server.is_local && file_path.starts_with("/") {
         fail bloodgram.errors.BotError.InvalidInput("absolute file_path in local mode must be read from disk; use download_file_any")
     }
-    let url = b.transport.server.file_url(b.token, file_path)
+    let server = bloodgram.transport.ApiServer {
+        base_url: b.transport.server.base_url.clone(),
+        file_base_url: bloodgram.transport.validate_origin(b.transport.server.file_base_url)?,
+        is_local: b.transport.server.is_local,
+        is_test: b.transport.server.is_test,
+        local_file_root: b.transport.server.local_file_root.clone(),
+    }
+    let url = server.file_url(b.token, file_path)
     let timeout = http.ClientTimeout {
         connect_ms: b.transport.connect_timeout_ms,
         headers_ms: b.transport.headers_timeout_ms,
@@ -359,6 +366,15 @@ pub fn Bot.download_file(b: Bot, file_path: str) -> Vec<u8> needs { http.Client 
 /// the effective download byte cap.
 pub fn Bot.download_local_file(b: Bot, file_path: str) -> Vec<u8> needs { std.sys.Fs } fails { bloodgram.errors.BotError, std.sys.IoError } {
     let resolved = b.transport.server.resolve_local_path(file_path)?
+    // Enforce the cap from metadata before reading, so an oversized local
+    // file is never loaded into memory just to be rejected afterwards.
+    let info = std.sys.Fs.stat(resolved)?
+    if info.kind != std.sys.FileKind.File {
+        fail bloodgram.errors.BotError.InvalidInput("local file_path does not name a regular file")
+    }
+    if info.len > b.transport.download_max_bytes() {
+        fail bloodgram.errors.BotError.BadResponse("local file exceeds the download byte cap")
+    }
     let bytes = std.sys.Fs.read(resolved)?
     if bytes.len() > b.transport.download_max_bytes() {
         fail bloodgram.errors.BotError.BadResponse("local file exceeds the download byte cap")

@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+#### Transport security audit
+- `execute_raw` now rejects method names that are not plain Bot API identifiers (`bloodgram.transport.valid_method_name`), so a crafted `call_raw` method cannot escape the `/bot<token>/` endpoint via slashes, dot segments, query/fragment delimiters or whitespace.
+- API server origins reject userinfo and backslashes (`https://api.telegram.org@evil.example` no longer silently sends the token to another host), and `execute_raw` / `Bot.download_file` re-validate directly constructed `ApiServer` values before sending.
+- Transport error redaction now covers response headers (for example a `Location` echoing the token URL) and non-UTF-8 bodies at the byte level; Api error descriptions are token-redacted before they can reach logs.
+- Download cap precedence fixed: an explicit `max_download_bytes` wins in local mode too (previously the 2 GiB local raise ignored it), and the production default is the documented 20 MiB instead of the 8 MiB API response cap. Local-mode downloads enforce the cap from file metadata before reading and reject non-regular files.
+- Added 7 transport security regression tests.
+
 ### Changed
 #### Nested attach:// typed uploads
 - Breaking (unreleased main): every schema `String` field documenting `attach://` uploads is now generated as `InputFileUnion` instead of plain `str`: `InputMedia*` media/thumbnail/cover/live-photo photo, `InputPaidMedia*` media/thumbnail/cover/photo and `InputSticker.sticker` (story/profile fields already were). Use `.String(file_id_or_url)` for existing files/URLs and `.File(InputFile { ... })` to upload; JSON encoding is unchanged (`attach://<name>` for files).
