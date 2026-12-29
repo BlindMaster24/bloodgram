@@ -1,0 +1,100 @@
+namespace bloodgram.tests
+
+const SRV_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+
+test "production preset builds the standard api and file urls" {
+    let server = bloodgram.transport.ApiServer.production()
+    assert server.api_url(SRV_TOKEN, "getMe") == "https://api.telegram.org/bot${SRV_TOKEN}/getMe"
+    assert server.file_url(SRV_TOKEN, "photos/a.jpg") == "https://api.telegram.org/file/bot${SRV_TOKEN}/photos/a.jpg"
+    assert !server.is_local
+}
+
+test "test preset inserts the test segment into api and file urls" {
+    let server = bloodgram.transport.ApiServer.test()
+    assert server.api_url(SRV_TOKEN, "getMe") == "https://api.telegram.org/bot${SRV_TOKEN}/test/getMe"
+    assert server.file_url(SRV_TOKEN, "photos/a.jpg") == "https://api.telegram.org/file/bot${SRV_TOKEN}/test/photos/a.jpg"
+}
+
+test "from_base normalizes trailing slashes and derives the file base" {
+    let server = bloodgram.transport.ApiServer.from_base("http://localhost:8081///")?
+    assert server.base_url == "http://localhost:8081"
+    assert server.file_base_url == "http://localhost:8081"
+    assert server.api_url(SRV_TOKEN, "getMe") == "http://localhost:8081/bot${SRV_TOKEN}/getMe"
+}
+
+test "from_base rejects urls without an http scheme or with whitespace" {
+    let bad_scheme = try { let _ = bloodgram.transport.ApiServer.from_base("localhost:8081")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert bad_scheme
+    let bad_space = try { let _ = bloodgram.transport.ApiServer.from_base("http://local host")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert bad_space
+}
+
+test "local preset points at the default local server and marks local mode" {
+    let server = bloodgram.transport.ApiServer.local("/srv/bot-api")?
+    assert server.is_local
+    assert server.base_url == "http://localhost:8081"
+    assert server.local_file_root == .Some("/srv/bot-api")
+}
+
+test "local download resolves an absolute path under the root" {
+    let server = bloodgram.transport.ApiServer.local("/srv/bot-api")?
+    assert server.resolve_local_path("/srv/bot-api/documents/file_1.pdf")? == "/srv/bot-api/documents/file_1.pdf"
+    assert server.resolve_local_path("documents/file_1.pdf")? == "/srv/bot-api/documents/file_1.pdf"
+}
+
+test "local download rejects paths escaping the root" {
+    let server = bloodgram.transport.ApiServer.local("/srv/bot-api")?
+    let outside = try { let _ = server.resolve_local_path("/etc/passwd")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert outside
+    let traversal = try { let _ = server.resolve_local_path("/srv/bot-api/../secret")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert traversal
+    let relative_escape = try { let _ = server.resolve_local_path("../secret")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert relative_escape
+    let prefix_sibling = try { let _ = server.resolve_local_path("/srv/bot-api-evil/file")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert prefix_sibling
+}
+
+test "local file uri helper builds a file uri for absolute paths only" {
+    assert bloodgram.transport.local_file_uri("/srv/media/a b.mp4")? == "file:///srv/media/a%20b.mp4"
+    let relative = try { let _ = bloodgram.transport.local_file_uri("media/a.mp4")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert relative
+}
+
+test "bot on the test preset calls the test endpoint" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${SRV_TOKEN}/test/getMe", 200, r#"{"ok":true,"result":{"id":123456,"is_bot":true,"first_name":"Bot","username":"test_bot","can_join_groups":true,"can_read_all_group_messages":false,"supports_guest_queries":false,"supports_inline_queries":false,"needs_inline_query_location":false,"can_connect_to_business":false,"has_main_web_app":false,"has_topics_enabled":false,"allows_users_to_create_topics":false,"has_topic_sidebar":false,"can_manage_bots":false,"supports_join_request_queries":false}}"#)
+        let b = bloodgram.bot.Bot.new(SRV_TOKEN)
+        b.transport.server = bloodgram.transport.ApiServer.test()
+        let me = b.get_me()?
+        assert me.id == 123456
+    }
+}
+
+test "download_file_any reads a local absolute file_path from disk in local mode" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/srv/bot-api/documents")?
+        std.sys.Fs.write_atomic("/srv/bot-api/documents/big.bin", std.bytes.of_str("LOCALDATA").view_of())?
+        let b = bloodgram.bot.Bot.new(SRV_TOKEN)
+        b.transport.server = bloodgram.transport.ApiServer.local("/srv/bot-api")?
+        let data = b.download_file_any("/srv/bot-api/documents/big.bin")?
+        assert std.text.from_utf8_slice(data)? == "LOCALDATA"
+        assert http.ClientStubCtrl.request_count() == 0
+    }
+}
+
+test "download_file refuses an absolute local path instead of building a broken url" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        let b = bloodgram.bot.Bot.new(SRV_TOKEN)
+        b.transport.server = bloodgram.transport.ApiServer.local("/srv/bot-api")?
+        let refused = try { let _ = b.download_file("/srv/bot-api/documents/big.bin")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert refused
+        assert http.ClientStubCtrl.request_count() == 0
+    }
+}
+
+test "local mode raises the effective download cap above the telegram limit" {
+    let config = bloodgram.transport.TransportConfig { server: bloodgram.transport.ApiServer.local("/srv/bot-api")? }
+    assert config.download_max_bytes() > 20_971_520u64
+    let production = bloodgram.transport.TransportConfig {}
+    assert production.download_max_bytes() == production.max_response_bytes
+}

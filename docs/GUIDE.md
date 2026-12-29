@@ -54,13 +54,25 @@ Helpers are thin typed wrappers over generated methods and live mainly in `src/b
 
 ## 2. Transport and errors
 
-- `bloodgram.transport.TransportConfig` controls base URL, connect/headers/total/idle timeouts and maximum response size. `bloodgram.transport.execute_raw` and `execute_with_retry` implement JSON/multipart requests and retry policy.
+- `bloodgram.transport.TransportConfig` controls the API server (`server: ApiServer`), connect/headers/total/idle timeouts and maximum response size. `bloodgram.transport.execute_raw` and `execute_with_retry` implement JSON/multipart requests and retry policy.
 - Retryable failures are API `429`/`5xx` responses and transport errors marked retryable; `retry_after` is honoured and delays back off exponentially up to `retry_max_ms`.
 - `bloodgram.errors.TelegramError` carries `code`, `description`, `retry_after`, `migrate_to_chat_id` and `method` (the Bot API method that produced the error, filled in by `execute_raw`; empty when parsed from a bare envelope). `TelegramError.kind()` classifies it as `ApiErrorKind` (`BadRequest`, `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `TooLarge`, `RetryAfter`, `MigrateToChat`, `Server`, `Restarting`, `Other`), with `retry_after`/`migrate_to_chat_id` parameters taking precedence over the numeric code; `BotError.kind()` and `BotError.method()` expose the same context. `BotError` wraps `Api`, `Transport`, `InvalidToken`, `BadResponse`, `Decode`, `Storage` and `InvalidInput` (pre-flight helper validation) failures.
 - Transport errors are token-safe: HTTP client errors embed the request URL, which contains the bot token, so `execute_raw` and `Bot.download_file` redact the token from URLs, detail strings and response bodies via `bloodgram.errors.redact_transport_error` before wrapping in `BotError.Transport`. `BotError.describe()` and `Show` output are safe to log, and `BotConfig` deliberately has no `Show` derive because it carries the token.
 - `bloodgram.multipart.build(params_json, files, boundary)` encodes multipart bodies; `bloodgram.multipart.content_type(boundary)` returns the header value.
 - Multipart boundaries are validated with `valid_boundary(boundary)` (1-70 chars of `A-Z a-z 0-9 - _ .`); `build` rejects invalid or conflicting boundaries. `boundary_conflicts(params_json, files, boundary)` checks `--boundary` in decoded JSON parameters (including nested values and `\uXXXX` escapes) and file bytes; `choose_boundary(base, params_json, files)` appends `_1`, `_2`, ... with 70-character-safe truncation until no conflict (falling back to `bloodgram` for an invalid base). `Bot.call_raw` uses `choose_boundary` automatically, so params or file payloads containing a would-be boundary cannot corrupt multipart requests. Filenames and field names escape quotes/backslashes and collapse control characters to spaces; MIME types sanitize control characters and fall back to `application/octet-stream` when empty.
 - `parse_response(body, status)` requires a JSON object envelope with boolean `ok`; `ok=false` parses `error_code`/`description`/`parameters` into `BotError.Api`, `ok=true` with a non-2xx HTTP status fails `BadResponse`, and missing/malformed `result` fails `BadResponse`. `retry_delay_ms(attempt, retry_after_secs, base_ms, max_ms)` caps retries at `max_ms`, treats zero base/max as zero delay, ignores non-positive `retry_after` hints and never overflows.
+
+### API server presets and local mode
+
+`TransportConfig.server` is a `bloodgram.transport.ApiServer`: `ApiServer.production()` (default), `ApiServer.test()` for the Telegram test environment, `ApiServer.from_base(url)?` for a custom origin, and `ApiServer.local(root)?` / `ApiServer.local_server(url, root)?` for a self-hosted local Bot API server in local mode.
+
+```blood
+let bot = bloodgram.bot.Bot.new(token)
+bot.transport.server = bloodgram.transport.ApiServer.local("/srv/telegram-bot-api")?
+let bytes = bot.download_by_id_any(file_id)?   // needs std.sys.Fs
+```
+
+In local mode `getFile` returns an absolute `file_path`; `download_file_any`, `download_by_id_any`, `download_to_file` and `download_by_id_to` read it from disk, requiring the normalized path to stay under `local_file_root`. Downloads are not limited to 20 MB: the default cap becomes 2 GiB unless `max_response_bytes` is set explicitly. Send files by local path with `bloodgram.transport.local_file_uri(path)?` as the file string. `Bot.download_file` stays HTTP-only and rejects absolute local paths; `download_many_by_id` is likewise HTTP-only.
 
 ### Bounded concurrent downloads
 

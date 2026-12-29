@@ -132,22 +132,53 @@ pub fn Bot.username(mut b: Bot) -> str needs { http.Client, std.sys.Clock } fail
     info.username ?? ""
 }
 
-/// Download a file by its Telegram file_path (from getFile).
+/// Download a file by its Telegram file_path (from getFile) over HTTP.
+///
+/// In local mode `getFile` returns an absolute filesystem path; passing one
+/// here is rejected instead of building a broken URL — use
+/// `download_file_any`, which reads local paths from disk.
 pub fn Bot.download_file(b: Bot, file_path: str) -> Vec<u8> needs { http.Client } fails { bloodgram.errors.BotError } {
     if !bloodgram.valid_token(b.token) {
         fail bloodgram.errors.BotError.InvalidToken("token must be <digits>:<35 chars of [A-Za-z0-9_-]>")
     }
-    let url = "${b.transport.base_url}/file/bot${b.token}/${file_path}"
+    if file_path.len() == 0u64 {
+        fail bloodgram.errors.BotError.InvalidInput("file_path must not be empty")
+    }
+    if b.transport.server.is_local && file_path.starts_with("/") {
+        fail bloodgram.errors.BotError.InvalidInput("absolute file_path in local mode must be read from disk; use download_file_any")
+    }
+    let url = b.transport.server.file_url(b.token, file_path)
     let timeout = http.ClientTimeout {
         connect_ms: b.transport.connect_timeout_ms,
         headers_ms: b.transport.headers_timeout_ms,
         total_ms: b.transport.total_timeout_ms,
         idle_ms: b.transport.idle_timeout_ms,
     }
-    let req = http.ClientRequest.get(url).with_timeout(timeout).with_max_response_bytes(b.transport.max_response_bytes)
+    let req = http.ClientRequest.get(url).with_timeout(timeout).with_max_response_bytes(b.transport.download_max_bytes())
     let resp = try { http.Client.execute(req)? } catch { e => fail bloodgram.errors.BotError.Transport(bloodgram.errors.redact_transport_error(e, b.token)) }
     if resp.status != 200u16 {
         fail bloodgram.errors.BotError.BadResponse("file download returned HTTP ${resp.status}")
     }
     resp.body.clone()
+}
+
+/// Read a local-mode file_path from disk, enforcing the local root guard and
+/// the effective download byte cap.
+pub fn Bot.download_local_file(b: Bot, file_path: str) -> Vec<u8> needs { std.sys.Fs } fails { bloodgram.errors.BotError, std.sys.IoError } {
+    let resolved = b.transport.server.resolve_local_path(file_path)?
+    let bytes = std.sys.Fs.read(resolved)?
+    if bytes.len() > b.transport.download_max_bytes() {
+        fail bloodgram.errors.BotError.BadResponse("local file exceeds the download byte cap")
+    }
+    bytes
+}
+
+/// Download a file by Telegram file_path in either mode: local-mode absolute
+/// paths are read from disk, everything else is fetched over HTTP.
+pub fn Bot.download_file_any(b: Bot, file_path: str) -> Vec<u8> needs { http.Client, std.sys.Fs } fails { bloodgram.errors.BotError, std.sys.IoError } {
+    if b.transport.server.is_local {
+        b.download_local_file(file_path)?
+    } else {
+        b.download_file(file_path)?
+    }
 }

@@ -61,5 +61,6 @@ All items below are done on `main` and unreleased; the package version is still 
 - [x] Optional bounded concurrent download batch via `std.tasks.all_n` with PoolTasks and deterministic scheduler tests - on main, unreleased.
 - [x] Per-chat/user fixed-window rate limiter (`RateLimiter`/`MemoryRateLimiter`) with Clock.Test deterministic tests - on main, unreleased.
 - [x] Deterministic audit tests for throttling, nested attachment extraction, concurrent download ordering and story period boundaries - on main, unreleased.
+- [x] Local Bot API server and Telegram test environment presets (`ApiServer`), local-mode disk downloads with root guard and raised cap - on branch, unreleased.
 
 New items move into `docs/PLAN.md` when actively scheduled.

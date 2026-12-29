@@ -2,11 +2,220 @@
 /// decoding, retry classification and backoff delays.
 namespace bloodgram.transport
 
+/// Bot API server endpoints: production, the Telegram test environment, a
+/// custom origin, or a self-hosted local Bot API server in local mode.
+///
+/// In local mode `getFile` returns an absolute `file_path` on the server's
+/// filesystem instead of a relative path to fetch over HTTP, downloads are
+/// not limited to 20 MB, and files can be sent by local path with a
+/// `file://` URI (see `local_file_uri`). `local_file_root` is the directory
+/// those absolute paths must stay under; it is both a prefix-remapping root
+/// for relative paths and a traversal guard for absolute ones.
+@derive(std.Show, std.Eq)
+pub struct ApiServer {
+    /// API origin without a trailing slash, for example "https://api.telegram.org".
+    pub base_url: str = "https://api.telegram.org"
+    /// File-download origin without a trailing slash.
+    pub file_base_url: str = "https://api.telegram.org"
+    /// Whether this is a local Bot API server running in local mode.
+    pub is_local: bool = false
+    /// Whether calls go to the Telegram test environment (`/test/` segment).
+    pub is_test: bool = false
+    /// Root directory local-mode `file_path` values must stay under.
+    pub local_file_root: Option<str> = .None
+}
+
+/// Strip trailing slashes from a server origin.
+priv fn trim_trailing_slashes(url: str) -> str {
+    let end = url.len()
+    while end > 0u64 && url.byte(end - 1) == '/' {
+        end -= 1
+    }
+    url[0..end].clone()
+}
+
+/// Validate a server origin: http(s) scheme, a host, no whitespace/query/fragment.
+priv fn validate_origin(url: str) -> str fails { bloodgram.errors.BotError } {
+    let trimmed = trim_trailing_slashes(url)
+    let rest = if trimmed.starts_with("https://") {
+        trimmed[8..trimmed.len()].clone()
+    } else if trimmed.starts_with("http://") {
+        trimmed[7..trimmed.len()].clone()
+    } else {
+        fail bloodgram.errors.BotError.InvalidInput("api server base_url must start with http:// or https://")
+    }
+    if rest.len() == 0u64 || rest.starts_with("/") {
+        fail bloodgram.errors.BotError.InvalidInput("api server base_url must include a host")
+    }
+    for i in 0..trimmed.len() {
+        let c = trimmed.byte(i)
+        if c <= ' ' || c == '?' || c == '#' {
+            fail bloodgram.errors.BotError.InvalidInput("api server base_url must not contain whitespace, a query or a fragment")
+        }
+    }
+    trimmed
+}
+
+/// The production Telegram Bot API server.
+pub fn ApiServer.production() -> ApiServer {
+    ApiServer {}
+}
+
+/// The Telegram test environment on the production host.
+pub fn ApiServer.test() -> ApiServer {
+    ApiServer { is_test: true }
+}
+
+/// A custom Bot API server origin; the file base is derived from the same origin.
+pub fn ApiServer.from_base(base_url: str) -> ApiServer fails { bloodgram.errors.BotError } {
+    let origin = validate_origin(base_url)?
+    ApiServer { base_url: origin.clone(), file_base_url: origin }
+}
+
+/// A local Bot API server at the default `http://localhost:8081` in local mode,
+/// with downloaded files rooted at `local_file_root`.
+pub fn ApiServer.local(local_file_root: str) -> ApiServer fails { bloodgram.errors.BotError } {
+    ApiServer.local_server("http://localhost:8081", local_file_root)?
+}
+
+/// A local Bot API server at a custom origin in local mode.
+pub fn ApiServer.local_server(base_url: str, local_file_root: str) -> ApiServer fails { bloodgram.errors.BotError } {
+    let origin = validate_origin(base_url)?
+    if local_file_root.len() == 0u64 || !local_file_root.starts_with("/") {
+        fail bloodgram.errors.BotError.InvalidInput("local_file_root must be an absolute path")
+    }
+    ApiServer {
+        base_url: origin.clone(),
+        file_base_url: origin,
+        is_local: true,
+        local_file_root: .Some(trim_trailing_slashes(local_file_root)),
+    }
+}
+
+/// Full Bot API endpoint URL for `method` on this server.
+pub fn ApiServer.api_url(server: ApiServer, token: str, method: str) -> str {
+    if server.is_test {
+        "${server.base_url}/bot${token}/test/${method}"
+    } else {
+        "${server.base_url}/bot${token}/${method}"
+    }
+}
+
+/// Full file-download URL for a relative Telegram `file_path` on this server.
+pub fn ApiServer.file_url(server: ApiServer, token: str, file_path: str) -> str {
+    if server.is_test {
+        "${server.file_base_url}/file/bot${token}/test/${file_path}"
+    } else {
+        "${server.file_base_url}/file/bot${token}/${file_path}"
+    }
+}
+
+/// Normalize an absolute or root-relative path, resolving `.` and `..` segments.
+/// Returns .None when the path escapes above its starting point.
+priv fn normalize_segments(path: str) -> Option<Vec<str>> {
+    let parts: Vec<str> = []
+    for segment in path.split("/") {
+        if segment.len() == 0u64 || segment == "." {
+            continue
+        }
+        if segment == ".." {
+            if parts.len() == 0u64 { return .None }
+            let _ = parts.pop()
+            continue
+        }
+        parts.push(segment.clone())
+    }
+    .Some(parts)
+}
+
+/// Join normalized segments back into an absolute path.
+priv fn join_absolute(parts: Vec<str>) -> str {
+    let out = ""
+    for part in parts {
+        out.push("/")
+        out.push(part)
+    }
+    if out.len() == 0u64 { "/" } else { out }
+}
+
+/// Resolve a local-mode `file_path` to the filesystem path to read.
+///
+/// Absolute paths must stay under `local_file_root` after normalization
+/// (a sibling sharing the root as a string prefix does not count); relative
+/// paths are joined under the root. Without a root, absolute paths are read
+/// as-is but `..` segments are still resolved before reading.
+pub fn ApiServer.resolve_local_path(server: ApiServer, file_path: str) -> str fails { bloodgram.errors.BotError } {
+    if file_path.len() == 0u64 {
+        fail bloodgram.errors.BotError.InvalidInput("file_path must not be empty")
+    }
+    match server.local_file_root {
+        .Some(root) => {
+            let root_parts = match normalize_segments(root) {
+                .Some(parts) => parts
+                .None => fail bloodgram.errors.BotError.InvalidInput("local_file_root escapes its own root"),
+            }
+            let candidate = if file_path.starts_with("/") { file_path.clone() } else { "${root}/${file_path}" }
+            let parts = match normalize_segments(candidate) {
+                .Some(parts) => parts
+                .None => fail bloodgram.errors.BotError.InvalidInput("file_path escapes local_file_root"),
+            }
+            if parts.len() < root_parts.len() {
+                fail bloodgram.errors.BotError.InvalidInput("file_path escapes local_file_root")
+            }
+            for i in 0..root_parts.len() {
+                if parts[i] != root_parts[i] {
+                    fail bloodgram.errors.BotError.InvalidInput("file_path escapes local_file_root")
+                }
+            }
+            join_absolute(parts)
+        }
+        .None => {
+            if !file_path.starts_with("/") {
+                fail bloodgram.errors.BotError.InvalidInput("relative file_path needs a local_file_root in local mode")
+            }
+            match normalize_segments(file_path) {
+                .Some(parts) => join_absolute(parts)
+                .None => fail bloodgram.errors.BotError.InvalidInput("file_path escapes the filesystem root"),
+            }
+        }
+    }
+}
+
+/// Build a `file://` URI for sending a file by local path through a local
+/// Bot API server. The path must be absolute; spaces and URI delimiters are
+/// percent-encoded.
+pub fn local_file_uri(path: str) -> str fails { bloodgram.errors.BotError } {
+    if !path.starts_with("/") {
+        fail bloodgram.errors.BotError.InvalidInput("local file path must be absolute")
+    }
+    let parts = match normalize_segments(path) {
+        .Some(parts) => parts
+        .None => fail bloodgram.errors.BotError.InvalidInput("local file path escapes the filesystem root"),
+    }
+    let normalized = join_absolute(parts)
+    let out = "file://"
+    for i in 0..normalized.len() {
+        let c = normalized.byte(i)
+        if c == ' ' {
+            out.push("%20")
+        } else if c == '#' {
+            out.push("%23")
+        } else if c == '?' {
+            out.push("%3F")
+        } else if c == '%' {
+            out.push("%25")
+        } else {
+            out.push(normalized[i..i + 1].clone())
+        }
+    }
+    out
+}
+
 /// Transport configuration for Bot API HTTP requests.
 @derive(std.Show)
 pub struct TransportConfig {
-    /// Bot API server origin without a trailing slash.
-    pub base_url: str = "https://api.telegram.org"
+    /// Bot API server endpoints and local/test mode flags.
+    pub server: ApiServer = ApiServer.production()
     /// Connect timeout in milliseconds (0 disables).
     pub connect_timeout_ms: u64 = 10_000
     /// Response headers timeout in milliseconds (0 disables).
@@ -24,9 +233,21 @@ priv fn json_field(v: std.json.Value, key: str) -> Option<std.json.Value> {
     try { .Some(v.get(key)?) } catch { NotFound {} => .None }
 }
 
+/// Effective byte cap for file downloads. A local Bot API server has no
+/// 20 MB download limit (files up to 2 GB), so in local mode the default
+/// response cap is raised to 2 GiB. Setting `max_response_bytes` to any
+/// other value is an explicit choice and is honored as-is.
+pub fn TransportConfig.download_max_bytes(config: TransportConfig) -> u64 {
+    if config.server.is_local && config.max_response_bytes == 8_388_608u64 {
+        2_147_483_648u64
+    } else {
+        config.max_response_bytes
+    }
+}
+
 /// Full Bot API endpoint URL for `method`.
 pub fn endpoint(config: TransportConfig, token: str, method: str) -> str {
-    "${config.base_url}/bot${token}/${method}"
+    config.server.api_url(token, method)
 }
 
 /// Build the HTTP request for a Bot API method call.

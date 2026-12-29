@@ -1,6 +1,6 @@
 # bloodgram development plan
 
-Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **386 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 386.
+Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **398 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 398.
 
 ## Done
 
@@ -46,6 +46,7 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 - [x] Bounded concurrency batch: optional `Bot.download_many_by_id` via `std.tasks.all_n` with cloned Bot snapshots, input-order results, first-error cancellation, pre-flight validation; PoolTasks and Tasks.Deterministic tests (378 tests).
 - [x] Rate limiting batch: fixed-window `bloodgram.util.RateLimiter` service, thread-safe `MemoryRateLimiter`, rule/decision structs, user/chat/pair key helpers and `check_rate_limit` Clock helper with `std.sys.Clock.Test` boundary tests and PoolTasks concurrency test; documented Dispatcher middleware service-capture constraint (382 tests).
 - [x] Deterministic audit batch: seeded 300-step fixed-window throttle oracle, generated nested attachment extraction checks, repeated concurrent download order checks and exhaustive story active-period boundaries (386 tests).
+- [x] Local Bot API server + TEST preset batch: `ApiServer` production/test/from_base/local presets, local-mode absolute `file_path` downloads from disk under a root guard, 2 GiB local download cap, `file://` local-path sending helper (398 tests).
 
 Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` method; ephemeral sends go through `sendMessage` with `ephemeral_message_parameters`.
 

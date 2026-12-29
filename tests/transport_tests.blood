@@ -3,7 +3,7 @@ namespace bloodgram.tests
 const TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
 
 priv fn test_config() -> bloodgram.transport.TransportConfig {
-    bloodgram.transport.TransportConfig { base_url: "http://local" }
+    bloodgram.transport.TransportConfig { server: bloodgram.transport.ApiServer { base_url: "http://local", file_base_url: "http://local" } }
 }
 
 test "endpoint builds the bot method URL" {

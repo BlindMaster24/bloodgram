@@ -18,6 +18,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 - Transport errors no longer leak the bot token: HTTP client errors embed the request URL (`/bot<token>/<method>`), so `execute_raw` and `Bot.download_file` now redact the token from URLs, detail strings and UTF-8 response bodies (`bloodgram.errors.redact_transport_error`) before wrapping in `BotError.Transport`; `BotError.describe()` includes the redacted transport detail. Removed the `Show` derive from `BotConfig`, which carries the token. Regression tests cover redaction of request/response errors and token absence in stubbed transport failures.
+#### Local Bot API server and test environment
+- Added `bloodgram.transport.ApiServer` with `production()`, `test()` (Telegram test environment `/test/` segment), `from_base(url)` (validated, trailing-slash normalized) and `local(root)` / `local_server(url, root)` presets for a self-hosted local Bot API server in local mode. `TransportConfig.base_url` is replaced by `TransportConfig.server`.
+- Local mode: `getFile` absolute `file_path` values are read from disk via `Bot.download_local_file` / `Bot.download_file_any` / `Bot.download_by_id_any` (and automatically by `download_to_file` / `download_by_id_to`), guarded to stay under `local_file_root` after normalization; `Bot.download_file` rejects absolute local paths instead of building a broken URL. The default download cap is raised to 2 GiB in local mode (no 20 MB limit); an explicit `max_response_bytes` is honored. `bloodgram.transport.local_file_uri(path)` builds `file://` URIs for sending by local path.
+- Added 12 tests: preset URLs, origin validation, local path resolution/traversal table, stub test-environment call, MemFs local download with zero HTTP requests, download-cap behavior.
+
 #### Deterministic audit tests
 - Added 4 deterministic audit tests: seeded 300-step fixed-window throttle oracle with clock rollback and invalid rules, nested generated attachment extraction for story/profile unions, repeated concurrent download order/request-count checks under `Tasks.Deterministic`, and exhaustive story active-period boundary validation.
 

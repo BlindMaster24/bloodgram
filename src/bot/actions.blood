@@ -50,8 +50,9 @@ pub fn Bot.send_photo_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str
 }
 
 /// Download a Telegram file path into a local path, returning bytes written.
+/// In local mode the absolute `file_path` is read from disk.
 pub fn Bot.download_to_file(b: Bot, file_path: str, dest_path: str) -> u64 needs { http.Client, std.sys.Fs } fails { bloodgram.errors.BotError, std.sys.IoError } {
-    let bytes = b.download_file(file_path)?
+    let bytes = b.download_file_any(file_path)?
     std.sys.Fs.write_atomic(dest_path, bytes.view_of())?
     bytes.len()
 }
@@ -1286,11 +1287,21 @@ pub fn Bot.download_by_id(b: Bot, file_id: str) -> Vec<u8> needs { http.Client, 
     }
 }
 
+/// Download file bytes by Telegram file id in either mode (local-mode
+/// absolute paths are read from disk; resolves getFile first).
+pub fn Bot.download_by_id_any(b: Bot, file_id: str) -> Vec<u8> needs { http.Client, std.sys.Clock, std.sys.Fs } fails { bloodgram.errors.BotError, std.sys.IoError } {
+    let info = b.get_file_info_of(file_id)?
+    match info.file_path {
+        .Some(path) => b.download_file_any(path)?
+        .None => fail bloodgram.errors.BotError.Decode("file response has no file_path")
+    }
+}
+
 /// Download file bytes by Telegram file id and write them atomically to `dest_path`, returning bytes written.
 pub fn Bot.download_by_id_to(b: Bot, file_id: str, dest_path: str) -> u64 needs { http.Client, std.sys.Clock, std.sys.Fs } fails { bloodgram.errors.BotError, std.sys.IoError } {
     if file_id.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("file_id must not be empty") }
     if dest_path.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("dest_path must not be empty") }
-    let bytes = b.download_by_id(file_id)?
+    let bytes = b.download_by_id_any(file_id)?
     std.sys.Fs.write_atomic(dest_path, bytes.view_of())?
     bytes.len()
 }
