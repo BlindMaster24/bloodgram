@@ -352,28 +352,31 @@ pub fn retry_after_hint(err: bloodgram.errors.BotError) -> Option<i64> {
 /// Delay before retry `attempt` (0-based) in milliseconds. Uses retry_after when the
 /// server supplied a positive hint, otherwise doubles base_ms per attempt up to max_ms.
 pub fn retry_delay_ms(attempt: u64, retry_after_secs: Option<i64>, base_ms: u64, max_ms: u64) -> u64 {
+    let cap: u64 = 9_223_372_036_854_775_807u64
+    let capped_max = if max_ms > cap { cap } else { max_ms }
+    let capped_base = if base_ms > cap { cap } else { base_ms }
     match retry_after_secs {
         .Some(secs) => {
             if secs > 0 {
                 let secs_u = secs.to_u64()
-                if secs_u > max_ms / 1000u64 { return max_ms }
+                if secs_u > capped_max / 1000u64 { return capped_max }
                 return secs_u * 1000u64
             }
         }
         .None => {}
     }
-    if base_ms == 0u64 || max_ms == 0u64 { return 0u64 }
-    let delay = base_ms
+    if capped_base == 0u64 || capped_max == 0u64 { return 0u64 }
+    let delay = capped_base
     let n: u64 = 0
-    while n < attempt && delay < max_ms {
-        if delay > max_ms / 2 {
-            delay = max_ms
+    while n < attempt && delay < capped_max {
+        if delay > capped_max / 2 {
+            delay = capped_max
         } else {
             delay *= 2
         }
         n += 1
     }
-    if delay > max_ms { max_ms } else { delay }
+    if delay > capped_max { capped_max } else { delay }
 }
 
 /// Send a request with retries for retryable failures, sleeping between attempts.

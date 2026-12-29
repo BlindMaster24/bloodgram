@@ -1,0 +1,7 @@
+namespace bloodgram.tests
+
+test "retry_delay_ms never exceeds the largest sleepable delay" {
+    let cap = 9_223_372_036_854_775_807u64
+    assert bloodgram.transport.retry_delay_ms(64u64, Option.None, cap, std.u64.MAX) <= cap
+    assert bloodgram.transport.retry_delay_ms(0u64, Option.Some(9_223_372_036_854_775_807i64), 100u64, std.u64.MAX) <= cap
+}

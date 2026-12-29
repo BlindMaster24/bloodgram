@@ -173,7 +173,8 @@ pub fn poll_once(
                 failures.push(PollFailure { update_id: uid, error: e })
             }
         }
-        if uid + 1 > next { next = uid + 1 }
+        let candidate = uid.saturating_add(1i64)
+        if candidate > next { next = candidate }
     }
     PollOutcome { reports, errors, failures, next_offset: next }
 }

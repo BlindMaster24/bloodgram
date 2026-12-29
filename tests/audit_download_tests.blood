@@ -1,0 +1,17 @@
+namespace bloodgram.tests
+
+const AU_DL_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+
+test "download_file rejects file paths that escape the file endpoint" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        let bot = bloodgram.bot.Bot.new(AU_DL_TOKEN)
+        let bad_paths: Vec<str> = ["", "../bot123456/getMe", "files/../../getMe", "/files/a.bin", "files/a.bin?x=1", "files/a.bin#frag", "files\\a.bin", "files/a b.bin", "//evil.example/a.bin", "files/%2e%2e/getMe", "files//a.bin", "files/./a.bin"]
+        let rejected = 0u64
+        for i in 0..bad_paths.len() {
+            let got = try { let _ = bot.download_file(bad_paths[i].clone())?; false } catch { e => match e { bloodgram.errors.BotError.InvalidInput(_) => true, _ => false } }
+            if got { rejected += 1u64 }
+        }
+        assert rejected == bad_paths.len()
+        assert http.ClientStubCtrl.request_count() == 0u64
+    }
+}

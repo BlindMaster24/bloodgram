@@ -1,0 +1,22 @@
+namespace bloodgram.tests
+
+priv fn au_resp_bytes(wire: str) -> Vec<u8> {
+    let bytes: Vec<u8> = Vec.new()
+    for i in 0..wire.len() { bytes.push(wire.byte(i)) }
+    bytes
+}
+
+test "RESP decoder rejects an oversized bulk length without trapping" {
+    let huge = au_resp_bytes("$9223372036854775807\r\n")
+    assert bloodgram.fsm.decode_resp_reply(huge.view_of()) is .None
+    let huge_array = au_resp_bytes("*9223372036854775807\r\n")
+    assert bloodgram.fsm.decode_resp_reply(huge_array.view_of()) is .None
+}
+
+test "RESP decoder rejects deeply nested arrays without trapping" {
+    let wire = ""
+    for _ in 0..10000u64 { wire.push("*1\r\n") }
+    wire.push(":1\r\n")
+    let bytes = au_resp_bytes(wire)
+    assert bloodgram.fsm.decode_resp_reply(bytes.view_of()) is .None
+}

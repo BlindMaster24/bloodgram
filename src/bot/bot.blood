@@ -299,7 +299,30 @@ pub fn Bot.username(mut b: Bot) -> str needs { http.Client, std.sys.Clock } fail
 /// In local mode `getFile` returns an absolute filesystem path; passing one
 /// here is rejected instead of building a broken URL — use
 /// `download_file_any`, which reads local paths from disk.
+/// Whether a Telegram file_path stays inside the file endpoint: relative
+/// slash-separated segments of unreserved characters, no dot segments.
+priv fn valid_file_path(file_path: str) -> bool {
+    if file_path.len() == 0u64 { return false }
+    let segment_start: u64 = 0
+    for i in 0..file_path.len() + 1u64 {
+        if i == file_path.len() || file_path.byte(i) == '/' {
+            let segment = file_path[segment_start..i]
+            if segment.len() == 0u64 || segment == "." || segment == ".." { return false }
+            segment_start = i + 1u64
+        } else {
+            let c = file_path.byte(i)
+            let ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-' || c == '~'
+            if !ok { return false }
+        }
+    }
+    true
+}
+
+/// Download a file by its Telegram file_path (from getFile).
 pub fn Bot.download_file(b: Bot, file_path: str) -> Vec<u8> needs { http.Client } fails { bloodgram.errors.BotError } {
+    if !valid_file_path(file_path) {
+        fail bloodgram.errors.BotError.InvalidInput("file_path must be a relative Telegram file path")
+    }
     if !bloodgram.valid_token(b.token) {
         fail bloodgram.errors.BotError.InvalidToken("token must be <digits>:<35 chars of [A-Za-z0-9_-]>")
     }

@@ -106,7 +106,8 @@ priv fn bytes_to_str(data: [u8]) -> Option<str> {
     try { .Some(std.text.from_utf8_slice(data)?) } catch { std.Malformed { .. } => Option<str>.None }
 }
 
-priv fn parse_resp(data: [u8], pos: u64) -> Option<(RedisReply, u64)> {
+priv fn parse_resp(data: [u8], pos: u64, depth: u64) -> Option<(RedisReply, u64)> {
+    if depth > 128u64 { return Option<(RedisReply, u64)>.None }
     if pos >= data.len() { return Option<(RedisReply, u64)>.None }
     let kind = data[pos]
     let line_end = find_crlf(data, pos + 1u64) ?? return Option<(RedisReply, u64)>.None
@@ -128,6 +129,7 @@ priv fn parse_resp(data: [u8], pos: u64) -> Option<(RedisReply, u64)> {
         let len = parse_int_bytes(payload) ?? return Option<(RedisReply, u64)>.None
         if len < 0i64 { return Option.Some((RedisReply.Bulk(Option<str>.None), next)) }
         let n = len.to_u64()
+        if n > data.len() { return Option<(RedisReply, u64)>.None }
         if next + n + 2u64 > data.len() { return Option<(RedisReply, u64)>.None }
         if data[next + n] != 13u8 || data[next + n + 1u64] != 10u8 { return Option<(RedisReply, u64)>.None }
         let s = bytes_to_str(data[next..next + n]) ?? return Option<(RedisReply, u64)>.None
@@ -140,7 +142,7 @@ priv fn parse_resp(data: [u8], pos: u64) -> Option<(RedisReply, u64)> {
         let cur = next
         let i = 0i64
         while i < count {
-            let parsed = parse_resp(data, cur) ?? return Option<(RedisReply, u64)>.None
+            let parsed = parse_resp(data, cur, depth + 1u64) ?? return Option<(RedisReply, u64)>.None
             items.push(parsed.0)
             cur = parsed.1
             i += 1i64
@@ -152,7 +154,7 @@ priv fn parse_resp(data: [u8], pos: u64) -> Option<(RedisReply, u64)> {
 
 /// Parse one complete RESP2 reply, returning the value and number of consumed bytes.
 pub fn decode_resp_reply(data: [u8]) -> Option<(RedisReply, u64)> {
-    parse_resp(data, 0u64)
+    parse_resp(data, 0u64, 0u64)
 }
 
 /// TCP transport for RedisLink using plain RESP2 connections.
