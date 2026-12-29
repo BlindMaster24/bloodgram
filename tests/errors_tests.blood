@@ -45,3 +45,56 @@ test "BotError.describe formats an API error" {
     let e = bloodgram.errors.BotError.Api(bloodgram.errors.TelegramError { code: 401, description: "Unauthorized" })
     assert e.describe() == "Telegram API error 401: Unauthorized"
 }
+
+test "TelegramError.kind classifies by parameters first, then code" {
+    assert mk_error(400, "Bad Request").kind() == bloodgram.errors.ApiErrorKind.BadRequest
+    assert mk_error(401, "Unauthorized").kind() == bloodgram.errors.ApiErrorKind.Unauthorized
+    assert mk_error(403, "Forbidden").kind() == bloodgram.errors.ApiErrorKind.Forbidden
+    assert mk_error(404, "Not Found").kind() == bloodgram.errors.ApiErrorKind.NotFound
+    assert mk_error(409, "Conflict").kind() == bloodgram.errors.ApiErrorKind.Conflict
+    assert mk_error(413, "Request Entity Too Large").kind() == bloodgram.errors.ApiErrorKind.TooLarge
+    assert mk_error(429, "Too Many Requests").kind() == bloodgram.errors.ApiErrorKind.RetryAfter
+    assert mk_error(500, "Internal Server Error").kind() == bloodgram.errors.ApiErrorKind.Server
+    assert mk_error(502, "Bad Gateway: restart").kind() == bloodgram.errors.ApiErrorKind.Restarting
+    assert mk_error(418, "teapot").kind() == bloodgram.errors.ApiErrorKind.Other
+    let wait = bloodgram.errors.TelegramError { code: 400, description: "slow", retry_after: .Some(3) }
+    assert wait.kind() == bloodgram.errors.ApiErrorKind.RetryAfter
+    let moved = bloodgram.errors.TelegramError { code: 400, description: "moved", migrate_to_chat_id: .Some(-100) }
+    assert moved.kind() == bloodgram.errors.ApiErrorKind.MigrateToChat
+}
+
+test "BotError.describe includes the method context when present" {
+    let e = bloodgram.errors.BotError.Api(bloodgram.errors.TelegramError { code: 403, description: "Forbidden: bot was blocked", method: "sendMessage" })
+    assert e.describe() == "Telegram API error 403 in sendMessage: Forbidden: bot was blocked"
+    assert e.method() == "sendMessage"
+    assert bloodgram.errors.BotError.InvalidInput("x").method() == ""
+}
+
+test "redact_transport_error removes the token from url and details" {
+    let t = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+    let req = http.ClientError.Request {
+        method: http.Method.Post,
+        url: "https://api.telegram.org/bot${t}/sendMessage",
+        kind: http.RequestError.Transport { detail: "dial https://api.telegram.org/bot${t}/sendMessage failed" },
+    }
+    let safe = bloodgram.errors.redact_transport_error(req, t)
+    assert !std.text.show(safe).contains(t)
+    assert !safe.describe().contains(t)
+    assert safe.describe().contains("<redacted>")
+    let resp = http.ClientError.Response {
+        method: http.Method.Get,
+        url: "https://api.telegram.org/file/bot${t}/photos/a.jpg",
+        status: 502u16,
+        headers: http.ClientHeaders.new(),
+        body: std.bytes.of_str("upstream said bot${t}"),
+        kind: http.ResponseError.Decode { detail: "bad chunk for bot${t}" },
+    }
+    let safe_resp = bloodgram.errors.redact_transport_error(resp, t)
+    assert !std.text.show(safe_resp).contains(t)
+    let body_ok = match safe_resp { .Response { body, .. } => !std.text.from_utf8_slice(body)?.contains(t), _ => false }
+    assert body_ok
+}
+
+priv fn mk_error(code: i64, description: str) -> bloodgram.errors.TelegramError {
+    bloodgram.errors.TelegramError { code, description }
+}

@@ -1,6 +1,35 @@
 /// Bot API error types and response error parsing.
 namespace bloodgram.errors
 
+/// Coarse classification of a Telegram API error, mirroring the aiogram
+/// exception taxonomy. `parameters` (retry_after / migrate_to_chat_id) take
+/// precedence over the numeric code, as in aiogram.
+@derive(std.Show, std.Eq, Copy)
+pub enum ApiErrorKind {
+    /// 400 Bad Request.
+    BadRequest
+    /// 401 Unauthorized (bad or revoked token).
+    Unauthorized
+    /// 403 Forbidden (bot blocked, not a member, ...).
+    Forbidden
+    /// 404 Not Found.
+    NotFound
+    /// 409 Conflict (another getUpdates / webhook active).
+    Conflict
+    /// 413 Request Entity Too Large.
+    TooLarge
+    /// 429 or a retry_after parameter: wait, then retry.
+    RetryAfter
+    /// migrate_to_chat_id parameter: resend to the new chat id.
+    MigrateToChat
+    /// 5xx server error.
+    Server
+    /// 5xx while Telegram is restarting; retry later.
+    Restarting
+    /// Any other error code.
+    Other
+}
+
 /// A structured error returned by the Telegram Bot API.
 @derive(std.Show, std.Eq)
 pub struct TelegramError {
@@ -12,14 +41,45 @@ pub struct TelegramError {
     pub retry_after: Option<i64> = .None
     /// Chat id the request should move to (present on migration errors).
     pub migrate_to_chat_id: Option<i64> = .None
+    /// Bot API method that produced the error ("" when unknown, for example
+    /// when parsed from a bare error envelope).
+    pub method: str = ""
+}
+
+/// Classify a Telegram API error. retry_after / migrate_to_chat_id
+/// parameters win over the numeric code.
+pub fn TelegramError.kind(e: TelegramError) -> ApiErrorKind {
+    if e.retry_after is .Some(_) { return .RetryAfter }
+    if e.migrate_to_chat_id is .Some(_) { return .MigrateToChat }
+    match e.code {
+        400 => .BadRequest
+        401 => .Unauthorized
+        403 => .Forbidden
+        404 => .NotFound
+        409 => .Conflict
+        413 => .TooLarge
+        429 => .RetryAfter
+        _ => {
+            if e.code >= 500 && e.code < 600 {
+                if e.description.contains("restart") { .Restarting } else { .Server }
+            } else {
+                .Other
+            }
+        }
+    }
 }
 
 /// Any failure surfaced by the bloodgram client.
+///
+/// `Transport` errors are sanitized before wrapping: the bot token is
+/// redacted from URLs and detail strings (see `redact_transport_error`), so
+/// `Show`/`describe` output is safe to log.
 @derive(std.Show)
 pub enum BotError {
     /// The Bot API answered with ok=false.
     Api(TelegramError)
     /// The HTTP transport failed before a usable API response arrived.
+    /// The wrapped error has the bot token redacted.
     Transport(http.ClientError)
     /// The bot token is malformed.
     InvalidToken(str)
@@ -31,6 +91,23 @@ pub enum BotError {
     Storage(bloodgram.fsm.StorageError)
     /// A convenience helper rejected invalid input before sending a request.
     InvalidInput(str)
+}
+
+/// Bot API method that produced the error, or "" when not an Api error or
+/// the method is unknown.
+pub fn BotError.method(e: BotError) -> str {
+    match e {
+        .Api(t) => t.method.clone()
+        _ => ""
+    }
+}
+
+/// Classification of an Api error, or .None for other failures.
+pub fn BotError.kind(e: BotError) -> Option<ApiErrorKind> {
+    match e {
+        .Api(t) => .Some(t.kind())
+        _ => Option<ApiErrorKind>.None
+    }
 }
 
 /// Read an object key without failing when it is absent.
@@ -74,11 +151,71 @@ pub fn parse_error_body(body: str) -> Option<TelegramError> {
     error_from_value(root)
 }
 
-/// One-line human-readable description of a client error.
+/// Redact the bot token from every text field of a transport error.
+///
+/// HTTP client errors embed the request URL, and Bot API URLs contain the
+/// token (`/bot<token>/<method>`), so an unsanitized error leaks the token
+/// into logs via Show/describe. Detail strings, redirect targets and a
+/// UTF-8 response body are redacted too.
+pub fn redact_transport_error(e: http.ClientError, token: str) -> http.ClientError {
+    match e {
+        .Request { method, url, kind } => http.ClientError.Request {
+            method,
+            url: bloodgram.redact_token(url, token),
+            kind: redact_request_error(kind, token),
+        }
+        .Response { method, url, status, headers, body, kind } => http.ClientError.Response {
+            method,
+            url: bloodgram.redact_token(url, token),
+            status,
+            headers,
+            body: redact_body(body, token),
+            kind: redact_response_error(kind, token),
+        }
+    }
+}
+
+priv fn redact_request_error(kind: http.RequestError, token: str) -> http.RequestError {
+    match kind {
+        .InvalidUrl { detail } => http.RequestError.InvalidUrl { detail: bloodgram.redact_token(detail, token) }
+        .PrivateAddress { host, addr } => http.RequestError.PrivateAddress { host: bloodgram.redact_token(host, token), addr: bloodgram.redact_token(addr, token) }
+        .Downgrade { target } => http.RequestError.Downgrade { target: bloodgram.redact_token(target, token) }
+        .BadRedirect { detail } => http.RequestError.BadRedirect { detail: bloodgram.redact_token(detail, token) }
+        .Connect { detail } => http.RequestError.Connect { detail: bloodgram.redact_token(detail, token) }
+        .Dns { host, detail } => http.RequestError.Dns { host: bloodgram.redact_token(host, token), detail: bloodgram.redact_token(detail, token) }
+        .Tls { kind, detail } => http.RequestError.Tls { kind, detail: bloodgram.redact_token(detail, token) }
+        .Transport { detail } => http.RequestError.Transport { detail: bloodgram.redact_token(detail, token) }
+        .BodyRead { detail } => http.RequestError.BodyRead { detail: bloodgram.redact_token(detail, token) }
+        other => other
+    }
+}
+
+priv fn redact_response_error(kind: http.ResponseError, token: str) -> http.ResponseError {
+    match kind {
+        .Decode { detail } => http.ResponseError.Decode { detail: bloodgram.redact_token(detail, token) }
+        .Malformed { detail } => http.ResponseError.Malformed { detail: bloodgram.redact_token(detail, token) }
+        other => other
+    }
+}
+
+priv fn redact_body(body: Vec<u8>, token: str) -> Vec<u8> {
+    let text = try { std.text.from_utf8_slice(body)? } catch { _ => return body.clone() }
+    if !text.contains(token) { return body.clone() }
+    std.bytes.of_str(bloodgram.redact_token(text, token))
+}
+
+/// One-line human-readable description of a client error. Safe to log:
+/// transport errors are token-redacted before wrapping.
 pub fn BotError.describe(e: BotError) -> str {
     match e {
-        .Api(t) => "Telegram API error ${t.code}: ${t.description}"
-        .Transport(_) => "HTTP transport error"
+        .Api(t) => {
+            if t.method.is_empty() {
+                "Telegram API error ${t.code}: ${t.description}"
+            } else {
+                "Telegram API error ${t.code} in ${t.method}: ${t.description}"
+            }
+        }
+        .Transport(ce) => "HTTP transport error: ${ce.describe()}"
         .InvalidToken(reason) => "invalid bot token: ${reason}"
         .BadResponse(detail) => "invalid Bot API response: ${detail}"
         .Decode(detail) => "failed to decode result: ${detail}"

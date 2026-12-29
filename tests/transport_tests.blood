@@ -119,3 +119,25 @@ test "execute_with_retry does not retry a 400" {
 test "retry_delay_ms caps an overflowing retry_after" {
     assert bloodgram.transport.retry_delay_ms(0, .Some(9_000_000_000_000_000_000i64), 100, 5000) == 5000
 }
+
+test "execute_raw attaches the method name to Api errors" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        http.ClientStubCtrl.on_post("/bot${TOKEN}/sendMessage", 403, r#"{"ok":false,"error_code":403,"description":"Forbidden: bot was blocked by the user"}"#)
+        let ok = try { let _ = bloodgram.transport.execute_raw(test_config(), TOKEN, "sendMessage", "{}", [], "B")?; false } catch { e => match e {
+            .Api(t) => t.method == "sendMessage" && t.kind() == bloodgram.errors.ApiErrorKind.Forbidden && e.method() == "sendMessage"
+            _ => false,
+        } }
+        assert ok
+    }
+}
+
+test "execute_raw transport errors never carry the bot token" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        http.ClientStubCtrl.on_error(http.Method.Post, http.StubMatch.Prefix { prefix: "/bot" }, http.RequestError.Transport { detail: "connection reset" })
+        let ok = try { let _ = bloodgram.transport.execute_raw(test_config(), TOKEN, "getMe", "{}", [], "B")?; false } catch { e => match e {
+            .Transport(ce) => !std.text.show(ce).contains(TOKEN) && !e.describe().contains(TOKEN) && ce.describe().contains("<redacted>")
+            _ => false,
+        } }
+        assert ok
+    }
+}

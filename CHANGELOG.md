@@ -13,6 +13,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Added state-group helpers `bloodgram.fsm.group_state`/`state_in_group` and `StateGroup` message/callback filters.
 - Added 7 tests covering strategy keys, destiny isolation, history cap, wizard transitions, reset options, registry validation and state-group filters.
 
+#### Error kind, method context and token-safe transport errors
+- Added `bloodgram.errors.ApiErrorKind` with `TelegramError.kind()` / `BotError.kind()` classification (retry_after/migrate parameters take precedence over the numeric code, mirroring aiogram's exception taxonomy) and a `method` field on `TelegramError` populated by `execute_raw`, exposed via `BotError.method()` and included in `BotError.describe()`.
+
+### Fixed
+- Transport errors no longer leak the bot token: HTTP client errors embed the request URL (`/bot<token>/<method>`), so `execute_raw` and `Bot.download_file` now redact the token from URLs, detail strings and UTF-8 response bodies (`bloodgram.errors.redact_transport_error`) before wrapping in `BotError.Transport`; `BotError.describe()` includes the redacted transport detail. Removed the `Show` derive from `BotConfig`, which carries the token. Regression tests cover redaction of request/response errors and token absence in stubbed transport failures.
 #### Deterministic audit tests
 - Added 4 deterministic audit tests: seeded 300-step fixed-window throttle oracle with clock rollback and invalid rules, nested generated attachment extraction for story/profile unions, repeated concurrent download order/request-count checks under `Tasks.Deterministic`, and exhaustive story active-period boundary validation.
 

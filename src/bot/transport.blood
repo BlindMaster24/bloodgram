@@ -90,9 +90,23 @@ pub fn execute_raw(
         fail bloodgram.errors.BotError.InvalidToken("token must be <digits>:<35 chars of [A-Za-z0-9_-]>")
     }
     let req = try { build_request(config, token, method, params_json, files, boundary)? } catch { _ => fail bloodgram.errors.BotError.BadResponse("could not build request") }
-    let resp = try { http.Client.execute(req)? } catch { e => fail bloodgram.errors.BotError.Transport(e) }
+    let resp = try { http.Client.execute(req)? } catch { e => fail bloodgram.errors.BotError.Transport(bloodgram.errors.redact_transport_error(e, token)) }
     let body = try { std.text.from_utf8_slice(resp.body)? } catch { _ => fail bloodgram.errors.BotError.BadResponse("response body is not UTF-8") }
-    parse_response(body, resp.status)?
+    try { parse_response(body, resp.status)? } catch { e => fail with_method(e, method) }
+}
+
+/// Attach the Bot API method name to an Api error for context.
+priv fn with_method(e: bloodgram.errors.BotError, method: str) -> bloodgram.errors.BotError {
+    match e {
+        .Api(t) => bloodgram.errors.BotError.Api(bloodgram.errors.TelegramError {
+            code: t.code,
+            description: t.description.clone(),
+            retry_after: t.retry_after,
+            migrate_to_chat_id: t.migrate_to_chat_id,
+            method: method.clone(),
+        })
+        other => other
+    }
 }
 
 /// Whether a failed request may be retried.
