@@ -281,10 +281,10 @@ priv fn accepted_entities(parsed: ParsedText) -> Vec<bloodgram.types.MessageEnti
         let e = candidates[i].clone()
         if !supported_kind(e.type.clone()) { continue }
         if e.offset < 0i64 || e.length <= 0i64 || span_end(e) > total { continue }
-        if utf16_slice(parsed.text.clone(), e.offset.to_u64(), e.length.to_u64()).is_none() { continue }
+        if utf16_slice(parsed.text, e.offset.to_u64(), e.length.to_u64()).is_none() { continue }
         let crosses = false
         for k in 0..accepted.len() {
-            if spans_cross(e.clone(), accepted[k].clone()) { crosses = true }
+            if spans_cross(e, accepted[k]) { crosses = true }
         }
         if !crosses { accepted.push(e.clone()) }
     }
@@ -332,7 +332,7 @@ priv fn build_range(text: str, entities: Vec<bloodgram.types.MessageEntity>, ind
         }
         if nested { continue }
         if e.offset > cursor {
-            let gap = utf16_slice(text.clone(), cursor.to_u64(), (e.offset - cursor).to_u64()) ?? ""
+            let gap = utf16_slice(text, cursor.to_u64(), (e.offset - cursor).to_u64()) ?? ""
             if gap.len() > 0u64 { nodes.push(plain(gap)) }
         }
         let inner_indices: Vec<u64> = Vec.new()
@@ -341,11 +341,13 @@ priv fn build_range(text: str, entities: Vec<bloodgram.types.MessageEntity>, ind
             let cand = entities[indices[q]].clone()
             if cand.offset >= e.offset && span_end(cand) <= span_end(e) { inner_indices.push(indices[q]) }
         }
-        let inner = build_range(text.clone(), entities.clone(), inner_indices, e.offset, span_end(e))
-        let children = if inner.len() > 0u64 {
+        let inner = build_range(text, entities, inner_indices, e.offset, span_end(e))
+        let children: Vec<TextNode> = if inner.len() > 0u64 {
             inner
         } else {
-            [plain(utf16_slice(text.clone(), e.offset.to_u64(), e.length.to_u64()) ?? "")]
+            let fallback: Vec<TextNode> = Vec.new()
+            fallback.push(plain(utf16_slice(text, e.offset.to_u64(), e.length.to_u64()) ?? ""))
+            fallback
         }
         nodes.push(node_for(e.clone(), children))
         cursor = span_end(e)

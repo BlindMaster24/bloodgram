@@ -176,19 +176,19 @@ pub fn reply_keyboard_builder() -> ReplyKeyboardBuilder {
 
 /// Builder seeded from existing inline markup, preserving its options.
 pub fn InlineKeyboardBuilder.from_markup(markup: bloodgram.types.InlineKeyboardMarkup) -> InlineKeyboardBuilder {
-    InlineKeyboardBuilder { rows: markup.inline_keyboard.clone(), force_reply: markup.force_reply.clone() }
+    InlineKeyboardBuilder { rows: markup.inline_keyboard.clone(), force_reply: markup.force_reply }
 }
 
 /// Builder seeded from existing reply markup, preserving its options.
 pub fn ReplyKeyboardBuilder.from_markup(markup: bloodgram.types.ReplyKeyboardMarkup) -> ReplyKeyboardBuilder {
     ReplyKeyboardBuilder {
         rows: markup.keyboard.clone(),
-        is_persistent: markup.is_persistent.clone(),
-        resize_keyboard: markup.resize_keyboard.clone(),
-        one_time_keyboard: markup.one_time_keyboard.clone(),
+        is_persistent: markup.is_persistent,
+        resize_keyboard: markup.resize_keyboard,
+        one_time_keyboard: markup.one_time_keyboard,
         input_field_placeholder: markup.input_field_placeholder.clone(),
-        selective: markup.selective.clone(),
-        force_reply: markup.force_reply.clone(),
+        selective: markup.selective,
+        force_reply: markup.force_reply,
     }
 }
 
@@ -468,7 +468,7 @@ pub fn InlineKeyboardBuilder.build(b: InlineKeyboardBuilder) -> bloodgram.types.
             validate_inline_button(b.rows[i][j].clone(), i == 0u64 && j == 0u64)?
         }
     }
-    bloodgram.types.InlineKeyboardMarkup { inline_keyboard: b.rows.clone(), force_reply: b.force_reply.clone() }
+    bloodgram.types.InlineKeyboardMarkup { inline_keyboard: b.rows.clone(), force_reply: b.force_reply }
 }
 
 /// Validate and build reply markup; fails with InvalidInput on Bot API limit violations.
@@ -490,11 +490,11 @@ pub fn ReplyKeyboardBuilder.build(b: ReplyKeyboardBuilder) -> bloodgram.types.Re
     }
     bloodgram.types.ReplyKeyboardMarkup {
         keyboard: b.rows.clone(),
-        is_persistent: b.is_persistent.clone(),
-        resize_keyboard: b.resize_keyboard.clone(),
-        one_time_keyboard: b.one_time_keyboard.clone(),
+        is_persistent: b.is_persistent,
+        resize_keyboard: b.resize_keyboard,
+        one_time_keyboard: b.one_time_keyboard,
         input_field_placeholder: b.input_field_placeholder.clone(),
-        selective: b.selective.clone(),
-        force_reply: b.force_reply.clone(),
+        selective: b.selective,
+        force_reply: b.force_reply,
     }
 }

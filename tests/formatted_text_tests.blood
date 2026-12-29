@@ -175,13 +175,13 @@ test "rendered entity spans stay inside the text across generated trees" {
     let alphabet: Vec<str> = ["a", "Ж", "😀", "👩‍💻", "e\u{301}", " ", "\n", "𝄞"]
     for _case in 0..120u64 {
         let rendered = bloodgram.util.render_text(fmt_tree(mut rng, alphabet, 3u64))
-        let total = bloodgram.util.utf16_len(rendered.text.clone()).to_i64()
+        let total = bloodgram.util.utf16_len(rendered.text).to_i64()
         for i in 0..rendered.entities.len() {
             let e = rendered.entities[i].clone()
             assert e.offset >= 0i64
             assert e.length > 0i64
             assert e.offset + e.length <= total
-            let slice = bloodgram.util.utf16_slice(rendered.text.clone(), e.offset.to_u64(), e.length.to_u64())
+            let slice = bloodgram.util.utf16_slice(rendered.text, e.offset.to_u64(), e.length.to_u64())
             assert slice.is_some()
         }
         let back = bloodgram.util.render_text(bloodgram.util.text_from_parsed(rendered.clone()))

@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Added `bloodgram.errors.ApiErrorKind` with `TelegramError.kind()` / `BotError.kind()` classification (retry_after/migrate parameters take precedence over the numeric code, mirroring aiogram's exception taxonomy) and a `method` field on `TelegramError` populated by `execute_raw`, exposed via `BotError.method()` and included in `BotError.describe()`.
 
 ### Fixed
+- Fixed keyboard and formatted-text integration on 0.0.26: removed redundant Option self-copies in keyboard builders, built fallback `Vec<TextNode>` explicitly in formatted range assembly, and removed loop clones; 482 tests.
 - Fixed integration issues in the new examples, handler metadata, and nested attach uploads: `MemoryRateLimiter` wiring in examples/tests/WebhookApp, typed `InputFileUnion` media fixtures, error propagation in metadata helpers, polling report cloning, and handler metadata HTTP assertion URLs.
 - Transport errors no longer leak the bot token: HTTP client errors embed the request URL (`/bot<token>/<method>`), so `execute_raw` and `Bot.download_file` now redact the token from URLs, detail strings and UTF-8 response bodies (`bloodgram.errors.redact_transport_error`) before wrapping in `BotError.Transport`; `BotError.describe()` includes the redacted transport detail. Removed the `Show` derive from `BotConfig`, which carries the token. Regression tests cover redaction of request/response errors and token absence in stubbed transport failures.
 #### Local Bot API server and test environment
