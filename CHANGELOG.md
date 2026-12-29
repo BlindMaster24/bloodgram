@@ -317,3 +317,4 @@ First public pre-alpha preview on Blood 0.0.23.
 [1.1.0]: https://github.com/BlindMaster24/bloodgram/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/BlindMaster24/bloodgram/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/BlindMaster24/bloodgram/releases/tag/v0.1.0
+- Examples: webhook callback answer + /start reply, FSM age validation + /cancel, inline chosen-result handler, with unit tests in the examples.

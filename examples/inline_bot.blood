@@ -46,6 +46,11 @@ priv fn on_inline_query(_ctx: bloodgram.dispatcher.EventContext, query: bloodgra
     }
 }
 
+priv fn on_chosen(_ctx: bloodgram.dispatcher.EventContext, chosen: bloodgram.types.ChosenInlineResult) -> bloodgram.dispatcher.HandlerOutput {
+    let _ = chosen
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
 /// Entry point: long-poll updates and answer inline queries.
 pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloodgram.errors.BotError } {
     let token = std.sys.Env.var_non_empty("TELEGRAM_BOT_TOKEN") ?? ""
@@ -57,6 +62,7 @@ pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloo
         let bot = bloodgram.bot.Bot.new(token)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.on_inline_query(bloodgram.dispatcher.InlineFilter.Any, on_inline_query)
+        d.on_chosen_inline_result(bloodgram.dispatcher.BasicFilter.Any, on_chosen)
         let _ = bloodgram.polling.run_polling(d, bot, bloodgram.polling.PollingConfig {}, 0)?
     }
 }

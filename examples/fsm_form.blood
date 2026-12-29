@@ -33,7 +33,32 @@ priv fn on_name(ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Mes
     out
 }
 
+/// Parse an age in 1..=150, or None when the text is not a valid age.
+pub fn parse_age(text: str) -> Option<i64> {
+    let trimmed = text.trim()
+    if trimmed.len() == 0 { return .None }
+    let value = 0i64
+    for ch in trimmed.chars() {
+        if ch < '0' || ch > '9' { return .None }
+        value = value * 10 + (ch.to_i64() - 48)
+        if value > 150 { return .None }
+    }
+    if value == 0 { .None } else { .Some(value) }
+}
+
+priv fn on_cancel(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let out = bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "Cancelled. Send /start to begin again.")
+    out.fsm.push(bloodgram.fsm.FsmChange.ClearData)
+    out.fsm.push(bloodgram.fsm.FsmChange.ClearState)
+    out
+}
+
 priv fn on_age(ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let age_text = msg.text ?? ""
+    match parse_age(age_text.clone()) {
+        .None => return bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "Please send your age as a number from 1 to 150, or /cancel."),
+        .Some(_) => {}
+    }
     let saved = match ctx.fsm_data.lookup("name") {
         .Some(v) => v.as_str() ?? "friend",
         .None => "friend",
@@ -57,8 +82,21 @@ pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloo
         let bot = bloodgram.bot.Bot.new(token)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "start" }, on_start)
+        d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "cancel" }, on_cancel)
         d.on_message(bloodgram.dispatcher.MessageFilter.Custom { func: in_name_step }, on_name)
         d.on_message(bloodgram.dispatcher.MessageFilter.Custom { func: in_age_step }, on_age)
         let _ = bloodgram.polling.run_polling(d, bot, bloodgram.polling.PollingConfig {}, 0)?
     }
+}
+
+test "a numeric age parses" {
+    assert parse_age("42") == .Some(42)
+}
+
+test "a non-numeric age is rejected" {
+    assert parse_age("old") == .None
+}
+
+test "an out-of-range age is rejected" {
+    assert parse_age("999") == .None
 }

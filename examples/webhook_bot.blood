@@ -5,12 +5,22 @@ namespace bloodgram.examples.webhook_bot
 
 priv fn on_message(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
     let text = msg.text ?? ""
-    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "webhook echo: ${text}")
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), reply_for(text.clone()))
+}
+
+/// Reply text for one incoming message text (pure, unit-tested below).
+pub fn reply_for(text: str) -> str {
+    if text == "/start" { "Send me any text and I will echo it over the webhook." } else { "webhook echo: ${text}" }
+}
+
+priv fn on_callback(_ctx: bloodgram.dispatcher.EventContext, cq: bloodgram.types.CallbackQuery) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.answer_callback(cq.id.clone(), .Some("webhook callback received"))
 }
 
 priv fn build_dispatcher() -> bloodgram.dispatcher.Dispatcher {
     let d = bloodgram.dispatcher.Dispatcher.new()
     d.on_message(bloodgram.dispatcher.MessageFilter.Any, on_message)
+    d.on_callback_query(bloodgram.dispatcher.CallbackFilter.Any, on_callback)
     d
 }
 
@@ -37,4 +47,12 @@ pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloo
         std.sys.Stdio.eprintln("listening on http://127.0.0.1:8080/webhook")
         http.serve(8080)?
     }
+}
+
+test "the webhook reply greets on start" {
+    assert reply_for("/start").len() > 0
+}
+
+test "the webhook reply echoes other text" {
+    assert reply_for("hi") == "webhook echo: hi"
 }
