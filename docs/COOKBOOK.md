@@ -471,6 +471,39 @@ provide { std.tasks.PoolTasks } {
 
 Use `std.tasks.Tasks.Deterministic` in tests for deterministic scheduling; use `std.tasks.PoolTasks` for real threaded I/O. The helper is optional: single-file `download_by_id` / `download_by_id_to` need no `std.tasks.Tasks` capability.
 
+## Per-chat and per-user throttling
+
+Use `MemoryRateLimiter` with `check_rate_limit` before dispatching updates in your effectful loop (or custom webhook layer). Tests can provide `std.sys.Clock.Test` and advance it deterministically:
+
+```blood
+provide { bloodgram.util.MemoryRateLimiter } {
+    let rule = bloodgram.util.RateLimitRule { limit: 3u64, window_ms: 5_000u64 }
+    let key = bloodgram.util.user_rate_limit_key(user_id)
+    let decision = bloodgram.util.check_rate_limit(key, rule)
+    if !decision.allowed {
+        // Optionally answer with a retry hint using decision.retry_after_ms
+    } else {
+        let _ = dispatcher.dispatch(bot, update)?
+    }
+}
+```
+
+Per-chat keys (`chat_rate_limit_key`) and combined chat+user keys (`user_chat_rate_limit_key`) are available too. For deterministic tests:
+
+```blood
+provide { bloodgram.util.MemoryRateLimiter, std.sys.Clock.Test } {
+    let rule = bloodgram.util.RateLimitRule { limit: 2u64, window_ms: 1000u64 }
+    let _ = bloodgram.util.check_rate_limit("user:1", rule)
+    let _ = bloodgram.util.check_rate_limit("user:1", rule)
+    let denied = bloodgram.util.check_rate_limit("user:1", rule)
+    assert !denied.allowed && denied.retry_after_ms == 1000u64
+    std.sys.Clock.Test.advance(std.time.millis(1000i64))
+    assert bloodgram.util.check_rate_limit("user:1", rule).allowed
+}
+```
+
+`MemoryRateLimiter` is backed by `std.sync.Shared<Mutex<Map>>` and is safe under `std.tasks.PoolTasks`; invalid rules are denied without allocating state, windows reset on expiry or clock rollback, and stale keys are pruned once the map grows beyond 1024 entries.
+
 ## Hardened multipart encoding
 
 ```blood

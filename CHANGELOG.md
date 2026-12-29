@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+#### Keyed rate limiting / throttling
+- Added `bloodgram.util.RateLimiter` shareable service and thread-safe `MemoryRateLimiter` layer implementing fixed-window limits (`RateLimitRule`, `RateLimitDecision`) with `check`, `reset`, `clear`; `check_rate_limit` uses `std.sys.Clock`, while explicit `now_ms` checks are deterministic without a clock.
+- Added user/chat/pair key helpers, invalid-rule denial, expiry/back-clock reset semantics, saturating window expiry and stale-bucket pruning beyond 1024 entries; 4 tests including `std.sys.Clock.Test.advance` and `PoolTasks` concurrency.
+- Documented that Dispatcher `fn` middleware cannot access ambient services; apply throttling in effectful loops/webhook layers around dispatch.
+
 #### Bounded concurrent downloads
 - Added `Bot.download_many_by_id(file_ids, max_concurrency = 4)` returning `Result<Vec<Vec<u8>>, BotError>` using `std.tasks.all_n` with cloned read-only `Bot` snapshots, order-preserving output, first-error cancellation and pre-flight validation (`max_concurrency == 0`, empty ids). Requires `std.tasks.Tasks`; works with `PoolTasks` and `Tasks.Deterministic`.
 - Added 4 concurrency tests and documented thread-safety/capability constraints (sequential handler dispatch intentionally not made concurrent).

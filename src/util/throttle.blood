@@ -1,0 +1,145 @@
+/// Keyed fixed-window rate limiting and throttling helpers.
+namespace bloodgram.util
+
+/// Fixed-window rate-limit rule: at most `limit` allowed actions per key per `window_ms` milliseconds.
+@derive(std.Show, std.Eq, Copy)
+pub struct RateLimitRule {
+    pub limit: u64
+    pub window_ms: u64
+}
+
+/// Result of one rate-limit acquisition attempt.
+@derive(std.Show, std.Eq, Copy)
+pub struct RateLimitDecision {
+    /// Whether the action is allowed now.
+    pub allowed: bool
+    /// Remaining allowed actions in the current window (0 when denied).
+    pub remaining: u64
+    /// Milliseconds until the next attempt can succeed (0 when allowed or rule invalid).
+    pub retry_after_ms: u64
+}
+
+/// Whether a rule has a positive limit and positive window.
+pub fn valid_rate_limit_rule(rule: RateLimitRule) -> bool {
+    rule.limit > 0u64 && rule.window_ms > 0u64
+}
+
+/// Key for a per-user rate limit.
+pub fn user_rate_limit_key(user_id: i64) -> str {
+    "user:${user_id}"
+}
+
+/// Key for a per-chat rate limit.
+pub fn chat_rate_limit_key(chat_id: i64) -> str {
+    "chat:${chat_id}"
+}
+
+/// Key for a combined per-chat-and-user rate limit.
+pub fn user_chat_rate_limit_key(chat_id: i64, user_id: i64) -> str {
+    "chat:${chat_id}:user:${user_id}"
+}
+
+@derive(std.Show, std.Eq, Copy)
+pub struct RateLimitBucket {
+    pub window_start_ms: u64
+    pub expires_at_ms: u64
+    pub count: u64
+}
+
+/// Shareable keyed fixed-window rate limiter service.
+pub shareable service RateLimiter default MemoryRateLimiter {
+    /// Acquire one permit for `key` at `now_ms` (monotonic milliseconds).
+    fn check(key: str, rule: RateLimitRule, now_ms: u64) -> RateLimitDecision
+    /// Reset all windows for one key.
+    fn reset(key: str)
+    /// Reset every keyed window.
+    fn clear()
+}
+
+/// In-memory thread-safe fixed-window rate limiter (bounded stale-entry pruning).
+pub layer MemoryRateLimiter: RateLimiter {
+    let store: std.sync.Shared<std.sync.Mutex<Map<str, RateLimitBucket>>> = std.sync.Shared.new_mutex<Map<str, RateLimitBucket>>(Map.new<str, RateLimitBucket>())
+
+    fn check(key: str, rule: RateLimitRule, now_ms: u64) -> RateLimitDecision {
+        if !valid_rate_limit_rule(rule) {
+            return RateLimitDecision { allowed: false, remaining: 0u64, retry_after_ms: 0u64 }
+        }
+        std.sync.Shared.with_mutex<Map<str, RateLimitBucket>, RateLimitDecision>(store, { mut m => {
+            let existing = m.lookup(key.clone())
+            let bucket = match existing {
+                .Some(value) => {
+                    let expired = now_ms >= value.expires_at_ms
+                    let backwards = now_ms < value.window_start_ms
+                    if expired || backwards {
+                        RateLimitBucket {
+                            window_start_ms: now_ms,
+                            expires_at_ms: now_ms.saturating_add(rule.window_ms),
+                            count: 0u64,
+                        }
+                    } else {
+                        value
+                    }
+                }
+                .None => RateLimitBucket {
+                    window_start_ms: now_ms,
+                    expires_at_ms: now_ms.saturating_add(rule.window_ms),
+                    count: 0u64,
+                },
+            }
+            let decision = if bucket.count >= rule.limit {
+                RateLimitDecision {
+                    allowed: false,
+                    remaining: 0u64,
+                    retry_after_ms: bucket.expires_at_ms.saturating_sub(now_ms),
+                }
+            } else {
+                let next_count = bucket.count + 1u64
+                m.insert(key.clone(), RateLimitBucket {
+                    window_start_ms: bucket.window_start_ms,
+                    expires_at_ms: bucket.expires_at_ms,
+                    count: next_count,
+                })
+                RateLimitDecision {
+                    allowed: true,
+                    remaining: rule.limit - next_count,
+                    retry_after_ms: 0u64,
+                }
+            }
+            if decision.allowed && m.len() > 1024u64 {
+                let stale: Vec<str> = []
+                let keys = m.keys_view()
+                for i in 0..keys.len() {
+                    match m.lookup(keys[i].clone()) {
+                        .Some(value) => if now_ms >= value.expires_at_ms { stale.push(keys[i].clone()) }
+                        .None => {}
+                    }
+                }
+                for i in 0..stale.len() {
+                    let _ = m.remove(stale[i].clone())
+                }
+            }
+            decision
+        } })
+    }
+
+    fn reset(key: str) {
+        std.sync.Shared.with_mutex<Map<str, RateLimitBucket>, ()>(store, { mut m => {
+            let _ = m.remove(key)
+        } })
+    }
+
+    fn clear() {
+        std.sync.Shared.with_mutex<Map<str, RateLimitBucket>, ()>(store, { mut m => {
+            let keys: Vec<str> = []
+            let view = m.keys_view()
+            for i in 0..view.len() { keys.push(view[i].clone()) }
+            for i in 0..keys.len() { let _ = m.remove(keys[i].clone()) }
+        } })
+    }
+}
+
+/// Check a rate limit using `std.sys.Clock` milliseconds.
+pub fn check_rate_limit(key: str, rule: RateLimitRule) -> RateLimitDecision needs { RateLimiter, std.sys.Clock } {
+    let now_ms = std.sys.Clock.now() / 1_000_000u64
+    RateLimiter.check(key, rule, now_ms)
+}

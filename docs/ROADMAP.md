@@ -57,6 +57,7 @@ Every release updates `CHANGELOG.md`, `package.blood`, `blood-resource.json`, RE
 - [x] Rich message/widget/profile helper batch: rich messages/drafts, interactive widgets, bot profile/commands, chat/default menu buttons — on agent/gram, unreleased.
 - [x] Nested story/profile upload extraction in generator plus validated story, ephemeral, guest, suggested-post, scoped-command, default-admin-rights and profile-photo helpers - on agent/gram, unreleased.
 - [x] Optional bounded concurrent download batch via `std.tasks.all_n` with PoolTasks and deterministic scheduler tests - on agent/gram, unreleased.
-- [ ] Per-chat/user throttling utility/middleware and further deterministic audits.
+- [x] Per-chat/user fixed-window rate limiter (`RateLimiter`/`MemoryRateLimiter`) with Clock.Test deterministic tests - on agent/gram, unreleased.
+- [ ] Final deterministic property/audit tests for new concurrency, throttling and helper work.
 
 Items move into `docs/PLAN.md` when actively scheduled.

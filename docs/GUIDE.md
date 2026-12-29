@@ -80,6 +80,29 @@ match result {
 - Each worker gets a cloned `Bot` snapshot and uses only immutable fields plus the thread-safe `http.Client`/`Clock` services; downloads are independent, so ordering across files does not matter beyond the returned vector order. No mutable cache (such as `get_me`) is touched by the batch.
 - `std.tasks.all_n` returns `.Ok(Vec)` in input order when all downloads succeed, or the first `.Err(BotError)`; the batch is bounded by `max_concurrency` (clamped internally by the task runtime).
 
+### Keyed rate limiting and throttling
+
+`bloodgram.util` provides a thread-safe fixed-window rate limiter service and deterministic-friendly helpers:
+
+```blood
+provide { bloodgram.util.MemoryRateLimiter } {
+    let rule = bloodgram.util.RateLimitRule { limit: 5u64, window_ms: 10_000u64 }
+    let key = bloodgram.util.user_chat_rate_limit_key(chat_id, user_id)
+    let decision = bloodgram.util.check_rate_limit(key.clone(), rule) // needs { RateLimiter, std.sys.Clock }
+    if !decision.allowed {
+        // drop or reply; decision.retry_after_ms tells how long until the next slot
+    }
+    bloodgram.util.RateLimiter.reset(key) // optional manual reset
+    bloodgram.util.RateLimiter.clear()    // clear all keys
+}
+```
+
+- `RateLimitRule { limit, window_ms }` allows at most `limit` accepted checks per key per fixed window; `limit == 0` or `window_ms == 0` are invalid and denied with `retry_after_ms == 0`.
+- `check_rate_limit(key, rule)` reads `std.sys.Clock.now()` nanoseconds and converts to milliseconds; tests can provide `std.sys.Clock.Test` and call `std.sys.Clock.Test.advance(std.time.millis(...))` for deterministic window-boundary checks. `RateLimiter.check(key, rule, now_ms)` accepts an explicit timestamp directly.
+- Decisions return `allowed`, `remaining` permits in the current window, and `retry_after_ms` (0 when allowed). Backwards timestamps reset the key's window; expired windows reset on the next check; `MemoryRateLimiter` prunes expired keys once the map exceeds 1024 entries and is protected by `std.sync.Mutex` (safe under `std.tasks.PoolTasks`).
+- Key helpers: `user_rate_limit_key(user_id)`, `chat_rate_limit_key(chat_id)`, `user_chat_rate_limit_key(chat_id, user_id)`.
+- Middleware constraint: Blood `fn` middleware/handler callbacks capture no ambient services, so Dispatcher `use_middleware` cannot call `Clock`/`RateLimiter` directly. Call `check_rate_limit` in effectful code around dispatch (polling loop, custom webhook layer) or use it in handlers that later gain effect support; the limiter is a pure keyed utility compatible with those call sites.
+
 ## 3. Dispatcher
 
 ```blood

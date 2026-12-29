@@ -1,0 +1,96 @@
+namespace bloodgram.tests
+
+priv fn throttle_concurrent_worker(id: u64) -> u64 needs { bloodgram.util.RateLimiter } {
+    let rule = bloodgram.util.RateLimitRule { limit: 50u64, window_ms: 1000u64 }
+    let allowed = 0u64
+    for _i in 0..20u64 {
+        let decision = bloodgram.util.RateLimiter.check("shared", rule, 0u64)
+        if decision.allowed { allowed += 1u64 }
+    }
+    allowed
+}
+
+test "fixed-window rate limiter enforces limits deterministically with test clock" {
+    provide { bloodgram.util.MemoryRateLimiter, std.sys.Clock.Test } {
+        let rule = bloodgram.util.RateLimitRule { limit: 2u64, window_ms: 1000u64 }
+        let d1 = bloodgram.util.check_rate_limit("chat:10", rule)
+        assert d1.allowed && d1.remaining == 1u64 && d1.retry_after_ms == 0u64
+        let d2 = bloodgram.util.check_rate_limit("chat:10", rule)
+        assert d2.allowed && d2.remaining == 0u64 && d2.retry_after_ms == 0u64
+        let d3 = bloodgram.util.check_rate_limit("chat:10", rule)
+        assert !d3.allowed && d3.remaining == 0u64 && d3.retry_after_ms == 1000u64
+        std.sys.Clock.Test.advance(std.time.millis(999i64))
+        let d4 = bloodgram.util.check_rate_limit("chat:10", rule)
+        assert !d4.allowed && d4.retry_after_ms == 1u64
+        std.sys.Clock.Test.advance(std.time.millis(1i64))
+        let d5 = bloodgram.util.check_rate_limit("chat:10", rule)
+        assert d5.allowed && d5.remaining == 1u64
+        std.sys.Clock.Test.advance(std.time.millis(1000i64))
+        let d6 = bloodgram.util.check_rate_limit("chat:10", rule)
+        assert d6.allowed && d6.remaining == 1u64
+    }
+}
+
+test "rate limiter keys are independent and support reset and clear" {
+    provide { bloodgram.util.MemoryRateLimiter, std.sys.Clock.Test } {
+        let rule = bloodgram.util.RateLimitRule { limit: 1u64, window_ms: 500u64 }
+        assert bloodgram.util.user_rate_limit_key(42i64) == "user:42"
+        assert bloodgram.util.chat_rate_limit_key(-10i64) == "chat:-10"
+        assert bloodgram.util.user_chat_rate_limit_key(-10i64, 42i64) == "chat:-10:user:42"
+        let user_key = bloodgram.util.user_rate_limit_key(42i64)
+        let chat_key = bloodgram.util.chat_rate_limit_key(-10i64)
+        let pair_key = bloodgram.util.user_chat_rate_limit_key(-10i64, 42i64)
+        assert bloodgram.util.check_rate_limit(user_key.clone(), rule).allowed
+        assert !bloodgram.util.check_rate_limit(user_key.clone(), rule).allowed
+        assert bloodgram.util.check_rate_limit(chat_key.clone(), rule).allowed
+        assert bloodgram.util.check_rate_limit(pair_key.clone(), rule).allowed
+        bloodgram.util.RateLimiter.reset(user_key.clone())
+        assert bloodgram.util.check_rate_limit(user_key.clone(), rule).allowed
+        bloodgram.util.RateLimiter.clear()
+        assert bloodgram.util.check_rate_limit(chat_key, rule).allowed
+        assert bloodgram.util.check_rate_limit(pair_key.clone(), rule).allowed
+        assert bloodgram.util.check_rate_limit(user_key, rule).allowed
+    }
+}
+
+test "rate limiter handles invalid rules, exact boundaries and clock rollback" {
+    provide { bloodgram.util.MemoryRateLimiter } {
+        assert bloodgram.util.valid_rate_limit_rule(bloodgram.util.RateLimitRule { limit: 1u64, window_ms: 1u64 })
+        assert !bloodgram.util.valid_rate_limit_rule(bloodgram.util.RateLimitRule { limit: 0u64, window_ms: 1000u64 })
+        assert !bloodgram.util.valid_rate_limit_rule(bloodgram.util.RateLimitRule { limit: 1u64, window_ms: 0u64 })
+        let invalid_limit = bloodgram.util.RateLimitRule { limit: 0u64, window_ms: 1000u64 }
+        let invalid_window = bloodgram.util.RateLimitRule { limit: 1u64, window_ms: 0u64 }
+        let d_bad = bloodgram.util.RateLimiter.check("invalid", invalid_limit, 0u64)
+        assert !d_bad.allowed && d_bad.retry_after_ms == 0u64
+        let d_win = bloodgram.util.RateLimiter.check("invalid", invalid_window, 0u64)
+        assert !d_win.allowed && d_win.retry_after_ms == 0u64
+        let valid = bloodgram.util.RateLimitRule { limit: 1u64, window_ms: 1000u64 }
+        assert bloodgram.util.RateLimiter.check("invalid", valid, 0u64).allowed
+        let edge = bloodgram.util.RateLimitRule { limit: 1u64, window_ms: 1u64 }
+        assert bloodgram.util.RateLimiter.check("edge", edge, 0u64).allowed
+        let edge_deny = bloodgram.util.RateLimiter.check("edge", edge, 0u64)
+        assert !edge_deny.allowed && edge_deny.retry_after_ms == 1u64
+        assert bloodgram.util.RateLimiter.check("edge", edge, 1u64).allowed
+        let backwards = bloodgram.util.RateLimitRule { limit: 1u64, window_ms: 1000u64 }
+        assert bloodgram.util.RateLimiter.check("back", backwards, 500u64).allowed
+        assert bloodgram.util.RateLimiter.check("back", backwards, 400u64).allowed
+        let near_max = std.u64.MAX - 10u64
+        assert bloodgram.util.RateLimiter.check("max", valid, near_max).allowed
+        let max_deny = bloodgram.util.RateLimiter.check("max", valid, near_max)
+        assert !max_deny.allowed && max_deny.retry_after_ms == 10u64
+    }
+}
+
+test "rate limiter is thread-safe under concurrent checks" {
+    provide { std.tasks.PoolTasks, bloodgram.util.MemoryRateLimiter } {
+        scope {
+            let t1 = fork { throttle_concurrent_worker(1u64) }
+            let t2 = fork { throttle_concurrent_worker(2u64) }
+            let t3 = fork { throttle_concurrent_worker(3u64) }
+            let r1 = std.tasks.Task.join_ok(move t1)
+            let r2 = std.tasks.Task.join_ok(move t2)
+            let r3 = std.tasks.Task.join_ok(move t3)
+            assert r1 + r2 + r3 == 50u64
+        }
+    }
+}
