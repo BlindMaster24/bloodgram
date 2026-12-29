@@ -3,6 +3,7 @@
 Chronological record of changes, the reason for each, and how it was verified. Newest entries at the bottom.
 
 ## 2026-12-25 — scaffold
+- i18n examples expansion: catalog example grew to English/Russian/Arabic (six Arabic CLDR forms) with help/language-picker/locale-code keys; new `i18n_bot` example wires the catalog into polling dispatch with per-update `language_code` resolution and `lang:<code>` callback language switching. Docs: GUIDE/COOKBOOK/examples README.
 - Created bloodgram workspace, package manifests, MIT license and CI workflow; pinned toolchain 0.0.23.
 
 ## 2026-12-27 — schema, generator and runtime foundation

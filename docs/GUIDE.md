@@ -241,7 +241,7 @@ Translations are ordinary Blood code, not a runtime catalog: define one enum of 
 - `PluralForms { zero, one, two, few, many, other }` holds the forms of one message (`other` is required, the rest fall back to it); `plural_message(locale, n, forms)` selects the form and interpolates `{count}`.
 - `format_message(template, args)` substitutes `{name}` placeholders from `MessageArg` values and leaves unknown placeholders untouched.
 
-See `examples/i18n_catalog.blood` for a complete English/Russian catalog with greeting interpolation, pluralized unread counts and `language_code` resolution.
+See `examples/i18n_catalog.blood` for a complete English/Russian/Arabic catalog with greeting interpolation, pluralized unread counts (Arabic exercises all six CLDR forms), help/language-picker keys, stable locale codes and `language_code` resolution. `examples/i18n_bot.blood` wires the catalog into a polling bot: it resolves the sender's `language_code` once per update, answers `/start` and `/help` in that locale, and switches language through a `/language` inline keyboard carrying `lang:<code>` callback data, confirming in the newly picked locale. Persisting a picked locale per user is application state (for example FSM data); the catalog itself stays pure code.
 
 ## 9. WebApp and Login Widget verification
 

@@ -1,0 +1,144 @@
+/// Localized long-polling bot example built on the typed i18n catalog.
+///
+/// The handler resolves the sender's Telegram `language_code` once per
+/// update through `bloodgram.examples.i18n_catalog` and answers in that
+/// locale; `/language` shows an inline keyboard whose buttons carry
+/// `lang:<code>` callback data, and picking one confirms in the new locale.
+/// Adding a locale to the catalog enum breaks compilation here too, because
+/// the keyboard is built from the same exhaustive locale list.
+///
+/// Run with TELEGRAM_BOT_TOKEN set in the environment.
+namespace bloodgram.examples.i18n_bot
+
+/// Inline keyboard with one button per catalog locale, labelled in each
+/// locale's own language.
+pub fn language_keyboard() -> bloodgram.types.InlineKeyboardMarkup {
+    let locales = [bloodgram.examples.i18n_catalog.AppLocale.En, bloodgram.examples.i18n_catalog.AppLocale.Ru, bloodgram.examples.i18n_catalog.AppLocale.Ar]
+    let row = Vec<bloodgram.types.InlineKeyboardButton>.new()
+    for i in 0..locales.len() {
+        let app_locale = locales[i]
+        row.push(bloodgram.util.inline_button(
+            bloodgram.examples.i18n_catalog.language_name(app_locale),
+            "lang:${bloodgram.examples.i18n_catalog.locale_code(app_locale)}",
+        ))
+    }
+    bloodgram.util.inline_keyboard([row])
+}
+
+/// Send-message action with an inline keyboard attached.
+priv fn text_with_keyboard(chat_id: i64, text: str, markup: bloodgram.types.InlineKeyboardMarkup) -> bloodgram.dispatcher.Action {
+    let params = bloodgram.methods.SendMessage {
+        chat_id: .Some(bloodgram.types.ChatIdUnion.Integer(chat_id)),
+        text: text.clone(),
+        reply_markup: .Some(bloodgram.types.ReplyMarkupUnion.InlineKeyboardMarkup(markup.clone())),
+    }
+    bloodgram.dispatcher.Action.call("sendMessage", params)
+}
+
+/// Output for `/start`: localized greeting plus the language keyboard.
+pub fn start_output(app_locale: bloodgram.examples.i18n_catalog.AppLocale, name: str, chat_id: i64) -> bloodgram.dispatcher.HandlerOutput {
+    let text = "${bloodgram.examples.i18n_catalog.greeting(app_locale, name)}\n${bloodgram.examples.i18n_catalog.choose_language(app_locale)}"
+    bloodgram.dispatcher.HandlerOutput {
+        result: .Handled,
+        actions: [text_with_keyboard(chat_id, text, language_keyboard())],
+    }
+}
+
+/// Locale picked by a `lang:<code>` callback, or `.None` for other data.
+pub fn locale_from_callback(data: Option<str>) -> Option<bloodgram.examples.i18n_catalog.AppLocale> {
+    let value = data ?? ""
+    if !value.starts_with("lang:") { return .None }
+    bloodgram.examples.i18n_catalog.locale_from_code(value[5u64..value.len()])
+}
+
+priv fn sender_locale(msg: bloodgram.types.Message) -> bloodgram.examples.i18n_catalog.AppLocale {
+    match msg.from.clone() {
+        .Some(user) => bloodgram.examples.i18n_catalog.resolve_app_locale(user.language_code.clone())
+        .None => bloodgram.examples.i18n_catalog.AppLocale.En
+    }
+}
+
+priv fn sender_name(msg: bloodgram.types.Message) -> str {
+    match msg.from.clone() {
+        .Some(user) => user.first_name.clone()
+        .None => ""
+    }
+}
+
+priv fn on_message(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let app_locale = sender_locale(msg.clone())
+    let text = msg.text.clone() ?? ""
+    if text.starts_with("/start") {
+        return start_output(app_locale, sender_name(msg.clone()), msg.chat.id)
+    }
+    if text.starts_with("/language") {
+        return bloodgram.dispatcher.HandlerOutput {
+            result: .Handled,
+            actions: [text_with_keyboard(msg.chat.id, bloodgram.examples.i18n_catalog.choose_language(app_locale), language_keyboard())],
+        }
+    }
+    bloodgram.dispatcher.HandlerOutput.text(
+        bloodgram.types.ChatIdUnion.Integer(msg.chat.id),
+        bloodgram.examples.i18n_catalog.help_text(app_locale),
+    )
+}
+
+priv fn on_language_pick(_ctx: bloodgram.dispatcher.EventContext, cq: bloodgram.types.CallbackQuery) -> bloodgram.dispatcher.HandlerOutput {
+    let picked = locale_from_callback(cq.data.clone())
+    let app_locale = match picked {
+        .Some(app_locale) => app_locale
+        .None => return bloodgram.dispatcher.HandlerOutput.answer_callback(cq.id.clone())
+    }
+    let confirmation = bloodgram.examples.i18n_catalog.language_switched(app_locale)
+    let actions: Vec<bloodgram.dispatcher.Action> = [bloodgram.dispatcher.Action.answer_callback(cq.id.clone(), .Some(confirmation.clone()))]
+    match cq.message.clone() {
+        .Some(bloodgram.types.MaybeInaccessibleMessageUnion.Message(message)) => {
+            actions.push(bloodgram.dispatcher.Action.edit_text(
+                bloodgram.types.ChatIdUnion.Integer(message.chat.id),
+                message.message_id,
+                confirmation,
+            ))
+        }
+        _ => {}
+    }
+    bloodgram.dispatcher.HandlerOutput { result: .Handled, actions }
+}
+
+/// Entry point: long-poll Telegram updates and answer in the sender locale.
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloodgram.errors.BotError } {
+    let token = std.sys.Env.var_non_empty("TELEGRAM_BOT_TOKEN") ?? ""
+    if token.len() == 0 {
+        std.sys.Stdio.eprintln("set TELEGRAM_BOT_TOKEN to run the i18n bot")
+        return
+    }
+    provide { http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let bot = bloodgram.bot.Bot.new(token)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, on_message)
+        d.on_callback_query(bloodgram.dispatcher.CallbackFilter.Prefix { prefix: "lang:" }, on_language_pick)
+        let _ = bloodgram.polling.run_polling(d, bot, bloodgram.polling.PollingConfig {}, 0)?
+    }
+}
+
+test "the language keyboard offers every catalog locale" {
+    let markup = language_keyboard()
+    assert markup.inline_keyboard.len() == 1u64
+    assert markup.inline_keyboard[0].len() == 3u64
+    assert markup.inline_keyboard[0][1].callback_data == .Some("lang:ru")
+}
+
+test "callback data round-trips through locale codes" {
+    assert locale_from_callback(.Some("lang:ar")) == .Some(bloodgram.examples.i18n_catalog.AppLocale.Ar)
+    assert locale_from_callback(.Some("lang:fr")) == .None
+    assert locale_from_callback(.Some("other")) == .None
+    assert locale_from_callback(.None) == .None
+}
+
+test "the start output greets in the sender locale with a keyboard" {
+    let out = start_output(bloodgram.examples.i18n_catalog.AppLocale.Ru, "Sergey", 42i64)
+    assert out.actions.len() == 1u64
+    let is_localized = match out.actions[0].clone() {
+        bloodgram.dispatcher.Action.Call { method, params_json, .. } => method == "sendMessage" && params_json.contains("Привет, Sergey!") && params_json.contains("lang:ar"),
+    }
+    assert is_localized
+}

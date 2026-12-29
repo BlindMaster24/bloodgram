@@ -838,3 +838,15 @@ let forms = bloodgram.util.PluralForms {
 let text = bloodgram.util.plural_message(
     bloodgram.util.Locale { language: "ru", territory: .None }, count, forms)
 ```
+
+In a bot, resolve the locale once per update from the sender and pass it to
+every message function; never keep an ambient "current language". A
+language picker is an inline keyboard whose buttons are labelled in each
+target locale's own name and carry stable callback data such as `lang:ru`;
+the callback handler maps the code back to the catalog enum and confirms in
+the new locale. `examples/i18n_bot.blood` is the complete version:
+
+```blood
+let app_locale = bloodgram.examples.i18n_catalog.resolve_app_locale(user.language_code)
+let greeting = bloodgram.examples.i18n_catalog.greeting(app_locale, user.first_name)
+```

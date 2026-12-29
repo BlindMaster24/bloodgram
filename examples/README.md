@@ -13,6 +13,8 @@ Each example is a runnable Blood program under the `bloodgram.examples` package.
 | `media_bot` | `blood build bloodgram.examples.media_bot.main -o media_bot` | `/photo` sends one photo by URL, `/album` sends a two-photo media group. Requires `TELEGRAM_BOT_TOKEN`. |
 | `keyboard_bot` | `blood build bloodgram.examples.keyboard_bot.main -o keyboard_bot` | `/menu` inline vote keyboard, callback-query answers and a logging middleware. Requires `TELEGRAM_BOT_TOKEN`. |
 | `i18n_catalog` | `blood build bloodgram.examples.i18n_catalog.main -o i18n_catalog` | Exhaustive English/Russian message catalog: missing translations are compile errors, CLDR plurals, `language_code` resolution. No token needed. |
+| `i18n_catalog` | `blood build bloodgram.examples.i18n_catalog.main -o i18n_catalog` | Exhaustive English/Russian/Arabic message catalog: missing translations are compile errors, CLDR plurals (including Arabic six forms), `language_code` resolution, locale codes/names. No token needed. |
+| `i18n_bot` | `blood build bloodgram.examples.i18n_bot.main -o i18n_bot` | Localized polling bot on the catalog: answers in the sender's `language_code`, `/language` inline keyboard switches locale via `lang:<code>` callbacks. Requires `TELEGRAM_BOT_TOKEN`. |
 
 `doc_snippets.blood` is not a runnable bot: it mirrors every GUIDE/COOKBOOK snippet so `blood check` proves the documented code compiles against the API. Keep it in sync when editing those docs.
 

@@ -1,4 +1,4 @@
-/// Exhaustive two-locale message catalog example.
+/// Exhaustive three-locale message catalog example.
 ///
 /// Translations are ordinary Blood code: one enum of shipped locales and one
 /// function per message key with an exhaustive `match`. Adding a locale
@@ -14,6 +14,7 @@ namespace bloodgram.examples.i18n_catalog
 pub enum AppLocale {
     En
     Ru
+    Ar
 }
 
 /// The Blood locale behind each catalog locale, for plural rules.
@@ -21,12 +22,13 @@ pub fn locale_of(app_locale: AppLocale) -> bloodgram.util.Locale {
     match app_locale {
         .En => bloodgram.util.Locale { language: "en", territory: .Some("US") }
         .Ru => bloodgram.util.Locale { language: "ru", territory: .None }
+        .Ar => bloodgram.util.Locale { language: "ar", territory: .None }
     }
 }
 
 /// Every locale the catalog ships, for `resolve_locale`.
 pub fn available_locales() -> Vec<bloodgram.util.Locale> {
-    [locale_of(.En), locale_of(.Ru)]
+    [locale_of(.En), locale_of(.Ru), locale_of(.Ar)]
 }
 
 /// Resolve a Telegram `language_code` to a catalog locale, defaulting to
@@ -34,6 +36,7 @@ pub fn available_locales() -> Vec<bloodgram.util.Locale> {
 pub fn resolve_app_locale(language_code: Option<str>) -> AppLocale {
     let resolved = bloodgram.util.resolve_locale(language_code, available_locales(), locale_of(.En))
     if resolved.language == "ru" { return .Ru }
+    if resolved.language == "ar" { return .Ar }
     .En
 }
 
@@ -42,6 +45,7 @@ pub fn greeting(app_locale: AppLocale, name: str) -> str {
     let template = match app_locale {
         .En => "Hello, {name}!"
         .Ru => "Привет, {name}!"
+        .Ar => "مرحبًا، {name}!"
     }
     bloodgram.util.format_message(template, [bloodgram.util.MessageArg { name: "name", value: name.clone() }])
 }
@@ -65,13 +69,76 @@ pub fn unread_messages(app_locale: AppLocale, count: u64) -> str {
             many: .Some("{count} непрочитанных сообщений"),
             other: "{count} непрочитанных сообщений",
         }
+        .Ar => bloodgram.util.PluralForms {
+            zero: .Some("لا رسائل غير مقروءة"),
+            one: .Some("رسالة واحدة غير مقروءة"),
+            two: .Some("رسالتان غير مقروءتين"),
+            few: .Some("{count} رسائل غير مقروءة"),
+            many: .Some("{count} رسالة غير مقروءة"),
+            other: "{count} رسالة غير مقروءة",
+        }
     }
     bloodgram.util.plural_message(locale_of(app_locale), count, forms)
 }
 
-/// Entry point that prints the catalog in both locales; needs no bot token.
+/// Short help text listing the bot commands.
+pub fn help_text(app_locale: AppLocale) -> str {
+    match app_locale {
+        .En => "Commands: /start greets you, /help shows this text, /language switches the interface language."
+        .Ru => "Команды: /start — приветствие, /help — эта справка, /language — смена языка интерфейса."
+        .Ar => "الأوامر: /start للترحيب، /help لعرض هذه المساعدة، /language لتغيير لغة الواجهة."
+    }
+}
+
+/// Prompt shown above the language-picker keyboard.
+pub fn choose_language(app_locale: AppLocale) -> str {
+    match app_locale {
+        .En => "Choose your language:"
+        .Ru => "Выберите язык:"
+        .Ar => "اختر لغتك:"
+    }
+}
+
+/// The locale's own name, for language-picker buttons. Button labels use the
+/// target locale's name so users can find their language before switching.
+pub fn language_name(app_locale: AppLocale) -> str {
+    match app_locale {
+        .En => "English"
+        .Ru => "Русский"
+        .Ar => "العربية"
+    }
+}
+
+/// Stable callback-data suffix for a locale, for example `lang:ru`.
+pub fn locale_code(app_locale: AppLocale) -> str {
+    match app_locale {
+        .En => "en"
+        .Ru => "ru"
+        .Ar => "ar"
+    }
+}
+
+/// Inverse of `locale_code`; `.None` for unknown codes.
+pub fn locale_from_code(code: str) -> Option<AppLocale> {
+    if code == "en" { return .Some(.En) }
+    if code == "ru" { return .Some(.Ru) }
+    if code == "ar" { return .Some(.Ar) }
+    .None
+}
+
+/// Confirmation shown after the user picks a language.
+pub fn language_switched(app_locale: AppLocale) -> str {
+    let template = match app_locale {
+        .En => "Language switched to {language}."
+        .Ru => "Язык переключён на {language}."
+        .Ar => "تم تغيير اللغة إلى {language}."
+    }
+    bloodgram.util.format_message(template, [bloodgram.util.MessageArg { name: "language", value: language_name(app_locale) }])
+}
+
+/// Entry point that prints the catalog in all locales; needs no bot token.
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    for code in ["en-US", "ru-RU", "fr-FR"] {
+    for code in ["en-US", "ru-RU", "ar-EG", "fr-FR"] {
         let app_locale = resolve_app_locale(.Some(code.clone()))
         std.sys.Stdio.write_out("${code}: ${greeting(app_locale, "Sergey")} ${unread_messages(app_locale, 5u64)}\n")?
     }
@@ -80,11 +147,12 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
 test "the catalog resolves Telegram language codes with English fallback" {
     assert resolve_app_locale(.Some("ru-RU")) == .Ru
     assert resolve_app_locale(.Some("en-GB")) == .En
+    assert resolve_app_locale(.Some("ar-EG")) == .Ar
     assert resolve_app_locale(.Some("fr-FR")) == .En
     assert resolve_app_locale(.None) == .En
 }
 
-test "the catalog greets and pluralizes in both locales" {
+test "the catalog greets and pluralizes in all locales" {
     assert greeting(.En, "Sergey") == "Hello, Sergey!"
     assert greeting(.Ru, "Sergey") == "Привет, Sergey!"
     assert unread_messages(.En, 1u64) == "1 unread message"
@@ -92,4 +160,19 @@ test "the catalog greets and pluralizes in both locales" {
     assert unread_messages(.Ru, 1u64) == "1 непрочитанное сообщение"
     assert unread_messages(.Ru, 3u64) == "3 непрочитанных сообщения"
     assert unread_messages(.Ru, 12u64) == "12 непрочитанных сообщений"
+    assert greeting(.Ar, "Sergey") == "مرحبًا، Sergey!"
+    assert unread_messages(.Ar, 0u64) == "لا رسائل غير مقروءة"
+    assert unread_messages(.Ar, 2u64) == "رسالتان غير مقروءتين"
+    assert unread_messages(.Ar, 5u64) == "5 رسائل غير مقروءة"
+    assert unread_messages(.Ar, 20u64) == "20 رسالة غير مقروءة"
+}
+
+test "the catalog round-trips locale codes and names every locale" {
+    assert locale_from_code(locale_code(.En)) == .Some(.En)
+    assert locale_from_code(locale_code(.Ru)) == .Some(.Ru)
+    assert locale_from_code(locale_code(.Ar)) == .Some(.Ar)
+    assert locale_from_code("fr") == .None
+    assert language_name(.Ru) == "Русский"
+    assert language_switched(.En) == "Language switched to English."
+    assert help_text(.Ru).contains("/language")
 }

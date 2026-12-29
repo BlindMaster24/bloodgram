@@ -31,6 +31,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 #### FSM storage robustness
 - RESP decoder rejects bulk/array lengths below -1 and non-canonical integers (leading zeros, `-0`); Redis storage fails closed on unexpected reply shapes instead of treating them as empty records or successful writes.
 - `clear_data` and `set_state(None)` on an absent record no longer create an empty record in Memory, SQLite or Redis storage, so `load` consistently returns `None` across backends. Added 4 regression tests.
+#### i18n examples expansion
+- Expanded `examples/i18n_catalog.blood` to three locales (English/Russian/Arabic, Arabic covering all six CLDR plural forms) with help, language-picker, locale name/code and language-switched message keys.
+- Added `examples/i18n_bot.blood`: localized polling bot resolving the sender `language_code` per update, `/start` greeting with language keyboard, `/language` picker and `lang:<code>` callback switching with confirmation in the new locale.
 
 ### Changed
 #### Nested attach:// typed uploads
