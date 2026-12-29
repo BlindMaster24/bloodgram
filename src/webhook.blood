@@ -61,7 +61,7 @@ priv fn webhook_state_new(move bot: bloodgram.bot.Bot, move secret: str) -> std.
 /// http.App layer serving POST /webhook with the X-Telegram-Bot-Api-Secret-Token check.
 ///
 /// Needs a `WebhookRouter` layer that builds the dispatcher for each request.
-pub layer WebhookApp(move bot: bloodgram.bot.Bot, move secret: str): http.App needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, WebhookRouter } {
+pub layer WebhookApp(move bot: bloodgram.bot.Bot, move secret: str): http.App needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter, WebhookRouter } {
     let state: std.sync.Shared<std.sync.Mutex<WebhookState>> = webhook_state_new(move bot, move secret)
 
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {

@@ -44,7 +44,7 @@ test "paid media and sticker attachments collect nested files" {
 
 test "nested media string fields round trip through JSON" {
     let media = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: .String("file-id") })
-    let encoded = std.json.encode(media.clone())
+    let encoded = std.json.encode(media)
     assert encoded.contains("\"media\":\"file-id\"")
     let decoded = std.json.decode<bloodgram.types.InputMediaUnion>(encoded)?
     let ok = match decoded { .InputMediaPhoto(v) => match v.media { .String(s) => s == "file-id", .File(_) => false }, _ => false }

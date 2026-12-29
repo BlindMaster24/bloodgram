@@ -410,7 +410,7 @@ priv fn answer_for_meta(b: bloodgram.bot.Bot, global_enabled: bool, meta: Handle
                 1u64
             }
         },
-        .None => auto_answer_callback(b, global_enabled, callback_id),
+        .None => auto_answer_callback(b, global_enabled, callback_id)?,
     }
 }
 

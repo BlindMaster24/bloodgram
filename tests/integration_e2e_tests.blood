@@ -224,7 +224,7 @@ test "end-to-end WebhookApp with SQLite FSM persists scenes across stateless req
         let dir = std.r#test.TempDir.with_prefix("bloodgram_e2e")?
         defer std.r#test.TempDir.close_quiet(move dir)
         let path = std.path.join(std.r#test.TempDir.path(dir), "e2e.db")
-        provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.SqliteStorage(path.clone()), ItWebhookRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(IT_TOKEN), "hook-secret") } {
+        provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.SqliteStorage(path.clone()), bloodgram.util.MemoryRateLimiter, ItWebhookRouter, bloodgram.webhook.WebhookApp(bloodgram.bot.Bot.new(IT_TOKEN), "hook-secret") } {
             it_stub_routes()
             let key = bloodgram.fsm.key_for(.UserInChat, 123456i64, 10i64, 42i64, 0i64)
             let r1 = http.call(http.Method.Post, "/webhook", "X-Telegram-Bot-Api-Secret-Token: hook-secret", IT_START_BODY)
@@ -261,7 +261,7 @@ test "end-to-end WebhookApp with SQLite FSM persists scenes across stateless req
 }
 
 test "end-to-end nested router with Redis FSM persists state across dispatcher instances" {
-    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, ItRedis } {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, ItRedis, bloodgram.util.MemoryRateLimiter } {
         provide { bloodgram.fsm.RedisFsmStorage("e2e:") } {
             it_stub_routes()
             let bot = bloodgram.bot.Bot.new(IT_TOKEN)

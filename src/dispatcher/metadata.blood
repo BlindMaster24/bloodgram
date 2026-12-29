@@ -164,5 +164,5 @@ pub fn sync_commands(b: bloodgram.bot.Bot, d: Dispatcher, scope: Option<bloodgra
 
 /// Publish this router's collected commands with setMyCommands and return the synced list.
 pub fn Router.sync_commands(r: Router, b: bloodgram.bot.Bot, scope: Option<bloodgram.types.BotCommandScopeUnion> = .None, language_code: Option<str> = .None) -> Vec<bloodgram.types.BotCommand> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    sync_commands(b, r.dispatcher.clone(), scope, language_code)
+    sync_commands(b, r.dispatcher.clone(), scope, language_code)?
 }

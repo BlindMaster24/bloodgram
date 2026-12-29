@@ -40,7 +40,7 @@ test "generated wrappers cover new Bot API 10.5 method families" {
         let cid = bloodgram.types.ChatIdUnion.Integer(10)
         let _ = b.send_widget(bloodgram.methods.SendWidget { chat_id: cid.clone(), html: "<b>hi</b>", caption: Option.Some("widget-cap") })?
         let _ = b.send_shared_widget(bloodgram.methods.SendSharedWidget { chat_id: cid.clone(), widget_id: "wid-1" })?
-        let paid_photo = bloodgram.types.InputPaidMediaUnion.InputPaidMediaPhoto(bloodgram.types.InputPaidMediaPhoto { type: "photo", media: "https://x/paid.jpg" })
+        let paid_photo = bloodgram.types.InputPaidMediaUnion.InputPaidMediaPhoto(bloodgram.types.InputPaidMediaPhoto { type: "photo", media: bloodgram.types.InputFileUnion.String("https://x/paid.jpg") })
         let _ = b.send_paid_media(bloodgram.methods.SendPaidMedia { chat_id: cid.clone(), star_count: 25i64, media: [paid_photo] })?
         let rich = bloodgram.types.InputRichMessage { markdown: Option.Some("**hi**") }
         let _ = b.send_rich_message(bloodgram.methods.SendRichMessage { chat_id: Option.Some(cid.clone()), rich_message: rich.clone() })?
@@ -64,7 +64,7 @@ test "generated wrappers cover new Bot API 10.5 method families" {
         let story_content = bloodgram.types.InputStoryContentUnion.InputStoryContentPhoto(bloodgram.types.InputStoryContentPhoto { type: "photo", photo: bloodgram.types.InputFileUnion.String("https://x/s.jpg") })
         let story = b.post_story(bloodgram.methods.PostStory { business_connection_id: "bc-1", content: story_content, active_period: 86_400i64 })?
         assert story.id == 5i64
-        let edit_media = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: "https://x/e.jpg" })
+        let edit_media = bloodgram.types.InputMediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto { type: "photo", media: bloodgram.types.InputFileUnion.String("https://x/e.jpg") })
         let edited = b.edit_message_media(bloodgram.methods.EditMessageMedia { chat_id: Option.Some(cid.clone()), message_id: Option.Some(5i64), media: edit_media })?
         let edited_id = match edited { .Message(m) => m.message_id, .Bool(_) => -1i64 }
         assert edited_id == 7i64

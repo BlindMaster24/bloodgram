@@ -13,12 +13,12 @@ pub fn album_media() -> Vec<bloodgram.types.MediaUnion> {
     [
         bloodgram.types.MediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto {
             type: "photo",
-            media: photo_url("bloodgram-one"),
+            media: bloodgram.types.InputFileUnion.String(photo_url("bloodgram-one")),
             caption: .Some("First photo of the album"),
         }),
         bloodgram.types.MediaUnion.InputMediaPhoto(bloodgram.types.InputMediaPhoto {
             type: "photo",
-            media: photo_url("bloodgram-two"),
+            media: bloodgram.types.InputFileUnion.String(photo_url("bloodgram-two")),
         }),
     ]
 }
@@ -53,7 +53,7 @@ pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloo
         std.sys.Stdio.eprintln("set TELEGRAM_BOT_TOKEN to run the media bot")
         return
     }
-    provide { http.Client.Host, bloodgram.fsm.MemoryStorage } {
+    provide { http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let bot = bloodgram.bot.Bot.new(token)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "photo" }, on_photo)
