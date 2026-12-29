@@ -1,0 +1,235 @@
+namespace bloodgram.tests
+
+const COV_TOKEN: str = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+const COV_SEND_JSON: str = r#"{"ok":true,"result":{"message_id":7,"date":1700000000,"chat":{"id":10,"type":"private"},"text":"ack"}}"#
+
+priv fn cov_msg_update(id: i64, text: str) -> bloodgram.types.Update {
+    let msg = bloodgram.types.Message { message_id: 5, date: 1, chat: bloodgram.types.Chat { id: 10, type: "private" }, text: .Some(text.clone()) }
+    bloodgram.types.Update { update_id: id, message: .Some(msg) }
+}
+
+priv fn cov_h_stop(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput { result: .Stop, actions: [bloodgram.dispatcher.Action.call("sendMessage", bloodgram.methods.SendMessage { text: "stopped", chat_id: .Some(bloodgram.types.ChatIdUnion.Integer(10)) })] }
+}
+
+priv fn cov_h_second(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(10), "second")
+}
+
+priv fn cov_action_method(action: bloodgram.dispatcher.Action) -> str {
+    match action { .Call { method, .. } => method.clone() }
+}
+
+priv fn cov_action_json(action: bloodgram.dispatcher.Action) -> str {
+    match action { .Call { params_json, .. } => params_json.clone() }
+}
+
+test "polling backoff clamps an initial delay above the maximum" {
+    let cfg = bloodgram.polling.PollingConfig { backoff_initial_ms: 9000, backoff_max_ms: 8000 }
+    assert bloodgram.polling.polling_backoff_ms(cfg, 0, 1000) == 8000
+    assert bloodgram.polling.polling_backoff_ms(cfg, 5, 1000) == 8000
+}
+
+test "polling backoff stays at the maximum for huge attempt counts" {
+    let cfg = bloodgram.polling.PollingConfig { backoff_initial_ms: 3, backoff_max_ms: 100 }
+    assert bloodgram.polling.polling_backoff_ms(cfg, 1000000, 1000) == 100
+    assert bloodgram.polling.polling_backoff_ms(cfg, 1000000, 0) == 50
+}
+
+test "polling backoff is zero when either bound is zero" {
+    let no_initial = bloodgram.polling.PollingConfig { backoff_initial_ms: 0, backoff_max_ms: 8000 }
+    assert bloodgram.polling.polling_backoff_ms(no_initial, 0, 1000) == 0
+    let no_max = bloodgram.polling.PollingConfig { backoff_initial_ms: 1000, backoff_max_ms: 0 }
+    assert bloodgram.polling.polling_backoff_ms(no_max, 0, 1000) == 0
+}
+
+test "polling backoff jitter interpolates within the upper half" {
+    let cfg = bloodgram.polling.PollingConfig { backoff_initial_ms: 1001, backoff_max_ms: 100000 }
+    assert bloodgram.polling.polling_backoff_ms(cfg, 0, 0) == 501
+    assert bloodgram.polling.polling_backoff_ms(cfg, 0, 500) == 751
+    assert bloodgram.polling.polling_backoff_ms(cfg, 0, 1000) == 1001
+}
+
+test "load_offset rejects empty, overflowing and trailing-junk contents" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.write_atomic("offset.txt", std.bytes.of_str(""))?
+        assert bloodgram.polling.load_offset("offset.txt")? == Option<i64>.None
+        std.sys.Fs.write_atomic("offset.txt", std.bytes.of_str("99999999999999999999999"))?
+        assert bloodgram.polling.load_offset("offset.txt")? == Option<i64>.None
+        std.sys.Fs.write_atomic("offset.txt", std.bytes.of_str("42junk"))?
+        assert bloodgram.polling.load_offset("offset.txt")? == Option<i64>.None
+        std.sys.Fs.write_atomic("offset.txt", std.bytes.of_str("  -7\n"))?
+        assert bloodgram.polling.load_offset("offset.txt")? == Option<i64>.Some(-7)
+    }
+}
+
+test "polling control duplicates share the stop flag and close independently" {
+    let control = bloodgram.polling.PollingControl.new()
+    let handle = control.duplicate()
+    assert !control.stop_requested()
+    handle.request_stop()
+    handle.request_stop()
+    assert control.stop_requested()
+    handle.close()
+    assert control.stop_requested()
+    control.close()
+}
+
+test "poll_once keeps the offset and sends explicit config on an empty batch" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${COV_TOKEN}/getUpdates", 200, r#"{"ok":true,"result":[]}"#)
+        let bot = bloodgram.bot.Bot.new(COV_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, cov_h_second)
+        let cfg = bloodgram.polling.PollingConfig { timeout_secs: 5, limit: 3, allowed_updates: .Some(["poll"]) }
+        let out = bloodgram.polling.poll_once(d, bot, cfg, 99)?
+        assert out.reports.len() == 0
+        assert out.errors == 0
+        assert out.next_offset == 99
+        let reqs = http.ClientStubCtrl.requests()
+        let sent = match reqs[0].body { .Json { data } => data.contains("\"timeout\":5") && data.contains("\"limit\":3") && data.contains("\"allowed_updates\":[\"poll\"]"), _ => false }
+        assert sent
+    }
+}
+
+test "poll_once advances past the largest id even when updates arrive out of order" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${COV_TOKEN}/getUpdates", 200, r#"{"ok":true,"result":[{"update_id":50,"message":{"message_id":5,"date":1,"chat":{"id":10,"type":"private"},"text":"a"}},{"update_id":44,"message":{"message_id":6,"date":1,"chat":{"id":10,"type":"private"},"text":"b"}}]}"#)
+        http.ClientStubCtrl.on_post("/bot${COV_TOKEN}/sendMessage", 200, COV_SEND_JSON)
+        let bot = bloodgram.bot.Bot.new(COV_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, cov_h_second)
+        let out = bloodgram.polling.poll_once(d, bot, bloodgram.polling.PollingConfig {}, 0)?
+        assert out.reports.len() == 2
+        assert out.reports[0].update_id == 50
+        assert out.reports[1].update_id == 44
+        assert out.next_offset == 51
+    }
+}
+
+test "poll_once propagates a fetch failure to the caller" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${COV_TOKEN}/getUpdates", 401, r#"{"ok":false,"error_code":401,"description":"Unauthorized"}"#)
+        let bot = bloodgram.bot.Bot.new(COV_TOKEN)
+        bot.max_retries = 0
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let failed = try { let _ = bloodgram.polling.poll_once(d, bot, bloodgram.polling.PollingConfig {}, 0)?; false } catch { e => bloodgram.errors.BotError.describe(e).contains("401") }
+        assert failed
+    }
+}
+
+test "controlled polling propagates a drop_pending failure without fetching" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${COV_TOKEN}/deleteWebhook", 401, r#"{"ok":false,"error_code":401,"description":"Unauthorized"}"#)
+        let bot = bloodgram.bot.Bot.new(COV_TOKEN)
+        bot.max_retries = 0
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let cfg = bloodgram.polling.PollingConfig { drop_pending: true }
+        let control = bloodgram.polling.PollingControl.new()
+        let failed = try { let _ = bloodgram.polling.run_polling_controlled(d, bot, cfg, move control, 1, 0)?; false } catch { e => bloodgram.errors.BotError.describe(e).contains("401") }
+        assert failed
+        assert http.ClientStubCtrl.request_count() == 1
+    }
+}
+
+test "controlled polling skips drop_pending when stop was already requested" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let bot = bloodgram.bot.Bot.new(COV_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let cfg = bloodgram.polling.PollingConfig { drop_pending: true }
+        let control = bloodgram.polling.PollingControl.new()
+        let handle = control.duplicate()
+        handle.request_stop()
+        handle.close()
+        let out = bloodgram.polling.run_polling_controlled(d, bot, cfg, move control, 0, 11)?
+        assert out.stopped == bloodgram.polling.PollStopReason.Requested
+        assert out.next_offset == 11
+        assert http.ClientStubCtrl.request_count() == 0
+    }
+}
+
+test "handler output constructors set the result and actions" {
+    assert bloodgram.dispatcher.HandlerOutput.handled().result == bloodgram.dispatcher.HandlerResult.Handled
+    assert bloodgram.dispatcher.HandlerOutput.handled().actions.len() == 0
+    assert bloodgram.dispatcher.HandlerOutput.skip().result == bloodgram.dispatcher.HandlerResult.Skip
+    assert bloodgram.dispatcher.HandlerOutput.stop().result == bloodgram.dispatcher.HandlerResult.Stop
+    let text = bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(10), "hi")
+    assert text.result == bloodgram.dispatcher.HandlerResult.Handled
+    assert cov_action_method(text.actions[0]) == "sendMessage"
+    assert cov_action_json(text.actions[0]).contains("\"text\":\"hi\"")
+    let answer = bloodgram.dispatcher.HandlerOutput.answer_callback("cb1", .Some("ok"))
+    assert cov_action_method(answer.actions[0]) == "answerCallbackQuery"
+    assert cov_action_json(answer.actions[0]).contains("\"callback_query_id\":\"cb1\"")
+}
+
+test "action constructors encode their method and parameters" {
+    let edit = bloodgram.dispatcher.Action.edit_text(bloodgram.types.ChatIdUnion.Integer(10), 5, "new")
+    assert cov_action_method(edit) == "editMessageText"
+    assert cov_action_json(edit).contains("\"message_id\":5")
+    let delete = bloodgram.dispatcher.Action.delete_message(bloodgram.types.ChatIdUnion.Integer(10), 6)
+    assert cov_action_method(delete) == "deleteMessage"
+    assert cov_action_json(delete).contains("\"message_id\":6")
+    let chat_action = bloodgram.dispatcher.Action.chat_action(bloodgram.types.ChatIdUnion.Integer(10), "typing")
+    assert cov_action_method(chat_action) == "sendChatAction"
+    assert cov_action_json(chat_action).contains("\"action\":\"typing\"")
+    let url = bloodgram.dispatcher.Action.answer_callback_url("cb2", "https://example.com")
+    assert cov_action_method(url) == "answerCallbackQuery"
+    assert cov_action_json(url).contains("\"url\":\"https://example.com\"")
+    let alert = bloodgram.dispatcher.Action.answer_callback("cb3", .Some("careful"), true)
+    assert cov_action_json(alert).contains("\"show_alert\":true")
+}
+
+test "is_message_kind accepts only the seven message-like kinds" {
+    assert bloodgram.events.is_message_kind(bloodgram.events.UpdateKind.Message)
+    assert bloodgram.events.is_message_kind(bloodgram.events.UpdateKind.EditedMessage)
+    assert bloodgram.events.is_message_kind(bloodgram.events.UpdateKind.ChannelPost)
+    assert bloodgram.events.is_message_kind(bloodgram.events.UpdateKind.EditedChannelPost)
+    assert bloodgram.events.is_message_kind(bloodgram.events.UpdateKind.BusinessMessage)
+    assert bloodgram.events.is_message_kind(bloodgram.events.UpdateKind.EditedBusinessMessage)
+    assert bloodgram.events.is_message_kind(bloodgram.events.UpdateKind.GuestMessage)
+    assert !bloodgram.events.is_message_kind(bloodgram.events.UpdateKind.CallbackQuery)
+    assert !bloodgram.events.is_message_kind(bloodgram.events.UpdateKind.DeletedBusinessMessages)
+    assert !bloodgram.events.is_message_kind(bloodgram.events.UpdateKind.Other)
+}
+
+test "kind_of and message_of classify an empty update as Other without a message" {
+    let empty = bloodgram.types.Update { update_id: 9 }
+    assert bloodgram.events.kind_of(empty) == bloodgram.events.UpdateKind.Other
+    assert bloodgram.events.message_of(empty) is .None
+    let msg = cov_msg_update(10, "hi")
+    assert bloodgram.events.kind_of(msg) == bloodgram.events.UpdateKind.Message
+    let carried = bloodgram.events.message_of(msg)
+    assert match carried { .Some(m) => m.text == Option<str>.Some("hi"), .None => false }
+}
+
+test "a Stop handler result runs its actions and blocks later handlers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${COV_TOKEN}/sendMessage", 200, COV_SEND_JSON)
+        let bot = bloodgram.bot.Bot.new(COV_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, cov_h_stop)
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, cov_h_second)
+        let report = d.dispatch(bot, cov_msg_update(3, "hi"))?
+        assert report.handled
+        assert report.actions_run == 1
+        assert report.update_id == 3
+        assert report.kind == bloodgram.events.UpdateKind.Message
+        assert http.ClientStubCtrl.request_count() == 1
+        let reqs = http.ClientStubCtrl.requests()
+        let sent = match reqs[0].body { .Json { data } => data.contains("\"text\":\"stopped\""), _ => false }
+        assert sent
+    }
+}
+
+test "dispatching with no matching handler reports unhandled and runs no actions" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let bot = bloodgram.bot.Bot.new(COV_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let report = d.dispatch(bot, cov_msg_update(4, "hi"))?
+        assert !report.handled
+        assert report.actions_run == 0
+        assert report.handler == ""
+        assert !report.throttled
+        assert http.ClientStubCtrl.request_count() == 0
+    }
+}

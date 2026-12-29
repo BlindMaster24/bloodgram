@@ -34,6 +34,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 #### i18n examples expansion
 - Expanded `examples/i18n_catalog.blood` to three locales (English/Russian/Arabic, Arabic covering all six CLDR plural forms) with help, language-picker, locale name/code and language-switched message keys.
 - Added `examples/i18n_bot.blood`: localized polling bot resolving the sender `language_code` per update, `/start` greeting with language keyboard, `/language` picker and `lang:<code>` callback switching with confirmation in the new locale.
+#### Dispatcher and polling coverage
+- Added 17 tests (`tests/dispatcher_polling_coverage_tests.blood`) for previously uncovered branches: backoff clamping/jitter edges, corrupt offset files, `PollingControl` duplicate/close semantics, empty and out-of-order `poll_once` batches, explicit `allowed_updates`/timeout/limit propagation, fetch and `drop_pending` failure propagation, `HandlerOutput`/`Action` constructors, `is_message_kind`/`kind_of`/`message_of` classification, `Stop` handler results and unhandled dispatch reports. No library code changed; the audit found no defects.
 
 ### Changed
 #### Nested attach:// typed uploads
