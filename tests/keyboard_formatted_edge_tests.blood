@@ -1,0 +1,419 @@
+namespace bloodgram.tests
+
+priv fn edge_btn(n: u64) -> bloodgram.types.InlineKeyboardButton {
+    bloodgram.util.inline_button("b${n}", "cb:${n}")
+}
+
+priv fn edge_invalid_inline(b: bloodgram.util.InlineKeyboardBuilder) -> bool {
+    try { let _ = b.build()?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+}
+
+priv fn edge_invalid_reply(b: bloodgram.util.ReplyKeyboardBuilder) -> bool {
+    try { let _ = b.build()?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+}
+
+priv fn edge_repeat(piece: str, count: u64) -> str {
+    let parts: Vec<str> = []
+    for _ in 0..count {
+        parts.push(piece.clone())
+    }
+    std.text.join(parts, "")
+}
+
+priv fn edge_find(p: bloodgram.util.ParsedText, kind: str) -> Option<bloodgram.types.MessageEntity> {
+    for i in 0..p.entities.len() {
+        if p.entities[i].type == kind { return Option.Some(p.entities[i].clone()) }
+    }
+    Option<bloodgram.types.MessageEntity>.None
+}
+
+test "build accepts exactly 100 inline buttons" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    for i in 0..100u64 {
+        b.add(edge_btn(i))
+    }
+    let markup = b.build()?
+    assert markup.inline_keyboard.len() == 13u64
+}
+
+test "build accepts exactly 300 reply buttons" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    for i in 0..300u64 {
+        b.add(bloodgram.util.reply_button("b${i}"))
+    }
+    let markup = b.build()?
+    assert markup.keyboard.len() == 30u64
+}
+
+test "build rejects an empty inline row among filled rows" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.row([edge_btn(0u64)])
+    b.row([])
+    assert edge_invalid_inline(b)
+}
+
+test "build rejects an empty reply row among filled rows" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.row([bloodgram.util.reply_button("a")])
+    b.row([])
+    assert edge_invalid_reply(b)
+}
+
+test "add fills an empty last row instead of starting another" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.row([])
+    b.add(edge_btn(0u64))
+    assert b.rows.len() == 1u64 && b.rows[0].len() == 1u64
+}
+
+test "a rejected adjust leaves the builder unchanged" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.row([edge_btn(0u64), edge_btn(1u64)])
+    let rejected = try { b.adjust([0u64])?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert rejected && b.rows.len() == 1u64 && b.rows[0].len() == 2u64
+}
+
+test "adjust flattens across rows and drops empty rows" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.row([edge_btn(0u64)])
+    b.row([])
+    b.row([edge_btn(1u64), edge_btn(2u64)])
+    b.adjust([2u64])?
+    let markup = b.build()?
+    assert markup.inline_keyboard.len() == 2u64 && markup.inline_keyboard[1][0].text == "b2"
+}
+
+test "reply adjust cycles sizes and accepts a row of ten" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    for i in 0..13u64 {
+        b.add(bloodgram.util.reply_button("b${i}"))
+    }
+    b.adjust([10u64, 1u64], true)?
+    assert b.rows.len() == 3u64 && b.rows[0].len() == 10u64 && b.rows[2].len() == 2u64
+}
+
+test "attach of an empty builder changes nothing" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.add(bloodgram.util.reply_button("a"))
+    b.attach(bloodgram.util.reply_keyboard_builder())
+    assert b.button_count() == 1u64 && b.rows.len() == 1u64
+}
+
+test "build can be called twice without consuming the builder" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(edge_btn(0u64))
+    let first = b.build()?
+    let second = b.build()?
+    assert first.inline_keyboard[0][0].text == second.inline_keyboard[0][0].text && b.button_count() == 1u64
+}
+
+test "build accepts copy text of exactly 256 characters" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_copy_text_button("Copy", edge_repeat("x", 256u64)))
+    let markup = b.build()?
+    assert markup.inline_keyboard[0][0].copy_text.is_some()
+}
+
+test "build rejects empty copy text" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_copy_text_button("Copy", ""))
+    assert edge_invalid_inline(b)
+}
+
+test "build measures copy text in UTF-16 units" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_copy_text_button("Copy", edge_repeat("😀", 128u64)))
+    let markup = b.build()?
+    assert markup.inline_keyboard[0][0].copy_text.is_some()
+    let over = bloodgram.util.inline_keyboard_builder()
+    over.add(bloodgram.util.inline_copy_text_button("Copy", edge_repeat("😀", 129u64)))
+    assert edge_invalid_inline(over)
+}
+
+test "build accepts a placeholder of exactly 64 characters and rejects an empty one" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.add(bloodgram.util.reply_button("a"))
+    b.input_field_placeholder = Option.Some(edge_repeat("x", 64u64))
+    let markup = b.build()?
+    assert markup.input_field_placeholder.is_some()
+    b.input_field_placeholder = Option.Some("")
+    assert edge_invalid_reply(b)
+}
+
+test "build rejects button urls with no host part" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_url_button("a", "https://"))
+    assert edge_invalid_inline(b)
+    let c = bloodgram.util.inline_keyboard_builder()
+    c.add(bloodgram.util.inline_url_button("a", "tg://"))
+    assert edge_invalid_inline(c)
+}
+
+test "build accepts a plain http button url and rejects control characters" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_url_button("a", "http://example.com"))
+    let markup = b.build()?
+    assert markup.inline_keyboard[0][0].url == Option.Some("http://example.com")
+    let c = bloodgram.util.inline_keyboard_builder()
+    c.add(bloodgram.util.inline_url_button("a", "https://example.com/\t"))
+    assert edge_invalid_inline(c)
+}
+
+test "build accepts every documented button style" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.row([
+        bloodgram.util.inline_button_with_style(edge_btn(0u64), Option.Some("danger"), Option.None),
+        bloodgram.util.inline_button_with_style(edge_btn(1u64), Option.Some("success"), Option.None),
+        bloodgram.util.inline_button_with_style(edge_btn(2u64), Option.Some("primary"), Option.None),
+    ])
+    let markup = b.build()?
+    assert markup.inline_keyboard[0][2].style == Option.Some("primary")
+}
+
+test "build rejects an unknown reply button style" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.add(bloodgram.util.reply_button_with_style(bloodgram.util.reply_button("a"), Option.Some(""), Option.None))
+    assert edge_invalid_reply(b)
+}
+
+test "style helpers preserve the action and can clear the style" {
+    let styled = bloodgram.util.inline_button_with_style(edge_btn(0u64), Option.Some("danger"), Option.Some("42"))
+    let cleared = bloodgram.util.inline_button_with_style(styled, Option.None, Option.None)
+    assert cleared.callback_data == Option.Some("cb:0") && cleared.style.is_none() && cleared.icon_custom_emoji_id.is_none()
+}
+
+test "build accepts pay and callback game buttons in first position" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.row([bloodgram.util.inline_pay_button("Pay"), edge_btn(0u64)])
+    let markup = b.build()?
+    assert markup.inline_keyboard[0][0].pay == Option.Some(true)
+    let c = bloodgram.util.inline_keyboard_builder()
+    c.row([bloodgram.util.inline_callback_game_button("Play")])
+    let game = c.build()?
+    assert game.inline_keyboard[0][0].callback_game.is_some()
+}
+
+test "build rejects a pay button whose pay flag is false" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.types.InlineKeyboardButton { text: "Pay", pay: Option.Some(false) })
+    assert edge_invalid_inline(b)
+}
+
+test "build rejects reply buttons whose request flag is false" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.add(bloodgram.types.KeyboardButton { text: "Contact", request_contact: Option.Some(false) })
+    assert edge_invalid_reply(b)
+    let c = bloodgram.util.reply_keyboard_builder()
+    c.add(bloodgram.types.KeyboardButton { text: "Place", request_location: Option.Some(false) })
+    assert edge_invalid_reply(c)
+}
+
+test "build accepts request ids at the signed 32-bit boundaries" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.row([
+        bloodgram.util.reply_request_users_button("Users", bloodgram.types.KeyboardButtonRequestUsers { request_id: -2147483648i64, max_quantity: Option.Some(1i64) }),
+        bloodgram.util.reply_request_chat_button("Chat", bloodgram.types.KeyboardButtonRequestChat { request_id: 2147483647i64, chat_is_channel: true }),
+        bloodgram.util.reply_request_managed_bot_button("Bot", bloodgram.types.KeyboardButtonRequestManagedBot { request_id: 0i64 }),
+    ])
+    let markup = b.build()?
+    assert markup.keyboard[0].len() == 3u64
+}
+
+test "build rejects a request id below the signed 32-bit minimum" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.add(bloodgram.util.reply_request_managed_bot_button("Bot", bloodgram.types.KeyboardButtonRequestManagedBot { request_id: -2147483649i64 }))
+    assert edge_invalid_reply(b)
+}
+
+test "build rejects request users max quantity of zero and accepts ten" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.add(bloodgram.util.reply_request_users_button("Users", bloodgram.types.KeyboardButtonRequestUsers { request_id: 1i64, max_quantity: Option.Some(0i64) }))
+    assert edge_invalid_reply(b)
+    let c = bloodgram.util.reply_keyboard_builder()
+    c.add(bloodgram.util.reply_request_users_button("Users", bloodgram.types.KeyboardButtonRequestUsers { request_id: 1i64, max_quantity: Option.Some(10i64) }))
+    let markup = c.build()?
+    assert markup.keyboard[0][0].request_users.is_some()
+}
+
+test "build accepts poll buttons without a type and with regular type" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.row([
+        bloodgram.util.reply_request_poll_button("Any", Option.None),
+        bloodgram.util.reply_request_poll_button("Regular", Option.Some("regular")),
+    ])
+    let markup = b.build()?
+    assert markup.keyboard[0].len() == 2u64
+    let c = bloodgram.util.reply_keyboard_builder()
+    c.add(bloodgram.util.reply_request_poll_button("Poll", Option.Some("")))
+    assert edge_invalid_reply(c)
+}
+
+test "build rejects a reply web app button without https" {
+    let b = bloodgram.util.reply_keyboard_builder()
+    b.add(bloodgram.util.reply_web_app_button("App", "http://example.com"))
+    assert edge_invalid_reply(b)
+}
+
+test "inline callback button packs to exactly 64 bytes and rejects an empty prefix" {
+    let button = bloodgram.util.inline_callback_button("Next", "p", [edge_repeat("x", 62u64)])?
+    assert (button.callback_data ?? return).len() == 64u64
+    let rejected = try { let _ = bloodgram.util.inline_callback_button("Next", "", ["1"])?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert rejected
+}
+
+test "inline callback button keeps an empty part" {
+    let button = bloodgram.util.inline_callback_button("Next", "page", [""])?
+    assert button.callback_data == Option.Some("page:")
+}
+
+test "build accepts an empty switch inline query" {
+    let b = bloodgram.util.inline_keyboard_builder()
+    b.add(bloodgram.util.inline_switch_inline_button("Search", ""))
+    let markup = b.build()?
+    assert markup.inline_keyboard[0][0].switch_inline_query == Option.Some("")
+}
+
+test "from_markup does not mutate the source markup when the builder grows" {
+    let markup = bloodgram.types.InlineKeyboardMarkup { inline_keyboard: [[edge_btn(0u64)]] }
+    let b = bloodgram.util.InlineKeyboardBuilder.from_markup(markup.clone())
+    b.add(edge_btn(1u64))
+    assert markup.inline_keyboard[0].len() == 1u64 && b.button_count() == 2u64
+}
+
+test "from_parsed keeps equal-span nested entities" {
+    let entities: Vec<bloodgram.types.MessageEntity> = []
+    entities.push(bloodgram.util.bold_entity(0i64, 2i64))
+    entities.push(bloodgram.util.italic_entity(0i64, 2i64))
+    let parsed = bloodgram.util.ParsedText { text: "ab", entities }
+    let rendered = bloodgram.util.render_text(bloodgram.util.text_from_parsed(parsed))
+    assert rendered.text == "ab" && rendered.entities.len() == 2u64
+}
+
+test "from_parsed keeps duplicate identical entities as nesting" {
+    let entities: Vec<bloodgram.types.MessageEntity> = []
+    entities.push(bloodgram.util.bold_entity(0i64, 2i64))
+    entities.push(bloodgram.util.bold_entity(0i64, 2i64))
+    let parsed = bloodgram.util.ParsedText { text: "ab", entities }
+    let rendered = bloodgram.util.render_text(bloodgram.util.text_from_parsed(parsed))
+    assert rendered.entities.len() == 2u64
+}
+
+test "from_parsed sorts unsorted entities before rebuilding" {
+    let entities: Vec<bloodgram.types.MessageEntity> = []
+    entities.push(bloodgram.util.italic_entity(1i64, 1i64))
+    entities.push(bloodgram.util.bold_entity(0i64, 3i64))
+    let parsed = bloodgram.util.ParsedText { text: "abc", entities }
+    let rendered = bloodgram.util.render_text(bloodgram.util.text_from_parsed(parsed))
+    assert rendered.entities.len() == 2u64
+    let italic = edge_find(rendered, "italic") ?? return
+    assert italic.offset == 1i64 && italic.length == 1i64
+}
+
+test "from_parsed drops out-of-bounds and surrogate-splitting entities" {
+    let entities: Vec<bloodgram.types.MessageEntity> = []
+    entities.push(bloodgram.util.bold_entity(-1i64, 2i64))
+    entities.push(bloodgram.util.bold_entity(0i64, 0i64))
+    entities.push(bloodgram.util.bold_entity(0i64, 99i64))
+    entities.push(bloodgram.util.bold_entity(1i64, 1i64))
+    let parsed = bloodgram.util.ParsedText { text: "😀x", entities }
+    let rendered = bloodgram.util.render_text(bloodgram.util.text_from_parsed(parsed))
+    assert rendered.text == "😀x" && rendered.entities.len() == 0u64
+}
+
+test "from_parsed drops entities missing their required payload" {
+    let entities: Vec<bloodgram.types.MessageEntity> = []
+    entities.push(bloodgram.util.entity("text_mention", 0i64, 1i64))
+    entities.push(bloodgram.util.entity("text_link", 1i64, 1i64))
+    entities.push(bloodgram.util.entity("custom_emoji", 2i64, 1i64))
+    entities.push(bloodgram.util.entity("date_time", 3i64, 1i64))
+    let parsed = bloodgram.util.ParsedText { text: "abcd", entities }
+    let rendered = bloodgram.util.render_text(bloodgram.util.text_from_parsed(parsed))
+    assert rendered.text == "abcd" && rendered.entities.len() == 0u64
+}
+
+test "from_parsed keeps adjacent entities of the same kind separate" {
+    let entities: Vec<bloodgram.types.MessageEntity> = []
+    entities.push(bloodgram.util.bold_entity(0i64, 2i64))
+    entities.push(bloodgram.util.bold_entity(2i64, 2i64))
+    let parsed = bloodgram.util.ParsedText { text: "abcd", entities }
+    let rendered = bloodgram.util.render_text(bloodgram.util.text_from_parsed(parsed))
+    assert rendered.entities.len() == 2u64 && rendered.entities[1].offset == 2i64
+}
+
+test "render keeps code inside bold and suppresses formatting inside pre" {
+    let node = bloodgram.util.bold([
+        bloodgram.util.plain("a"),
+        bloodgram.util.code([bloodgram.util.plain("x")]),
+        bloodgram.util.pre(Option.None, [bloodgram.util.italic([bloodgram.util.plain("y")])]),
+    ])
+    let rendered = bloodgram.util.render_text(node)
+    assert rendered.text == "axy" && rendered.entities.len() == 3u64
+    assert edge_find(rendered.clone(), "code").is_some() && edge_find(rendered, "italic").is_none()
+}
+
+test "render drops an empty code span inside bold" {
+    let node = bloodgram.util.bold([
+        bloodgram.util.plain("a"),
+        bloodgram.util.code([]),
+        bloodgram.util.plain("b"),
+    ])
+    let rendered = bloodgram.util.render_text(node)
+    assert rendered.entities.len() == 1u64 && rendered.entities[0].length == 2i64
+}
+
+test "render nests the same formatting kind inside itself" {
+    let node = bloodgram.util.bold([
+        bloodgram.util.plain("a"),
+        bloodgram.util.bold([bloodgram.util.plain("b")]),
+    ])
+    let rendered = bloodgram.util.render_text(node)
+    assert rendered.entities.len() == 2u64 && rendered.entities[1].offset == 1i64
+}
+
+test "render places an entity at the very end after an emoji" {
+    let node = bloodgram.util.text_group([
+        bloodgram.util.plain("😀"),
+        bloodgram.util.spoiler([bloodgram.util.plain("end")]),
+    ])
+    let rendered = bloodgram.util.render_text(node)
+    let spoiler = edge_find(rendered, "spoiler") ?? return
+    assert spoiler.offset == 2i64 && spoiler.length == 3i64
+}
+
+test "layout helpers handle empty children and empty values" {
+    let node = bloodgram.util.text_group([
+        bloodgram.util.as_line([]),
+        bloodgram.util.key_value("K", []),
+        bloodgram.util.text_group([]),
+    ])
+    let rendered = bloodgram.util.render_text(node)
+    assert rendered.text == "\nK: " && rendered.entities.len() == 0u64
+}
+
+test "render supports a plain blockquote and a date-time without format" {
+    let node = bloodgram.util.text_group([
+        bloodgram.util.blockquote(false, [bloodgram.util.plain("q")]),
+        bloodgram.util.date_time(-1i64, Option.None, [bloodgram.util.plain("t")]),
+    ])
+    let rendered = bloodgram.util.render_text(node)
+    assert edge_find(rendered.clone(), "blockquote").is_some()
+    let stamp = edge_find(rendered, "date_time") ?? return
+    assert stamp.unix_time == Option.Some(-1i64) && stamp.date_time_format.is_none()
+}
+
+test "from_parsed of empty and unformatted text renders back unchanged" {
+    let empty = bloodgram.util.render_text(bloodgram.util.text_from_parsed(bloodgram.util.ParsedText { text: "", entities: [] }))
+    assert empty.text == "" && empty.entities.len() == 0u64
+    let plain = bloodgram.util.render_text(bloodgram.util.text_from_parsed(bloodgram.util.ParsedText { text: "hi 😀", entities: [] }))
+    assert plain.text == "hi 😀" && plain.entities.len() == 0u64
+}
+
+test "render counts combining marks and ZWJ sequences in UTF-16 units" {
+    let node = bloodgram.util.text_group([
+        bloodgram.util.plain("e\u{301}👩‍💻"),
+        bloodgram.util.bold([bloodgram.util.plain("x")]),
+    ])
+    let rendered = bloodgram.util.render_text(node)
+    let bold = edge_find(rendered, "bold") ?? return
+    assert bold.offset == 7i64 && bold.length == 1i64
+}

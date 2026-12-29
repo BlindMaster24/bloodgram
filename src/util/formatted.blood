@@ -280,6 +280,10 @@ priv fn accepted_entities(parsed: ParsedText) -> Vec<bloodgram.types.MessageEnti
     for i in 0..candidates.len() {
         let e = candidates[i].clone()
         if !supported_kind(e.type.clone()) { continue }
+        if e.type == "text_link" && (e.url.is_none() || (e.url.clone() ?? "").len() == 0u64) { continue }
+        if e.type == "text_mention" && e.user.is_none() { continue }
+        if e.type == "custom_emoji" && (e.custom_emoji_id.is_none() || (e.custom_emoji_id.clone() ?? "").len() == 0u64) { continue }
+        if e.type == "date_time" && e.unix_time.is_none() { continue }
         if e.offset < 0i64 || e.length <= 0i64 || span_end(e) > total { continue }
         if utf16_slice(parsed.text, e.offset.to_u64(), e.length.to_u64()).is_none() { continue }
         let crosses = false
@@ -361,8 +365,10 @@ priv fn build_range(text: str, entities: Vec<bloodgram.types.MessageEntity>, ind
 
 /// Rebuild a formatted-text tree from parsed text and entities. Properly
 /// nested supported entities become formatting nodes; automatic entities
-/// (mention, hashtag, url, ...) and entities crossing an earlier span
-/// cannot be represented in a tree and are dropped, keeping the text.
+/// (mention, hashtag, url, ...), entities crossing an earlier span and
+/// entities missing their required payload (link URL, mention user,
+/// custom emoji id, date-time timestamp) cannot be represented in a tree
+/// and are dropped, keeping the text.
 pub fn text_from_parsed(parsed: ParsedText) -> TextNode {
     let entities = accepted_entities(parsed.clone())
     let total = utf16_len(parsed.text.clone()).to_i64()

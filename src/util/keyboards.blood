@@ -398,6 +398,12 @@ priv fn validate_inline_button(button: bloodgram.types.InlineKeyboardButton, fir
         },
         .None => {},
     }
+    match button.pay {
+        .Some(pay) => if !pay {
+            fail bloodgram.errors.BotError.InvalidInput("pay button flag must be true when set")
+        },
+        .None => {},
+    }
     if button.pay.is_some() && !first { fail bloodgram.errors.BotError.InvalidInput("pay button must be the first button in the first row") }
     if button.callback_game.is_some() && !first { fail bloodgram.errors.BotError.InvalidInput("callback game button must be the first button in the first row") }
 }
@@ -420,6 +426,18 @@ priv fn validate_reply_button(button: bloodgram.types.KeyboardButton) fails { bl
     if button.request_poll.is_some() { actions += 1 }
     if button.web_app.is_some() { actions += 1 }
     if actions > 1u64 { fail bloodgram.errors.BotError.InvalidInput("reply button must use at most one action field") }
+    match button.request_contact {
+        .Some(request) => if !request {
+            fail bloodgram.errors.BotError.InvalidInput("request_contact flag must be true when set")
+        },
+        .None => {},
+    }
+    match button.request_location {
+        .Some(request) => if !request {
+            fail bloodgram.errors.BotError.InvalidInput("request_location flag must be true when set")
+        },
+        .None => {},
+    }
     match button.request_users {
         .Some(request) => {
             validate_request_id(request.request_id)?
