@@ -39,8 +39,10 @@ pub fn Bot.close(b: Bot) -> bool needs { http.Client, std.sys.Clock } fails { bl
 pub fn Bot.send_message(b: Bot, params: bloodgram.methods.SendMessage) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    p.link_preview_options = b.defaults.apply_link_preview_options(p.link_preview_options.clone())
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     b.call<bloodgram.methods.SendMessage, bloodgram.types.Message>("sendMessage", p)?
 }
 
@@ -64,8 +66,10 @@ pub fn Bot.forward_messages(b: Bot, params: bloodgram.methods.ForwardMessages) -
 pub fn Bot.copy_message(b: Bot, params: bloodgram.methods.CopyMessage) -> bloodgram.types.MessageId needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.show_caption_above_media is .None { p.show_caption_above_media = b.defaults.show_caption_above_media }
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     b.call<bloodgram.methods.CopyMessage, bloodgram.types.MessageId>("copyMessage", p)?
 }
 
@@ -81,8 +85,10 @@ pub fn Bot.copy_messages(b: Bot, params: bloodgram.methods.CopyMessages) -> Vec<
 pub fn Bot.send_photo(b: Bot, params: bloodgram.methods.SendPhoto) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.show_caption_above_media is .None { p.show_caption_above_media = b.defaults.show_caption_above_media }
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     let files = p.attachments()
     b.call_with_files<bloodgram.methods.SendPhoto, bloodgram.types.Message>("sendPhoto", p, files)?
 }
@@ -91,8 +97,10 @@ pub fn Bot.send_photo(b: Bot, params: bloodgram.methods.SendPhoto) -> bloodgram.
 pub fn Bot.send_live_photo(b: Bot, params: bloodgram.methods.SendLivePhoto) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.show_caption_above_media is .None { p.show_caption_above_media = b.defaults.show_caption_above_media }
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     let files = p.attachments()
     b.call_with_files<bloodgram.methods.SendLivePhoto, bloodgram.types.Message>("sendLivePhoto", p, files)?
 }
@@ -103,6 +111,7 @@ pub fn Bot.send_audio(b: Bot, params: bloodgram.methods.SendAudio) -> bloodgram.
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     let files = p.attachments()
     b.call_with_files<bloodgram.methods.SendAudio, bloodgram.types.Message>("sendAudio", p, files)?
 }
@@ -113,6 +122,7 @@ pub fn Bot.send_document(b: Bot, params: bloodgram.methods.SendDocument) -> bloo
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     let files = p.attachments()
     b.call_with_files<bloodgram.methods.SendDocument, bloodgram.types.Message>("sendDocument", p, files)?
 }
@@ -121,8 +131,10 @@ pub fn Bot.send_document(b: Bot, params: bloodgram.methods.SendDocument) -> bloo
 pub fn Bot.send_video(b: Bot, params: bloodgram.methods.SendVideo) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.show_caption_above_media is .None { p.show_caption_above_media = b.defaults.show_caption_above_media }
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     let files = p.attachments()
     b.call_with_files<bloodgram.methods.SendVideo, bloodgram.types.Message>("sendVideo", p, files)?
 }
@@ -131,8 +143,10 @@ pub fn Bot.send_video(b: Bot, params: bloodgram.methods.SendVideo) -> bloodgram.
 pub fn Bot.send_animation(b: Bot, params: bloodgram.methods.SendAnimation) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.show_caption_above_media is .None { p.show_caption_above_media = b.defaults.show_caption_above_media }
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     let files = p.attachments()
     b.call_with_files<bloodgram.methods.SendAnimation, bloodgram.types.Message>("sendAnimation", p, files)?
 }
@@ -143,6 +157,7 @@ pub fn Bot.send_voice(b: Bot, params: bloodgram.methods.SendVoice) -> bloodgram.
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     let files = p.attachments()
     b.call_with_files<bloodgram.methods.SendVoice, bloodgram.types.Message>("sendVoice", p, files)?
 }
@@ -152,6 +167,7 @@ pub fn Bot.send_video_note(b: Bot, params: bloodgram.methods.SendVideoNote) -> b
     let p = params.clone()
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     let files = p.attachments()
     b.call_with_files<bloodgram.methods.SendVideoNote, bloodgram.types.Message>("sendVideoNote", p, files)?
 }
@@ -160,8 +176,10 @@ pub fn Bot.send_video_note(b: Bot, params: bloodgram.methods.SendVideoNote) -> b
 pub fn Bot.send_widget(b: Bot, params: bloodgram.methods.SendWidget) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.show_caption_above_media is .None { p.show_caption_above_media = b.defaults.show_caption_above_media }
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     b.call<bloodgram.methods.SendWidget, bloodgram.types.Message>("sendWidget", p)?
 }
 
@@ -169,8 +187,10 @@ pub fn Bot.send_widget(b: Bot, params: bloodgram.methods.SendWidget) -> bloodgra
 pub fn Bot.send_shared_widget(b: Bot, params: bloodgram.methods.SendSharedWidget) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.show_caption_above_media is .None { p.show_caption_above_media = b.defaults.show_caption_above_media }
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     b.call<bloodgram.methods.SendSharedWidget, bloodgram.types.Message>("sendSharedWidget", p)?
 }
 
@@ -178,8 +198,10 @@ pub fn Bot.send_shared_widget(b: Bot, params: bloodgram.methods.SendSharedWidget
 pub fn Bot.send_paid_media(b: Bot, params: bloodgram.methods.SendPaidMedia) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.show_caption_above_media is .None { p.show_caption_above_media = b.defaults.show_caption_above_media }
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     let files = p.attachments()
     b.call_with_files<bloodgram.methods.SendPaidMedia, bloodgram.types.Message>("sendPaidMedia", p, files)?
 }
@@ -189,6 +211,7 @@ pub fn Bot.send_media_group(b: Bot, params: bloodgram.methods.SendMediaGroup) ->
     let p = params.clone()
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     let files = p.attachments()
     b.call_with_files<bloodgram.methods.SendMediaGroup, Vec<bloodgram.types.Message>>("sendMediaGroup", p, files)?
 }
@@ -198,6 +221,7 @@ pub fn Bot.send_location(b: Bot, params: bloodgram.methods.SendLocation) -> bloo
     let p = params.clone()
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     b.call<bloodgram.methods.SendLocation, bloodgram.types.Message>("sendLocation", p)?
 }
 
@@ -206,6 +230,7 @@ pub fn Bot.send_venue(b: Bot, params: bloodgram.methods.SendVenue) -> bloodgram.
     let p = params.clone()
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     b.call<bloodgram.methods.SendVenue, bloodgram.types.Message>("sendVenue", p)?
 }
 
@@ -214,6 +239,7 @@ pub fn Bot.send_contact(b: Bot, params: bloodgram.methods.SendContact) -> bloodg
     let p = params.clone()
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     b.call<bloodgram.methods.SendContact, bloodgram.types.Message>("sendContact", p)?
 }
 
@@ -222,6 +248,7 @@ pub fn Bot.send_poll(b: Bot, params: bloodgram.methods.SendPoll) -> bloodgram.ty
     let p = params.clone()
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     let files = p.attachments()
     b.call_with_files<bloodgram.methods.SendPoll, bloodgram.types.Message>("sendPoll", p, files)?
 }
@@ -231,6 +258,7 @@ pub fn Bot.send_checklist(b: Bot, params: bloodgram.methods.SendChecklist) -> bl
     let p = params.clone()
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     b.call<bloodgram.methods.SendChecklist, bloodgram.types.Message>("sendChecklist", p)?
 }
 
@@ -239,6 +267,7 @@ pub fn Bot.send_dice(b: Bot, params: bloodgram.methods.SendDice) -> bloodgram.ty
     let p = params.clone()
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     b.call<bloodgram.methods.SendDice, bloodgram.types.Message>("sendDice", p)?
 }
 
@@ -925,6 +954,7 @@ pub fn Bot.save_prepared_keyboard_button(b: Bot, params: bloodgram.methods.SaveP
 pub fn Bot.edit_message_text(b: Bot, params: bloodgram.methods.EditMessageText) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    p.link_preview_options = b.defaults.apply_link_preview_options(p.link_preview_options.clone())
     let files = p.attachments()
     b.call_with_files<bloodgram.methods.EditMessageText, bloodgram.types.MessageOrBoolUnion>("editMessageText", p, files)?
 }
@@ -933,6 +963,7 @@ pub fn Bot.edit_message_text(b: Bot, params: bloodgram.methods.EditMessageText) 
 pub fn Bot.edit_message_caption(b: Bot, params: bloodgram.methods.EditMessageCaption) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.show_caption_above_media is .None { p.show_caption_above_media = b.defaults.show_caption_above_media }
     b.call<bloodgram.methods.EditMessageCaption, bloodgram.types.MessageOrBoolUnion>("editMessageCaption", p)?
 }
 
@@ -989,6 +1020,7 @@ pub fn Bot.stop_poll(b: Bot, params: bloodgram.methods.StopPoll) -> bloodgram.ty
 pub fn Bot.edit_ephemeral_message_text(b: Bot, params: bloodgram.methods.EditEphemeralMessageText) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    p.link_preview_options = b.defaults.apply_link_preview_options(p.link_preview_options.clone())
     let files = p.attachments()
     b.call_with_files<bloodgram.methods.EditEphemeralMessageText, bool>("editEphemeralMessageText", p, files)?
 }
@@ -1004,6 +1036,7 @@ pub fn Bot.edit_ephemeral_message_media(b: Bot, params: bloodgram.methods.EditEp
 pub fn Bot.edit_ephemeral_message_caption(b: Bot, params: bloodgram.methods.EditEphemeralMessageCaption) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let p = params.clone()
     if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }
+    if p.show_caption_above_media is .None { p.show_caption_above_media = b.defaults.show_caption_above_media }
     b.call<bloodgram.methods.EditEphemeralMessageCaption, bool>("editEphemeralMessageCaption", p)?
 }
 
@@ -1060,6 +1093,7 @@ pub fn Bot.send_sticker(b: Bot, params: bloodgram.methods.SendSticker) -> bloodg
     let p = params.clone()
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     let files = p.attachments()
     b.call_with_files<bloodgram.methods.SendSticker, bloodgram.types.Message>("sendSticker", p, files)?
 }
@@ -1164,6 +1198,7 @@ pub fn Bot.send_rich_message(b: Bot, params: bloodgram.methods.SendRichMessage) 
     let p = params.clone()
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     let files = p.attachments()
     b.call_with_files<bloodgram.methods.SendRichMessage, bloodgram.types.Message>("sendRichMessage", p, files)?
 }
@@ -1186,6 +1221,7 @@ pub fn Bot.send_invoice(b: Bot, params: bloodgram.methods.SendInvoice) -> bloodg
     let p = params.clone()
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     b.call<bloodgram.methods.SendInvoice, bloodgram.types.Message>("sendInvoice", p)?
 }
 
@@ -1241,6 +1277,7 @@ pub fn Bot.send_game(b: Bot, params: bloodgram.methods.SendGame) -> bloodgram.ty
     let p = params.clone()
     if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }
     if p.protect_content is .None { p.protect_content = b.defaults.protect_content }
+    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())
     b.call<bloodgram.methods.SendGame, bloodgram.types.Message>("sendGame", p)?
 }
 

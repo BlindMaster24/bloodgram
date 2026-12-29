@@ -521,12 +521,13 @@ priv fn run_actions(b: bloodgram.bot.Bot, actions: Vec<Action>, callback_id: str
         let a = actions[i].clone()
         match a {
             .Call { method, params_json, files } => {
+                let applied_json = b.defaults.apply_to_params_json(method, params_json)
                 let result: Result<std.json.Value, bloodgram.errors.BotError> = try {
-                    Result.Ok(b.call_raw(method, params_json, files)?)
+                    Result.Ok(b.call_raw(method, applied_json, files)?)
                 } catch { e => Result.Err(e) }
                 match result {
                     Result.Ok(_) => {
-                        if method == "answerCallbackQuery" && answer_callback_matches(params_json, callback_id) {
+                        if method == "answerCallbackQuery" && answer_callback_matches(applied_json, callback_id) {
                             answered_callback = true
                         }
                         n += 1

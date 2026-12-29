@@ -22,7 +22,7 @@ test "rich message and draft helpers serialize content and flags" {
         let bot = bloodgram.bot.Bot.new(RW_TOKEN)
         let chat = bloodgram.types.ChatIdUnion.Integer(10)
         let rich_html = bloodgram.types.InputRichMessage { html: Option.Some("<b>hi</b>") }
-        let sent = bot.send_rich_message_of(chat, rich_html, true, true)?
+        let sent = bot.send_rich_message_of(chat, rich_html, Option.Some(true), Option.Some(true))?
         assert sent.message_id == 7i64
         let rich_md = bloodgram.types.InputRichMessage { markdown: Option.Some("**bold**") }
         assert bot.send_rich_message_draft_of(10i64, 7i64, rich_md, Option.Some(5i64), Option.Some(true), Option.Some(true))?
@@ -99,8 +99,8 @@ test "widget helpers serialize options, query answers and data edits" {
             show_caption_above_media: Option.Some(true),
             allow_queries: true,
             is_shared: true,
-            disable_notification: true,
-            protect_content: true,
+            disable_notification: Option.Some(true),
+            protect_content: Option.Some(true),
         }
         let sent = bot.send_widget_of(chat.clone(), "<div>hi</div>", opts)?
         assert sent.message_id == 7i64
@@ -110,8 +110,8 @@ test "widget helpers serialize options, query answers and data edits" {
             caption: Option.Some("cap2"),
             parse_mode: Option.Some("HTML"),
             show_caption_above_media: Option.Some(true),
-            disable_notification: true,
-            protect_content: true,
+            disable_notification: Option.Some(true),
+            protect_content: Option.Some(true),
         }
         let shared = bot.send_shared_widget_of(chat.clone(), "widget-id", shared_opts)?
         assert shared.message_id == 7i64

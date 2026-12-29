@@ -44,7 +44,7 @@ test "story helpers serialize photo/video content and repost/delete payloads" {
         http.ClientStubCtrl.on_post("/bot${REM_TOKEN}/deleteStory", 200, REM_TRUE_JSON)
         let bot = bloodgram.bot.Bot.new(REM_TOKEN)
         let photo = rem_photo_content("https://x/p.jpg")
-        let posted = bot.post_story_of("bc1", photo, 21_600i64, Option.Some("cap"), Option.Some("HTML"), true, true)?
+        let posted = bot.post_story_of("bc1", photo, 21_600i64, Option.Some("cap"), Option.Some("HTML"), true, Option.Some(true))?
         assert posted.id == 5i64
         let video = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo {
             type: "video",
@@ -55,7 +55,7 @@ test "story helpers serialize photo/video content and repost/delete payloads" {
         })
         let edited = bot.edit_story_of("bc1", 5i64, video, Option.Some("cap2"), Option.Some("HTML"))?
         assert edited.id == 5i64
-        let reposted = bot.repost_story_of("bc1", 42i64, 7i64, 172_800i64, true, true)?
+        let reposted = bot.repost_story_of("bc1", 42i64, 7i64, 172_800i64, true, Option.Some(true))?
         assert reposted.id == 5i64
         assert bot.delete_story_of("bc1", 5i64)?
         let reqs = http.ClientStubCtrl.requests()

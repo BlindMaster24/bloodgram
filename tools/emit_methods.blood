@@ -119,6 +119,7 @@ pub fn emit_methods() needs { std.sys.Fs } fails { std.sys.IoError, std.Malforme
     let schema_unions = schema_union_map(unions_root)?
     let names = std.bytes.Bytes.new()
     let arms = std.bytes.Bytes.new()
+    let default_arms = std.bytes.Bytes.new()
     let wrappers = std.bytes.Bytes.new()
     wrappers.push_str("/// Generated typed Bot method wrappers. Do not edit by hand.\n")
     wrappers.push_str("namespace bloodgram.bot\n")
@@ -146,6 +147,11 @@ pub fn emit_methods() needs { std.sys.Fs } fails { std.sys.IoError, std.Malforme
             arms.push_str("\" { return \"")
             arms.push_str(blood_ret)
             arms.push_str("\" }\n")
+            default_arms.push_str("    if method == \"")
+            default_arms.push_str(api_name)
+            default_arms.push_str("\" { return \"")
+            default_arms.push_str(defaultable_fields(it)?)
+            default_arms.push_str("\" }\n")
             if api_name != "getMe" {
                 emit_wrapper(mut wrappers, api_name, struct_name, has_files, it, py_ret)?
             }
@@ -163,6 +169,10 @@ pub fn emit_methods() needs { std.sys.Fs } fails { std.sys.IoError, std.Malforme
     catalog.push_str("/// Blood return type for a Bot API method name, or empty when unknown.\n")
     catalog.push_str("pub fn return_type(method: str) -> str {\n")
     catalog.push_bytes(arms.view_of())
+    catalog.push_str("    \"\"\n}\n\n")
+    catalog.push_str("/// Comma-separated DefaultBotProperties fields a method supports.\n")
+    catalog.push_str("pub fn defaultable_fields(method: str) -> str {\n")
+    catalog.push_bytes(default_arms.view_of())
     catalog.push_str("    \"\"\n}\n")
     std.sys.write_text("src/generated/methods/catalog.blood", catalog.to_str()?)?
     std.sys.write_text("src/generated/methods/bot_methods.blood", wrappers.to_str()?)?
@@ -233,6 +243,12 @@ priv fn emit_defaults(mut wrappers: std.bytes.Bytes, it: std.json.Value, struct_
             wrappers.push_str("    if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }\n")
         } else if fnm == "protect_content" {
             wrappers.push_str("    if p.protect_content is .None { p.protect_content = b.defaults.protect_content }\n")
+        } else if fnm == "link_preview_options" {
+            wrappers.push_str("    p.link_preview_options = b.defaults.apply_link_preview_options(p.link_preview_options.clone())\n")
+        } else if fnm == "show_caption_above_media" {
+            wrappers.push_str("    if p.show_caption_above_media is .None { p.show_caption_above_media = b.defaults.show_caption_above_media }\n")
+        } else if fnm == "reply_parameters" {
+            wrappers.push_str("    p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())\n")
         }
     }
 }
@@ -308,4 +324,21 @@ priv fn emit_one_method(struct_name: str, api_name: str, it: std.json.Value, sch
     }
     std.sys.write_text("src/generated/methods/${snake_case(struct_name)}.blood", b.to_str()?)?
     has_files
+}
+
+priv fn defaultable_fields(it: std.json.Value) -> str fails { std.NotFound } {
+    let out = std.bytes.Bytes.new()
+    let anns = opt_get(it, "annotations")
+    let .Some(ann_value) = anns else { return "" }
+    let .List { items: fs } = ann_value else { return "" }
+    for fi in 0..fs.len() {
+        let f = fs[fi].clone()
+        if opt_bool(f, "required") { continue }
+        let fnm = f.get("name")?.as_str() ?? ""
+        if fnm == "parse_mode" || fnm == "disable_notification" || fnm == "protect_content" || fnm == "link_preview_options" || fnm == "show_caption_above_media" || fnm == "reply_parameters" {
+            if out.len() > 0u64 { out.push_str(",") }
+            out.push_str(fnm)
+        }
+    }
+    out.to_str() ?? ""
 }

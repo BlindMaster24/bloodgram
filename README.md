@@ -22,7 +22,7 @@ The public API follows Semantic Versioning (see [docs/ROADMAP.md](docs/ROADMAP.m
 
 ### Bot client and transport
 - `bloodgram.bot.Bot` with `call`, `call_with_files`, `call_empty`, `call_raw`, cached `get_me`/`username`, `download_file` and `download_to_file`.
-- `BotConfig` and `DefaultBotProperties` (`parse_mode`, `disable_notification`, `protect_content`).
+- `BotConfig` and complete `DefaultBotProperties` (`parse_mode`, `disable_notification`, `protect_content`, `allow_sending_without_reply`, `link_preview_options` plus its four sub-flags, `show_caption_above_media`), each wired into every generated wrapper that supports the field.
 - `bloodgram.transport` on `pkg/http`: JSON and multipart requests, timeouts, retry classification, exponential backoff with zero/cap/overflow guards, strict response envelope/HTTP-status validation and typed errors.
 - Built-in helpers for sending text, HTML, MarkdownV2, photos/documents/video/audio/voice/animation/stickers by URL, media groups, locations, contacts, polls/quizzes, dice, video notes, chat actions, long split text, webhooks, chat/member management, callback answers, payments and games, inline queries/WebApp/prepared messages, Telegram Stars/gifts/paid media and invoice links.
 - Convenience helpers validate Bot API constraints before sending a request and fail with `BotError.InvalidInput` (for example inline result limits, HTTPS Web App URLs, invite-link option combinations, bulk message id ordering, forum topic names/colors, premium gift price pairs, Stars ranges and XTR invoice rules).

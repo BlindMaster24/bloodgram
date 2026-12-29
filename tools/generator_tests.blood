@@ -115,6 +115,9 @@ test "generated method files and wrappers match the pinned schema" {
         let expected_parse_defaults = 0u64
         let expected_notify_defaults = 0u64
         let expected_protect_defaults = 0u64
+        let expected_link_preview_defaults = 0u64
+        let expected_caption_defaults = 0u64
+        let expected_reply_defaults = 0u64
         for si in 0..sections.len() {
             let .Some(children) = opt_get(sections[si], "children") else { continue }
             let .List { items: cs } = children else { continue }
@@ -146,6 +149,9 @@ test "generated method files and wrappers match the pinned schema" {
                                     if fname == "parse_mode" { expected_parse_defaults += 1u64 }
                                     if fname == "disable_notification" { expected_notify_defaults += 1u64 }
                                     if fname == "protect_content" { expected_protect_defaults += 1u64 }
+                                    if fname == "link_preview_options" { expected_link_preview_defaults += 1u64 }
+                                    if fname == "show_caption_above_media" { expected_caption_defaults += 1u64 }
+                                    if fname == "reply_parameters" { expected_reply_defaults += 1u64 }
                                 }
                                 if fexpr.contains("InputFile") {
                                     assert is_file_param(fexpr)
@@ -195,6 +201,15 @@ test "generated method files and wrappers match the pinned schema" {
         assert count_text(wrappers, "if p.parse_mode is .None { p.parse_mode = b.defaults.parse_mode.clone() }") == expected_parse_defaults
         assert count_text(wrappers, "if p.disable_notification is .None { p.disable_notification = b.defaults.disable_notification }") == expected_notify_defaults
         assert count_text(wrappers, "if p.protect_content is .None { p.protect_content = b.defaults.protect_content }") == expected_protect_defaults
+        assert count_text(wrappers, "p.link_preview_options = b.defaults.apply_link_preview_options(p.link_preview_options.clone())") == expected_link_preview_defaults
+        assert count_text(wrappers, "if p.show_caption_above_media is .None { p.show_caption_above_media = b.defaults.show_caption_above_media }") == expected_caption_defaults
+        assert count_text(wrappers, "p.reply_parameters = b.defaults.apply_reply_parameters(p.reply_parameters.clone())") == expected_reply_defaults
+        assert expected_link_preview_defaults == 3u64
+        assert expected_caption_defaults == 10u64
+        assert expected_reply_defaults == 24u64
+        assert count_text(catalog, "pub fn defaultable_fields(method: str) -> str") == 1u64
+        assert catalog.contains("if method == \"sendMessage\" { return \"parse_mode,link_preview_options,disable_notification,protect_content,reply_parameters\" }")
+        assert catalog.contains("if method == \"getUpdates\" { return \"\" }")
     }
 }
 

@@ -140,9 +140,9 @@ test "message administration helpers serialize bulk ids, edits and inside conten
         let from_chat = bloodgram.types.ChatIdUnion.Integer(-1001234567891i64)
         let ids: Vec<i64> = [3i64, 5i64, 8i64]
         assert bot.delete_messages_of(chat.clone(), ids.clone())?
-        let copied = bot.copy_messages_to(chat.clone(), from_chat.clone(), ids.clone(), Option.Some(11i64), Option.Some(22i64), true, true, true)?
+        let copied = bot.copy_messages_to(chat.clone(), from_chat.clone(), ids.clone(), Option.Some(11i64), Option.Some(22i64), Option.Some(true), Option.Some(true), true)?
         assert copied.len() == 2u64
-        let forwarded = bot.forward_messages_to(chat.clone(), from_chat.clone(), ids.clone(), Option.None, Option.None, true, false)?
+        let forwarded = bot.forward_messages_to(chat.clone(), from_chat.clone(), ids.clone(), Option.None, Option.None, Option.Some(true), Option.Some(false))?
         assert forwarded.len() == 2u64
         let kb = bloodgram.util.inline_keyboard([[bloodgram.util.inline_button("ok", "ok")]])
         let caption_result = bot.edit_message_caption_of(chat.clone(), 5i64, Option.Some("new cap"), Option.Some("HTML"), Option.Some(kb.clone()), Option.Some(true))?

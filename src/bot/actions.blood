@@ -882,7 +882,7 @@ pub fn Bot.delete_messages_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, mess
 }
 
 /// Copy 1-100 messages in strictly increasing id order with optional flags.
-pub fn Bot.copy_messages_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, from_chat_id: bloodgram.types.ChatIdUnion, message_ids: Vec<i64>, message_thread_id: Option<i64> = .None, direct_messages_topic_id: Option<i64> = .None, disable_notification: bool = false, protect_content: bool = false, remove_caption: bool = false) -> Vec<bloodgram.types.MessageId> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+pub fn Bot.copy_messages_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, from_chat_id: bloodgram.types.ChatIdUnion, message_ids: Vec<i64>, message_thread_id: Option<i64> = .None, direct_messages_topic_id: Option<i64> = .None, disable_notification: Option<bool> = .None, protect_content: Option<bool> = .None, remove_caption: bool = false) -> Vec<bloodgram.types.MessageId> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_chat_id(chat_id.clone())?
     validate_chat_id(from_chat_id.clone())?
     validate_message_ids(message_ids.clone(), true)?
@@ -894,15 +894,15 @@ pub fn Bot.copy_messages_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, from_c
         message_ids: message_ids.clone(),
         message_thread_id: message_thread_id,
         direct_messages_topic_id: direct_messages_topic_id,
-        disable_notification: Option.Some(disable_notification),
-        protect_content: Option.Some(protect_content),
+        disable_notification: disable_notification,
+        protect_content: protect_content,
         remove_caption: Option.Some(remove_caption),
     }
     b.copy_messages(params)?
 }
 
 /// Forward 1-100 messages in strictly increasing id order with optional flags.
-pub fn Bot.forward_messages_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, from_chat_id: bloodgram.types.ChatIdUnion, message_ids: Vec<i64>, message_thread_id: Option<i64> = .None, direct_messages_topic_id: Option<i64> = .None, disable_notification: bool = false, protect_content: bool = false) -> Vec<bloodgram.types.MessageId> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+pub fn Bot.forward_messages_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, from_chat_id: bloodgram.types.ChatIdUnion, message_ids: Vec<i64>, message_thread_id: Option<i64> = .None, direct_messages_topic_id: Option<i64> = .None, disable_notification: Option<bool> = .None, protect_content: Option<bool> = .None) -> Vec<bloodgram.types.MessageId> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_chat_id(chat_id.clone())?
     validate_chat_id(from_chat_id.clone())?
     validate_message_ids(message_ids.clone(), true)?
@@ -914,8 +914,8 @@ pub fn Bot.forward_messages_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, fro
         message_ids: message_ids.clone(),
         message_thread_id: message_thread_id,
         direct_messages_topic_id: direct_messages_topic_id,
-        disable_notification: Option.Some(disable_notification),
-        protect_content: Option.Some(protect_content),
+        disable_notification: disable_notification,
+        protect_content: protect_content,
     }
     b.forward_messages(params)?
 }
@@ -2038,8 +2038,8 @@ pub struct WidgetOptions {
     pub show_caption_above_media: Option<bool> = .None
     pub allow_queries: bool = false
     pub is_shared: bool = false
-    pub disable_notification: bool = false
-    pub protect_content: bool = false
+    pub disable_notification: Option<bool> = .None
+    pub protect_content: Option<bool> = .None
 }
 
 /// Options for sendSharedWidget.
@@ -2049,8 +2049,8 @@ pub struct SharedWidgetOptions {
     pub caption: Option<str> = .None
     pub parse_mode: Option<str> = .None
     pub show_caption_above_media: Option<bool> = .None
-    pub disable_notification: bool = false
-    pub protect_content: bool = false
+    pub disable_notification: Option<bool> = .None
+    pub protect_content: Option<bool> = .None
 }
 
 priv fn validate_language_code(language_code: Option<str>) fails { bloodgram.errors.BotError } {
@@ -2100,14 +2100,14 @@ priv fn validate_input_rich_message(rich: bloodgram.types.InputRichMessage) fail
 }
 
 /// Send a rich message (blocks, HTML or Markdown) with validated chat/content.
-pub fn Bot.send_rich_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, rich_message: bloodgram.types.InputRichMessage, disable_notification: bool = false, protect_content: bool = false) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+pub fn Bot.send_rich_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, rich_message: bloodgram.types.InputRichMessage, disable_notification: Option<bool> = .None, protect_content: Option<bool> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_chat_id(chat_id.clone())?
     validate_input_rich_message(rich_message.clone())?
     let params = bloodgram.methods.SendRichMessage {
         chat_id: Option.Some(chat_id.clone()),
         rich_message: rich_message.clone(),
-        disable_notification: Option.Some(disable_notification),
-        protect_content: Option.Some(protect_content),
+        disable_notification: disable_notification,
+        protect_content: protect_content,
     }
     b.send_rich_message(params)?
 }
@@ -2197,8 +2197,8 @@ pub fn Bot.send_widget_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, html: st
         show_caption_above_media: options.show_caption_above_media,
         allow_queries: Option.Some(options.allow_queries),
         is_shared: Option.Some(options.is_shared),
-        disable_notification: Option.Some(options.disable_notification),
-        protect_content: Option.Some(options.protect_content),
+        disable_notification: options.disable_notification,
+        protect_content: options.protect_content,
     }
     b.send_widget(params)?
 }
@@ -2219,8 +2219,8 @@ pub fn Bot.send_shared_widget_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, w
         caption: options.caption.clone(),
         parse_mode: options.parse_mode.clone(),
         show_caption_above_media: options.show_caption_above_media,
-        disable_notification: Option.Some(options.disable_notification),
-        protect_content: Option.Some(options.protect_content),
+        disable_notification: options.disable_notification,
+        protect_content: options.protect_content,
     }
     b.send_shared_widget(params)?
 }
@@ -2419,7 +2419,7 @@ priv fn validate_input_story_content(content: bloodgram.types.InputStoryContentU
 }
 
 /// Post a photo or video story with validated media, caption and active period.
-pub fn Bot.post_story_of(b: Bot, business_connection_id: str, content: bloodgram.types.InputStoryContentUnion, active_period: i64, caption: Option<str> = .None, parse_mode: Option<str> = .None, post_to_chat_page: bool = false, protect_content: bool = false) -> bloodgram.types.Story needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+pub fn Bot.post_story_of(b: Bot, business_connection_id: str, content: bloodgram.types.InputStoryContentUnion, active_period: i64, caption: Option<str> = .None, parse_mode: Option<str> = .None, post_to_chat_page: bool = false, protect_content: Option<bool> = .None) -> bloodgram.types.Story needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_not_empty(business_connection_id, "business_connection_id")?
     validate_input_story_content(content.clone())?
     validate_story_active_period(active_period)?
@@ -2432,7 +2432,7 @@ pub fn Bot.post_story_of(b: Bot, business_connection_id: str, content: bloodgram
         caption: caption.clone(),
         parse_mode: parse_mode.clone(),
         post_to_chat_page: Option.Some(post_to_chat_page),
-        protect_content: Option.Some(protect_content),
+        protect_content: protect_content,
     }
     b.post_story(params)?
 }
@@ -2455,7 +2455,7 @@ pub fn Bot.edit_story_of(b: Bot, business_connection_id: str, story_id: i64, con
 }
 
 /// Repost an existing story with a validated active period.
-pub fn Bot.repost_story_of(b: Bot, business_connection_id: str, from_chat_id: i64, from_story_id: i64, active_period: i64, post_to_chat_page: bool = false, protect_content: bool = false) -> bloodgram.types.Story needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+pub fn Bot.repost_story_of(b: Bot, business_connection_id: str, from_chat_id: i64, from_story_id: i64, active_period: i64, post_to_chat_page: bool = false, protect_content: Option<bool> = .None) -> bloodgram.types.Story needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_not_empty(business_connection_id, "business_connection_id")?
     if from_chat_id == 0i64 { fail bloodgram.errors.BotError.InvalidInput("from_chat_id must not be zero") }
     if from_story_id <= 0i64 { fail bloodgram.errors.BotError.InvalidInput("from_story_id must be positive") }
@@ -2466,7 +2466,7 @@ pub fn Bot.repost_story_of(b: Bot, business_connection_id: str, from_chat_id: i6
         from_story_id,
         active_period,
         post_to_chat_page: Option.Some(post_to_chat_page),
-        protect_content: Option.Some(protect_content),
+        protect_content: protect_content,
     }
     b.repost_story(params)?
 }

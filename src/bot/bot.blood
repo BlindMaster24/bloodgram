@@ -2,7 +2,14 @@
 namespace bloodgram.bot
 
 /// Default request properties copied into outgoing parameters when unset.
-@derive(std.Show, std.Eq)
+///
+/// Every field is wired: generated wrappers fill the matching method
+/// parameter when it is `.None`, so an explicit per-call value always wins.
+/// There is no tri-state "clear the bot default for this call" value;
+/// use `Bot.call_raw` when a request must omit a defaulted field.
+/// `allow_sending_without_reply` has no top-level method parameter in
+/// Bot API 10.5, so it fills `ReplyParameters.allow_sending_without_reply`
+/// when `reply_parameters` is present and never creates it on its own.
 pub struct DefaultBotProperties {
     /// Default parse_mode for text and caption fields.
     pub parse_mode: Option<str> = .None
@@ -10,10 +17,165 @@ pub struct DefaultBotProperties {
     pub disable_notification: Option<bool> = .None
     /// Default protect_content flag.
     pub protect_content: Option<bool> = .None
+    /// Default allow_sending_without_reply inside reply_parameters.
+    pub allow_sending_without_reply: Option<bool> = .None
+    /// Default link_preview_options for text methods.
+    pub link_preview_options: Option<bloodgram.types.LinkPreviewOptions> = .None
+    /// Default link preview is_disabled sub-flag.
+    pub link_preview_is_disabled: Option<bool> = .None
+    /// Default link preview prefer_small_media sub-flag.
+    pub link_preview_prefer_small_media: Option<bool> = .None
+    /// Default link preview prefer_large_media sub-flag.
+    pub link_preview_prefer_large_media: Option<bool> = .None
+    /// Default link preview show_above_text sub-flag.
+    pub link_preview_show_above_text: Option<bool> = .None
+    /// Default show_caption_above_media flag for media captions.
+    pub show_caption_above_media: Option<bool> = .None
 }
 
 /// Bot client configuration. Deliberately no Show: it carries the bot
 /// token, which must never reach logs.
+/// Merge link preview defaults into explicit options, filling unset fields.
+///
+/// Explicit per-call fields win; sub-flag defaults fill fields the
+/// composite default or the explicit options leave unset. Returns `.None`
+/// only when neither explicit options nor any default is set.
+pub fn DefaultBotProperties.apply_link_preview_options(d: DefaultBotProperties, explicit: Option<bloodgram.types.LinkPreviewOptions>) -> Option<bloodgram.types.LinkPreviewOptions> {
+    let has_sub = d.link_preview_is_disabled.is_some() || d.link_preview_prefer_small_media.is_some() || d.link_preview_prefer_large_media.is_some() || d.link_preview_show_above_text.is_some()
+    if explicit.is_none() && d.link_preview_options.is_none() && !has_sub {
+        return .None
+    }
+    let fallback = match d.link_preview_options.clone() {
+        .Some(o) => o,
+        .None => bloodgram.types.LinkPreviewOptions {},
+    }
+    let base = match explicit.clone() {
+        .Some(o) => bloodgram.types.LinkPreviewOptions {
+            is_disabled: o.is_disabled ?? fallback.is_disabled,
+            url: o.url.clone() ?? fallback.url.clone(),
+            prefer_small_media: o.prefer_small_media ?? fallback.prefer_small_media,
+            prefer_large_media: o.prefer_large_media ?? fallback.prefer_large_media,
+            show_above_text: o.show_above_text ?? fallback.show_above_text,
+        },
+        .None => fallback,
+    }
+    .Some(bloodgram.types.LinkPreviewOptions {
+        is_disabled: base.is_disabled ?? d.link_preview_is_disabled,
+        url: base.url.clone(),
+        prefer_small_media: base.prefer_small_media ?? d.link_preview_prefer_small_media,
+        prefer_large_media: base.prefer_large_media ?? d.link_preview_prefer_large_media,
+        show_above_text: base.show_above_text ?? d.link_preview_show_above_text,
+    })
+}
+
+/// Fill allow_sending_without_reply inside present reply_parameters.
+pub fn DefaultBotProperties.apply_reply_parameters(d: DefaultBotProperties, explicit: Option<bloodgram.types.ReplyParameters>) -> Option<bloodgram.types.ReplyParameters> {
+    match explicit.clone() {
+        .None => .None,
+        .Some(rp) => {
+            let filled = bloodgram.types.ReplyParameters {
+                message_id: rp.message_id,
+                chat_id: rp.chat_id.clone(),
+                ephemeral_message_id: rp.ephemeral_message_id,
+                allow_sending_without_reply: rp.allow_sending_without_reply ?? d.allow_sending_without_reply,
+                quote: rp.quote.clone(),
+                quote_parse_mode: rp.quote_parse_mode.clone(),
+                quote_entities: rp.quote_entities.clone(),
+                quote_rich_texts: rp.quote_rich_texts.clone(),
+                quote_position: rp.quote_position,
+                checklist_task_id: rp.checklist_task_id,
+                poll_option_id: rp.poll_option_id.clone(),
+            }
+            .Some(filled)
+        }
+    }
+}
+
+priv fn json_object_has(keys: Vec<str>, key: str) -> bool {
+    for i in 0..keys.len() {
+        if keys[i] == key { return true }
+    }
+    false
+}
+
+priv fn json_object_set(mut keys: Vec<str>, mut values: Vec<std.json.Value>, key: str, value: std.json.Value) {
+    for i in 0..keys.len() {
+        if keys[i] == key {
+            values[i] = value.clone()
+            return
+        }
+    }
+    keys.push(key.clone())
+    values.push(value.clone())
+}
+
+priv fn json_value_of<T: std.Json>(value: T) -> std.json.Value {
+    std.json.Value.parse(std.json.encode<T>(value)) ?? std.json.Value.Null
+}
+
+/// Apply defaults to encoded method parameters for the dispatcher action path.
+///
+/// Handler actions carry pre-encoded JSON, so wrappers cannot fill fields;
+/// the dispatcher calls this before executing an action. Only fields the
+/// method supports (per the generated catalog) are inserted, and only when
+/// absent, so explicit handler values always win. Unparseable or
+/// non-object parameters are returned unchanged.
+pub fn DefaultBotProperties.apply_to_params_json(d: DefaultBotProperties, method: str, params_json: str) -> str {
+    let fields = ",${bloodgram.methods.defaultable_fields(method)},"
+    if fields == ",," { return params_json.clone() }
+    let parsed: Option<std.json.Value> = try { Option.Some(std.json.Value.parse(params_json)?) } catch { std.json.Bad { .. } => Option.None }
+    let root = match parsed { .Some(v) => v, .None => return params_json.clone() }
+    let .Object { keys, values } = root else { return params_json.clone() }
+    let out_keys = keys.clone()
+    let out_values = values.clone()
+    if fields.contains(",parse_mode,") && !json_object_has(out_keys, "parse_mode") {
+        match d.parse_mode.clone() {
+            .Some(v) => json_object_set(mut out_keys, mut out_values, "parse_mode", json_value_of(v)),
+            .None => {}
+        }
+    }
+    if fields.contains(",disable_notification,") && !json_object_has(out_keys, "disable_notification") {
+        match d.disable_notification {
+            .Some(v) => json_object_set(mut out_keys, mut out_values, "disable_notification", json_value_of(v)),
+            .None => {}
+        }
+    }
+    if fields.contains(",protect_content,") && !json_object_has(out_keys, "protect_content") {
+        match d.protect_content {
+            .Some(v) => json_object_set(mut out_keys, mut out_values, "protect_content", json_value_of(v)),
+            .None => {}
+        }
+    }
+    if fields.contains(",show_caption_above_media,") && !json_object_has(out_keys, "show_caption_above_media") {
+        match d.show_caption_above_media {
+            .Some(v) => json_object_set(mut out_keys, mut out_values, "show_caption_above_media", json_value_of(v)),
+            .None => {}
+        }
+    }
+    if fields.contains(",link_preview_options,") {
+        let explicit: Option<bloodgram.types.LinkPreviewOptions> = try {
+            let raw = std.json.Value.Object { keys: out_keys.clone(), values: out_values.clone() }.get("link_preview_options")?
+            Option.Some(std.json.decode<bloodgram.types.LinkPreviewOptions>(raw.encode())?)
+        } catch { _ => Option.None }
+        match d.apply_link_preview_options(explicit) {
+            .Some(v) => json_object_set(mut out_keys, mut out_values, "link_preview_options", json_value_of(v)),
+            .None => {}
+        }
+    }
+    if fields.contains(",reply_parameters,") && json_object_has(out_keys, "reply_parameters") {
+        let explicit: Option<bloodgram.types.ReplyParameters> = try {
+            let raw = std.json.Value.Object { keys: out_keys.clone(), values: out_values.clone() }.get("reply_parameters")?
+            Option.Some(std.json.decode<bloodgram.types.ReplyParameters>(raw.encode())?)
+        } catch { _ => Option.None }
+        match d.apply_reply_parameters(explicit) {
+            .Some(v) => json_object_set(mut out_keys, mut out_values, "reply_parameters", json_value_of(v)),
+            .None => {}
+        }
+    }
+    std.json.Value.Object { keys: out_keys, values: out_values }.encode()
+}
+
+/// Bot client configuration. Deliberately not Show: it carries the token.
 pub struct BotConfig {
     /// Telegram bot token.
     pub token: str
