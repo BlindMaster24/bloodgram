@@ -4,6 +4,7 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **396 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 386.
 Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **393 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 393.
 Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **391 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 391.
+Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on Blood 0.0.26 with **396 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries are snapshots from parallel branches at merge time, so they are not monotonic; the current total is 396.
 
 ## Done
 
@@ -61,6 +62,7 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 - [x] Filter extraction batch: `FilterOutcome`/`CallbackMatch`, `evaluate_*` filter evaluation, `ctx.command`/`ctx.callback`/scalar captures delivered to matched handlers with combinator merge semantics and skip-chain isolation (399 tests).
 - [x] Chat-action keep-alive + deep-link utilities batch: `Bot.with_chat_action` sender with cancellation/join and sender-error surfacing, action validation, startgroup/startapp links, payload codec, member-status predicates (555 tests).
 - [x] Typed i18n catalog batch: `bloodgram.util` locale parsing/resolution with territory fallback, CLDR cardinal plural categories, `PluralForms`/`plural_message` and named-argument `format_message`; exhaustive-match catalog design (missing translation = compile error, no gettext) with runnable English/Russian `i18n_catalog` example (396 tests).
+- [x] Forward-compatible decoding batch: generated string enums carry `Unrecognized(str)` with `as_str()`, tagged/untagged/rich-text unions carry `Unrecognized(std.json.Value)` preserving raw JSON; synthetic future-value tests (396 tests).
 
 Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` method; ephemeral sends go through `sendMessage` with `ephemeral_message_parameters`.
 
