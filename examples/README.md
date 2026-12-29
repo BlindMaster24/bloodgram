@@ -13,6 +13,8 @@ Each example is a runnable Blood program under the `bloodgram.examples` package.
 | `media_bot` | `blood build bloodgram.examples.media_bot.main -o media_bot` | `/photo` sends one photo by URL, `/album` sends a two-photo media group. Requires `TELEGRAM_BOT_TOKEN`. |
 | `i18n_catalog` | `blood build bloodgram.examples.i18n_catalog.main -o i18n_catalog` | Exhaustive English/Russian message catalog: missing translations are compile errors, CLDR plurals, `language_code` resolution. No token needed. |
 
+`doc_snippets.blood` is not a runnable bot: it mirrors every GUIDE/COOKBOOK snippet so `blood check` proves the documented code compiles against the API. Keep it in sync when editing those docs.
+
 The `echo` example needs no token and is used by CI as a smoke test. CI builds
 every example so the whole set stays compilable; the token-requiring examples
 print a hint and exit when `TELEGRAM_BOT_TOKEN` is unset.

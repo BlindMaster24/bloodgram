@@ -154,7 +154,7 @@ priv layer AppRouter: bloodgram.webhook.WebhookRouter {
     }
 }
 
-provide { http.Client.Host, bloodgram.fsm.MemoryStorage, AppRouter, bloodgram.webhook.WebhookApp(bot, secret) } {
+provide { http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter, AppRouter, bloodgram.webhook.WebhookApp(bot, secret) } {
     http.serve(8080)?
 }
 ```
@@ -165,8 +165,10 @@ provide { http.Client.Host, bloodgram.fsm.MemoryStorage, AppRouter, bloodgram.we
 
 ```blood
 match bloodgram.util.verify_webapp_init_data(init_data, bot_token) {
-    .Some(data) => { /* trust data.user, data.auth_date, data.fields after checking freshness */ }
-    .None => { /* reject the request */ }
+    .Some(data) => { // trust data.user, data.auth_date, data.fields after checking freshness
+    }
+    .None => { // reject the request
+    }
 }
 let login = bloodgram.util.verify_auth_widget_query(query, bot_token)
 ```
@@ -363,7 +365,7 @@ let topic = bot.create_forum_topic_of(chat_id.clone(), "Releases", Option.Some(t
 let _ = bot.edit_forum_topic_of(chat_id.clone(), topic.message_thread_id, Option.Some("Release notes"), Option.None)?
 let _ = bot.close_forum_topic_of(chat_id.clone(), topic.message_thread_id)?
 
-let _ = bot.copy_messages_to(target_chat, source_chat, [10i64, 11i64], Option.None, Option.None, true, true, false)?
+let _ = bot.copy_messages_to(target_chat, source_chat, [10i64, 11i64], Option.None, Option.None, Option.Some(true), Option.Some(true), false)?
 let _ = bot.edit_message_caption_of(chat_id.clone(), 42i64, Option.Some("Updated caption"), Option.Some("HTML"), Option.None, Option.None)?
 ```
 
@@ -420,7 +422,7 @@ let _ = bot.send_checklist_of("business-id", chat_id.clone(), checklist)?
 // Managed bots and verification
 let token = bot.get_managed_bot_token_of(owner_id)?
 let _ = bot.set_managed_bot_access_settings_of(owner_id, true, Option.Some([allowed_user_id]))?
-let _ = bot.verify_chat_of(channel_chat_id, Option.Some("Official channel"), Option.Some("HTML"))?
+let _ = bot.verify_chat_of(bloodgram.types.ChatIdUnion.Integer(channel_chat_id), Option.Some("Official channel"), Option.Some("HTML"))?
 ```
 
 Checklist/verification/limit validation fails with `BotError.InvalidInput` before any request; empty strings are preserved for clearing profile photo/emoji/description fields.
@@ -430,7 +432,7 @@ Checklist/verification/limit validation fails with `BotError.InvalidInput` befor
 ```blood
 // Rich messages: exactly one of blocks, html or markdown
 let rich = bloodgram.types.InputRichMessage { markdown: Option.Some("**Hello** from the bot") }
-let _ = bot.send_rich_message_of(chat_id.clone(), rich.clone(), true, false)?
+let _ = bot.send_rich_message_of(chat_id.clone(), rich.clone(), Option.Some(true), Option.Some(false))?
 let _ = bot.send_rich_message_draft_of(chat_id_int, 1i64, rich, Option.None, Option.Some(true), Option.None)?
 let _ = bot.send_message_draft_of(chat_id_int, 2i64, Option.Some("Thinking..."), Option.None, Option.None, Option.Some(true), Option.None)?
 
@@ -500,8 +502,10 @@ provide { std.tasks.PoolTasks } {
             }
         }
         .Err(e) => match e {
-            bloodgram.errors.BotError.InvalidInput(msg) => { /* bad limit or empty id */ }
-            _ => { /* first download error */ }
+            bloodgram.errors.BotError.InvalidInput(msg) => { // bad limit or empty id
+    }
+            _ => { // first download error
+    }
         }
     }
 }
@@ -630,9 +634,8 @@ pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloo
     }
     let bot = bloodgram.bot.Bot.new(token)
     provide {
-        std.sys.SystemFs,
-        std.sys.SystemEnv,
         bloodgram.fsm.SqliteStorageTtl("/var/lib/bloodgram/fsm.db", 86_400i64),
+        bloodgram.util.MemoryRateLimiter,
         http.Client.Host,
         AppRouter,
         bloodgram.webhook.WebhookApp(bot, secret),
@@ -798,7 +801,10 @@ yet. Resolve Telegram's `language_code` once per update and pass the locale
 explicitly. The complete runnable version is `examples/i18n_catalog.blood`:
 
 ```blood
-pub enum AppLocale { En Ru }
+pub enum AppLocale {
+    En
+    Ru
+}
 
 pub fn greeting(app_locale: AppLocale, name: str) -> str {
     let template = match app_locale {

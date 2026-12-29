@@ -82,10 +82,13 @@ In local mode `getFile` returns an absolute `file_path`; `download_file_any`, `d
 ```blood
 let result = bot.download_many_by_id(["file-id-1", "file-id-2", "file-id-3"], 2u64)
 match result {
-    .Ok(files) => { /* files are in input order */ }
+    .Ok(files) => { // files are in input order
+    }
     .Err(e) => match e {
-        bloodgram.errors.BotError.InvalidInput(msg) => { /* max_concurrency == 0 or empty id */ }
-        _ => { /* first download failure; other in-flight work is cancelled */ }
+        bloodgram.errors.BotError.InvalidInput(msg) => { // max_concurrency == 0 or empty id
+    }
+        _ => { // first download failure; other in-flight work is cancelled
+    }
     }
 }
 ```

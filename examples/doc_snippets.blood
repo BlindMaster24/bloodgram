@@ -1,0 +1,2024 @@
+/// Compile-checked copies of the GUIDE.md and COOKBOOK.md snippets.
+/// Keep in sync with the docs: if a snippet changes there, change it here
+/// so `blood check` proves the documented code still matches the API.
+/// Fragments get the surrounding setup the docs assume (`bot`, `d`, ids).
+namespace bloodgram.examples.doc_snippets
+
+priv fn stub_handler(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+// docs/GUIDE.md snippet 0
+priv fn guide_0(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let bot = bloodgram.bot.Bot.new(token)
+    let _msg = bot.send_message(bloodgram.methods.SendMessage {
+        text: "hi",
+        chat_id: Option.Some(bloodgram.types.ChatIdUnion.Integer(10)),
+    })?
+}
+
+// docs/GUIDE.md snippet 1
+priv fn guide_1(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let bot = bloodgram.bot.Bot.new(token)
+    bot.transport.server = bloodgram.transport.ApiServer.local("/srv/telegram-bot-api")?
+    let _bytes = bot.download_by_id_any(file_id)?   // needs std.sys.Fs
+}
+
+// docs/GUIDE.md snippet 2
+priv fn guide_2(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let result = bot.download_many_by_id(["file-id-1", "file-id-2", "file-id-3"], 2u64)
+    match result {
+        .Ok(files) => { // files are in input order
+        }
+        .Err(e) => match e {
+            bloodgram.errors.BotError.InvalidInput(msg) => { // max_concurrency == 0 or empty id
+        }
+            _ => { // first download failure; other in-flight work is cancelled
+        }
+        }
+    }
+}
+
+// docs/GUIDE.md snippet 3
+priv fn guide_3(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    provide { bloodgram.util.MemoryRateLimiter } {
+        let rule = bloodgram.util.RateLimitRule { limit: 5u64, window_ms: 10_000u64 }
+        let key = bloodgram.util.user_chat_rate_limit_key(chat_id_int, user_id)
+        let decision = bloodgram.util.check_rate_limit(key.clone(), rule) // needs { RateLimiter, std.sys.Clock }
+        if !decision.allowed {
+            // drop or reply; decision.retry_after_ms tells how long until the next slot
+        }
+        bloodgram.util.RateLimiter.reset(key) // optional manual reset
+        bloodgram.util.RateLimiter.clear()    // clear all keys
+    }
+}
+
+// docs/GUIDE.md snippet 4
+priv fn guide_4_on_ping(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "pong")
+}
+
+priv fn guide_4(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let d = bloodgram.dispatcher.Dispatcher.new()
+    d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "ping" }, guide_4_on_ping)
+    let _report = d.dispatch(bot, update)?
+}
+
+// docs/GUIDE.md snippet 5
+priv fn guide_5(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let ctx = bloodgram.fsm.open_context(key)?
+    ctx.set_state(Option.Some("scene:form:name"))?
+    ctx.set_data("name", std.json.Value.Str { value: "Ann" })?
+}
+
+// docs/COOKBOOK.md snippet 0
+priv fn cookbook_0_on_ban(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    match bloodgram.util.parse_command(msg.text ?? "") {
+        .Some(parsed) => bloodgram.dispatcher.HandlerOutput.text(
+            bloodgram.types.ChatIdUnion.Integer(msg.chat.id),
+            "banning: ${parsed.1}",
+        ),
+        .None => bloodgram.dispatcher.HandlerOutput.handled(),
+    }
+}
+
+priv fn cookbook_0(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "ban" }, cookbook_0_on_ban)
+}
+
+// docs/COOKBOOK.md snippet 1
+priv fn cookbook_1_on_page(_ctx: bloodgram.dispatcher.EventContext, cq: bloodgram.types.CallbackQuery) -> bloodgram.dispatcher.HandlerOutput {
+    let out = bloodgram.dispatcher.HandlerOutput.handled()
+    out.actions.push(bloodgram.dispatcher.Action.edit_text(
+        bloodgram.types.ChatIdUnion.Integer(10),
+        5i64,
+        "page 2",
+    ))
+    out
+}
+
+priv fn cookbook_1(mut d: bloodgram.dispatcher.Dispatcher) {
+    d.set_auto_answer_callbacks(true)
+    d.on_callback_query(bloodgram.dispatcher.CallbackFilter.Prefix { prefix: "page:" }, cookbook_1_on_page)
+}
+
+// docs/COOKBOOK.md snippet 2
+priv fn cookbook_2(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let _markup = bloodgram.util.inline_keyboard([
+        [bloodgram.util.inline_button("Yes", "answer:yes"), bloodgram.util.inline_button("No", "answer:no")],
+        [bloodgram.util.inline_url_button("Docs", "https://core.telegram.org/bots/api")],
+    ])
+}
+
+// docs/COOKBOOK.md snippet 3
+priv fn cookbook_3(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let builder = bloodgram.util.inline_keyboard_builder()
+    for i in 1..=7 {
+        builder.add(bloodgram.util.inline_callback_button("Page ${i}", "page", ["${i}"])?)
+    }
+    builder.adjust([2u64, 3u64])?
+    let _markup = builder.build()?
+}
+
+// docs/COOKBOOK.md snippet 4
+priv fn cookbook_4(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let _text = bloodgram.util.escape_html("1 < 2 & 3 > 2")
+    let entities = bloodgram.util.parse_html("<b>hello</b> <a href=\"https://example.com\">world</a>")?
+    let _rendered = bloodgram.util.unparse_markdown_v2(entities.text, entities.entities)
+}
+
+// docs/COOKBOOK.md snippet 5
+priv fn cookbook_5(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let node = bloodgram.util.text_group([
+        bloodgram.util.plain("Hi 😀 "),
+        bloodgram.util.bold([bloodgram.util.plain("world")]),
+    ])
+    let _parsed = bloodgram.util.render_text(node)
+}
+
+// docs/COOKBOOK.md snippet 6
+priv fn cookbook_6(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let media: Vec<bloodgram.types.MediaUnion> = [
+        bloodgram.util.media_photo("https://example.com/1.jpg", Option.Some("One")),
+        bloodgram.util.media_photo("https://example.com/2.jpg", Option.Some("Two")),
+    ]
+    let _messages = bot.send_media_group_of(bloodgram.types.ChatIdUnion.Integer(10), media)?
+}
+
+// docs/COOKBOOK.md snippet 7
+priv fn cookbook_7(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let options: Vec<str> = ["Red", "Blue"]
+    let _poll = bot.send_poll_regular(bloodgram.types.ChatIdUnion.Integer(10), "Pick a color", options)?
+    let _quiz = bot.send_quiz(bloodgram.types.ChatIdUnion.Integer(10), "2 + 2?", options, 1i64)?
+}
+
+// docs/COOKBOOK.md snippet 8
+priv fn cookbook_8_on_start(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let out = bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "What is your name?")
+    out.fsm.push(bloodgram.fsm.scene_enter("form", "name"))
+    out
+}
+
+priv fn cookbook_8(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    d.on_message(bloodgram.dispatcher.MessageFilter.Scene { name: "form" }, stub_handler)
+}
+
+// docs/COOKBOOK.md snippet 9
+priv fn cookbook_9(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let fctx = bloodgram.fsm.open_context(key)?
+    fctx.set_str("name", "Ann")?
+    let _name = fctx.get_str("name") ?? ""
+}
+
+// docs/COOKBOOK.md snippet 10
+priv layer Cookbook10Router: bloodgram.webhook.WebhookRouter {
+    fn build() -> bloodgram.dispatcher.Dispatcher {
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, stub_handler)
+        d
+    }
+}
+
+test "cookbook_10 doc snippet compiles" {
+    assert true
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    if false {
+        provide { http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter, Cookbook10Router, bloodgram.webhook.WebhookApp(bot, secret) } {
+            http.serve(8080)?
+        }
+    }
+}
+
+// docs/COOKBOOK.md snippet 11
+priv fn cookbook_11(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let init_data = ""
+    let query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    match bloodgram.util.verify_webapp_init_data(init_data, bot_token) {
+        .Some(data) => { // trust data.user, data.auth_date, data.fields after checking freshness
+        }
+        .None => { // reject the request
+        }
+    }
+    let _login = bloodgram.util.verify_auth_widget_query(query, bot_token)
+}
+
+// docs/COOKBOOK.md snippet 12
+priv fn cookbook_12(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let app = bloodgram.dispatcher.Dispatcher.new()
+    let admin = bloodgram.dispatcher.Dispatcher.new()
+    admin.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "ban" }, cookbook_0_on_ban)
+    app.merge(admin)
+}
+
+// docs/COOKBOOK.md snippet 13
+priv fn cookbook_13(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let moderation = bloodgram.dispatcher.Router.new("moderation")
+    moderation.use_middleware(cookbook_13_admin_only)
+    moderation.on_error(cookbook_13_on_error)
+    moderation.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "ban" }, cookbook_0_on_ban)
+
+    let admin = bloodgram.dispatcher.Router.new("admin")
+    admin.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "stats" }, stub_handler)
+    admin.include(moderation)
+
+    let app = bloodgram.dispatcher.Router.new("app")
+    app.use_middleware(cookbook_13_logging)
+    app.on_message(bloodgram.dispatcher.MessageFilter.Any, stub_handler)
+    app.include(admin)
+    app.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "help" }, stub_handler)
+
+    let _d = app.to_dispatcher()
+    // Or include into an existing dispatcher; its fsm_strategy is preserved:
+    let existing = bloodgram.dispatcher.Dispatcher.new()
+    existing.set_fsm_strategy(.Chat)
+    existing.include_router(app)
+}
+
+// docs/COOKBOOK.md snippet 14
+priv fn cookbook_14_on_error(_ctx: bloodgram.dispatcher.EventContext, err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
+    match err {
+        .Api(t) => if t.code == 400i64 {
+            let out = bloodgram.dispatcher.HandlerOutput.handled()
+            out.actions.push(bloodgram.dispatcher.Action.chat_action(bloodgram.types.ChatIdUnion.Integer(10), "typing"))
+            out
+        } else { bloodgram.dispatcher.HandlerOutput.skip() },
+        _ => bloodgram.dispatcher.HandlerOutput.skip(),
+    }
+}
+
+priv fn cookbook_14(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    d.on_error(cookbook_14_on_error)
+}
+
+// docs/COOKBOOK.md snippet 15
+priv fn cookbook_15(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let prices: Vec<bloodgram.types.LabeledPrice> = Vec.new()
+    prices.push(bloodgram.types.LabeledPrice { label: "Premium", amount: 500i64 })
+    let _invoice = bot.send_invoice_of(cid, "Order", "Order description", "order:42", "USD", prices, Option.Some(provider_token))?
+    let _accepted = bot.answer_pre_checkout_of("checkout-query-id", true)?
+    let _game = bot.send_game_to(cid, "my_game")?
+    let _score = bot.set_game_score_of(user_id, 120i64, Option.Some(chat_id_int), Option.Some(message_id))?
+    let _highs = bot.get_game_high_scores_of(user_id, Option.Some(chat_id_int), Option.Some(message_id))?
+}
+
+// docs/COOKBOOK.md snippet 16
+priv fn cookbook_16(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let article = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle {
+        type: "article",
+        id: "result-1",
+        title: "Open",
+        input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(
+            bloodgram.types.InputTextMessageContent { message_text: "Hello from inline mode" },
+        ),
+    })
+
+    // Answer a Web App query opened from a button or Mini App.
+    let _sent = bot.answer_web_app_query_of("web-app-query-id", article.clone())?
+
+    // Answer an inline query with validated results (max 50 unique ids, unique per id 1-64 bytes).
+    let _ok = bot.answer_inline_query_results(
+        "inline-query-id",
+        [article.clone()],
+        Option.Some(0i64),
+        Option.Some(true),
+        Option.None,
+        Option.None,
+    )?
+
+    // Save a prepared message that a Mini App user can share; allow at least one chat type.
+    let _prepared = bot.save_prepared_inline_message_of(
+        42i64,
+        article,
+        Option.Some(true),
+        Option.None,
+        Option.Some(true),
+        Option.None,
+    )?
+
+    // Save a keyboard button that requests users, a chat or a managed bot.
+    let button = bloodgram.types.KeyboardButton {
+        text: "Pick users",
+        request_users: Option.Some(bloodgram.types.KeyboardButtonRequestUsers { request_id: 7i64 }),
+    }
+    let _saved_button = bot.save_prepared_keyboard_button_of(42i64, button)?
+
+    // Chat join request flow with a Mini App.
+    let _ = bot.send_chat_join_request_web_app_of("join-query-id", "https://mini.example/join")?
+    let _ = bot.answer_chat_join_request_query_of("join-query-id", "approve")?
+}
+
+// docs/COOKBOOK.md snippet 17
+priv fn cookbook_17(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    // Gifts: user or channel target, optional text up to 128 characters.
+    let _ = bot.send_gift_to_user(42i64, "gift-1", Option.Some("Enjoy!"), Option.Some("HTML"))?
+    let _ = bot.send_gift_to_chat(bloodgram.types.ChatIdUnion.String("@mychannel"), "gift-1")?
+
+    // Premium subscription: month/star pair must be 3/1000, 6/1500 or 12/2500.
+    let _ = bot.gift_premium_subscription_to(42i64, 6i64, 1500i64, Option.Some("Thanks!"))?
+
+    // Refunds and transaction history.
+    let _ = bot.refund_star_payment_of(42i64, "telegram-payment-charge-id")?
+    let _transactions = bot.get_star_transactions_of(Option.Some(0i64), Option.Some(100i64))?
+}
+
+// docs/COOKBOOK.md snippet 18
+priv fn cookbook_18(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let photo = bloodgram.types.InputPaidMediaUnion.InputPaidMediaPhoto(
+        bloodgram.types.InputPaidMediaPhoto { type: "photo", media: .String("https://example.com/paid.jpg") },
+    )
+    let _message = bot.send_paid_media_of(
+        bloodgram.types.ChatIdUnion.Integer(10),
+        25i64,
+        [photo],
+        Option.Some("Paid album"),
+        Option.Some("order-42"),
+        Option.Some("HTML"),
+    )?
+}
+
+// docs/COOKBOOK.md snippet 19
+priv fn cookbook_19(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let prices: Vec<bloodgram.types.LabeledPrice> = [bloodgram.types.LabeledPrice { label: "Premium", amount: 500i64 }]
+    let _link = bot.create_invoice_link_of(bloodgram.bot.InvoiceLinkSpec {
+        title: "Order",
+        description: "Order description",
+        payload: "order:42",
+        currency: "USD",
+        prices,
+        provider_token: Option.Some(provider_token),
+    })?
+}
+
+// docs/COOKBOOK.md snippet 20
+priv fn cookbook_20(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let user_id = 42i64
+    let applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let target_chat = cid.clone()
+    let source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let muted = bloodgram.util.chat_permissions_read_only()
+    let topic_icon = bloodgram.util.TOPIC_ICON_BLUE
+
+    let _ = bot.restrict_member_of(chat_id.clone(), user_id, muted, Option.Some(until_unix), Option.Some(true))?
+    let _ = bot.set_chat_permissions_of(chat_id.clone(), bloodgram.util.chat_permissions_text_only(), Option.Some(true))?
+    let _ = bot.ban_member_of(chat_id.clone(), user_id, Option.Some(until_unix), Option.Some(true))?
+    let _ = bot.promote_member_of(chat_id.clone(), user_id, bloodgram.util.chat_admin_rights_full())?
+
+    let link = bot.create_chat_invite_link_of(chat_id.clone(), Option.Some("release"), Option.None, Option.Some(500i64), Option.Some(false))?
+    let _ = bot.revoke_chat_invite_link_of(chat_id.clone(), link.invite_link)?
+    let _ = bot.approve_chat_join_request_of(chat_id.clone(), applicant_id)?
+
+    let topic = bot.create_forum_topic_of(chat_id.clone(), "Releases", Option.Some(topic_icon), Option.None)?
+    let _ = bot.edit_forum_topic_of(chat_id.clone(), topic.message_thread_id, Option.Some("Release notes"), Option.None)?
+    let _ = bot.close_forum_topic_of(chat_id.clone(), topic.message_thread_id)?
+
+    let _ = bot.copy_messages_to(target_chat, source_chat, [10i64, 11i64], Option.None, Option.None, Option.Some(true), Option.Some(true), false)?
+    let _ = bot.edit_message_caption_of(chat_id.clone(), 42i64, Option.Some("Updated caption"), Option.Some("HTML"), Option.None, Option.None)?
+}
+
+// docs/COOKBOOK.md snippet 21
+priv fn cookbook_21(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    // Validate and send media/location helpers
+    let _ = bot.send_photo_url(chat_id.clone(), "https://example.com/cat.jpg", Option.Some("Cat"))?
+    let _ = bot.send_live_photo_of(chat_id.clone(), bloodgram.types.InputFileUnion.File(live_video), bloodgram.types.InputFileUnion.String("photo-file-id"), Option.Some("Live"))?
+    let _ = bot.send_venue_to(chat_id.clone(), 53.9f64, 27.5667f64, "Cafe", "Main Street 1")?
+
+    // Download by file id (resolves getFile automatically)
+    let _info = bot.get_file_info_of("file-id")?
+    let _bytes = bot.download_by_id("file-id")?
+    let _n = bot.download_by_id_to("file-id", "downloads/photo.jpg")?
+
+    // Sticker set workflow
+    let sticker = bloodgram.types.InputSticker {
+        sticker: .String("https://example.com/sticker.webp"),
+        format: bloodgram.util.STICKER_FORMAT_STATIC,
+        emoji_list: ["😀"],
+    }
+    let _ = bot.create_new_sticker_set_of(user_id, "my_pack_by_mybot", "My Pack", [sticker.clone()])?
+    let _ = bot.add_sticker_to_set_of(user_id, "my_pack_by_mybot", sticker)?
+    let _ = bot.set_sticker_emoji_list_of("sticker-file-id", ["😀", "👍"])?
+    let _ = bot.set_sticker_set_title_of("my_pack_by_mybot", "My Pack v2")?
+}
+
+// docs/COOKBOOK.md snippet 22
+priv fn cookbook_22(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let chat_id = cid.clone()
+    let chat_id_int = 10i64
+    let channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let user_id = 42i64
+    let _applicant_id = 43i64
+    let owner_id = 44i64
+    let allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    // Gift lists use typed query option structs
+    let opts = bloodgram.bot.GiftQueryOptions { exclude_unique: true, sort_by_price: true, limit: Option.Some(50i64) }
+    let _user_gifts = bot.get_user_gifts_of(user_id, opts)?
+    let _balance = bot.get_my_star_balance_of()?
+    let _ = bot.transfer_business_account_stars_of("business-id", 100i64)?
+
+    // Business profile and messages
+    let _ = bot.set_business_account_name_of("business-id", "Shop", Option.Some("Bot"))?
+    let _ = bot.read_business_message_of("business-id", chat_id_int, 42i64)?
+    let _ = bot.delete_business_messages_of("business-id", [41i64, 42i64])?
+
+    // Checklists require a business connection
+    let checklist = bloodgram.types.InputChecklist {
+        title: "Order",
+        tasks: [bloodgram.types.InputChecklistTask { id: 1i64, text: "Pay" }, bloodgram.types.InputChecklistTask { id: 2i64, text: "Pack" }],
+    }
+    let _ = bot.send_checklist_of("business-id", chat_id, checklist)?
+
+    // Managed bots and verification
+    let _token = bot.get_managed_bot_token_of(owner_id)?
+    let _ = bot.set_managed_bot_access_settings_of(owner_id, true, Option.Some([allowed_user_id]))?
+    let _ = bot.verify_chat_of(bloodgram.types.ChatIdUnion.Integer(channel_chat_id), Option.Some("Official channel"), Option.Some("HTML"))?
+}
+
+// docs/COOKBOOK.md snippet 23
+priv fn cookbook_23(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let chat_id = cid.clone()
+    let chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let query_id = "query-1"
+    let widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    // Rich messages: exactly one of blocks, html or markdown
+    let rich = bloodgram.types.InputRichMessage { markdown: Option.Some("**Hello** from the bot") }
+    let _ = bot.send_rich_message_of(chat_id.clone(), rich.clone(), Option.Some(true), Option.Some(false))?
+    let _ = bot.send_rich_message_draft_of(chat_id_int, 1i64, rich, Option.None, Option.Some(true), Option.None)?
+    let _ = bot.send_message_draft_of(chat_id_int, 2i64, Option.Some("Thinking..."), Option.None, Option.None, Option.Some(true), Option.None)?
+
+    // Interactive widgets
+    let opts = bloodgram.bot.WidgetOptions {
+        width: Option.Some(400i64),
+        height: Option.Some(200i64),
+        public_data: Option.Some("state"),
+        allow_queries: true,
+    }
+    let _ = bot.send_widget_of(chat_id.clone(), "<button id='go'>Go</button>", opts)?
+    let _ = bot.answer_widget_query_of(query_id, Option.Some("result"))?
+    let _ = bot.edit_shared_widget_data_of(widget_id, "new-state", Option.Some(30i64))?
+
+    // Bot profile, commands and menu button
+    let _ = bot.set_my_name_of(Option.Some("MyBot"), Option.Some("en"))?
+    let _ = bot.set_my_description_of(Option.Some("What the bot does"), Option.Some("en"))?
+    let _commands = bot.get_my_commands_of(Option.None, Option.Some("en"))?
+    let menu = bloodgram.types.MenuButtonUnion.MenuButtonCommands(bloodgram.types.MenuButtonCommands { type: "commands" })
+    let _ = bot.set_chat_menu_button_of(menu, Option.None)?
+}
+
+// docs/COOKBOOK.md snippet 24
+priv fn cookbook_24(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let chat_id = cid.clone()
+    let chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let dm_chat_id = 30i64
+    let user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let message_id = 5i64
+    let ephemeral_id = 6i64
+    let guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    // Story upload with nested multipart extraction (content can be String or File)
+    let photo = bloodgram.types.InputStoryContentUnion.InputStoryContentPhoto(bloodgram.types.InputStoryContentPhoto {
+        type: "photo",
+        photo: bloodgram.types.InputFileUnion.File(story_photo_file),
+    })
+    let story = bot.post_story_of("business-id", photo, 86_400i64, Option.Some("Today"), Option.Some("HTML"))?
+    let _ = bot.edit_story_of("business-id", story.id, video_content, Option.Some("Edited"), Option.None)?
+    let _ = bot.repost_story_of("business-id", chat_id_int, story.id, 172_800i64)?
+
+    // Ephemeral messages: sendMessage with ephemeral_message_parameters
+    let _ = bot.send_ephemeral_text_to(chat_id.clone(), user_id, "Only you see this", Option.Some("HTML"))?
+    let _ = bot.edit_ephemeral_message_caption_of(chat_id.clone(), user_id, ephemeral_id, Option.Some("Updated"), Option.None)?
+    let _ = bot.delete_ephemeral_message_of(chat_id.clone(), user_id, ephemeral_id)?
+
+    // Guest queries and suggested posts
+    let _ = bot.answer_guest_query_of(guest_query_id, article_result)?
+    let _ = bot.approve_suggested_post_of(dm_chat_id, message_id, Option.None)?
+    let _ = bot.decline_suggested_post_of(dm_chat_id, message_id, Option.Some("Not suitable"))?
+
+    // Scoped commands and bot profile photo
+    let _ = bot.set_commands_scoped_of(commands, Option.None, Option.Some("en"))?
+    let rights = bot.get_my_default_administrator_rights_of(false)?
+    let _ = bot.set_my_default_administrator_rights_of(Option.Some(rights), false)?
+    let _ = bot.set_my_profile_photo_of(profile_photo)?
+}
+
+// docs/COOKBOOK.md snippet 25
+priv fn cookbook_25(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    provide { std.tasks.PoolTasks } {
+        let result = bot.download_many_by_id(["file-1", "file-2", "file-3"], 4u64)
+        match result {
+            .Ok(files) => {
+                for i in 0..files.len() {
+                    // files[i] corresponds to file_ids[i]
+                }
+            }
+            .Err(e) => match e {
+                bloodgram.errors.BotError.InvalidInput(msg) => { // bad limit or empty id
+        }
+                _ => { // first download error
+        }
+            }
+        }
+    }
+}
+
+// docs/COOKBOOK.md snippet 26
+priv fn cookbook_26_throttle(ctx: bloodgram.dispatcher.EventContext, update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareDecision {
+    let user_id = match ctx.user.clone() { .Some(u) => u.id, .None => 0 }
+    bloodgram.dispatcher.MiddlewareDecision.Throttle {
+        ctx: ctx.clone(),
+        update: update.clone(),
+        key: bloodgram.util.user_rate_limit_key(user_id),
+        rule: bloodgram.util.RateLimitRule { limit: 3u64, window_ms: 5_000u64 },
+        on_limit: [],
+    }
+}
+
+test "cookbook_26 doc snippet compiles" {
+    assert true
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    d.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.outer("throttle", bloodgram.dispatcher.MiddlewareScope.All, cookbook_26_throttle))
+    // dispatch needs bloodgram.util.RateLimiter; provide MemoryRateLimiter:
+    if false {
+        provide { http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+            let _ = d.dispatch(bot, update)?
+        }
+    }
+}
+
+// docs/COOKBOOK.md snippet 27
+priv fn cookbook_27(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    provide { bloodgram.util.MemoryRateLimiter } {
+        let rule = bloodgram.util.RateLimitRule { limit: 3u64, window_ms: 5_000u64 }
+        let key = bloodgram.util.user_rate_limit_key(user_id)
+        let decision = bloodgram.util.check_rate_limit(key, rule)
+        if !decision.allowed {
+            // Optionally answer with a retry hint using decision.retry_after_ms
+        } else {
+            let _ = d.dispatch(bot.clone(), update.clone())?
+        }
+    }
+}
+
+// docs/COOKBOOK.md snippet 28
+priv fn cookbook_28(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    provide { bloodgram.util.MemoryRateLimiter, std.sys.Clock.Test } {
+        let rule = bloodgram.util.RateLimitRule { limit: 2u64, window_ms: 1000u64 }
+        let _ = bloodgram.util.check_rate_limit("user:1", rule)
+        let _ = bloodgram.util.check_rate_limit("user:1", rule)
+        let denied = bloodgram.util.check_rate_limit("user:1", rule)
+        assert !denied.allowed && denied.retry_after_ms == 1000u64
+        std.sys.Clock.Test.advance(std.time.millis(1000i64))
+        assert bloodgram.util.check_rate_limit("user:1", rule).allowed
+    }
+}
+
+// docs/COOKBOOK.md snippet 29
+priv fn cookbook_29(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let params_json = "{}"
+    let files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    // Validate a custom boundary token (1-70 chars of A-Z a-z 0-9 - _ .).
+    let _ok = bloodgram.multipart.valid_boundary("my-boundary")
+
+    // Pick a deterministic boundary that does not collide with parameters or file bytes.
+    let boundary = bloodgram.multipart.choose_boundary("my-boundary", params_json, files)
+    let _body = bloodgram.multipart.build(params_json, files, boundary)?
+
+    // Bot.call_raw already does this automatically for every upload.
+}
+
+// docs/COOKBOOK.md snippet 30
+
+priv fn cookbook_30_on_message(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    let text = msg.text ?? ""
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "echo: ${text}")
+}
+
+priv fn cookbook_30_on_admin(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Message) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(msg.chat.id), "admin panel")
+}
+
+priv fn cookbook_30_on_error(_ctx: bloodgram.dispatcher.EventContext, _err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
+
+priv layer Cookbook30Router: bloodgram.webhook.WebhookRouter {
+    fn build() -> bloodgram.dispatcher.Dispatcher {
+        let admin = bloodgram.dispatcher.Router.new("admin")
+        admin.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "admin" }, cookbook_30_on_admin)
+
+        let root = bloodgram.dispatcher.Router.new("root")
+        root.on_error(cookbook_30_on_error)
+        root.on_message(bloodgram.dispatcher.MessageFilter.Any, cookbook_30_on_message)
+        root.include(admin)
+        root.to_dispatcher()
+    }
+}
+
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloodgram.errors.BotError, http.RouteConflict } {
+    let token = std.sys.Env.var_non_empty("TELEGRAM_BOT_TOKEN") ?? ""
+    let secret = std.sys.Env.var_non_empty("TELEGRAM_WEBHOOK_SECRET") ?? ""
+    if token.len() == 0 || secret.len() == 0 {
+        std.sys.Stdio.eprintln("set TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET")
+        return
+    }
+    let bot = bloodgram.bot.Bot.new(token)
+    provide {
+        bloodgram.fsm.SqliteStorageTtl("/var/lib/bloodgram/fsm.db", 86_400i64),
+        bloodgram.util.MemoryRateLimiter,
+        http.Client.Host,
+        Cookbook30Router,
+        bloodgram.webhook.WebhookApp(bot, secret),
+    } {
+        std.sys.Stdio.eprintln("listening on :8080/webhook")
+        http.serve(8080)?
+    }
+}
+
+// docs/COOKBOOK.md snippet 31
+priv fn cookbook_31(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let bot = bloodgram.bot.Bot.new("123456:test")
+    let d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let _count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let _ok = bot.set_webhook(bloodgram.methods.SetWebhook {
+        url: "https://bot.example.com/webhook",
+        secret_token: Option.Some(secret),
+        allowed_updates: Option.Some(d.allowed_updates()),
+        drop_pending_updates: Option.Some(true),
+    })?
+}
+
+// docs/COOKBOOK.md snippet 32
+pub enum AppLocale {
+    En
+    Ru
+}
+
+pub fn greeting(app_locale: AppLocale, name: str) -> str {
+    let template = match app_locale {
+        .En => "Hello, {name}!"
+        .Ru => "Привет, {name}!"
+    }
+    bloodgram.util.format_message(template, [bloodgram.util.MessageArg { name: "name", value: name.clone() }])
+}
+
+// docs/COOKBOOK.md snippet 33
+priv fn cookbook_33(mut bot: bloodgram.bot.Bot, mut d: bloodgram.dispatcher.Dispatcher) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Net, std.tasks.Tasks, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError, bloodgram.fsm.StorageError, std.sys.IoError, http.RouteConflict, bloodgram.util.HtmlParseError, std.json.Bad, std.Malformed } {
+    let _bot = bloodgram.bot.Bot.new("123456:test")
+    let _d = bloodgram.dispatcher.Dispatcher.new()
+    let token = "123456:test"
+    let _bot_token = token
+    let _secret = "secret"
+    let _file_id = "file-id"
+    let _init_data = ""
+    let _query = ""
+    let _provider_token = "provider"
+    let cid = bloodgram.types.ChatIdUnion.Integer(10)
+    let _chat_id = cid.clone()
+    let _chat_id_int = 10i64
+    let _channel_chat_id = 20i64
+    let _dm_chat_id = 30i64
+    let _user_id = 42i64
+    let _applicant_id = 43i64
+    let _owner_id = 44i64
+    let _allowed_user_id = 45i64
+    let _message_id = 5i64
+    let _ephemeral_id = 6i64
+    let _guest_query_id = "guest-1"
+    let _query_id = "query-1"
+    let _widget_id = "widget-1"
+    let _until_unix = 0i64
+    let count = 5u64
+    let _params_json = "{}"
+    let _files: Vec<bloodgram.types.InputFile> = []
+    let _live_video = bloodgram.types.InputFile { attach_name: "live", filename: "live.mp4", data: [] }
+    let _story_photo_file = bloodgram.types.InputFile { attach_name: "story", filename: "story.jpg", data: [] }
+    let _profile_photo = bloodgram.types.InputProfilePhotoUnion.InputProfilePhotoStatic(bloodgram.types.InputProfilePhotoStatic { type: "static", photo: .String("photo-file-id") })
+    let _video_content = bloodgram.types.InputStoryContentUnion.InputStoryContentVideo(bloodgram.types.InputStoryContentVideo { type: "video", video: .String("video-file-id") })
+    let _article_result = bloodgram.types.InlineQueryResultUnion.InlineQueryResultArticle(bloodgram.types.InlineQueryResultArticle { type: "article", id: "r1", title: "Open", input_message_content: bloodgram.types.InputMessageContentUnion.InputTextMessageContent(bloodgram.types.InputTextMessageContent { message_text: "hi" }) })
+    let _commands: Vec<bloodgram.types.BotCommand> = []
+    let _update = bloodgram.test.message_update(1i64, 10i64, 42i64, "hi")
+    let _target_chat = cid.clone()
+    let _source_chat = cid.clone()
+    let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
+    let forms = bloodgram.util.PluralForms {
+        zero: .None,
+        one: .Some("{count} непрочитанное сообщение"),
+        two: .None,
+        few: .Some("{count} непрочитанных сообщения"),
+        many: .Some("{count} непрочитанных сообщений"),
+        other: "{count} непрочитанных сообщений",
+    }
+    let _text = bloodgram.util.plural_message(
+        bloodgram.util.Locale { language: "ru", territory: .None }, count, forms)
+}
+
+priv fn cookbook_13_admin_only(ctx: bloodgram.dispatcher.EventContext, update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareOutcome {
+    bloodgram.dispatcher.MiddlewareOutcome.Continue { ctx: ctx.clone(), update: update.clone() }
+}
+
+priv fn cookbook_13_logging(ctx: bloodgram.dispatcher.EventContext, update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareOutcome {
+    bloodgram.dispatcher.MiddlewareOutcome.Continue { ctx: ctx.clone(), update: update.clone() }
+}
+
+priv fn cookbook_13_on_error(_ctx: bloodgram.dispatcher.EventContext, _err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
+    bloodgram.dispatcher.HandlerOutput.handled()
+}
