@@ -40,6 +40,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Added `examples/perf_smoke.blood`: offline 100k-iteration timings for `parse_command`, `matches_message` (command and AllOf-3) and `context_for`, with checksums so work cannot be optimized away. First run under heavy parallel load: parse_command ~61 us/op, command filter ~98 us/op, AllOf-3 ~40 us/op, context_for ~19 us/op (clone overhead included; re-measure on a quiet machine before optimizing).
 
 ### Changed
+- Lint cleanup: removed 130 needless clones in validation calls, fixed shadowed parameters in error redaction, and used `for ... else` in multipart boundary search. No API or behavior change.
+
+### Changed
 #### Nested attach:// typed uploads
 - Breaking (unreleased main): every schema `String` field documenting `attach://` uploads is now generated as `InputFileUnion` instead of plain `str`: `InputMedia*` media/thumbnail/cover/live-photo photo, `InputPaidMedia*` media/thumbnail/cover/photo and `InputSticker.sticker` (story/profile fields already were). Use `.String(file_id_or_url)` for existing files/URLs and `.File(InputFile { ... })` to upload; JSON encoding is unchanged (`attach://<name>` for files).
 - Generated `attachments()` helpers now collect nested files for `sendMediaGroup`, `editMessageMedia`, `editEphemeralMessageMedia`, `sendPaidMedia`, sticker-set methods, `sendPoll` media/options and rich-message methods, so wrappers upload them as multipart parts automatically. Added `media_photo_file`/`media_video_file`/`media_document_file`/`media_audio_file` builders; existing `media_*` string helpers keep their signatures.

@@ -203,7 +203,7 @@ priv fn redact_request_error(kind: http.RequestError, token: str) -> http.Reques
         .BadRedirect { detail } => http.RequestError.BadRedirect { detail: bloodgram.redact_token(detail, token) }
         .Connect { detail } => http.RequestError.Connect { detail: bloodgram.redact_token(detail, token) }
         .Dns { host, detail } => http.RequestError.Dns { host: bloodgram.redact_token(host, token), detail: bloodgram.redact_token(detail, token) }
-        .Tls { kind, detail } => http.RequestError.Tls { kind, detail: bloodgram.redact_token(detail, token) }
+        .Tls { kind: tls_kind, detail } => http.RequestError.Tls { kind: tls_kind, detail: bloodgram.redact_token(detail, token) }
         .Transport { detail } => http.RequestError.Transport { detail: bloodgram.redact_token(detail, token) }
         .BodyRead { detail } => http.RequestError.BodyRead { detail: bloodgram.redact_token(detail, token) }
         other => other.clone()
@@ -282,7 +282,7 @@ pub fn BotError.describe(e: BotError) -> str {
         .InvalidToken(reason) => "invalid bot token: ${reason}"
         .BadResponse(detail) => "invalid Bot API response: ${detail}"
         .Decode(detail) => "failed to decode result: ${detail}"
-        .Storage(e) => "FSM storage error: ${e.detail}"
+        .Storage(storage_error) => "FSM storage error: ${storage_error.detail}"
         .InvalidInput(reason) => "invalid input: ${reason}"
     }
 }

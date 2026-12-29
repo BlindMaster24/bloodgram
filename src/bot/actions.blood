@@ -51,7 +51,7 @@ pub fn Bot.remove_webhook(b: Bot, drop_pending_updates: bool = false) -> bool ne
 
 /// Send a photo from a public URL with optional caption.
 pub fn Bot.send_photo_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
     validate_optional_text(caption, 1024u64, "caption")?
     let params = bloodgram.methods.SendPhoto {
@@ -72,7 +72,7 @@ pub fn Bot.download_to_file(b: Bot, file_path: str, dest_path: str) -> u64 needs
 
 /// Send a media group of 2-10 MediaUnion items; each caption is at most 1024 characters.
 pub fn Bot.send_media_group_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, media: Vec<bloodgram.types.MediaUnion>) -> Vec<bloodgram.types.Message> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     if media.len() < 2u64 || media.len() > 10u64 { fail bloodgram.errors.BotError.InvalidInput("media group must contain between 2 and 10 items") }
     for item in media.clone() { validate_media_union(item)? }
     let params = bloodgram.methods.SendMediaGroup { chat_id: chat_id.clone(), media: media.clone() }
@@ -99,28 +99,28 @@ priv fn validate_media_file(media: bloodgram.types.InputFileUnion, caption: Opti
 
 priv fn validate_media_union(item: bloodgram.types.MediaUnion) fails { bloodgram.errors.BotError } {
     match item {
-        .InputMediaAudio(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaDocument(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaLivePhoto(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaPhoto(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaVideo(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaAudio(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
+        .InputMediaDocument(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
+        .InputMediaLivePhoto(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
+        .InputMediaPhoto(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
+        .InputMediaVideo(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
     }
 }
 
 priv fn validate_input_media(item: bloodgram.types.InputMediaUnion) fails { bloodgram.errors.BotError } {
     match item {
-        .InputMediaAnimation(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaAudio(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaDocument(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaLivePhoto(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaPhoto(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
-        .InputMediaVideo(v) => validate_media_file(v.media.clone(), v.caption.clone(), v.parse_mode.clone())?,
+        .InputMediaAnimation(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
+        .InputMediaAudio(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
+        .InputMediaDocument(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
+        .InputMediaLivePhoto(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
+        .InputMediaPhoto(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
+        .InputMediaVideo(v) => validate_media_file(v.media, v.caption, v.parse_mode)?,
     }
 }
 
 /// Send a location pin to a chat.
 pub fn Bot.send_location_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, latitude: f64, longitude: f64) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_coordinates(latitude, longitude)?
     let params = bloodgram.methods.SendLocation { chat_id: Option.Some(chat_id.clone()), latitude, longitude }
     b.send_location(params)?
@@ -128,7 +128,7 @@ pub fn Bot.send_location_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, latitu
 
 /// Send a document from a public URL with optional caption.
 pub fn Bot.send_document_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
     validate_optional_text(caption, 1024u64, "caption")?
     let params = bloodgram.methods.SendDocument {
@@ -141,7 +141,7 @@ pub fn Bot.send_document_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: 
 
 /// Send a video from a public URL with optional caption.
 pub fn Bot.send_video_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
     validate_optional_text(caption, 1024u64, "caption")?
     let params = bloodgram.methods.SendVideo {
@@ -154,7 +154,7 @@ pub fn Bot.send_video_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str
 
 /// Send a voice message from a public URL with optional caption.
 pub fn Bot.send_voice_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
     validate_optional_text(caption, 1024u64, "caption")?
     let params = bloodgram.methods.SendVoice {
@@ -167,7 +167,7 @@ pub fn Bot.send_voice_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str
 
 /// Send an audio file from a public URL with optional caption.
 pub fn Bot.send_audio_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
     validate_optional_text(caption, 1024u64, "caption")?
     let params = bloodgram.methods.SendAudio { chat_id: Option.Some(chat_id.clone()), audio: bloodgram.types.InputFileUnion.String(url.clone()), caption: caption.clone() }
@@ -176,7 +176,7 @@ pub fn Bot.send_audio_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str
 
 /// Send an animation from a public URL with optional caption.
 pub fn Bot.send_animation_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str, caption: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
     validate_optional_text(caption, 1024u64, "caption")?
     let params = bloodgram.methods.SendAnimation { chat_id: Option.Some(chat_id.clone()), animation: bloodgram.types.InputFileUnion.String(url.clone()), caption: caption.clone() }
@@ -185,7 +185,7 @@ pub fn Bot.send_animation_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url:
 
 /// Send a sticker from a public URL.
 pub fn Bot.send_sticker_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
     let params = bloodgram.methods.SendSticker { chat_id: Option.Some(chat_id.clone()), sticker: bloodgram.types.InputFileUnion.String(url.clone()) }
     b.send_sticker(params)?
@@ -217,7 +217,7 @@ pub fn Bot.delete_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, messa
 
 /// Ban a member from a chat, optionally until a Unix timestamp and revoking messages.
 pub fn Bot.ban_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64, until_date: Option<i64> = .None, revoke_messages: Option<bool> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_user_id(user_id)?
     validate_until_date(until_date)?
     let params = bloodgram.methods.BanChatMember {
@@ -231,7 +231,7 @@ pub fn Bot.ban_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: 
 
 /// Unban a previously banned member, optionally only when currently banned.
 pub fn Bot.unban_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64, only_if_banned: Option<bool> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_user_id(user_id)?
     let params = bloodgram.methods.UnbanChatMember {
         chat_id: chat_id.clone(),
@@ -243,7 +243,7 @@ pub fn Bot.unban_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id
 
 /// Pin a message in a chat, optionally without notifying members.
 pub fn Bot.pin_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: i64, disable_notification: Option<bool> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_message_id(message_id)?
     let params = bloodgram.methods.PinChatMessage {
         chat_id: chat_id.clone(),
@@ -255,7 +255,7 @@ pub fn Bot.pin_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_
 
 /// Unpin a message in a chat (or the most recent pinned message when message_id is omitted).
 pub fn Bot.unpin_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: Option<i64> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_positive_option(message_id, "message_id")?
     let params = bloodgram.methods.UnpinChatMessage { chat_id: chat_id.clone(), message_id }
     b.unpin_chat_message(params)?
@@ -322,7 +322,7 @@ pub fn Bot.send_dice_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, emoji: Opt
 
 /// Send a round video note from a public URL.
 pub fn Bot.send_video_note_url(b: Bot, chat_id: bloodgram.types.ChatIdUnion, url: str) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     if !valid_media_url(url) { fail bloodgram.errors.BotError.InvalidInput("media URL must be an http or https URL without whitespace") }
     let params = bloodgram.methods.SendVideoNote { chat_id: Option.Some(chat_id.clone()), video_note: bloodgram.types.InputFileUnion.String(url.clone()) }
     b.send_video_note(params)?
@@ -836,7 +836,7 @@ priv fn validate_invite_options(name: Option<str>, expire_date: Option<i64>, mem
 
 /// Restrict a member with explicit chat permissions and an optional restriction expiry.
 pub fn Bot.restrict_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64, permissions: bloodgram.types.ChatPermissions, until_date: Option<i64> = .None, use_independent_chat_permissions: Option<bool> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_user_id(user_id)?
     validate_until_date(until_date)?
     let params = bloodgram.methods.RestrictChatMember {
@@ -851,7 +851,7 @@ pub fn Bot.restrict_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user
 
 /// Set default chat permissions for non-administrator members.
 pub fn Bot.set_chat_permissions_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, permissions: bloodgram.types.ChatPermissions, use_independent_chat_permissions: Option<bool> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     let params = bloodgram.methods.SetChatPermissions {
         chat_id: chat_id.clone(),
         permissions: permissions.clone(),
@@ -862,7 +862,7 @@ pub fn Bot.set_chat_permissions_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion,
 
 /// Promote a member to administrator with typed administrator rights.
 pub fn Bot.promote_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64, rights: bloodgram.types.ChatAdministratorRights) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_user_id(user_id)?
     let params = bloodgram.methods.PromoteChatMember {
         chat_id: chat_id.clone(),
@@ -891,17 +891,17 @@ pub fn Bot.promote_member_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_
 
 /// Delete up to 100 messages by id.
 pub fn Bot.delete_messages_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_ids: Vec<i64>) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
-    validate_message_ids(message_ids.clone(), false)?
+    validate_chat_id(chat_id)?
+    validate_message_ids(message_ids, false)?
     let params = bloodgram.methods.DeleteMessages { chat_id: chat_id.clone(), message_ids: message_ids.clone() }
     b.delete_messages(params)?
 }
 
 /// Copy 1-100 messages in strictly increasing id order with optional flags.
 pub fn Bot.copy_messages_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, from_chat_id: bloodgram.types.ChatIdUnion, message_ids: Vec<i64>, message_thread_id: Option<i64> = .None, direct_messages_topic_id: Option<i64> = .None, disable_notification: Option<bool> = .None, protect_content: Option<bool> = .None, remove_caption: bool = false) -> Vec<bloodgram.types.MessageId> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
-    validate_chat_id(from_chat_id.clone())?
-    validate_message_ids(message_ids.clone(), true)?
+    validate_chat_id(chat_id)?
+    validate_chat_id(from_chat_id)?
+    validate_message_ids(message_ids, true)?
     validate_positive_option(message_thread_id, "message_thread_id")?
     validate_positive_option(direct_messages_topic_id, "direct_messages_topic_id")?
     let params = bloodgram.methods.CopyMessages {
@@ -919,9 +919,9 @@ pub fn Bot.copy_messages_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, from_c
 
 /// Forward 1-100 messages in strictly increasing id order with optional flags.
 pub fn Bot.forward_messages_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, from_chat_id: bloodgram.types.ChatIdUnion, message_ids: Vec<i64>, message_thread_id: Option<i64> = .None, direct_messages_topic_id: Option<i64> = .None, disable_notification: Option<bool> = .None, protect_content: Option<bool> = .None) -> Vec<bloodgram.types.MessageId> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
-    validate_chat_id(from_chat_id.clone())?
-    validate_message_ids(message_ids.clone(), true)?
+    validate_chat_id(chat_id)?
+    validate_chat_id(from_chat_id)?
+    validate_message_ids(message_ids, true)?
     validate_positive_option(message_thread_id, "message_thread_id")?
     validate_positive_option(direct_messages_topic_id, "direct_messages_topic_id")?
     let params = bloodgram.methods.ForwardMessages {
@@ -938,7 +938,7 @@ pub fn Bot.forward_messages_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, fro
 
 /// Edit a message caption with validation of length, parse mode and optional keyboard/position flags.
 pub fn Bot.edit_message_caption_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: i64, caption: Option<str> = .None, parse_mode: Option<str> = .None, reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None, show_caption_above_media: Option<bool> = .None) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_message_id(message_id)?
     validate_optional_text(caption, 1024u64, "caption")?
     validate_text_parse_mode(caption, parse_mode)?
@@ -955,7 +955,7 @@ pub fn Bot.edit_message_caption_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion,
 
 /// Replace the inline keyboard of a message; pass an empty inline keyboard to remove it.
 pub fn Bot.edit_message_reply_markup_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: i64, reply_markup: bloodgram.types.InlineKeyboardMarkup) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_message_id(message_id)?
     let params = bloodgram.methods.EditMessageReplyMarkup {
         chat_id: Option.Some(chat_id.clone()),
@@ -967,9 +967,9 @@ pub fn Bot.edit_message_reply_markup_of(b: Bot, chat_id: bloodgram.types.ChatIdU
 
 /// Replace the media of a message with an InputMediaUnion and optional inline keyboard.
 pub fn Bot.edit_message_media_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: i64, media: bloodgram.types.InputMediaUnion, reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None) -> bloodgram.types.MessageOrBoolUnion needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_message_id(message_id)?
-    validate_input_media(media.clone())?
+    validate_input_media(media)?
     let params = bloodgram.methods.EditMessageMedia {
         chat_id: Option.Some(chat_id.clone()),
         message_id: Option.Some(message_id),
@@ -981,14 +981,14 @@ pub fn Bot.edit_message_media_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, m
 
 /// Unpin all pinned messages in a chat.
 pub fn Bot.unpin_all_messages_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     let params = bloodgram.methods.UnpinAllChatMessages { chat_id: chat_id.clone() }
     b.unpin_all_chat_messages(params)?
 }
 
 /// Ban a sender channel/supergroup from a chat.
 pub fn Bot.ban_sender_chat_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, sender_chat_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     if sender_chat_id == 0i64 { fail bloodgram.errors.BotError.InvalidInput("sender_chat_id must not be zero") }
     let params = bloodgram.methods.BanChatSenderChat { chat_id: chat_id.clone(), sender_chat_id }
     b.ban_chat_sender_chat(params)?
@@ -996,7 +996,7 @@ pub fn Bot.ban_sender_chat_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, send
 
 /// Unban a sender channel/supergroup from a chat.
 pub fn Bot.unban_sender_chat_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, sender_chat_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     if sender_chat_id == 0i64 { fail bloodgram.errors.BotError.InvalidInput("sender_chat_id must not be zero") }
     let params = bloodgram.methods.UnbanChatSenderChat { chat_id: chat_id.clone(), sender_chat_id }
     b.unban_chat_sender_chat(params)?
@@ -1008,7 +1008,7 @@ pub fn Bot.unban_sender_chat_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, se
 
 /// Create an additional invite link with validated name, expiry, member limit and approval flags.
 pub fn Bot.create_chat_invite_link_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, name: Option<str> = .None, expire_date: Option<i64> = .None, member_limit: Option<i64> = .None, creates_join_request: Option<bool> = .None) -> bloodgram.types.ChatInviteLink needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_invite_options(name, expire_date, member_limit, creates_join_request)?
     let params = bloodgram.methods.CreateChatInviteLink {
         chat_id: chat_id.clone(),
@@ -1022,7 +1022,7 @@ pub fn Bot.create_chat_invite_link_of(b: Bot, chat_id: bloodgram.types.ChatIdUni
 
 /// Edit an existing invite link with validated options.
 pub fn Bot.edit_chat_invite_link_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, invite_link: str, name: Option<str> = .None, expire_date: Option<i64> = .None, member_limit: Option<i64> = .None, creates_join_request: Option<bool> = .None) -> bloodgram.types.ChatInviteLink needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_invite_link(invite_link)?
     validate_invite_options(name, expire_date, member_limit, creates_join_request)?
     let params = bloodgram.methods.EditChatInviteLink {
@@ -1038,7 +1038,7 @@ pub fn Bot.edit_chat_invite_link_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion
 
 /// Revoke an invite link.
 pub fn Bot.revoke_chat_invite_link_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, invite_link: str) -> bloodgram.types.ChatInviteLink needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_invite_link(invite_link)?
     let params = bloodgram.methods.RevokeChatInviteLink {
         chat_id: chat_id.clone(),
@@ -1049,14 +1049,14 @@ pub fn Bot.revoke_chat_invite_link_of(b: Bot, chat_id: bloodgram.types.ChatIdUni
 
 /// Export the primary invite link of a chat.
 pub fn Bot.export_chat_invite_link_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> str needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     let params = bloodgram.methods.ExportChatInviteLink { chat_id: chat_id.clone() }
     b.export_chat_invite_link(params)?
 }
 
 /// Create a Telegram Stars subscription invite link (30-day period, 1-10000 Stars).
 pub fn Bot.create_chat_subscription_invite_link_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, subscription_period: i64, subscription_price: i64, name: Option<str> = .None) -> bloodgram.types.ChatInviteLink needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_optional_text(name, 32u64, "invite link name")?
     if subscription_period != 2_592_000i64 {
         fail bloodgram.errors.BotError.InvalidInput("subscription_period must be 2592000 seconds")
@@ -1075,7 +1075,7 @@ pub fn Bot.create_chat_subscription_invite_link_of(b: Bot, chat_id: bloodgram.ty
 
 /// Edit a subscription invite link name.
 pub fn Bot.edit_chat_subscription_invite_link_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, invite_link: str, name: Option<str> = .None) -> bloodgram.types.ChatInviteLink needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_invite_link(invite_link)?
     validate_optional_text(name, 32u64, "invite link name")?
     let params = bloodgram.methods.EditChatSubscriptionInviteLink {
@@ -1088,7 +1088,7 @@ pub fn Bot.edit_chat_subscription_invite_link_of(b: Bot, chat_id: bloodgram.type
 
 /// Approve a pending chat join request.
 pub fn Bot.approve_chat_join_request_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_user_id(user_id)?
     let params = bloodgram.methods.ApproveChatJoinRequest { chat_id: chat_id.clone(), user_id }
     b.approve_chat_join_request(params)?
@@ -1096,7 +1096,7 @@ pub fn Bot.approve_chat_join_request_of(b: Bot, chat_id: bloodgram.types.ChatIdU
 
 /// Decline a pending chat join request.
 pub fn Bot.decline_chat_join_request_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, user_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_user_id(user_id)?
     let params = bloodgram.methods.DeclineChatJoinRequest { chat_id: chat_id.clone(), user_id }
     b.decline_chat_join_request(params)?
@@ -1117,7 +1117,7 @@ priv fn validate_topic_name(name: str, allow_empty: bool) fails { bloodgram.erro
 }
 
 priv fn validate_forum_topic_target(chat_id: bloodgram.types.ChatIdUnion, message_thread_id: i64) fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     if message_thread_id <= 0i64 {
         fail bloodgram.errors.BotError.InvalidInput("message_thread_id must be positive")
     }
@@ -1125,7 +1125,7 @@ priv fn validate_forum_topic_target(chat_id: bloodgram.types.ChatIdUnion, messag
 
 /// Create a forum topic with a validated name and optional supported icon color/custom emoji.
 pub fn Bot.create_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, name: str, icon_color: Option<i64> = .None, icon_custom_emoji_id: Option<str> = .None) -> bloodgram.types.ForumTopic needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_topic_name(name, false)?
     match icon_color {
         .Some(color) => {
@@ -1150,7 +1150,7 @@ pub fn Bot.create_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, n
 
 /// Edit a forum topic name and/or custom emoji icon; at least one field must be provided.
 pub fn Bot.edit_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_thread_id: i64, name: Option<str> = .None, icon_custom_emoji_id: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_forum_topic_target(chat_id.clone(), message_thread_id)?
+    validate_forum_topic_target(chat_id, message_thread_id)?
     if name is .None && icon_custom_emoji_id is .None {
         fail bloodgram.errors.BotError.InvalidInput("editForumTopic requires name or icon_custom_emoji_id")
     }
@@ -1169,28 +1169,28 @@ pub fn Bot.edit_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, mes
 
 /// Close a forum topic.
 pub fn Bot.close_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_thread_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_forum_topic_target(chat_id.clone(), message_thread_id)?
+    validate_forum_topic_target(chat_id, message_thread_id)?
     let params = bloodgram.methods.CloseForumTopic { chat_id: chat_id.clone(), message_thread_id }
     b.close_forum_topic(params)?
 }
 
 /// Reopen a closed forum topic.
 pub fn Bot.reopen_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_thread_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_forum_topic_target(chat_id.clone(), message_thread_id)?
+    validate_forum_topic_target(chat_id, message_thread_id)?
     let params = bloodgram.methods.ReopenForumTopic { chat_id: chat_id.clone(), message_thread_id }
     b.reopen_forum_topic(params)?
 }
 
 /// Delete a forum topic and all its messages.
 pub fn Bot.delete_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_thread_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_forum_topic_target(chat_id.clone(), message_thread_id)?
+    validate_forum_topic_target(chat_id, message_thread_id)?
     let params = bloodgram.methods.DeleteForumTopic { chat_id: chat_id.clone(), message_thread_id }
     b.delete_forum_topic(params)?
 }
 
 /// Rename the general forum topic (1-128 characters).
 pub fn Bot.edit_general_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, name: str) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_topic_name(name, false)?
     let params = bloodgram.methods.EditGeneralForumTopic { chat_id: chat_id.clone(), name: name.clone() }
     b.edit_general_forum_topic(params)?
@@ -1198,42 +1198,42 @@ pub fn Bot.edit_general_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUn
 
 /// Close the general forum topic.
 pub fn Bot.close_general_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     let params = bloodgram.methods.CloseGeneralForumTopic { chat_id: chat_id.clone() }
     b.close_general_forum_topic(params)?
 }
 
 /// Reopen the general forum topic.
 pub fn Bot.reopen_general_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     let params = bloodgram.methods.ReopenGeneralForumTopic { chat_id: chat_id.clone() }
     b.reopen_general_forum_topic(params)?
 }
 
 /// Hide the general forum topic.
 pub fn Bot.hide_general_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     let params = bloodgram.methods.HideGeneralForumTopic { chat_id: chat_id.clone() }
     b.hide_general_forum_topic(params)?
 }
 
 /// Unhide the general forum topic.
 pub fn Bot.unhide_general_forum_topic_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     let params = bloodgram.methods.UnhideGeneralForumTopic { chat_id: chat_id.clone() }
     b.unhide_general_forum_topic(params)?
 }
 
 /// Unpin all pinned messages in a forum topic.
 pub fn Bot.unpin_all_forum_topic_messages_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_thread_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_forum_topic_target(chat_id.clone(), message_thread_id)?
+    validate_forum_topic_target(chat_id, message_thread_id)?
     let params = bloodgram.methods.UnpinAllForumTopicMessages { chat_id: chat_id.clone(), message_thread_id }
     b.unpin_all_forum_topic_messages(params)?
 }
 
 /// Unpin all pinned messages in the general forum topic.
 pub fn Bot.unpin_all_general_forum_topic_messages_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     let params = bloodgram.methods.UnpinAllGeneralForumTopicMessages { chat_id: chat_id.clone() }
     b.unpin_all_general_forum_topic_messages(params)?
 }
@@ -1294,7 +1294,7 @@ priv fn validate_input_file_union(value: bloodgram.types.InputFileUnion, field: 
 
 /// Send a venue with validated coordinates and non-empty title/address.
 pub fn Bot.send_venue_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, latitude: f64, longitude: f64, title: str, address: str) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_coordinates(latitude, longitude)?
     validate_not_empty(title, "venue title")?
     validate_not_empty(address, "venue address")?
@@ -1310,9 +1310,9 @@ pub fn Bot.send_venue_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, latitude:
 
 /// Send a live photo (video + static photo) with caption validation.
 pub fn Bot.send_live_photo_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, live_photo: bloodgram.types.InputFileUnion, photo: bloodgram.types.InputFileUnion, caption: Option<str> = .None, parse_mode: Option<str> = .None, show_caption_above_media: Option<bool> = .None, has_spoiler: Option<bool> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
-    validate_input_file_union(live_photo.clone(), "live_photo")?
-    validate_input_file_union(photo.clone(), "photo")?
+    validate_chat_id(chat_id)?
+    validate_input_file_union(live_photo, "live_photo")?
+    validate_input_file_union(photo, "photo")?
     validate_optional_text(caption, 1024u64, "caption")?
     validate_text_parse_mode(caption, parse_mode)?
     let params = bloodgram.methods.SendLivePhoto {
@@ -1420,7 +1420,7 @@ priv fn validate_input_sticker(sticker: bloodgram.types.InputSticker) fails { bl
         .File(_) => {}
     }
     validate_sticker_format(sticker.format)?
-    validate_sticker_emoji_list(sticker.emoji_list.clone())?
+    validate_sticker_emoji_list(sticker.emoji_list)?
     match sticker.mask_position.clone() {
         .Some(position) => validate_mask_position(position)?
         .None => {}
@@ -1454,7 +1454,7 @@ pub fn Bot.get_custom_emoji_stickers_of(b: Bot, custom_emoji_ids: Vec<str>) -> V
 pub fn Bot.upload_sticker_file_of(b: Bot, user_id: i64, sticker: bloodgram.types.InputFileUnion, sticker_format: str) -> bloodgram.types.File needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_user_id(user_id)?
     validate_sticker_format(sticker_format)?
-    validate_input_file_union(sticker.clone(), "sticker")?
+    validate_input_file_union(sticker, "sticker")?
     let params = bloodgram.methods.UploadStickerFile {
         user_id,
         sticker: sticker.clone(),
@@ -1472,7 +1472,7 @@ pub fn Bot.create_new_sticker_set_of(b: Bot, user_id: i64, name: str, title: str
         fail bloodgram.errors.BotError.InvalidInput("createNewStickerSet requires between 1 and 50 stickers")
     }
     for i in 0..stickers.len() {
-        validate_input_sticker(stickers[i].clone())?
+        validate_input_sticker(stickers[i])?
     }
     match sticker_type {
         .Some(kind) => validate_sticker_type(kind)?
@@ -1497,7 +1497,7 @@ pub fn Bot.create_new_sticker_set_of(b: Bot, user_id: i64, name: str, title: str
 pub fn Bot.add_sticker_to_set_of(b: Bot, user_id: i64, name: str, sticker: bloodgram.types.InputSticker) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_user_id(user_id)?
     validate_sticker_set_name(name, false)?
-    validate_input_sticker(sticker.clone())?
+    validate_input_sticker(sticker)?
     let params = bloodgram.methods.AddStickerToSet {
         user_id,
         name: name.clone(),
@@ -1525,7 +1525,7 @@ pub fn Bot.replace_sticker_in_set_of(b: Bot, user_id: i64, name: str, old_sticke
     validate_user_id(user_id)?
     validate_sticker_set_name(name, false)?
     if old_sticker.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("old_sticker must not be empty") }
-    validate_input_sticker(sticker.clone())?
+    validate_input_sticker(sticker)?
     let params = bloodgram.methods.ReplaceStickerInSet {
         user_id,
         name: name.clone(),
@@ -1546,7 +1546,7 @@ pub fn Bot.set_sticker_position_in_set_of(b: Bot, sticker: str, position: i64) -
 /// Replace a sticker's emoji list (1-20 entries).
 pub fn Bot.set_sticker_emoji_list_of(b: Bot, sticker: str, emoji_list: Vec<str>) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     if sticker.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("sticker must not be empty") }
-    validate_sticker_emoji_list(emoji_list.clone())?
+    validate_sticker_emoji_list(emoji_list)?
     let params = bloodgram.methods.SetStickerEmojiList { sticker: sticker.clone(), emoji_list: emoji_list.clone() }
     b.set_sticker_emoji_list(params)?
 }
@@ -1678,7 +1678,7 @@ pub fn Bot.get_user_gifts_of(b: Bot, user_id: i64, options: GiftQueryOptions = G
 
 /// List gifts owned by a chat with validated filter/pagination options.
 pub fn Bot.get_chat_gifts_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, options: ChatGiftQueryOptions = ChatGiftQueryOptions {}) -> bloodgram.types.OwnedGifts needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_gift_limit(options.limit)?
     let params = bloodgram.methods.GetChatGifts {
         chat_id: chat_id.clone(),
@@ -1770,7 +1770,7 @@ pub fn Bot.read_business_message_of(b: Bot, business_connection_id: str, chat_id
 /// Delete 1-100 messages from the same chat through a business connection.
 pub fn Bot.delete_business_messages_of(b: Bot, business_connection_id: str, message_ids: Vec<i64>) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_not_empty(business_connection_id, "business_connection_id")?
-    validate_message_ids(message_ids.clone(), false)?
+    validate_message_ids(message_ids, false)?
     let params = bloodgram.methods.DeleteBusinessMessages {
         business_connection_id: business_connection_id.clone(),
         message_ids: message_ids.clone(),
@@ -1815,15 +1815,15 @@ pub fn Bot.set_business_account_username_of(b: Bot, business_connection_id: str,
 
 priv fn validate_profile_photo(photo: bloodgram.types.InputProfilePhotoUnion) fails { bloodgram.errors.BotError } {
     match photo {
-        .InputProfilePhotoStatic(v) => validate_input_file_union(v.photo.clone(), "profile photo")?
-        .InputProfilePhotoAnimated(v) => validate_input_file_union(v.animation.clone(), "profile photo animation")?
+        .InputProfilePhotoStatic(v) => validate_input_file_union(v.photo, "profile photo")?
+        .InputProfilePhotoAnimated(v) => validate_input_file_union(v.animation, "profile photo animation")?
     }
 }
 
 /// Set the business account profile photo from a static or animated input photo.
 pub fn Bot.set_business_account_profile_photo_of(b: Bot, business_connection_id: str, photo: bloodgram.types.InputProfilePhotoUnion, is_public: bool = false) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_not_empty(business_connection_id, "business_connection_id")?
-    validate_profile_photo(photo.clone())?
+    validate_profile_photo(photo)?
     let params = bloodgram.methods.SetBusinessAccountProfilePhoto {
         business_connection_id: business_connection_id.clone(),
         photo: photo.clone(),
@@ -1913,8 +1913,8 @@ priv fn validate_input_checklist(checklist: bloodgram.types.InputChecklist) fail
 /// Send a checklist on behalf of a business connection after validating title/tasks.
 pub fn Bot.send_checklist_of(b: Bot, business_connection_id: str, chat_id: bloodgram.types.ChatIdUnion, checklist: bloodgram.types.InputChecklist, reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_not_empty(business_connection_id, "business_connection_id")?
-    validate_chat_id(chat_id.clone())?
-    validate_input_checklist(checklist.clone())?
+    validate_chat_id(chat_id)?
+    validate_input_checklist(checklist)?
     let params = bloodgram.methods.SendChecklist {
         business_connection_id: business_connection_id.clone(),
         chat_id: chat_id.clone(),
@@ -1927,9 +1927,9 @@ pub fn Bot.send_checklist_of(b: Bot, business_connection_id: str, chat_id: blood
 /// Edit a checklist message after validating target ids and checklist contents.
 pub fn Bot.edit_message_checklist_of(b: Bot, business_connection_id: str, chat_id: bloodgram.types.ChatIdUnion, message_id: i64, checklist: bloodgram.types.InputChecklist, reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_not_empty(business_connection_id, "business_connection_id")?
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_message_id(message_id)?
-    validate_input_checklist(checklist.clone())?
+    validate_input_checklist(checklist)?
     let params = bloodgram.methods.EditMessageChecklist {
         business_connection_id: business_connection_id.clone(),
         chat_id: chat_id.clone(),
@@ -1988,7 +1988,7 @@ pub fn Bot.set_managed_bot_access_settings_of(b: Bot, user_id: i64, is_access_re
 
 /// Verify a chat with an optional custom description of at most 70 characters.
 pub fn Bot.verify_chat_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, custom_description: Option<str> = .None, parse_mode: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_optional_text(custom_description, 70u64, "custom_description")?
     validate_text_parse_mode(custom_description, parse_mode)?
     let params = bloodgram.methods.VerifyChat {
@@ -2014,7 +2014,7 @@ pub fn Bot.verify_user_of(b: Bot, user_id: i64, custom_description: Option<str> 
 
 /// Remove verification from a chat.
 pub fn Bot.remove_chat_verification_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     let params = bloodgram.methods.RemoveChatVerification { chat_id: chat_id.clone() }
     b.remove_chat_verification(params)?
 }
@@ -2117,8 +2117,8 @@ priv fn validate_input_rich_message(rich: bloodgram.types.InputRichMessage) fail
 
 /// Send a rich message (blocks, HTML or Markdown) with validated chat/content.
 pub fn Bot.send_rich_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, rich_message: bloodgram.types.InputRichMessage, disable_notification: Option<bool> = .None, protect_content: Option<bool> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
-    validate_input_rich_message(rich_message.clone())?
+    validate_chat_id(chat_id)?
+    validate_input_rich_message(rich_message)?
     let params = bloodgram.methods.SendRichMessage {
         chat_id: Option.Some(chat_id.clone()),
         rich_message: rich_message.clone(),
@@ -2133,7 +2133,7 @@ pub fn Bot.send_rich_message_draft_of(b: Bot, chat_id: i64, draft_id: i64, rich_
     if chat_id == 0i64 { fail bloodgram.errors.BotError.InvalidInput("chat_id must not be zero") }
     if draft_id == 0i64 { fail bloodgram.errors.BotError.InvalidInput("draft_id must not be zero") }
     validate_positive_option(message_thread_id, "message_thread_id")?
-    validate_input_rich_message(rich_message.clone())?
+    validate_input_rich_message(rich_message)?
     let params = bloodgram.methods.SendRichMessageDraft {
         chat_id,
         message_thread_id: message_thread_id,
@@ -2197,7 +2197,7 @@ priv fn validate_widget_dimensions(width: Option<i64>, height: Option<i64>) fail
 /// private chats, no return date announced); it works on the test server.
 /// Prefer `Bot.send_widget_with_fallback` for user-facing sends.
 pub fn Bot.send_widget_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, html: str, options: WidgetOptions = WidgetOptions {}) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_widget_html(html)?
     validate_positive_option(options.message_thread_id, "message_thread_id")?
     validate_widget_dimensions(options.width, options.height)?
@@ -2230,7 +2230,7 @@ pub fn Bot.send_widget_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, html: st
 /// blocked in production for general bots. Prefer
 /// `Bot.send_shared_widget_with_fallback` for user-facing sends.
 pub fn Bot.send_shared_widget_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, widget_id: str, options: SharedWidgetOptions = SharedWidgetOptions {}) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_not_empty(widget_id, "widget_id")?
     validate_positive_option(options.message_thread_id, "message_thread_id")?
     validate_widget_data(options.chat_data, "chat_data")?
@@ -2357,7 +2357,7 @@ pub fn Bot.answer_widget_query_of(b: Bot, widget_query_id: str, data: Option<str
 
 /// Edit a message widget's public and/or chat data (empty strings clear data).
 pub fn Bot.edit_message_widget_data_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_id: i64, public_data: Option<str> = .None, chat_data: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_message_id(message_id)?
     if public_data is .None && chat_data is .None {
         fail bloodgram.errors.BotError.InvalidInput("editMessageWidgetData requires public_data or chat_data")
@@ -2486,7 +2486,7 @@ priv fn validate_menu_button(button: bloodgram.types.MenuButtonUnion) fails { bl
 /// Set a chat or default menu button (chat_id None targets the default menu button).
 pub fn Bot.set_chat_menu_button_of(b: Bot, menu_button: bloodgram.types.MenuButtonUnion, chat_id: Option<i64> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_positive_option(chat_id, "chat_id")?
-    validate_menu_button(menu_button.clone())?
+    validate_menu_button(menu_button)?
     let params = bloodgram.methods.SetChatMenuButton {
         chat_id: chat_id,
         menu_button: Option.Some(menu_button.clone()),
@@ -2516,11 +2516,11 @@ priv fn validate_input_story_content(content: bloodgram.types.InputStoryContentU
     match content {
         .InputStoryContentPhoto(v) => {
             if v.type != "photo" { fail bloodgram.errors.BotError.InvalidInput("story photo content type must be photo") }
-            validate_input_file_union(v.photo.clone(), "story photo")?
+            validate_input_file_union(v.photo, "story photo")?
         }
         .InputStoryContentVideo(v) => {
             if v.type != "video" { fail bloodgram.errors.BotError.InvalidInput("story video content type must be video") }
-            validate_input_file_union(v.video.clone(), "story video")?
+            validate_input_file_union(v.video, "story video")?
             match v.duration {
                 .Some(duration) => if !(duration >= 0.0 && duration <= 60.0) {
                     fail bloodgram.errors.BotError.InvalidInput("story video duration must be between 0 and 60 seconds")
@@ -2540,7 +2540,7 @@ priv fn validate_input_story_content(content: bloodgram.types.InputStoryContentU
 /// Post a photo or video story with validated media, caption and active period.
 pub fn Bot.post_story_of(b: Bot, business_connection_id: str, content: bloodgram.types.InputStoryContentUnion, active_period: i64, caption: Option<str> = .None, parse_mode: Option<str> = .None, post_to_chat_page: bool = false, protect_content: Option<bool> = .None) -> bloodgram.types.Story needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_not_empty(business_connection_id, "business_connection_id")?
-    validate_input_story_content(content.clone())?
+    validate_input_story_content(content)?
     validate_story_active_period(active_period)?
     validate_optional_text(caption, 2048u64, "caption")?
     validate_text_parse_mode(caption, parse_mode)?
@@ -2560,7 +2560,7 @@ pub fn Bot.post_story_of(b: Bot, business_connection_id: str, content: bloodgram
 pub fn Bot.edit_story_of(b: Bot, business_connection_id: str, story_id: i64, content: bloodgram.types.InputStoryContentUnion, caption: Option<str> = .None, parse_mode: Option<str> = .None) -> bloodgram.types.Story needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_not_empty(business_connection_id, "business_connection_id")?
     if story_id <= 0i64 { fail bloodgram.errors.BotError.InvalidInput("story_id must be positive") }
-    validate_input_story_content(content.clone())?
+    validate_input_story_content(content)?
     validate_optional_text(caption, 2048u64, "caption")?
     validate_text_parse_mode(caption, parse_mode)?
     let params = bloodgram.methods.EditStory {
@@ -2602,14 +2602,14 @@ pub fn Bot.delete_story_of(b: Bot, business_connection_id: str, story_id: i64) -
 }
 
 priv fn validate_ephemeral_target(chat_id: bloodgram.types.ChatIdUnion, receiver_user_id: i64, ephemeral_message_id: i64) fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_user_id(receiver_user_id)?
     if ephemeral_message_id <= 0i64 { fail bloodgram.errors.BotError.InvalidInput("ephemeral_message_id must be positive") }
 }
 
 /// Send an ephemeral text message visible only to `receiver_user_id`.
 pub fn Bot.send_ephemeral_text_to(b: Bot, chat_id: bloodgram.types.ChatIdUnion, receiver_user_id: i64, text: str, parse_mode: Option<str> = .None) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_chat_id(chat_id.clone())?
+    validate_chat_id(chat_id)?
     validate_user_id(receiver_user_id)?
     validate_required_text(text, 4096u64, "text")?
     validate_text_parse_mode(Option.Some(text.clone()), parse_mode)?
@@ -2647,7 +2647,7 @@ pub fn Bot.send_ephemeral_callback_text_to(b: Bot, callback_query_id: str, text:
 
 /// Edit an ephemeral message's text or rich content.
 pub fn Bot.edit_ephemeral_message_text_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, receiver_user_id: i64, ephemeral_message_id: i64, text: Option<str> = .None, rich_message: Option<bloodgram.types.InputRichMessage> = .None, parse_mode: Option<str> = .None, reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_ephemeral_target(chat_id.clone(), receiver_user_id, ephemeral_message_id)?
+    validate_ephemeral_target(chat_id, receiver_user_id, ephemeral_message_id)?
     if text is .None && rich_message is .None {
         fail bloodgram.errors.BotError.InvalidInput("editEphemeralMessageText requires text or rich_message")
     }
@@ -2655,7 +2655,7 @@ pub fn Bot.edit_ephemeral_message_text_of(b: Bot, chat_id: bloodgram.types.ChatI
         .Some(value) => validate_required_text(value, 4096u64, "text")?
         .None => {}
     }
-    validate_text_parse_mode(text.clone(), parse_mode)?
+    validate_text_parse_mode(text, parse_mode)?
     match rich_message {
         .Some(value) => validate_input_rich_message(value)?
         .None => {}
@@ -2674,7 +2674,7 @@ pub fn Bot.edit_ephemeral_message_text_of(b: Bot, chat_id: bloodgram.types.ChatI
 
 /// Edit an ephemeral message's caption.
 pub fn Bot.edit_ephemeral_message_caption_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, receiver_user_id: i64, ephemeral_message_id: i64, caption: Option<str> = .None, parse_mode: Option<str> = .None, reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None, show_caption_above_media: Option<bool> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_ephemeral_target(chat_id.clone(), receiver_user_id, ephemeral_message_id)?
+    validate_ephemeral_target(chat_id, receiver_user_id, ephemeral_message_id)?
     validate_optional_text(caption, 1024u64, "caption")?
     validate_text_parse_mode(caption, parse_mode)?
     let params = bloodgram.methods.EditEphemeralMessageCaption {
@@ -2691,8 +2691,8 @@ pub fn Bot.edit_ephemeral_message_caption_of(b: Bot, chat_id: bloodgram.types.Ch
 
 /// Edit an ephemeral message's media.
 pub fn Bot.edit_ephemeral_message_media_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, receiver_user_id: i64, ephemeral_message_id: i64, media: bloodgram.types.InputMediaUnion, reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_ephemeral_target(chat_id.clone(), receiver_user_id, ephemeral_message_id)?
-    validate_input_media(media.clone())?
+    validate_ephemeral_target(chat_id, receiver_user_id, ephemeral_message_id)?
+    validate_input_media(media)?
     let params = bloodgram.methods.EditEphemeralMessageMedia {
         chat_id: chat_id.clone(),
         receiver_user_id,
@@ -2705,7 +2705,7 @@ pub fn Bot.edit_ephemeral_message_media_of(b: Bot, chat_id: bloodgram.types.Chat
 
 /// Edit an ephemeral message's inline keyboard.
 pub fn Bot.edit_ephemeral_message_reply_markup_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, receiver_user_id: i64, ephemeral_message_id: i64, reply_markup: Option<bloodgram.types.InlineKeyboardMarkup> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_ephemeral_target(chat_id.clone(), receiver_user_id, ephemeral_message_id)?
+    validate_ephemeral_target(chat_id, receiver_user_id, ephemeral_message_id)?
     let params = bloodgram.methods.EditEphemeralMessageReplyMarkup {
         chat_id: chat_id.clone(),
         receiver_user_id,
@@ -2717,7 +2717,7 @@ pub fn Bot.edit_ephemeral_message_reply_markup_of(b: Bot, chat_id: bloodgram.typ
 
 /// Delete an ephemeral message.
 pub fn Bot.delete_ephemeral_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUnion, receiver_user_id: i64, ephemeral_message_id: i64) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_ephemeral_target(chat_id.clone(), receiver_user_id, ephemeral_message_id)?
+    validate_ephemeral_target(chat_id, receiver_user_id, ephemeral_message_id)?
     let params = bloodgram.methods.DeleteEphemeralMessage {
         chat_id: chat_id.clone(),
         receiver_user_id,
@@ -2729,7 +2729,7 @@ pub fn Bot.delete_ephemeral_message_of(b: Bot, chat_id: bloodgram.types.ChatIdUn
 /// Answer a guest query with a validated inline result.
 pub fn Bot.answer_guest_query_of(b: Bot, guest_query_id: str, result: bloodgram.types.InlineQueryResultUnion) -> bloodgram.types.SentGuestMessage needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     validate_not_empty(guest_query_id, "guest_query_id")?
-    validate_inline_result(result.clone())?
+    validate_inline_result(result)?
     let params = bloodgram.methods.AnswerGuestQuery {
         guest_query_id: guest_query_id.clone(),
         result: result.clone(),
@@ -2785,7 +2785,7 @@ priv fn validate_bot_commands(commands: Vec<bloodgram.types.BotCommand>) fails {
 
 /// Set bot commands for an optional scope and language code with command validation.
 pub fn Bot.set_commands_scoped_of(b: Bot, commands: Vec<bloodgram.types.BotCommand>, scope: Option<bloodgram.types.BotCommandScopeUnion> = .None, language_code: Option<str> = .None) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_bot_commands(commands.clone())?
+    validate_bot_commands(commands)?
     validate_language_code(language_code)?
     let params = bloodgram.methods.SetMyCommands {
         commands: commands.clone(),
@@ -2812,7 +2812,7 @@ pub fn Bot.set_my_default_administrator_rights_of(b: Bot, rights: Option<bloodgr
 
 /// Set the bot's profile photo from a validated static or animated input photo.
 pub fn Bot.set_my_profile_photo_of(b: Bot, photo: bloodgram.types.InputProfilePhotoUnion) -> bool needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
-    validate_profile_photo(photo.clone())?
+    validate_profile_photo(photo)?
     let params = bloodgram.methods.SetMyProfilePhoto { photo: photo.clone() }
     b.set_my_profile_photo(params)?
 }

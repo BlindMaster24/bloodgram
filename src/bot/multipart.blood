@@ -79,13 +79,9 @@ priv fn bytes_contain(hay: [u8], needle: [u8]) -> bool {
     if hay.len() < needle.len() { return false }
     let last = hay.len() - needle.len()
     for i in 0..last + 1u64 {
-        let matched = true
-        for j in 0..needle.len() {
-            if hay[i + j] != needle[j] {
-                matched = false
-                break
-            }
-        }
+        let matched = for j in 0..needle.len() {
+            if hay[i + j] != needle[j] { break false }
+        } else { true }
         if matched { return true }
     }
     false
