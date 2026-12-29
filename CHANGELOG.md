@@ -56,6 +56,9 @@ Test totals in individual entries below are snapshots from the batch that added 
 #### Payments example and flow tests
 - `payments_bot` example now sells a two-item Stars catalog (`/buy`, `/buy_pro`), validates pre-checkout queries against the catalog (payload, `XTR`, exact price), declines shipping for digital goods, and sends receipt/refund lines with the Telegram charge id.
 - Test toolkit builders `successful_payment_update` / `refunded_payment_update`; 5 dispatcher flow tests (pre-checkout accept/reject, shipping decline, successful and refunded payment messages) plus 3 new example tests.
+Prepared as the 1.2.0 release candidate section below; version bump and tag are pending the maintainer decision, so `package.blood` remains `1.1.0`.
+
+## [1.2.0] - unreleased
 
 ### Changed
 #### Nested attach:// typed uploads
@@ -359,6 +362,7 @@ First public pre-alpha preview on Blood 0.0.23.
 - Offline test helpers, examples, CI workflow and initial documentation.
 
 [Unreleased]: https://github.com/BlindMaster24/bloodgram/compare/v1.1.0...HEAD
+[1.2.0]: https://github.com/BlindMaster24/bloodgram/compare/v1.1.0...HEAD
 [1.1.0]: https://github.com/BlindMaster24/bloodgram/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/BlindMaster24/bloodgram/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/BlindMaster24/bloodgram/releases/tag/v0.1.0

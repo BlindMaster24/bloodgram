@@ -17,6 +17,7 @@ Telegram Bot API framework for the Blood programming language (Bot API 10.5 base
 - `tests/` — unit and integration tests.
 - `examples/` — runnable examples (`echo`, `echo_bot`, `fsm_form`, `webhook_bot`, `payments_bot`, `inline_bot`, `media_bot`, `keyboard_bot`, `i18n_catalog`); CI builds all of them.
 - `examples/` — runnable examples (`echo`, `echo_bot`, `fsm_form`, `webhook_bot`, `payments_bot`, `inline_bot`, `media_bot`, `i18n_catalog`; `doc_snippets` compile-checks GUIDE/COOKBOOK); CI builds all of them.
+- `examples/` — runnable examples (`echo`, `echo_bot`, `fsm_form`, `webhook_bot`, `payments_bot`, `inline_bot`, `media_bot`, `i18n_catalog`); CI builds all of them.
 - `docs/` — getting-started, guide, cookbook, testing guide, design notes, roadmap, plan and development log.
 
 ## Workflow

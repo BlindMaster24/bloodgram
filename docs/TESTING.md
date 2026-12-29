@@ -211,6 +211,7 @@ See the production deployment section of [COOKBOOK.md](COOKBOOK.md) for reverse 
 ## Deterministic and corpus tests
 
 Current suite: **609 tests** across the workspace (585 in `tests/`, 13 in `tools/`, 1 inline in `src/`, 10 in `examples/`). Use fixed tokens, update ids and timestamps.
+Current suite: **548 tests** across the workspace (526 in `tests/`, 13 in `tools/`, 1 inline in `src/lib.blood`, 8 in `examples/`). Use fixed tokens, update ids and timestamps.
 
 - Deterministic seeded generators (fixed LCG seeds in `tests/property_corpus_tests.blood`, `tests/property_expansion_tests.blood`, `tests/parser_fuzz_hardening_tests.blood` and `tests/corpus_hardening_tests.blood`) build text, entity and command corpora without randomness or clock dependence.
 - Property expansion corpora (`tests/property_expansion_tests.blood`) cover filter combinator laws and extraction emptiness, `parse_command` roundtrips/rejections, FSM storage against a map model plus strategy isolation, formatted-tree entity bounds and `text_from_parsed` roundtrips, and keyboard `adjust`/callback-length/URL validation oracles. Each corpus carries reach counters in the `pkg/verify` ReachTracker style: both outcomes (match/reject, accept/reject, entity-bearing trees, each FSM operation class) must actually occur, so a degenerate corpus fails instead of passing vacuously. The `verify` package is not a dependency; adopting its engines would need a separate grants decision in PLAN.
