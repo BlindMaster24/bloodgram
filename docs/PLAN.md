@@ -1,10 +1,10 @@
 # bloodgram development plan
 
-Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on **Blood 0.0.27** with **709 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries below are historical snapshots from parallel branches, so they are not monotonic; the current total is 709.
+Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on **Blood 0.0.28** with **709 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries below are historical snapshots from parallel branches, so they are not monotonic; the current total is 709.
 
 ## Done
 
-- [x] Upgraded pinned toolchain to Blood 0.0.27 (`workspace.blood`, `package.lock` at `635fdfc3b31d`, CI `setup-blood` pin, direct `tls` dependency with `tls.Unaudited` in examples, `source: .Blood` Grants, `bsqlite` `.Random` cap); suite 709 tests; check/test/lint/build and deterministic generator green.
+- [x] Upgraded pinned toolchain to Blood 0.0.28 (`workspace.blood`, `package.lock` at `c3b7430d145e`, CI `setup-blood` pin); 0.0.27 migration already added `source: .Blood` Grants, direct `tls` dependency with `tls.Unaudited` in examples and `bsqlite` `.Random`; suite 709 tests; check/test/lint/build and deterministic generator green.
 - [x] Pinned Bot API 10.5 schema and deterministic generator: 38 enums, 395 structs, 37 unions, 194 method parameter structs, 193 typed `Bot` wrappers.
 - [x] Typed errors/token utilities, HTTP transport on `pkg/http`, multipart uploads, downloads, retries/backoff, `DefaultBotProperties`.
 - [x] Bot convenience helpers (text/media/polls/contacts/dice/chats/members/callbacks/webhooks/long text).
@@ -14,7 +14,7 @@ Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased p
 - [x] Polling, webhook handler and `WebhookApp` + `WebhookRouter` with secret validation.
 - [x] Webhook security: constant-time secret compare, CIDR IP allowlist with explicit XFF trust, bounded replay guard.
 - [x] Formatting and utilities: HTML/MarkdownV2 escape/parse/unparse, entity builders, UTF-16 helpers, split/truncate, keyboards, media groups, callbacks, deep links, WebApp/Login Widget HMAC, `parse_command`.
-- [x] Offline test helpers, examples, CI pinned to Blood 0.0.27 with cache pruning (1.0/1.1 baseline was Blood 0.0.25).
+- [x] Offline test helpers, examples, CI pinned to Blood 0.0.28 with cache pruning (1.0/1.1 baseline was Blood 0.0.25).
 - [x] Documentation suite: README, getting started, API guide, cookbook, testing guide, design notes, roadmap, plan, changelog, security policy, devlog.
 - [x] Expanded cookbook production webhook deployment guide (stateless WebhookRouter with nested Router, persistent SQLite/Redis FSM, reverse proxy TLS configs, systemd unit, secret rotation, status codes and staging checks).
 

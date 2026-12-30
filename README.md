@@ -2,13 +2,13 @@
 
 [![bloodgram on BloodPkg](https://bloodpkg.org/badge/blindmaster24/bloodgram.svg)](https://bloodpkg.org/pkg/blindmaster24/bloodgram/)
 
-Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) programming language, pinned to **Bot API 10.5** and built on **Blood 0.0.27**.
+Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) programming language, pinned to **Bot API 10.5** and built on **Blood 0.0.28**.
 
 `bloodgram` is a standalone Blood workspace for building Telegram bots. Its API is inspired by [aiogram](https://github.com/aiogram/aiogram) 3.x and adapted to Blood: compile-time typing, explicit effects, no runtime introspection and no `std.Unsafe`.
 
 ## Status
 
-`v1.1.0` is the latest release — stable core, **196 tests** at release on Blood `0.0.25`. Current unreleased `main` targets **Blood `0.0.27`** with **709 tests**, a pinned Bot API `10.5` schema and reproducible generator. It adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game, inline/WebApp, Stars/gift and rich-message helpers, moderation/topic and media/sticker batches, nested uploads, bounded concurrent downloads, keyed rate limiting, local Bot API server / test-environment presets, typed registration for all update types, scoped middleware, handler metadata, filter extraction, message shortcuts, keyboard/formatted-text builders, nested attach uploads, complete DefaultBotProperties, polling/webhook robustness, offline test toolkit and typed i18n; the 0.0.27 upgrade adds explicit `tls.Tls`/`tls.Unaudited` wiring, direct `tls` dependency and updated capability grants.
+`v1.1.0` is the latest release — stable core, **196 tests** at release on Blood `0.0.25`. Current unreleased `main` targets **Blood `0.0.28`** with **709 tests**, a pinned Bot API `10.5` schema and reproducible generator. It adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game, inline/WebApp, Stars/gift and rich-message helpers, moderation/topic and media/sticker batches, nested uploads, bounded concurrent downloads, keyed rate limiting, local Bot API server / test-environment presets, typed registration for all update types, scoped middleware, handler metadata, filter extraction, message shortcuts, keyboard/formatted-text builders, nested attach uploads, complete DefaultBotProperties, polling/webhook robustness, offline test toolkit and typed i18n; the 0.0.28 upgrade adds explicit `tls.Tls`/`tls.Unaudited` wiring, direct `tls` dependency and updated capability grants.
 
 The public API follows Semantic Versioning (see [the roadmap](docs/ROADMAP.md)); the Awesome Blood catalog still lists maturity as `beta` because the library depends on Blood's pre-alpha HTTP/TLS packages, whose cryptography is unaudited; review [the security policy](SECURITY.md) before deploying to production.
 
@@ -60,7 +60,7 @@ The public API follows Semantic Versioning (see [the roadmap](docs/ROADMAP.md));
 - Runnable examples: `echo`, `echo_bot`, `fsm_form`, `webhook_bot`, `payments_bot`, `inline_bot`, `media_bot`, `i18n_catalog`; `doc_snippets` compile-checks the GUIDE/COOKBOOK snippets.
 
 ### Tooling and CI
-- CI pinned to Blood `0.0.27`, `blood check`, `blood test`, `blood lint`, smoke example build and run, cache pruning.
+- CI pinned to Blood `0.0.28`, `blood check`, `blood test`, `blood lint`, smoke example build and run, cache pruning.
 
 ## Known limitations
 
@@ -73,7 +73,7 @@ The public API follows Semantic Versioning (see [the roadmap](docs/ROADMAP.md));
 
 ## Requirements
 
-- Blood `0.0.27` (pinned in `workspace.blood`; set `BLOOD_TOOLCHAIN_AUTO=1` in non-interactive shells so Blood can download the pinned toolchain)
+- Blood `0.0.28` (pinned in `workspace.blood`; set `BLOOD_TOOLCHAIN_AUTO=1` in non-interactive shells so Blood can download the pinned toolchain)
 - Clang 16+ to build native binaries
 
 ## Install
@@ -102,7 +102,7 @@ Package {
 }
 ```
 
-Then add the latest release (the `--caps` flags grant `bloodgram` its clock, filesystem and networking needs). Note: `@v1.1.0` is the Blood 0.0.25-era release; the Blood 0.0.27 API described in this README is unreleased `main` until the next minor release:
+Then add the latest release (the `--caps` flags grant `bloodgram` its clock, filesystem and networking needs). Note: `@v1.1.0` is the Blood 0.0.25-era release; the Blood 0.0.28 API described in this README is unreleased `main` until the next minor release:
 
 ```sh
 blood pkg add github:BlindMaster24/bloodgram@v1.1.0 --caps .Clock --caps .Fs --caps .Net --caps .Random
@@ -206,7 +206,7 @@ blood build bloodgram.examples.echo_bot.main -o echo_bot
 
 ## Development
 
-The workspace pins Blood `0.0.27` in `workspace.blood`. GitHub CI fetches locked packages, checks the lock, runs `blood check`, `blood test`, `blood lint`, builds the smoke example, runs it and keeps the Blood store cache pruned daily to the newest three entries at 09:00 UTC.
+The workspace pins Blood `0.0.28` in `workspace.blood`. GitHub CI fetches locked packages, checks the lock, runs `blood check`, `blood test`, `blood lint`, builds the smoke example, runs it and keeps the Blood store cache pruned daily to the newest three entries at 09:00 UTC.
 
 Regenerate the Bot API code after changing the schema:
 

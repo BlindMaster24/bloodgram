@@ -4,7 +4,7 @@ This guide takes you from an empty Blood project to a running Telegram bot and e
 
 ## 1. Prerequisites
 
-- Blood `0.0.27`. The repository pins it in `workspace.blood`; in non-interactive shells export `BLOOD_TOOLCHAIN_AUTO=1`.
+- Blood `0.0.28`. The repository pins it in `workspace.blood`; in non-interactive shells export `BLOOD_TOOLCHAIN_AUTO=1`.
 - Clang 16+ for native binaries.
 - A Telegram bot token from [@BotFather](https://t.me/BotFather).
 
@@ -40,7 +40,7 @@ Package {
 }
 ```
 
-Then add the latest release (the `--caps` flags grant `bloodgram` its clock, filesystem and networking needs). Note: `@v1.1.0` is the Blood 0.0.25-era release; the Blood 0.0.27 API described in these docs is unreleased `main` until the next minor release:
+Then add the latest release (the `--caps` flags grant `bloodgram` its clock, filesystem and networking needs). Note: `@v1.1.0` is the Blood 0.0.25-era release; the Blood 0.0.28 API described in these docs is unreleased `main` until the next minor release:
 
 ```sh
 blood pkg add github:BlindMaster24/bloodgram@v1.1.0 --caps .Clock --caps .Fs --caps .Net --caps .Random

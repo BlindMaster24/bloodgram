@@ -235,7 +235,7 @@ The repository lints with Blood's linter; common findings:
 
 ## CI gates
 
-`.github/workflows/ci.yml` runs on pushes to `main`, pull requests and manual dispatch, except that `paths-ignore` skips push/PR runs whose changes are only Markdown (`**/*.md`), `docs/**`, `LICENSE`, `blood-resource.json` or `.gitignore` — so documentation-only changes do not run CI and snippet breakage in docs is not caught there. Code runs use the pinned Blood 0.0.27 `setup-blood` action and a cached Blood store (`BLOOD_DB`), then:
+`.github/workflows/ci.yml` runs on pushes to `main`, pull requests and manual dispatch, except that `paths-ignore` skips push/PR runs whose changes are only Markdown (`**/*.md`), `docs/**`, `LICENSE`, `blood-resource.json` or `.gitignore` — so documentation-only changes do not run CI and snippet breakage in docs is not caught there. Code runs use the pinned Blood 0.0.28 `setup-blood` action and a cached Blood store (`BLOOD_DB`), then:
 
 1. `blood pkg fetch`
 2. `blood pkg lock --frozen`
