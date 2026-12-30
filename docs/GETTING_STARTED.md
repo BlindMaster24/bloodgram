@@ -4,7 +4,7 @@ This guide takes you from an empty Blood project to a running Telegram bot and e
 
 ## 1. Prerequisites
 
-- Blood `0.0.26`. The repository pins it in `workspace.blood`; in non-interactive shells export `BLOOD_TOOLCHAIN_AUTO=1`.
+- Blood `0.0.27`. The repository pins it in `workspace.blood`; in non-interactive shells export `BLOOD_TOOLCHAIN_AUTO=1`.
 - Clang 16+ for native binaries.
 - A Telegram bot token from [@BotFather](https://t.me/BotFather).
 
@@ -31,19 +31,19 @@ Package {
     version: "0.1.0"
     entry: "app.main"
     grants: [
-        Grant { via: ["bloodgram", "bsqlite"], caps: [.Clock, .Fs, .Stdio] },
-        Grant { via: ["bloodgram", "http"], caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] },
-        Grant { via: ["bloodgram", "http", "schedule"], caps: [.Clock] },
-        Grant { via: ["bloodgram", "http", "tls"], caps: [.Fs] },
-        Grant { via: ["bloodgram", "http", "tls.io"], caps: [.Fs, .Net] },
+        Grant { source: .Blood, via: ["bloodgram", "bsqlite"], caps: [.Clock, .Fs, .Random, .Stdio] },
+        Grant { source: .Blood, via: ["bloodgram", "http"], caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] },
+        Grant { source: .Blood, via: ["bloodgram", "http", "schedule"], caps: [.Clock] },
+        Grant { source: .Blood, via: ["bloodgram", "tls"], caps: [.Fs] },
+        Grant { source: .Blood, via: ["bloodgram", "http", "tls.io"], caps: [.Fs, .Net] },
     ]
 }
 ```
 
-Then add the latest release (the `--caps` flags grant `bloodgram` its clock, filesystem and networking needs). Note: `@v1.1.0` is the Blood 0.0.25-era release; the Blood 0.0.26 API described in these docs is unreleased `main` until the next minor release:
+Then add the latest release (the `--caps` flags grant `bloodgram` its clock, filesystem and networking needs). Note: `@v1.1.0` is the Blood 0.0.25-era release; the Blood 0.0.27 API described in these docs is unreleased `main` until the next minor release:
 
 ```sh
-blood pkg add github:BlindMaster24/bloodgram@v1.1.0 --caps .Clock --caps .Fs --caps .Net
+blood pkg add github:BlindMaster24/bloodgram@v1.1.0 --caps .Clock --caps .Fs --caps .Net --caps .Random
 ```
 
 Or work inside this repository directly. Run the full verification gate:

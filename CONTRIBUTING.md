@@ -1,9 +1,9 @@
 # Contributing to bloodgram
 
-Telegram Bot API framework for the Blood programming language (pinned Blood 0.0.26, Bot API 10.5).
+Telegram Bot API framework for the Blood programming language (pinned Blood 0.0.27, Bot API 10.5).
 
 ## Setup
-Install Blood 0.0.26. In non-interactive shells set `BLOOD_TOOLCHAIN_AUTO=1`.
+Install Blood 0.0.27. In non-interactive shells set `BLOOD_TOOLCHAIN_AUTO=1`.
 See `AGENTS.md` for layout and `docs/GETTING_STARTED.md` to run examples.
 
 ## Gate before every push

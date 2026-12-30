@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-The latest release is `1.1.0`, built and tested on Blood `0.0.25`. Current `main` is unreleased post-1.1 work pinned to Blood `0.0.26`. Security fixes are applied to the latest release line and the `main` branch.
+The latest release is `1.1.0`, built and tested on Blood `0.0.25`. Current `main` is unreleased post-1.1 work pinned to Blood `0.0.27`. Security fixes are applied to the latest release line and the `main` branch.
 
 ## Reporting a vulnerability
 

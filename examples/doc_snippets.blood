@@ -775,7 +775,7 @@ test "cookbook_10 doc snippet compiles" {
     let _source_chat = cid.clone()
     let _key = bloodgram.fsm.key_for(.UserInChat, 123482, 10i64, 42i64, 0i64)
     if false {
-        provide { http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter, Cookbook10Router, bloodgram.webhook.WebhookApp(bot, secret) } {
+        provide { tls.Unaudited, http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter, Cookbook10Router, bloodgram.webhook.WebhookApp(bot, secret) } {
             http.serve(8080)?
         }
     }
@@ -1695,7 +1695,7 @@ test "cookbook_26 doc snippet compiles" {
     d.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.outer("throttle", bloodgram.dispatcher.MiddlewareScope.All, cookbook_26_throttle))
     // dispatch needs bloodgram.util.RateLimiter; provide MemoryRateLimiter:
     if false {
-        provide { http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        provide { tls.Unaudited, http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
             let _ = d.dispatch(bot, update)?
         }
     }
@@ -1890,6 +1890,7 @@ pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloo
     provide {
         bloodgram.fsm.SqliteStorageTtl("/var/lib/bloodgram/fsm.db", 86_400i64),
         bloodgram.util.MemoryRateLimiter,
+        tls.Unaudited,
         http.Client.Host,
         Cookbook30Router,
         bloodgram.webhook.WebhookApp(bot, secret),

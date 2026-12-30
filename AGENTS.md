@@ -25,7 +25,7 @@ Telegram Bot API framework for the Blood programming language (Bot API 10.5 base
 - Run `blood guide list` and `blood guide` for language syntax and laws; run `blood guide std` for typed standard-library signatures.
 - Inner loop: `blood test`. Finish gate (same as `docs/PLAN.md`): `blood check`, `blood test`, `blood lint --format=compact`, then `blood build bloodgram.examples.echo.main -o .tmp_build.exe` and delete the binary; update `CHANGELOG.md`, docs and `docs/DEVLOG.md` for the batch.
 - Regenerate after schema changes: `blood build bloodgram.tools.botapi_gen.main -o .tools-gen.exe`, run it from the repository root, then delete the binary.
-- The compiler is pinned to `0.0.26` in `workspace.blood`. In non-interactive shells set `BLOOD_TOOLCHAIN_AUTO=1` so Blood can download the pinned toolchain without prompting.
+- The compiler is pinned to `0.0.27` in `workspace.blood`. In non-interactive shells set `BLOOD_TOOLCHAIN_AUTO=1` so Blood can download the pinned toolchain without prompting.
 - Do not commit build outputs; `.blood/`, `target/`, `outputs/`, and built binaries are ignored.
 
 ## Conventions

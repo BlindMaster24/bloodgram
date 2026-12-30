@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- Upgraded pinned Blood toolchain to 0.0.27: `workspace.blood`, `package.lock` at commit `635fdfc3b31d20361847ba01d5da6d3fd8193937`, CI `setup-blood` pin, `source: .Blood` on root Grants, direct `tls` dependency with `tls.Unaudited` in examples, `bsqlite` `.Random` capability, and removal of the obsolete transitive `http`/`tls` Grant. Suite 709 tests.
+
 ### Added
 #### Dispatch routing test coverage
 - Added 12 tests routing every typed update kind (all 29 payload kinds plus `Other`) through its dispatcher handler, `BasicFilter.State`/`Custom` rejection, `with_meta` handler names, Skip fall-through (channel post to message handlers, my_chat_member to chat_member handlers), router include of typed handlers, exact `allowed_updates` ordering, builder payload fields and `error_from_value` parsing. Suite: 621 tests.
@@ -19,7 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Performance
 - `escape_html` / `escape_markdown_v2` are single-pass with bulk run copies (was three full `replace` scans / byte-by-byte pushes); `utf16_slice` locates both boundaries in one scan; formatted-text entity sort is a stable in-place insertion sort and span placement writes by index instead of rebuilding the entity vector per swap/placement (was cubic in entity count).
-Test totals in individual entries below are snapshots from the batch that added them; the current suite total is **609 tests** (see README/PLAN/TESTING).
+Test totals in individual entries below are snapshots from the batch that added them; the current suite total is **709 tests** (see README/PLAN/TESTING).
 
 ### Documentation
 - Single source of truth for status/test counts: removed duplicated, contradictory status lines from README, `docs/PLAN.md` and `docs/TESTING.md` (now 609 tests: 585 in `tests/`, 13 in `tools/`, 1 in `src/`, 10 in `examples/`); README now states plainly that the documented API is unreleased `main`, not the `@v1.1.0` install.
@@ -111,7 +114,6 @@ Prepared as the 1.2.0 release candidate section below; version bump and tag are 
 - Repaired merge artifacts in dispatcher, router, filters, bot defaults, polling/webhook and tests after the metadata/filter-extraction/i18n/typed-registration batches; restored `RateLimiter`/`InputFileUnion` wiring and full 548-test / check / lint / build gates.
 - Fixed integration issues in the new examples, handler metadata, and nested attach uploads: `MemoryRateLimiter` wiring in examples/tests/WebhookApp, typed `InputFileUnion` media fixtures, error propagation in metadata helpers, polling report cloning, and handler metadata HTTP assertion URLs.
 - Transport errors no longer leak the bot token: HTTP client errors embed the request URL (`/bot<token>/<method>`), so `execute_raw` and `Bot.download_file` now redact the token from URLs, detail strings and UTF-8 response bodies (`bloodgram.errors.redact_transport_error`) before wrapping in `BotError.Transport`; `BotError.describe()` includes the redacted transport detail. Removed the `Show` derive from `BotConfig`, which carries the token. Regression tests cover redaction of request/response errors and token absence in stubbed transport failures.
->>>>>>> fc384ef (docs: final CHANGELOG and PLAN sync for release)
 #### Local Bot API server and test environment
 - Added `bloodgram.transport.ApiServer` with `production()`, `test()` (Telegram test environment `/test/` segment), `from_base(url)` (validated, trailing-slash normalized) and `local(root)` / `local_server(url, root)` presets for a self-hosted local Bot API server in local mode. `TransportConfig.base_url` is replaced by `TransportConfig.server`.
 - Local mode: `getFile` absolute `file_path` values are read from disk via `Bot.download_local_file` / `Bot.download_file_any` / `Bot.download_by_id_any` (and automatically by `download_to_file` / `download_by_id_to`), guarded to stay under `local_file_root` after normalization; `Bot.download_file` rejects absolute local paths instead of building a broken URL. The default download cap is raised to 2 GiB in local mode (no 20 MB limit); an explicit `max_response_bytes` is honored. `bloodgram.transport.local_file_uri(path)` builds `file://` URIs for sending by local path.
@@ -160,12 +162,10 @@ Prepared as the 1.2.0 release candidate section below; version bump and tag are 
 #### Typed i18n catalog primitives
 - Added `bloodgram.util` i18n helpers (`src/util/i18n.blood`): `Locale`, `parse_locale`/`locale_tag` (BCP 47 style tags with script skipping), `resolve_locale` (exact territory, then language, then default) for Telegram `language_code`, CLDR cardinal `plural_category` (Slavic one/few/many, Arabic six forms, French zero-or-one, invariant ja/zh/ko and common one/other languages), `PluralForms`/`plural_form`/`plural_message` with `{count}` interpolation, and `format_message` named-argument substitution.
 - Translations stay ordinary Blood code: one locale enum plus exhaustive `match` per message key makes a missing translation a compile error instead of a gettext runtime fallback. Added runnable `examples/i18n_catalog.blood` English/Russian catalog (no token needed) and 10 tests.
-<<<<<<< HEAD
 #### Forward-compatible enum and union decoding
 - Generated string enums now carry `Unrecognized(str)`: a value from a newer Bot API version decodes as `Unrecognized(raw)` instead of failing, `as_str()` returns the wire string for every variant, and re-encoding preserves the raw value. String enums are no longer `Copy` (the payload owns its string).
 - Generated tagged, untagged and rich-text unions now carry `Unrecognized(std.json.Value)`: an unrecognized variant is preserved as raw JSON and re-encodes verbatim, so a new Bot API variant inside an update no longer breaks decoding of the whole update. Closed primitive unions (`ChatIdUnion`, `InputFileUnion`, `MaybeInaccessibleMessageUnion`) are unchanged. Exhaustive matches over these enums/unions need an `Unrecognized` arm.
 - Added 10 forward-compatibility tests with synthetic future values (unknown enum, tagged/rich-text/untagged union variants, unknown forward origin inside a message, roundtrip preservation, malformed JSON still rejected).
-=======
 
 #### Deterministic audit tests
 - Added 4 deterministic audit tests: seeded 300-step fixed-window throttle oracle with clock rollback and invalid rules, nested generated attachment extraction for story/profile unions, repeated concurrent download order/request-count checks under `Tasks.Deterministic`, and exhaustive story active-period boundary validation.
