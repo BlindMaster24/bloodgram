@@ -47,6 +47,14 @@ priv fn mw_h_pong(_ctx: bloodgram.dispatcher.EventContext, _msg: bloodgram.types
     mw_text_out("pong")
 }
 
+priv fn mw_h_widget_order(ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.WidgetQuery) -> bloodgram.dispatcher.HandlerOutput {
+    mw_text_out(ctx.data.lookup("order") ?? "none")
+}
+
+priv fn mw_h_member_order(ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram.types.ChatMemberUpdated) -> bloodgram.dispatcher.HandlerOutput {
+    mw_text_out(ctx.data.lookup("order") ?? "none")
+}
+
 priv fn mw_throttle_user(ctx: bloodgram.dispatcher.EventContext, update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareDecision {
     let user_id = match ctx.user.clone() { .Some(u) => u.id, .None => 0 }
     bloodgram.dispatcher.MiddlewareDecision.Throttle {
@@ -141,6 +149,47 @@ test "router scoped inner middleware only wraps handlers from that router" {
         let r_child = d.dispatch(bot, bloodgram.test.message_update(2i64, 10i64, 42i64, "child"))?
         assert r_child.handled
         assert mw_body_contains(1u64, "\"text\":\"BH\"")
+    }
+}
+
+test "inner middleware runs for widget query handlers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${MW_TOKEN}/sendMessage", 200, MW_MSG_JSON)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.inner("b", bloodgram.dispatcher.MiddlewareScope.All, mw_before_b))
+        d.on_widget_query(bloodgram.dispatcher.BasicFilter.Any, mw_h_widget_order)
+        let bot = bloodgram.bot.Bot.new(MW_TOKEN.clone())
+        let report = d.dispatch(bot, bloodgram.test.widget_query_update(1i64, 10i64, 42i64, "data"))?
+        assert report.handled
+        assert mw_body_contains(0u64, "\"text\":\"B\"")
+    }
+}
+
+test "outer router middleware runs for channel post handlers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${MW_TOKEN}/sendMessage", 200, MW_MSG_JSON)
+        let r = bloodgram.dispatcher.Router.new("chan")
+        r.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.outer("b", bloodgram.dispatcher.MiddlewareScope.Router { name: "" }, mw_before_b))
+        r.on_channel_post(bloodgram.dispatcher.MessageFilter.Any, mw_h_order)
+        let d = r.to_dispatcher()
+        let bot = bloodgram.bot.Bot.new(MW_TOKEN.clone())
+        let report = d.dispatch(bot, bloodgram.test.channel_post_update(1i64, 10i64, "hi"))?
+        assert report.handled
+        assert mw_body_contains(0u64, "\"text\":\"BH\"")
+    }
+}
+
+test "router middleware runs for my_chat_member handlers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${MW_TOKEN}/sendMessage", 200, MW_MSG_JSON)
+        let r = bloodgram.dispatcher.Router.new("members")
+        r.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.outer("b", bloodgram.dispatcher.MiddlewareScope.Router { name: "" }, mw_before_b))
+        r.on_my_chat_member(bloodgram.dispatcher.ChatMemberFilter.Any, mw_h_member_order)
+        let d = r.to_dispatcher()
+        let bot = bloodgram.bot.Bot.new(MW_TOKEN.clone())
+        let report = d.dispatch(bot, bloodgram.test.my_chat_member_update(1i64, 10i64, 42i64))?
+        assert report.handled
+        assert mw_body_contains(0u64, "\"text\":\"B\"")
     }
 }
 
