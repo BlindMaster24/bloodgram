@@ -67,6 +67,17 @@ test "plural_category covers Arabic six forms and invariant languages" {
     assert bloodgram.util.plural_category("xx", 1u64) == bloodgram.util.PluralCategory.Other
 }
 
+test "format_message does not rescan argument values for placeholders" {
+    let args: Vec<bloodgram.util.MessageArg> = [
+        bloodgram.util.MessageArg { name: "a", value: "{b}" },
+        bloodgram.util.MessageArg { name: "b", value: "X" },
+        bloodgram.util.MessageArg { name: "self", value: "{self}" },
+        bloodgram.util.MessageArg { name: "empty", value: "" },
+    ]
+    assert bloodgram.util.format_message("{a} {b} {self} {empty} {unknown}", args) == "{b} X {self}  {unknown}"
+    assert bloodgram.util.format_message("{{a}}", [bloodgram.util.MessageArg { name: "a", value: "v" }]) == "{v}"
+}
+
 test "plural_message selects the form and interpolates the count" {
     let ru = bloodgram.util.Locale { language: "ru", territory: .None }
     let forms = bloodgram.util.PluralForms {
