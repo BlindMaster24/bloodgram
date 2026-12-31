@@ -736,12 +736,29 @@ priv fn throttle_key_for(meta: HandlerMeta, key: ThrottleKey, ctx: EventContext)
 }
 
 /// Apply throttle and chat-action metadata before a matched handler runs.
-/// Returns (allowed, actions_run); a denied throttle skips the handler.
-priv fn run_meta_gate(b: bloodgram.bot.Bot, ctx: EventContext, meta: HandlerMeta) -> (bool, u64) needs { http.Client, std.sys.Clock, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
+/// Returns (allowed, actions_run, updated_context); a denied throttle skips
+/// the handler. When throttle notice actions fail, error handlers receive the
+/// same filter extraction as the matched handler; the returned context has
+/// that extraction removed so it cannot leak to the next handler.
+priv fn run_meta_gate(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgram.fsm.StorageKey, ctx: EventContext, meta: HandlerMeta, extraction: Option<FilterOutcome> = .None) -> (bool, u64, EventContext) needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
     match meta.throttle.clone() {
         .Some(throttle) => {
             let decision = bloodgram.util.check_rate_limit(throttle_key_for(meta.clone(), throttle.key.clone(), ctx.clone()), throttle.rule)
-            if !decision.allowed { return (false, 0u64) }
+            if !decision.allowed {
+                if throttle.on_limit.len() > 0u64 {
+                    let notify_ctx = match extraction.clone() {
+                        .Some(outcome) => with_extraction(ctx.clone(), outcome),
+                        .None => ctx.clone(),
+                    }
+                    let run = run_handler_actions(d, b, fsm_key, notify_ctx, throttle.on_limit, "")?
+                    let next_ctx = match extraction {
+                        .Some(outcome) => without_extraction(run.2, outcome),
+                        .None => run.2.clone(),
+                    }
+                    return (false, run.0, next_ctx)
+                }
+                return (false, 0u64, ctx.clone())
+            }
         }
         .None => {}
     }
@@ -754,13 +771,13 @@ priv fn run_meta_gate(b: bloodgram.bot.Bot, ctx: EventContext, meta: HandlerMeta
                     message_thread_id: ctx.thread_id,
                 }
                 let _ = b.send_chat_action(params)?
-                return (true, 1u64)
+                return (true, 1u64, ctx.clone())
             }
             .None => {}
         },
         .None => {}
     }
-    (true, 0u64)
+    (true, 0u64, ctx.clone())
 }
 
 priv fn run_error_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgram.fsm.StorageKey, ctx: EventContext, err: bloodgram.errors.BotError, idx: u64, callback_id: str) -> (u64, bool, EventContext) needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage } fails { bloodgram.errors.BotError } {
@@ -1177,8 +1194,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.edited_message_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone(), Option.Some(outcome.clone()))?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
@@ -1208,8 +1226,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.channel_post_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone(), Option.Some(outcome.clone()))?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
@@ -1239,8 +1258,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.edited_channel_post_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone(), Option.Some(outcome.clone()))?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
@@ -1270,8 +1290,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.business_message_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone(), Option.Some(outcome.clone()))?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
@@ -1301,8 +1322,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.edited_business_message_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone(), Option.Some(outcome.clone()))?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
@@ -1332,8 +1354,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.guest_message_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone(), Option.Some(outcome.clone()))?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
@@ -1362,8 +1385,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.my_chat_member_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone())?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
@@ -1392,8 +1416,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.message_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone(), Option.Some(outcome.clone()))?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
@@ -1424,8 +1449,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.callback_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone(), Option.Some(outcome.clone()))?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
@@ -1462,8 +1488,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.inline_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone(), Option.Some(outcome.clone()))?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
                         let out = h(handler_ctx.clone(), ev)
@@ -1492,8 +1519,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.chosen_inline_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone())?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
@@ -1521,8 +1549,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.poll_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone())?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
@@ -1550,8 +1579,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.poll_answer_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone())?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
@@ -1579,8 +1609,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.pre_checkout_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone())?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
@@ -1608,8 +1639,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.shipping_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone())?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
@@ -1637,8 +1669,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.join_request_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone())?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
@@ -1666,8 +1699,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.reaction_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone())?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
@@ -1695,8 +1729,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.business_connection_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone())?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
@@ -1725,8 +1760,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
                         let meta = d.chat_member_handlers[i].meta.clone()
                         last_meta = meta.clone()
                         cur_ctx.handler_meta = Option.Some(meta.clone())
-                        let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+                        let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone())?
                         total_actions += gate.1
+                        cur_ctx = gate.2.clone()
                         if !gate.0 { was_throttled = true; continue }
                         let out = h(cur_ctx.clone(), ev)
                         apply_fsm(d, b, fsm_key, mut cur_ctx, out.fsm.clone())?
@@ -1987,8 +2023,9 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
             let meta = d.update_handlers[i].meta.clone()
             last_meta = meta.clone()
             cur_ctx.handler_meta = Option.Some(meta.clone())
-            let gate = run_meta_gate(b, cur_ctx.clone(), meta.clone())?
+            let gate = run_meta_gate(d, b, fsm_key, cur_ctx.clone(), meta.clone(), Option.Some(outcome.clone()))?
             total_actions += gate.1
+            cur_ctx = gate.2.clone()
             if !gate.0 { was_throttled = true; continue }
             let handler_ctx = with_extraction(cur_ctx.clone(), outcome)
             let out = h(handler_ctx.clone(), handler_update)
@@ -2013,10 +2050,51 @@ priv fn dispatch_handlers(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgra
     (cur_ctx, false, total_actions, last_meta, was_throttled)
 }
 
+/// Whether the update carries a command with an explicit `@botusername` mention.
+pub fn update_has_command_mention(update: bloodgram.types.Update) -> bool {
+    match bloodgram.events.message_of(update) {
+        .Some(msg) => match msg.text.clone() {
+            .Some(text) => match parse_command(text) {
+                .Some(cmd) => cmd.mention is .Some(_),
+                .None => false,
+            },
+            .None => false,
+        },
+        .None => false,
+    }
+}
+
+/// Dispatch one update and return both the report and the resolved identity cache.
+/// Callers driving their own polling loop can carry the returned cache into the next call.
+pub fn Dispatcher.dispatch_with_identity(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgram.types.Update, cached_me: Option<bloodgram.types.BotFullInfo>) -> (DispatchReport, Option<bloodgram.types.BotFullInfo>) needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
+    let cache = cached_me.clone()
+    let report = d.dispatch_with_identity_mut(b, update, mut cache)?
+    (report, cache)
+}
+
+/// Dispatch one update and update a mutable identity cache.
+/// Callers driving their own polling loop can pass one cache across updates;
+/// the cache is stored before dispatch runs, so it also survives a failed
+/// dispatch that is caught by the caller.
+pub fn Dispatcher.dispatch_with_identity_mut(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgram.types.Update, mut cached_me: Option<bloodgram.types.BotFullInfo>) -> DispatchReport needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
+    let resolved = b.clone()
+    resolved.cached_me = cached_me.clone()
+    if resolved.cached_me.clone() is .None && update_has_command_mention(update) {
+        let _ = resolved.get_me()?
+    }
+    cached_me = resolved.cached_me.clone()
+    dispatch_resolved(d, resolved, update)?
+}
+
 /// Dispatch one update through outer middleware, inner middleware, typed
 /// handlers and generic handlers. Middleware throttle decisions are
 /// interpreted here with the `bloodgram.util.RateLimiter` service.
 pub fn Dispatcher.dispatch(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgram.types.Update) -> DispatchReport needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
+    let initial = b.cached_me.clone()
+    d.dispatch_with_identity_mut(b, update, mut initial)?
+}
+
+priv fn dispatch_resolved(d: Dispatcher, b: bloodgram.bot.Bot, update: bloodgram.types.Update) -> DispatchReport needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
     let uname: str = match b.cached_me.clone() {
         .Some(me) => match me.username {
             .Some(u) => u.clone(),

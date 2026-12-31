@@ -179,9 +179,13 @@ Temporary directories are closed with `defer` even when assertions fail.
 `tests/transport_hardening_tests.blood` and `tests/webhook_app_tests.blood` cover:
 
 - Deterministic multipart boundary selection over collisions, 70-character limit truncation, decoded/nested/escaped JSON boundary markers, file-byte collisions, `build` rejection, 300 KB payload preservation and control/quote injection corpora for filenames, field names, MIME values and captions.
-- `retry_delay_ms` arithmetic invariants across zero base/max, oversized `retry_after`, negative/zero hints, monotonic attempts and cap bounds.
+- `retry_delay_ms` arithmetic invariants across zero base/max, large/oversized `retry_after` (honoured up to the sleepable limit), negative/zero hints, monotonic attempts and exponential cap bounds.
 - `parse_response` / `parse_error_body` malformed envelopes (non-JSON, arrays, missing `ok`/`result`, sparse/non-object `parameters`, non-2xx with `ok=true`) and Bot-level `Decode`/`BadResponse` mapping.
 - Webhook secret precedence (403 before decoding), status codes for malformed bodies, unhandled valid updates, empty-secret mode, action failure propagation and case-insensitive `X-Telegram-Bot-Api-Secret-Token` header names in `WebhookApp`.
+
+## User-experience audit regressions
+
+`tests/audit_regression_tests.blood` (24 tests) covers lazy `getMe` resolution for commands with `@bot` mentions (including error propagation into poll failures, per-update dispatch identity caching, `dispatch_with_identity_mut` cache preservation across failed dispatches, cross-batch polling/`WebhookApp` identity caching and no extra request for plain commands), `max_fetch_errors` stopping on the configured boundary, server `retry_after` longer than `retry_max_ms`, pure `HandlerOutput.long_text` chunk/entity/empty/zero-limit and topic-thread helpers, throttle denial actions and error-handler routing (including matched filter extraction context), `run_polling_outcome` dispatch failures and supplied `start_offset`, and the documented local Bot API provider layer block.
 
 ## Generated surface audits
 

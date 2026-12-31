@@ -8,7 +8,7 @@ Telegram Bot API framework for the [Blood](https://github.com/anomalyco/blood) p
 
 ## Status
 
-`v1.1.0` is the latest release — stable core, **196 tests** at release on Blood `0.0.25`. Current unreleased `main` targets **Blood `0.0.28`** with **730 tests**, a pinned Bot API `10.5` schema and reproducible generator. It adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game, inline/WebApp, Stars/gift and rich-message helpers, moderation/topic and media/sticker batches, nested uploads, bounded concurrent downloads, keyed rate limiting, local Bot API server / test-environment presets, typed registration for all update types, scoped middleware, handler metadata, filter extraction, message shortcuts, keyboard/formatted-text builders, nested attach uploads, complete DefaultBotProperties, polling/webhook robustness, offline test toolkit and typed i18n; the 0.0.28 upgrade adds explicit `tls.Tls`/`tls.Unaudited` wiring, direct `tls` dependency and updated capability grants.
+`v1.1.0` is the latest release — stable core, **196 tests** at release on Blood `0.0.25`. Current unreleased `main` targets **Blood `0.0.28`** with **755 tests**, a pinned Bot API `10.5` schema and reproducible generator. It adds Redis FSM, SQLite TTL/migrations, dispatcher error handlers, payment/game, inline/WebApp, Stars/gift and rich-message helpers, moderation/topic and media/sticker batches, nested uploads, bounded concurrent downloads, keyed rate limiting, local Bot API server / test-environment presets, typed registration for all update types, scoped middleware, handler metadata, filter extraction, message shortcuts, keyboard/formatted-text builders, nested attach uploads, complete DefaultBotProperties, polling/webhook robustness, offline test toolkit and typed i18n; the 0.0.28 upgrade adds explicit `tls.Tls`/`tls.Unaudited` wiring, direct `tls` dependency and updated capability grants.
 
 The public API follows Semantic Versioning (see [the roadmap](docs/ROADMAP.md)); the Awesome Blood catalog still lists maturity as `beta` because the library depends on Blood's pre-alpha HTTP/TLS packages, whose cryptography is unaudited; review [the security policy](SECURITY.md) before deploying to production.
 
@@ -40,7 +40,7 @@ The public API follows Semantic Versioning (see [the roadmap](docs/ROADMAP.md));
 - Typed `FsmContext` helpers and scene/wizard helpers with navigation history.
 
 ### Polling, webhooks and deployment
-- Long polling (`poll_once`, `run_polling`, `run_polling_controlled`) with derived allowed updates, drop-pending, exponential fetch-error backoff, graceful shutdown and atomic offset persistence.
+- Long polling (`poll_once`, `run_polling`, `run_polling_outcome`, `run_polling_controlled`) with derived allowed updates, drop-pending, exponential fetch-error backoff, graceful shutdown and atomic offset persistence. `run_polling_outcome` exposes dispatch failures, the final offset (accepting an optional `start_offset`) and stop reason; plain `run_polling` keeps its report-only return type.
 - Webhook handling with constant-time secret-token validation before JSON decoding (`handle_webhook`) and `WebhookApp` / `WebhookRouter` for `pkg/http` with typed `200`/`400`/`403`/`404`/`500` handling.
 - Long polling (`poll_once`, `run_polling`, `run_polling_controlled`) with configurable timeout, limit and allowed updates, fetch-error backoff, graceful shutdown and offset persistence. Dispatch failures are routed to `failures` and the offset still advances (at-most-once for a failing update); a long run accumulates every report/failure in memory, so bound `max_batches` or restart periodically.
 - Webhook handling with constant-time secret-token validation before JSON decoding. Production paths (`handle_webhook_strict`, `handle_webhook_guarded`, `WebhookApp`) fail closed without a valid secret; plain `handle_webhook` with an empty secret skips the check and is for local development/tests only. `IpAllowlist` and `UpdateReplayGuard` are available; `X-Forwarded-For` is honoured only with explicit `trust_forwarded_for`.
@@ -55,18 +55,16 @@ The public API follows Semantic Versioning (see [the roadmap](docs/ROADMAP.md));
 
 ### Testing and examples
 - Offline update builders and action inspection helpers in `bloodgram.test`.
-- Runnable examples: `echo` (smoke), `echo_bot` (polling), `fsm_form` (scenes + in-memory FSM), `webhook_bot` (`WebhookApp`), `payments_bot` (Stars), `inline_bot` (inline mode), `media_bot` (media groups), `keyboard_bot` (inline keyboard + callbacks + middleware), `i18n_catalog` (typed i18n).
-- Runnable examples: `echo` (smoke), `echo_bot` (polling), `fsm_form` (scenes + in-memory FSM), `webhook_bot` (`WebhookApp`), `payments_bot` (Stars), `inline_bot`, `media_bot`, `i18n_catalog` (typed translations, no token needed).
-- Runnable examples: `echo`, `echo_bot`, `fsm_form`, `webhook_bot`, `payments_bot`, `inline_bot`, `media_bot`, `i18n_catalog`; `doc_snippets` compile-checks the GUIDE/COOKBOOK snippets.
+- Runnable examples: `echo` (smoke), `echo_bot` (polling), `fsm_form` (scenes + in-memory FSM), `webhook_bot` (`WebhookApp`), `payments_bot` (Stars), `inline_bot` (inline mode), `media_bot` (media groups), `keyboard_bot` (inline keyboard + callbacks + middleware), `i18n_catalog` and `i18n_bot` (typed i18n); `doc_snippets` compile-checks the GUIDE/COOKBOOK snippets.
 
 ### Tooling and CI
 - CI pinned to Blood `0.0.28`, `blood check`, `blood test`, `blood lint`, smoke example build and run, cache pruning.
 
 ## Known limitations
 
-- Handlers and middleware are plain `fn` pointers: no captures, no `needs`/`fails`, no calling the Bot inside a handler and branching on the result. Side effects are declarative `Action`s executed by the dispatcher; shared state goes through services (`FsmStorage`, `RateLimiter`) or `ctx.data`.
-- Retries are on by default (`max_retries = 2`) for API `429`/`5xx` and retryable transport failures, for every method including non-idempotent ones (`sendMessage`, payments): a timeout after Telegram processed the request can therefore duplicate it. Set `max_retries = 0` where duplicates are worse than failures. A server `retry_after` longer than `retry_max_ms` (default 5 s) is capped, so a retry can happen earlier than Telegram asked.
-- Polling is at-most-once per update (see above) and `run_polling` accumulates reports in memory for the whole run.
+- Handlers and middleware are plain `fn` pointers: no captures, no `needs`/`fails`, no calling the Bot inside a handler and branching on the result. Side effects are declarative `Action`s executed by the dispatcher; shared state goes through services (`FsmStorage`, `RateLimiter`) or `ctx.data`. Pure builders `HandlerOutput.long_text` / `long_text_in_thread` and `text_in_thread` cover split text and topic replies without handler I/O. Flows that need action results (create a topic and post into it) or file download/upload still run through a manual `getUpdates` loop, as documented in the cookbook.
+- Retries are on by default (`max_retries = 2`) for API `429`/`5xx` and retryable transport failures, for every method including non-idempotent ones (`sendMessage`, payments): a timeout after Telegram processed the request can therefore duplicate it. Set `max_retries = 0` where duplicates are worse than failures. A positive server `retry_after` is honoured as the wait; `retry_max_ms` bounds only exponential backoff.
+- Polling is at-most-once per update (see above). Plain `run_polling` accumulates reports in memory and drops dispatch failures; use `run_polling_outcome` or `run_polling_controlled` (or register `on_error`) when failures must be observed.
 - WebApp/Login verification checks the HMAC signature only; freshness (`auth_date`) and authorization are the caller's job (see [SECURITY.md](SECURITY.md)).
 - Redis FSM speaks plain RESP2 over TCP with no AUTH or TLS; run it only on a trusted network.
 - Blood's HTTP/TLS/crypto packages are pre-alpha and unaudited.
@@ -92,23 +90,26 @@ Package {
     name: "app"
     version: "0.1.0"
     entry: "app.main"
+    deps: [
+        Dep { name: "bloodgram", source: .Git { url: "https://github.com/BlindMaster24/bloodgram.git", branch: "main" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler, .Stdio] },
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] },
+        Dep { name: "tls", source: .Blood, caps: [.Fs] },
+    ]
     grants: [
         Grant { source: .Blood, via: ["bloodgram", "bsqlite"], caps: [.Clock, .Fs, .Random, .Stdio] },
-        Grant { source: .Blood, via: ["bloodgram", "http"], caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] },
         Grant { source: .Blood, via: ["bloodgram", "http", "schedule"], caps: [.Clock] },
-        Grant { source: .Blood, via: ["bloodgram", "tls"], caps: [.Fs] },
         Grant { source: .Blood, via: ["bloodgram", "http", "tls.io"], caps: [.Fs, .Net] },
     ]
 }
 ```
 
-Then add the latest release (the `--caps` flags grant `bloodgram` its clock, filesystem and networking needs). Note: `@v1.1.0` is the Blood 0.0.25-era release; the Blood 0.0.28 API described in this README is unreleased `main` until the next minor release:
+Then fetch and lock the dependencies:
 
 ```sh
-blood pkg add github:BlindMaster24/bloodgram@v1.1.0 --caps .Clock --caps .Fs --caps .Net --caps .Random
+blood pkg lock
 ```
 
-The repository also carries a `blood-resource.json` manifest for the Awesome Blood catalog.
+These docs describe current `main` on Blood `0.0.28`; `@v1.1.0` is the earlier Blood `0.0.25` release with a different API. When a matching release is published, replace the `.Git` branch with its tag. The repository also carries a `blood-resource.json` manifest for the Awesome Blood catalog.
 
 ## Quick start
 
@@ -139,7 +140,7 @@ priv fn on_ping(_ctx: bloodgram.dispatcher.EventContext, msg: bloodgram.types.Me
 
 pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloodgram.errors.BotError } {
     let token = std.sys.Env.var_non_empty("TELEGRAM_BOT_TOKEN") ?? ""
-    provide { http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+    provide { tls.Unaudited, http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let bot = bloodgram.bot.Bot.new(token)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "ping" }, on_ping)
@@ -167,15 +168,7 @@ blood build bloodgram.examples.echo_bot.main -o echo_bot
 | `media_bot` | Photo by URL and media groups |
 | `keyboard_bot` | Inline vote keyboard, callback answers, logging middleware |
 | `i18n_catalog` | Exhaustive typed message catalog with CLDR plurals |
-| `payments_bot` | Telegram Stars invoice, pre-checkout and successful-payment handling |
-| `inline_bot` | Inline mode article results echoing the query |
-| `media_bot` | Photo by URL and two-photo media group |
-| `i18n_catalog` | Exhaustive English/Russian catalog with CLDR plurals (no token needed) |
-| `webhook_bot` | `WebhookApp` + stateless `WebhookRouter` service serving `POST /webhook` (requires `TELEGRAM_WEBHOOK_SECRET`) |
-| `payments_bot` | Telegram Stars invoice, pre-checkout answer, successful-payment confirmation |
-| `inline_bot` | Inline article results echoing the query |
-| `media_bot` | Photo by URL and two-photo media group |
-| `i18n_catalog` | Exhaustive English/Russian typed message catalog (no token needed) |
+| `i18n_bot` | Localized polling bot with language-switch callbacks |
 
 ## Repository layout
 

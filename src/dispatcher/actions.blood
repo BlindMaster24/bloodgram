@@ -55,10 +55,51 @@ pub fn HandlerOutput.stop() -> HandlerOutput {
     HandlerOutput { result: .Stop, actions: [] }
 }
 
+/// Send a text message, optionally into a forum topic (`message_thread_id`).
+pub fn Action.send_text(chat_id: bloodgram.types.ChatIdUnion, thread_id: Option<i64>, text: str) -> Action {
+    let params = bloodgram.methods.SendMessage {
+        chat_id: .Some(chat_id.clone()),
+        message_thread_id: thread_id,
+        text: text.clone(),
+    }
+    Action.call("sendMessage", params)
+}
+
 /// A handled output that sends a text message.
 pub fn HandlerOutput.text(chat_id: bloodgram.types.ChatIdUnion, text: str) -> HandlerOutput {
     let params = bloodgram.methods.SendMessage { chat_id: .Some(chat_id.clone()), text: text.clone() }
     HandlerOutput { result: .Handled, actions: [Action.call("sendMessage", params)] }
+}
+
+/// A handled output that sends a text message into a forum topic (`message_thread_id`).
+pub fn HandlerOutput.text_in_thread(chat_id: bloodgram.types.ChatIdUnion, thread_id: Option<i64>, text: str) -> HandlerOutput {
+    HandlerOutput { result: .Handled, actions: [Action.send_text(chat_id, thread_id, text)] }
+}
+
+/// A handled output that splits long text at UTF-16 limits preserving entities.
+/// Empty text produces no actions; a zero limit falls back to 4096 UTF-16 units.
+pub fn HandlerOutput.long_text(chat_id: bloodgram.types.ChatIdUnion, text: str, entities: Vec<bloodgram.types.MessageEntity>, limit: u64 = 4096u64) -> HandlerOutput {
+    HandlerOutput.long_text_in_thread(chat_id, Option.None, text, entities, limit)
+}
+
+/// A handled output that splits long text into a forum topic (`message_thread_id`).
+/// Empty text produces no actions; a zero limit falls back to 4096 UTF-16 units.
+pub fn HandlerOutput.long_text_in_thread(chat_id: bloodgram.types.ChatIdUnion, thread_id: Option<i64>, text: str, entities: Vec<bloodgram.types.MessageEntity>, limit: u64 = 4096u64) -> HandlerOutput {
+    let actions: Vec<Action> = Vec.new()
+    if text.is_empty() { return HandlerOutput { result: .Handled, actions } }
+    let safe_limit = if limit == 0u64 { 4096u64 } else { limit }
+    let chunks = bloodgram.util.split_text(text, entities, safe_limit)
+    for i in 0..chunks.len() {
+        let ch = chunks[i].clone()
+        let params = bloodgram.methods.SendMessage {
+            chat_id: .Some(chat_id.clone()),
+            message_thread_id: thread_id,
+            text: ch.text.clone(),
+            entities: if ch.entities.len() > 0u64 { Option.Some(ch.entities.clone()) } else { Option.None },
+        }
+        actions.push(Action.call("sendMessage", params))
+    }
+    HandlerOutput { result: .Handled, actions }
 }
 
 /// Append multiple FSM changes to an output (e.g. scene transitions).

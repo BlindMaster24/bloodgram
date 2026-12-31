@@ -391,9 +391,29 @@ priv fn webhook_handle(state: std.sync.Shared<std.sync.Mutex<WebhookState>>, mut
     if !secret_matches(snap.1, header_secret) { return http.Response.text(403, "forbidden") }
     if req.body_bytes().len() > WEBHOOK_MAX_BODY_BYTES { return http.Response.text(413, "body too large") }
     let body = try { std.text.from_utf8_slice(req.body_bytes())? } catch { std.Malformed { .. } => return http.Response.text(400, "bad utf-8") }
+    let maybe_update: Option<bloodgram.types.Update> = try { .Some(std.json.decode<bloodgram.types.Update>(body.clone())?) } catch { std.json.Bad { .. } => Option<bloodgram.types.Update>.None }
+    match maybe_update {
+        .Some(update) => if bloodgram.dispatcher.update_has_command_mention(update) {
+            let need_identity = std.sync.Shared.with_mutex<WebhookState, bool>(state, { st => st.bot.cached_me.clone() is .None })
+            if need_identity {
+                let probe = snap.0.clone()
+                let fetched: Result<bloodgram.types.BotFullInfo, bloodgram.errors.BotError> = try { .Ok(probe.get_me()?) } catch { e => .Err(e) }
+                match fetched {
+                    .Ok(me) => {
+                        std.sync.Shared.with_mutex<WebhookState, ()>(state, { mut st => {
+                            if st.bot.cached_me is .None { st.bot.cached_me = .Some(me.clone()) }
+                        } })
+                    }
+                    .Err(_) => return http.Response.text(500, "error"),
+                }
+            }
+        },
+        .None => {}
+    }
+    let bot_for_dispatch = std.sync.Shared.with_mutex<WebhookState, bloodgram.bot.Bot>(state, { st => st.bot.clone() })
     let d = WebhookRouter.build()
     // The guard lives in shared state; check-and-record must be atomic with
     // respect to concurrent deliveries, so dispatch runs under the lock.
-    let reply = std.sync.Shared.with_mutex<WebhookState, WebhookReply>(state, { mut st => handle_webhook_guarded(d, snap.0.clone(), snap.1.clone(), header_secret.clone(), body.clone(), mut st.guard) })
+    let reply = std.sync.Shared.with_mutex<WebhookState, WebhookReply>(state, { mut st => handle_webhook_guarded(d, bot_for_dispatch.clone(), snap.1.clone(), header_secret.clone(), body.clone(), mut st.guard) })
     http.Response.text(reply.status, reply.body)
 }

@@ -70,9 +70,9 @@ test "controlled polling backs off on fetch errors and gives up after the config
         let control = bloodgram.polling.PollingControl.new()
         let out = bloodgram.polling.run_polling_controlled(d, bot, cfg, move control, 0, 7)?
         assert out.stopped == bloodgram.polling.PollStopReason.FetchErrors
-        assert out.fetch_errors == 3
+        assert out.fetch_errors == 2
         assert out.next_offset == 7
-        assert http.ClientStubCtrl.request_count() == 3
+        assert http.ClientStubCtrl.request_count() == 2
         let described = match out.last_fetch_error { .Some(e) => bloodgram.errors.BotError.describe(e), .None => "" }
         assert described.contains("500")
     }

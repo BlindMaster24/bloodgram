@@ -30,23 +30,26 @@ Package {
     name: "app"
     version: "0.1.0"
     entry: "app.main"
+    deps: [
+        Dep { name: "bloodgram", source: .Git { url: "https://github.com/BlindMaster24/bloodgram.git", branch: "main" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler, .Stdio] },
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] },
+        Dep { name: "tls", source: .Blood, caps: [.Fs] },
+    ]
     grants: [
         Grant { source: .Blood, via: ["bloodgram", "bsqlite"], caps: [.Clock, .Fs, .Random, .Stdio] },
-        Grant { source: .Blood, via: ["bloodgram", "http"], caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] },
         Grant { source: .Blood, via: ["bloodgram", "http", "schedule"], caps: [.Clock] },
-        Grant { source: .Blood, via: ["bloodgram", "tls"], caps: [.Fs] },
         Grant { source: .Blood, via: ["bloodgram", "http", "tls.io"], caps: [.Fs, .Net] },
     ]
 }
 ```
 
-Then add the latest release (the `--caps` flags grant `bloodgram` its clock, filesystem and networking needs). Note: `@v1.1.0` is the Blood 0.0.25-era release; the Blood 0.0.28 API described in these docs is unreleased `main` until the next minor release:
+Then fetch and lock the dependencies:
 
 ```sh
-blood pkg add github:BlindMaster24/bloodgram@v1.1.0 --caps .Clock --caps .Fs --caps .Net --caps .Random
+blood pkg lock
 ```
 
-Or work inside this repository directly. Run the full verification gate:
+These docs describe current `main` on Blood `0.0.28`; `@v1.1.0` is the earlier Blood `0.0.25` release with a different API. When a matching release is published, replace the `.Git` branch with its tag. Or work inside this repository directly. Run the full verification gate:
 
 ```sh
 blood check
@@ -76,7 +79,7 @@ pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, bloo
         std.sys.Stdio.eprintln("set TELEGRAM_BOT_TOKEN first")
         return
     }
-    provide { http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+    provide { tls.Unaudited, http.Client.Host, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         let bot = bloodgram.bot.Bot.new(token)
         let d = bloodgram.dispatcher.Dispatcher.new()
         d.on_message(bloodgram.dispatcher.MessageFilter.Any, on_message)
@@ -96,7 +99,7 @@ Send any message to the bot; it replies with `echo: <your text>`.
 
 ## 4. What just happened?
 
-1. `provide` supplies the two required capabilities: a live HTTP client (`http.Client.Host`) and FSM storage (`bloodgram.fsm.MemoryStorage`).
+1. `provide` supplies the required capabilities: a live HTTP client (`http.Client.Host`) with TLS roots (`tls.Unaudited`), FSM storage (`bloodgram.fsm.MemoryStorage`) and the keyed rate limiter (`bloodgram.util.MemoryRateLimiter`).
 2. `Bot.new(token)` parses the numeric bot id and prepares the HTTP transport with retries.
 3. `Dispatcher.new()` collects typed handlers. `on_message` registers our handler with the `Any` filter.
 4. `run_polling` calls `getUpdates`, dispatches each update and executes actions returned by handlers through the bot.
@@ -139,4 +142,5 @@ For persistence across restarts replace `MemoryStorage` with `bloodgram.fsm.Sqli
 - **`http.Client` capability error** — wrap the bot in `provide { http.Client.Host, ... }`.
 - **`FsmStorage` capability error** — provide `bloodgram.fsm.MemoryStorage` or `SqliteStorage(path)`.
 - **Webhook layer fails to compile/provide** — supply a `WebhookRouter` layer; see `examples/webhook_bot.blood`.
+- **`http is not allowed` with a local or custom HTTP Bot API server** — `http.Client.Host` uses fail-closed defaults; provide `http.ClientFetch(http.ClientFetchConfig { allow_http: true, allow_private_ips: true })` together with the host layers shown in [COOKBOOK.md](COOKBOOK.md#local-bot-api-server-and-test-harness).
 - **Lint warning about string literal clones** — Blood string literals own their value; pass them without `.clone()`.
