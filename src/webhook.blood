@@ -382,13 +382,15 @@ priv fn webhook_handle(state: std.sync.Shared<std.sync.Mutex<WebhookState>>, mut
     if http.unmatched_response(req) is .Some(res) { return res }
     let header_secret = req.header("X-Telegram-Bot-Api-Secret-Token") ?? ""
     let forwarded_for = req.header("X-Forwarded-For") ?? ""
-    if req.body_bytes().len() > WEBHOOK_MAX_BODY_BYTES { return http.Response.text(413, "body too large") }
-    let body = try { std.text.from_utf8_slice(req.body_bytes())? } catch { std.Malformed { .. } => return http.Response.text(400, "bad utf-8") }
     let snap = std.sync.Shared.with_mutex<WebhookState, (bloodgram.bot.Bot, str, bool)>(state, { st => (st.bot.clone(), st.secret.clone(), st.config.trust_forwarded_for) })
     if snap.2 {
         let allowed = std.sync.Shared.with_mutex<WebhookState, bool>(state, { st => st.config.client_allowed(forwarded_for.clone()) })
         if !allowed { return http.Response.text(403, "forbidden") }
     }
+    if !valid_webhook_secret(snap.1) { return http.Response.text(500, "webhook secret not configured") }
+    if !secret_matches(snap.1, header_secret) { return http.Response.text(403, "forbidden") }
+    if req.body_bytes().len() > WEBHOOK_MAX_BODY_BYTES { return http.Response.text(413, "body too large") }
+    let body = try { std.text.from_utf8_slice(req.body_bytes())? } catch { std.Malformed { .. } => return http.Response.text(400, "bad utf-8") }
     let d = WebhookRouter.build()
     // The guard lives in shared state; check-and-record must be atomic with
     // respect to concurrent deliveries, so dispatch runs under the lock.
