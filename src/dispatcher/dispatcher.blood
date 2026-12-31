@@ -804,9 +804,14 @@ priv fn router_has_kind(d: Dispatcher, name: str, kind: bloodgram.events.UpdateK
     for i in 0..d.update_handlers.len() { if d.update_handlers[i].router == name { return true } }
     if bloodgram.events.is_message_kind(kind) {
         for i in 0..d.message_handlers.len() { if d.message_handlers[i].router == name { return true } }
-        return false
     }
     match kind {
+        .EditedMessage => { for i in 0..d.edited_message_handlers.len() { if d.edited_message_handlers[i].router == name { return true } } }
+        .ChannelPost => { for i in 0..d.channel_post_handlers.len() { if d.channel_post_handlers[i].router == name { return true } } }
+        .EditedChannelPost => { for i in 0..d.edited_channel_post_handlers.len() { if d.edited_channel_post_handlers[i].router == name { return true } } }
+        .BusinessMessage => { for i in 0..d.business_message_handlers.len() { if d.business_message_handlers[i].router == name { return true } } }
+        .EditedBusinessMessage => { for i in 0..d.edited_business_message_handlers.len() { if d.edited_business_message_handlers[i].router == name { return true } } }
+        .GuestMessage => { for i in 0..d.guest_message_handlers.len() { if d.guest_message_handlers[i].router == name { return true } } }
         .CallbackQuery => { for i in 0..d.callback_handlers.len() { if d.callback_handlers[i].router == name { return true } } }
         .InlineQuery => { for i in 0..d.inline_handlers.len() { if d.inline_handlers[i].router == name { return true } } }
         .ChosenInlineResult => { for i in 0..d.chosen_inline_handlers.len() { if d.chosen_inline_handlers[i].router == name { return true } } }
@@ -817,8 +822,21 @@ priv fn router_has_kind(d: Dispatcher, name: str, kind: bloodgram.events.UpdateK
         .ChatJoinRequest => { for i in 0..d.join_request_handlers.len() { if d.join_request_handlers[i].router == name { return true } } }
         .MessageReaction => { for i in 0..d.reaction_handlers.len() { if d.reaction_handlers[i].router == name { return true } } }
         .BusinessConnection => { for i in 0..d.business_connection_handlers.len() { if d.business_connection_handlers[i].router == name { return true } } }
-        .MyChatMember => { for i in 0..d.chat_member_handlers.len() { if d.chat_member_handlers[i].router == name { return true } } }
+        .MyChatMember => {
+            for i in 0..d.chat_member_handlers.len() { if d.chat_member_handlers[i].router == name { return true } }
+            for i in 0..d.my_chat_member_handlers.len() { if d.my_chat_member_handlers[i].router == name { return true } }
+        }
         .ChatMember => { for i in 0..d.chat_member_handlers.len() { if d.chat_member_handlers[i].router == name { return true } } }
+        .DeletedBusinessMessages => { for i in 0..d.deleted_business_messages_handlers.len() { if d.deleted_business_messages_handlers[i].router == name { return true } } }
+        .MessageReactionCount => { for i in 0..d.message_reaction_count_handlers.len() { if d.message_reaction_count_handlers[i].router == name { return true } } }
+        .WidgetQuery => { for i in 0..d.widget_query_handlers.len() { if d.widget_query_handlers[i].router == name { return true } } }
+        .SharedWidgetQuery => { for i in 0..d.shared_widget_query_handlers.len() { if d.shared_widget_query_handlers[i].router == name { return true } } }
+        .PurchasedPaidMedia => { for i in 0..d.purchased_paid_media_handlers.len() { if d.purchased_paid_media_handlers[i].router == name { return true } } }
+        .ChatBoost => { for i in 0..d.chat_boost_handlers.len() { if d.chat_boost_handlers[i].router == name { return true } } }
+        .RemovedChatBoost => { for i in 0..d.removed_chat_boost_handlers.len() { if d.removed_chat_boost_handlers[i].router == name { return true } } }
+        .ManagedBot => { for i in 0..d.managed_bot_handlers.len() { if d.managed_bot_handlers[i].router == name { return true } } }
+        .Subscription => { for i in 0..d.subscription_handlers.len() { if d.subscription_handlers[i].router == name { return true } } }
+        .StoppedMessageGeneration => { for i in 0..d.stopped_message_generation_handlers.len() { if d.stopped_message_generation_handlers[i].router == name { return true } } }
         _ => {}
     }
     false
@@ -836,8 +854,40 @@ priv fn matched_handlers(d: Dispatcher, ctx: EventContext, update: bloodgram.typ
     let any: bool = false
     if bloodgram.events.is_message_kind(ctx.update_kind) {
         match bloodgram.events.message_of(update.clone()) {
-            .Some(ev) => for i in 0..d.message_handlers.len() {
-                if matches_message(d.message_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.message_handlers[i].router.clone()) }
+            .Some(ev) => {
+                for i in 0..d.message_handlers.len() {
+                    if matches_message(d.message_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.message_handlers[i].router.clone()) }
+                }
+                if ctx.update_kind == bloodgram.events.UpdateKind.EditedMessage {
+                    for i in 0..d.edited_message_handlers.len() {
+                        if matches_message(d.edited_message_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.edited_message_handlers[i].router.clone()) }
+                    }
+                }
+                if ctx.update_kind == bloodgram.events.UpdateKind.ChannelPost {
+                    for i in 0..d.channel_post_handlers.len() {
+                        if matches_message(d.channel_post_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.channel_post_handlers[i].router.clone()) }
+                    }
+                }
+                if ctx.update_kind == bloodgram.events.UpdateKind.EditedChannelPost {
+                    for i in 0..d.edited_channel_post_handlers.len() {
+                        if matches_message(d.edited_channel_post_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.edited_channel_post_handlers[i].router.clone()) }
+                    }
+                }
+                if ctx.update_kind == bloodgram.events.UpdateKind.BusinessMessage {
+                    for i in 0..d.business_message_handlers.len() {
+                        if matches_message(d.business_message_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.business_message_handlers[i].router.clone()) }
+                    }
+                }
+                if ctx.update_kind == bloodgram.events.UpdateKind.EditedBusinessMessage {
+                    for i in 0..d.edited_business_message_handlers.len() {
+                        if matches_message(d.edited_business_message_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.edited_business_message_handlers[i].router.clone()) }
+                    }
+                }
+                if ctx.update_kind == bloodgram.events.UpdateKind.GuestMessage {
+                    for i in 0..d.guest_message_handlers.len() {
+                        if matches_message(d.guest_message_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.guest_message_handlers[i].router.clone()) }
+                    }
+                }
             }
             .None => {}
         }
@@ -925,8 +975,95 @@ priv fn matched_handlers(d: Dispatcher, ctx: EventContext, update: bloodgram.typ
     if ctx.update_kind == bloodgram.events.UpdateKind.MyChatMember || ctx.update_kind == bloodgram.events.UpdateKind.ChatMember {
         let opt = if ctx.update_kind == bloodgram.events.UpdateKind.MyChatMember { update.my_chat_member.clone() } else { update.chat_member.clone() }
         match opt {
-            .Some(ev) => for i in 0..d.chat_member_handlers.len() {
-                if matches_chat_member(d.chat_member_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.chat_member_handlers[i].router.clone()) }
+            .Some(ev) => {
+                if ctx.update_kind == bloodgram.events.UpdateKind.MyChatMember {
+                    for i in 0..d.my_chat_member_handlers.len() {
+                        if matches_chat_member(d.my_chat_member_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.my_chat_member_handlers[i].router.clone()) }
+                    }
+                }
+                for i in 0..d.chat_member_handlers.len() {
+                    if matches_chat_member(d.chat_member_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.chat_member_handlers[i].router.clone()) }
+                }
+            }
+            .None => {}
+        }
+    }
+    if ctx.update_kind == bloodgram.events.UpdateKind.DeletedBusinessMessages {
+        match update.deleted_business_messages.clone() {
+            .Some(ev) => for i in 0..d.deleted_business_messages_handlers.len() {
+                if matches_basic(d.deleted_business_messages_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.deleted_business_messages_handlers[i].router.clone()) }
+            }
+            .None => {}
+        }
+    }
+    if ctx.update_kind == bloodgram.events.UpdateKind.MessageReactionCount {
+        match update.message_reaction_count.clone() {
+            .Some(ev) => for i in 0..d.message_reaction_count_handlers.len() {
+                if matches_basic(d.message_reaction_count_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.message_reaction_count_handlers[i].router.clone()) }
+            }
+            .None => {}
+        }
+    }
+    if ctx.update_kind == bloodgram.events.UpdateKind.WidgetQuery {
+        match update.widget_query.clone() {
+            .Some(ev) => for i in 0..d.widget_query_handlers.len() {
+                if matches_basic(d.widget_query_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.widget_query_handlers[i].router.clone()) }
+            }
+            .None => {}
+        }
+    }
+    if ctx.update_kind == bloodgram.events.UpdateKind.SharedWidgetQuery {
+        match update.shared_widget_query.clone() {
+            .Some(ev) => for i in 0..d.shared_widget_query_handlers.len() {
+                if matches_basic(d.shared_widget_query_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.shared_widget_query_handlers[i].router.clone()) }
+            }
+            .None => {}
+        }
+    }
+    if ctx.update_kind == bloodgram.events.UpdateKind.PurchasedPaidMedia {
+        match update.purchased_paid_media.clone() {
+            .Some(ev) => for i in 0..d.purchased_paid_media_handlers.len() {
+                if matches_basic(d.purchased_paid_media_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.purchased_paid_media_handlers[i].router.clone()) }
+            }
+            .None => {}
+        }
+    }
+    if ctx.update_kind == bloodgram.events.UpdateKind.ChatBoost {
+        match update.chat_boost.clone() {
+            .Some(ev) => for i in 0..d.chat_boost_handlers.len() {
+                if matches_basic(d.chat_boost_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.chat_boost_handlers[i].router.clone()) }
+            }
+            .None => {}
+        }
+    }
+    if ctx.update_kind == bloodgram.events.UpdateKind.RemovedChatBoost {
+        match update.removed_chat_boost.clone() {
+            .Some(ev) => for i in 0..d.removed_chat_boost_handlers.len() {
+                if matches_basic(d.removed_chat_boost_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.removed_chat_boost_handlers[i].router.clone()) }
+            }
+            .None => {}
+        }
+    }
+    if ctx.update_kind == bloodgram.events.UpdateKind.ManagedBot {
+        match update.managed_bot.clone() {
+            .Some(ev) => for i in 0..d.managed_bot_handlers.len() {
+                if matches_basic(d.managed_bot_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.managed_bot_handlers[i].router.clone()) }
+            }
+            .None => {}
+        }
+    }
+    if ctx.update_kind == bloodgram.events.UpdateKind.Subscription {
+        match update.subscription.clone() {
+            .Some(ev) => for i in 0..d.subscription_handlers.len() {
+                if matches_basic(d.subscription_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.subscription_handlers[i].router.clone()) }
+            }
+            .None => {}
+        }
+    }
+    if ctx.update_kind == bloodgram.events.UpdateKind.StoppedMessageGeneration {
+        match update.stopped_message_generation.clone() {
+            .Some(ev) => for i in 0..d.stopped_message_generation_handlers.len() {
+                if matches_basic(d.stopped_message_generation_handlers[i].filter.clone(), ctx, ev) { any = true; note_router(mut routers, d.stopped_message_generation_handlers[i].router.clone()) }
             }
             .None => {}
         }
@@ -963,20 +1100,6 @@ priv struct MiddlewareRun {
 priv fn run_before_phase(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgram.fsm.StorageKey, phase: MiddlewarePhase, ctx: EventContext, update: bloodgram.types.Update, matched_routers: Vec<str>, mut ran: Vec<MiddlewareEntry>) -> MiddlewareRun needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
     let cur_ctx = ctx.clone()
     let cur_update = update.clone()
-    let fsm_chat: i64 = match cur_ctx.chat { .Some(c) => c.id, .None => 0 }
-    let fsm_user: i64 = match cur_ctx.user { .Some(u) => u.id, .None => 0 }
-    let fsm_thread: i64 = cur_ctx.thread_id ?? 0
-    let fsm_business: str = cur_ctx.business_connection_id ?? ""
-    let fsm_sender: i64 = match cur_ctx.sender_chat { .Some(c) => c.id, .None => 0 }
-    let fsm_key = bloodgram.fsm.key_for_event(d.fsm_strategy, cur_ctx.bot_id, fsm_chat, fsm_user, fsm_thread, fsm_business, fsm_sender, cur_ctx.is_guest)
-    let loaded: Option<bloodgram.fsm.FsmRecord> = try { bloodgram.fsm.FsmStorage.load(fsm_key)? } catch { e => fail bloodgram.errors.BotError.Storage(e) }
-    match loaded {
-        .Some(rec) => {
-            cur_ctx.state = rec.state.clone()
-            cur_ctx.fsm_data = rec.data.clone()
-        }
-        .None => {}
-    }
     for i in 0..d.middlewares.len() {
         let entry = d.middlewares[i].clone()
         if entry.phase != phase { continue }

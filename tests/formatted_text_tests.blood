@@ -134,6 +134,16 @@ test "from_parsed keeps text and drops crossing or automatic entities" {
     assert rendered.entities[0u64].type == "bold"
 }
 
+test "from_parsed ignores an entity whose span overflows" {
+    let parsed = bloodgram.util.ParsedText {
+        text: "x",
+        entities: [bloodgram.types.MessageEntity { type: "bold", offset: 9_223_372_036_854_775_807i64, length: 1i64 }],
+    }
+    let rendered = bloodgram.util.render_text(bloodgram.util.text_from_parsed(parsed))
+    assert rendered.text == "x"
+    assert rendered.entities.len() == 0u64
+}
+
 test "layout helpers join lines and key values with computed offsets" {
     let node = bloodgram.util.text_group([
         bloodgram.util.as_line([bloodgram.util.bold([bloodgram.util.plain("Name")])]),

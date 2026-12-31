@@ -64,7 +64,10 @@ priv fn open_tag(ent: bloodgram.types.MessageEntity, html: bool) -> Option<str> 
             }
         }
         if kind == "text_link" {
-            let url = ent.url ?? ""
+            let url = match ent.url.clone() {
+                .Some(value) => if value.len() > 0u64 { value } else { return Option<str>.None },
+                .None => return Option<str>.None,
+            }
             return .Some("<a href=\"${html_url_escape(url)}\">")
         }
         if kind == "text_mention" {
@@ -76,7 +79,10 @@ priv fn open_tag(ent: bloodgram.types.MessageEntity, html: bool) -> Option<str> 
         if kind == "blockquote" { return .Some("<blockquote>") }
         if kind == "expandable_blockquote" { return .Some("<blockquote expandable>") }
         if kind == "custom_emoji" {
-            let id = ent.custom_emoji_id ?? ""
+            let id = match ent.custom_emoji_id.clone() {
+                .Some(value) => if value.len() > 0u64 { value } else { return Option<str>.None },
+                .None => return Option<str>.None,
+            }
             return .Some("<tg-emoji emoji-id=\"${html_url_escape(id)}\">")
         }
         if kind == "date_time" {
@@ -105,7 +111,12 @@ priv fn open_tag(ent: bloodgram.types.MessageEntity, html: bool) -> Option<str> 
             .None => return .Some("```\n"),
         }
     }
-    if kind == "text_link" { return .Some("[") }
+    if kind == "text_link" {
+        match ent.url.clone() {
+            .Some(url) => if url.len() > 0u64 { return .Some("[") } else { return Option<str>.None },
+            .None => return Option<str>.None,
+        }
+    }
     if kind == "text_mention" {
         match ent.user {
             .Some(_) => return .Some("["),
@@ -144,8 +155,10 @@ priv fn close_tag(ent: bloodgram.types.MessageEntity, html: bool) -> Option<str>
     if kind == "code" { return .Some("`") }
     if kind == "pre" { return .Some("\n```") }
     if kind == "text_link" {
-        let url = ent.url ?? ""
-        return .Some("](${md_url_escape(url)})")
+        match ent.url.clone() {
+            .Some(url) => if url.len() > 0u64 { return .Some("](${md_url_escape(url)})") } else { return Option<str>.None },
+            .None => return Option<str>.None,
+        }
     }
     if kind == "text_mention" {
         match ent.user {

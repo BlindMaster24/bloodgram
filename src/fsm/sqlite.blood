@@ -74,7 +74,7 @@ priv fn purge_if_expired(mut db: bsqlite.Database, key: StorageKey, now_ns: u64)
         .Some(v) => v.as_i64() ?? 0i64,
         .None => 0i64,
     }
-    if exp > 0i64 && exp <= now_ns.to_i64() {
+    if exp > 0i64 && exp.to_u64() <= now_ns {
         let dp: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(key.text())]
         try {
             let _ = db.exec_params("DELETE FROM fsm WHERE key = ?", dp.view_of())?

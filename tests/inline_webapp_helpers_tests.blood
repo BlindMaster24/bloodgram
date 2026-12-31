@@ -102,6 +102,12 @@ test "Bot prepared message and join request helpers reject invalid input" {
         assert bad_url
         let bad_result = try { let _ = b.answer_chat_join_request_query_of("jq1", "maybe")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
         assert bad_result
+        let bad_user_id = try { let _ = b.save_prepared_keyboard_button_of(7i64, bloodgram.types.KeyboardButton { text: "Pick", request_users: Option.Some(bloodgram.types.KeyboardButtonRequestUsers { request_id: 3_000_000_000i64 }) })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert bad_user_id
+        let bad_max = try { let _ = b.save_prepared_keyboard_button_of(7i64, bloodgram.types.KeyboardButton { text: "Pick", request_users: Option.Some(bloodgram.types.KeyboardButtonRequestUsers { request_id: 1i64, max_quantity: Option.Some(11i64) }) })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert bad_max
+        let bad_managed_id = try { let _ = b.save_prepared_keyboard_button_of(7i64, bloodgram.types.KeyboardButton { text: "Make", request_managed_bot: Option.Some(bloodgram.types.KeyboardButtonRequestManagedBot { request_id: 3_000_000_000i64 }) })?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+        assert bad_managed_id
         assert http.ClientStubCtrl.request_count() == 0u64
     }
 }

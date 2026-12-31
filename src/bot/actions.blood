@@ -572,6 +572,32 @@ pub fn Bot.save_prepared_keyboard_button_of(b: Bot, user_id: i64, button: bloodg
     match button.request_chat.clone() { .Some(_) => kinds += 1u64, .None => {} }
     match button.request_managed_bot.clone() { .Some(_) => kinds += 1u64, .None => {} }
     if kinds != 1u64 { fail bloodgram.errors.BotError.InvalidInput("prepared keyboard button must use exactly one of request_users, request_chat or request_managed_bot") }
+    match button.request_users.clone() {
+        .Some(request) => {
+            if request.request_id < -2147483648i64 || request.request_id > 2147483647i64 {
+                fail bloodgram.errors.BotError.InvalidInput("request_id must fit in a signed 32-bit integer")
+            }
+            match request.max_quantity {
+                .Some(q) => if q < 1i64 || q > 10i64 {
+                    fail bloodgram.errors.BotError.InvalidInput("request_users max_quantity must be 1-10")
+                },
+                .None => {}
+            }
+        }
+        .None => {}
+    }
+    match button.request_chat.clone() {
+        .Some(request) => if request.request_id < -2147483648i64 || request.request_id > 2147483647i64 {
+            fail bloodgram.errors.BotError.InvalidInput("request_id must fit in a signed 32-bit integer")
+        },
+        .None => {}
+    }
+    match button.request_managed_bot.clone() {
+        .Some(request) => if request.request_id < -2147483648i64 || request.request_id > 2147483647i64 {
+            fail bloodgram.errors.BotError.InvalidInput("request_id must fit in a signed 32-bit integer")
+        },
+        .None => {}
+    }
     let params = bloodgram.methods.SavePreparedKeyboardButton { user_id, button: button.clone() }
     b.save_prepared_keyboard_button(params)?
 }
@@ -737,6 +763,18 @@ pub fn Bot.create_invoice_link_of(b: Bot, spec: InvoiceLinkSpec) -> str needs { 
     if desc_len == 0u64 || desc_len > 255u64 { fail bloodgram.errors.BotError.InvalidInput("invoice description must be 1-255 characters") }
     if spec.payload.len() == 0u64 || spec.payload.len() > 128u64 { fail bloodgram.errors.BotError.InvalidInput("invoice payload must be 1-128 bytes") }
     if !valid_currency_code(spec.currency) { fail bloodgram.errors.BotError.InvalidInput("currency must be a three-letter uppercase ISO 4217 code") }
+    match spec.provider_token.clone() {
+        .Some(token) => {
+            if spec.currency == "XTR" {
+                if token.len() > 0u64 { fail bloodgram.errors.BotError.InvalidInput("XTR invoices require an empty provider_token") }
+            } else if token.len() == 0u64 {
+                fail bloodgram.errors.BotError.InvalidInput("non-XTR invoices require a provider_token")
+            }
+        }
+        .None => if spec.currency != "XTR" {
+            fail bloodgram.errors.BotError.InvalidInput("non-XTR invoices require a provider_token")
+        }
+    }
     if spec.prices.len() == 0u64 || spec.prices.len() > 100u64 { fail bloodgram.errors.BotError.InvalidInput("prices must contain between 1 and 100 items") }
     for i in 0..spec.prices.len() {
         let price = spec.prices[i].clone()
@@ -2275,6 +2313,13 @@ pub struct WidgetSendOutcome {
     pub used_fallback: bool
 }
 
+priv fn widget_fallback_parse_mode(fallback: WidgetFallback, caption_parse_mode: Option<str>) -> Option<str> {
+    match fallback.parse_mode.clone() {
+        .Some(mode) => Option.Some(mode),
+        .None => if fallback.text.len() == 0u64 { caption_parse_mode } else { Option<str>.None },
+    }
+}
+
 priv fn validate_widget_fallback(fallback: WidgetFallback, caption: Option<str>, caption_parse_mode: Option<str>) -> str fails { bloodgram.errors.BotError } {
     let text = if fallback.text.len() != 0u64 {
         fallback.text.clone()
@@ -2285,20 +2330,14 @@ priv fn validate_widget_fallback(fallback: WidgetFallback, caption: Option<str>,
         }
     }
     validate_required_text(text, 4096u64, "fallback text")?
-    let parse_mode = match fallback.parse_mode {
-        .Some(_) => fallback.parse_mode.clone()
-        .None => caption_parse_mode.clone()
-    }
+    let parse_mode = widget_fallback_parse_mode(fallback.clone(), caption_parse_mode)
     validate_text_parse_mode(Option.Some(text.clone()), parse_mode)?
     text
 }
 
 priv fn Bot.send_widget_fallback_message(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_thread_id: Option<i64>, disable_notification: Option<bool>, protect_content: Option<bool>, caption: Option<str>, caption_parse_mode: Option<str>, fallback: WidgetFallback) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let text = validate_widget_fallback(fallback.clone(), caption, caption_parse_mode)?
-    let parse_mode = match fallback.parse_mode {
-        .Some(_) => fallback.parse_mode.clone()
-        .None => caption_parse_mode.clone()
-    }
+    let parse_mode = widget_fallback_parse_mode(fallback.clone(), caption_parse_mode)
     let reply_markup = match fallback.reply_markup {
         .Some(markup) => Option.Some(bloodgram.types.ReplyMarkupUnion.InlineKeyboardMarkup(markup.clone()))
         .None => Option<bloodgram.types.ReplyMarkupUnion>.None

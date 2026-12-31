@@ -29,6 +29,13 @@ test "from_base rejects urls without an http scheme or with whitespace" {
     assert bad_space
 }
 
+test "from_base rejects urls without a host or with an empty port" {
+    let no_host = try { let _ = bloodgram.transport.ApiServer.from_base("http://:8080")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert no_host
+    let empty_port = try { let _ = bloodgram.transport.ApiServer.from_base("http://localhost:")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert empty_port
+}
+
 test "local preset points at the default local server and marks local mode" {
     let server = bloodgram.transport.ApiServer.local("/srv/bot-api")?
     assert server.is_local
@@ -54,10 +61,24 @@ test "local download rejects paths escaping the root" {
     assert prefix_sibling
 }
 
+test "local download rejects backslash traversal paths and roots" {
+    let server = bloodgram.transport.ApiServer.local("/srv/bot-api")?
+    let relative = try { let _ = server.resolve_local_path(r#"..\secret"#)?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert relative
+    let mixed = try { let _ = server.resolve_local_path(r#"documents\..\..\secret"#)?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert mixed
+    let bad_root = try { let _ = bloodgram.transport.ApiServer.local(r#"/srv\bot-api"#)?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert bad_root
+}
+
 test "local file uri helper builds a file uri for absolute paths only" {
     assert bloodgram.transport.local_file_uri("/srv/media/a b.mp4")? == "file:///srv/media/a%20b.mp4"
     let relative = try { let _ = bloodgram.transport.local_file_uri("media/a.mp4")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
     assert relative
+    let backslash = try { let _ = bloodgram.transport.local_file_uri(r#"/srv/a\b.mp4"#)?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert backslash
+    let special = bloodgram.transport.local_file_uri("/srv/a\nb\"c<d>e%f#g?h.mp4")?
+    assert special == "file:///srv/a%0Ab%22c%3Cd%3Ee%25f%23g%3Fh.mp4"
 }
 
 test "bot on the test preset calls the test endpoint" {

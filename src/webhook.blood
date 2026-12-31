@@ -22,7 +22,9 @@ pub const WEBHOOK_MAX_BODY_BYTES: u64 = 1_048_576u64
 pub fn secret_matches(configured: str, presented: str) -> bool {
     let diff: u64 = configured.len() ^ presented.len()
     if configured.len() == 0 { diff = diff | 1u64 }
-    for i in 0..256u64 {
+    let max_len = if configured.len() > presented.len() { configured.len() } else { presented.len() }
+    let scan_len = if max_len > 256u64 { max_len } else { 256u64 }
+    for i in 0..scan_len {
         let a: u8 = if i < configured.len() { configured.byte(i) } else { 0u8 }
         let b: u8 = if i < presented.len() { presented.byte(i) } else { 0u8 }
         diff = diff | (a ^ b).to_u64()
@@ -263,6 +265,13 @@ pub fn UpdateReplayGuard.new(capacity: u64) -> UpdateReplayGuard {
     UpdateReplayGuard { seen: [], capacity: if capacity == 0u64 { 1u64 } else { capacity } }
 }
 
+priv fn guard_contains(guard: UpdateReplayGuard, update_id: i64) -> bool {
+    for id in guard.seen {
+        if id == update_id { return true }
+    }
+    false
+}
+
 /// Record `update_id`; returns true when it is fresh, false on replay.
 pub fn UpdateReplayGuard.check_and_record(mut guard: UpdateReplayGuard, update_id: i64) -> bool {
     for id in guard.seen {
@@ -297,15 +306,21 @@ pub fn handle_webhook_guarded(
     if !secret_matches(secret, header_secret) {
         return WebhookReply { status: 403, body: "forbidden" }
     }
+    if body.len() > WEBHOOK_MAX_BODY_BYTES {
+        return WebhookReply { status: 413, body: "body too large" }
+    }
     let update = try { std.json.decode<bloodgram.types.Update>(body)? } catch { std.json.Bad { .. } => return WebhookReply { status: 400, body: "bad update" } }
-    if !guard.check_and_record(update.update_id) {
+    if guard_contains(guard, update.update_id) {
         return WebhookReply { status: 200, body: "duplicate" }
     }
     let outcome: Result<bloodgram.dispatcher.DispatchReport, bloodgram.errors.BotError> = try {
         .Ok(d.dispatch(b, update)?)
     } catch { e => .Err(e) }
     match outcome {
-        .Ok(_) => WebhookReply { status: 200, body: "ok" },
+        .Ok(_) => {
+            let _ = guard.check_and_record(update.update_id)
+            WebhookReply { status: 200, body: "ok" }
+        }
         .Err(_) => WebhookReply { status: 500, body: "error" },
     }
 }
@@ -367,13 +382,15 @@ priv fn webhook_handle(state: std.sync.Shared<std.sync.Mutex<WebhookState>>, mut
     if http.unmatched_response(req) is .Some(res) { return res }
     let header_secret = req.header("X-Telegram-Bot-Api-Secret-Token") ?? ""
     let forwarded_for = req.header("X-Forwarded-For") ?? ""
-    if req.body_bytes().len() > WEBHOOK_MAX_BODY_BYTES { return http.Response.text(413, "body too large") }
-    let body = try { std.text.from_utf8_slice(req.body_bytes())? } catch { std.Malformed { .. } => return http.Response.text(400, "bad utf-8") }
     let snap = std.sync.Shared.with_mutex<WebhookState, (bloodgram.bot.Bot, str, bool)>(state, { st => (st.bot.clone(), st.secret.clone(), st.config.trust_forwarded_for) })
     if snap.2 {
         let allowed = std.sync.Shared.with_mutex<WebhookState, bool>(state, { st => st.config.client_allowed(forwarded_for.clone()) })
         if !allowed { return http.Response.text(403, "forbidden") }
     }
+    if !valid_webhook_secret(snap.1) { return http.Response.text(500, "webhook secret not configured") }
+    if !secret_matches(snap.1, header_secret) { return http.Response.text(403, "forbidden") }
+    if req.body_bytes().len() > WEBHOOK_MAX_BODY_BYTES { return http.Response.text(413, "body too large") }
+    let body = try { std.text.from_utf8_slice(req.body_bytes())? } catch { std.Malformed { .. } => return http.Response.text(400, "bad utf-8") }
     let d = WebhookRouter.build()
     // The guard lives in shared state; check-and-record must be atomic with
     // respect to concurrent deliveries, so dispatch runs under the lock.

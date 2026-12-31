@@ -121,7 +121,8 @@ pub fn polling_backoff_ms(cfg: PollingConfig, attempt: u64, jitter_permille: u64
     if delay > cfg.backoff_max_ms { delay = cfg.backoff_max_ms }
     let jitter = if jitter_permille > 1000 { 1000 } else { jitter_permille }
     let half = delay / 2
-    delay - half + half * jitter / 1000
+    let jittered = (half / 1000u64) * jitter + ((half % 1000u64) * jitter) / 1000u64
+    delay - half + jittered
 }
 
 /// Persist a polling offset atomically so a restart can resume without redelivery.

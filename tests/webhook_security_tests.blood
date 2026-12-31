@@ -18,6 +18,14 @@ test "secret matching accepts only the exact secret" {
     assert !bloodgram.webhook.secret_matches("", "")
 }
 
+test "secret matching compares secrets longer than 256 bytes in full" {
+    let prefix = "a".repeat(256)
+    let first = "${prefix}X"
+    let second = "${prefix}Y"
+    assert !bloodgram.webhook.secret_matches(first, second)
+    assert bloodgram.webhook.secret_matches(first, first)
+}
+
 test "telegram ip allowlist accepts telegram ranges and rejects others" {
     let allow = bloodgram.webhook.IpAllowlist.telegram()
     assert allow.allows("149.154.160.1")
@@ -78,6 +86,32 @@ test "guarded webhook acknowledges a replay without dispatching twice" {
         assert replay.status == 200
         assert replay.body == "duplicate"
         assert http.ClientStubCtrl.request_count() == 1
+    }
+}
+
+test "guarded webhook rejects an oversized body with 413" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        let bot = bloodgram.bot.Bot.new(WS_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let guard = bloodgram.webhook.UpdateReplayGuard.new(16)
+        let reply = bloodgram.webhook.handle_webhook_guarded(d, bot, "s3cret", "s3cret", "x".repeat(1_048_577), mut guard)
+        assert reply.status == 413u16
+        assert reply.body == "body too large"
+    }
+}
+
+test "guarded webhook retries an update whose dispatch failed" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${WS_TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#)
+        let bot = bloodgram.bot.Bot.new(WS_TOKEN)
+        bot.max_retries = 0
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, ws_on_msg)
+        let guard = bloodgram.webhook.UpdateReplayGuard.new(16)
+        let first = bloodgram.webhook.handle_webhook_guarded(d, bot.clone(), "s3cret", "s3cret", WS_UPDATE_BODY, mut guard)
+        let second = bloodgram.webhook.handle_webhook_guarded(d, bot, "s3cret", "s3cret", WS_UPDATE_BODY, mut guard)
+        assert first.status == 500 && second.status == 500
+        assert http.ClientStubCtrl.request_count() == 2u64
     }
 }
 

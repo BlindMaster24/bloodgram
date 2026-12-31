@@ -277,7 +277,9 @@ priv fn accepted_entities(parsed: ParsedText) -> Vec<bloodgram.types.MessageEnti
         if e.type == "text_mention" && e.user.is_none() { continue }
         if e.type == "custom_emoji" && (e.custom_emoji_id.is_none() || (e.custom_emoji_id.clone() ?? "").len() == 0u64) { continue }
         if e.type == "date_time" && e.unix_time.is_none() { continue }
-        if e.offset < 0i64 || e.length <= 0i64 || span_end(e) > total { continue }
+        if e.offset < 0i64 || e.length <= 0i64 { continue }
+        if e.offset > 9_223_372_036_854_775_807i64 - e.length { continue }
+        if e.offset + e.length > total { continue }
         if utf16_slice(parsed.text, e.offset.to_u64(), e.length.to_u64()).is_none() { continue }
         let crosses = false
         for k in 0..accepted.len() {

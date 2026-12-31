@@ -347,6 +347,22 @@ test "shared widget send falls back to explicit text when production blocks it" 
     }
 }
 
+test "widget fallback custom text does not inherit the widget parse mode" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/sendWidget", 400, RW_WIDGET_BLOCKED_JSON)
+        http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/sendMessage", 200, RW_MSG_JSON)
+        let bot = bloodgram.bot.Bot.new(RW_TOKEN)
+        let chat = bloodgram.types.ChatIdUnion.Integer(10)
+        let opts = bloodgram.bot.WidgetOptions { caption: Option.Some("cap"), parse_mode: Option.Some("HTML") }
+        let fallback = bloodgram.bot.WidgetFallback { text: "plain < text" }
+        let outcome = bot.send_widget_with_fallback(chat, "<div>hi</div>", opts, fallback)?
+        assert outcome.used_fallback
+        let reqs = http.ClientStubCtrl.requests()
+        let has_mode = match reqs[1u64].body { .Json { data } => data.contains("\"parse_mode\""), _ => false }
+        assert !has_mode
+    }
+}
+
 test "widget send reports no fallback when Telegram accepts it" {
     provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed } {
         http.ClientStubCtrl.on_post("/bot${RW_TOKEN}/sendWidget", 200, RW_MSG_JSON)

@@ -51,6 +51,15 @@ test "polling backoff doubles, clamps to the maximum and applies bounded jitter"
     assert bloodgram.polling.polling_backoff_ms(zero, 3, 1000) == 0
 }
 
+test "polling backoff does not overflow on huge configured delays" {
+    let huge = 10_000_000_000_000_000_000u64
+    let cfg = bloodgram.polling.PollingConfig { backoff_initial_ms: huge, backoff_max_ms: huge }
+    assert bloodgram.polling.polling_backoff_ms(cfg, 0u64, 1000u64) == huge
+    assert bloodgram.polling.polling_backoff_ms(cfg, 0u64, 0u64) == 5_000_000_000_000_000_000u64
+    let capped = bloodgram.polling.PollingConfig { backoff_initial_ms: 1u64, backoff_max_ms: std.u64.MAX }
+    assert bloodgram.polling.polling_backoff_ms(capped, 100u64, 1000u64) == std.u64.MAX
+}
+
 test "controlled polling backs off on fetch errors and gives up after the configured retries" {
     provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${PR_TOKEN}/getUpdates", 500, r#"{"ok":false,"error_code":500,"description":"Internal Server Error"}"#)

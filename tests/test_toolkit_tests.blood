@@ -92,8 +92,11 @@ test "failure recipes install deterministic Telegram errors" {
         assert flood.status == 429
         assert flood.body.contains("\"retry_after\":7")
         let perturbed = bloodgram.test.perturbed_failure(bloodgram.test.chat_not_found())
-        assert perturbed.body.contains("chat not found")
+        assert perturbed.body.contains("perturbed Bad Request: chat not found")
         assert perturbed.body != bloodgram.test.chat_not_found().body
+        let perturbed_flood = bloodgram.test.perturbed_failure(flood.clone())
+        assert perturbed_flood.body != flood.body
+        assert perturbed_flood.body.contains("\"retry_after\":7")
         let plan = bloodgram.test.failure_plan([bloodgram.test.bad_request("first"), bloodgram.test.bad_request("second")])
         assert plan.remaining() == 2
         assert plan.next() is .Some(first) && first.body.contains("first")

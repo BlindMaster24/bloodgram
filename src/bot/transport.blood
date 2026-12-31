@@ -57,7 +57,11 @@ pub fn validate_origin(url: str) -> str fails { bloodgram.errors.BotError } {
         }
     }
     let authority_end = try { rest.find("/")? } catch { NotFound {} => rest.len() }
-    if rest[0..authority_end].contains("@") {
+    let authority = rest[0..authority_end].clone()
+    if authority.len() == 0u64 || authority.starts_with(":") || authority.ends_with(":") {
+        fail bloodgram.errors.BotError.InvalidInput("api server base_url must include a host")
+    }
+    if authority.contains("@") {
         fail bloodgram.errors.BotError.InvalidInput("api server base_url must not contain userinfo")
     }
     trimmed
@@ -103,8 +107,8 @@ pub fn ApiServer.local(local_file_root: str) -> ApiServer fails { bloodgram.erro
 /// A local Bot API server at a custom origin in local mode.
 pub fn ApiServer.local_server(base_url: str, local_file_root: str) -> ApiServer fails { bloodgram.errors.BotError } {
     let origin = validate_origin(base_url)?
-    if local_file_root.len() == 0u64 || !local_file_root.starts_with("/") {
-        fail bloodgram.errors.BotError.InvalidInput("local_file_root must be an absolute path")
+    if local_file_root.len() == 0u64 || !local_file_root.starts_with("/") || local_file_root.contains("\\") {
+        fail bloodgram.errors.BotError.InvalidInput("local_file_root must be an absolute forward-slash path")
     }
     ApiServer {
         base_url: origin.clone(),
@@ -170,8 +174,14 @@ pub fn ApiServer.resolve_local_path(server: ApiServer, file_path: str) -> str fa
     if file_path.len() == 0u64 {
         fail bloodgram.errors.BotError.InvalidInput("file_path must not be empty")
     }
+    if file_path.contains("\\") {
+        fail bloodgram.errors.BotError.InvalidInput("file_path must use forward slashes")
+    }
     match server.local_file_root {
         .Some(root) => {
+            if root.contains("\\") {
+                fail bloodgram.errors.BotError.InvalidInput("local_file_root must use forward slashes")
+            }
             let root_parts = match normalize_segments(root) {
                 .Some(parts) => parts
                 .None => fail bloodgram.errors.BotError.InvalidInput("local_file_root escapes its own root"),
@@ -207,30 +217,30 @@ pub fn ApiServer.resolve_local_path(server: ApiServer, file_path: str) -> str fa
 /// Bot API server. The path must be absolute; spaces and URI delimiters are
 /// percent-encoded.
 pub fn local_file_uri(path: str) -> str fails { bloodgram.errors.BotError } {
-    if !path.starts_with("/") {
-        fail bloodgram.errors.BotError.InvalidInput("local file path must be absolute")
+    if !path.starts_with("/") || path.contains("\\") {
+        fail bloodgram.errors.BotError.InvalidInput("local file path must be an absolute forward-slash path")
     }
     let parts = match normalize_segments(path) {
         .Some(parts) => parts
         .None => fail bloodgram.errors.BotError.InvalidInput("local file path escapes the filesystem root"),
     }
     let normalized = join_absolute(parts)
-    let out = "file://"
+    let hex: str = "0123456789ABCDEF"
+    let out = std.bytes.Bytes.new()
+    out.push_str("file://")
     for i in 0..normalized.len() {
         let c = normalized.byte(i)
-        if c == ' ' {
-            out.push("%20")
-        } else if c == '#' {
-            out.push("%23")
-        } else if c == '?' {
-            out.push("%3F")
-        } else if c == '%' {
-            out.push("%25")
+        let allowed = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
+            || c == '-' || c == '.' || c == '_' || c == '~' || c == '/'
+        if allowed {
+            out.push_byte(c)
         } else {
-            out.push(normalized[i..i + 1].clone())
+            out.push_byte('%')
+            out.push_byte(hex.byte((c / 16u8).to_u64()))
+            out.push_byte(hex.byte((c % 16u8).to_u64()))
         }
     }
-    out
+    out.to_str() ?? ""
 }
 
 /// Transport configuration for Bot API HTTP requests.
