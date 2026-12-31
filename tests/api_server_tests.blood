@@ -29,6 +29,13 @@ test "from_base rejects urls without an http scheme or with whitespace" {
     assert bad_space
 }
 
+test "from_base rejects urls without a host or with an empty port" {
+    let no_host = try { let _ = bloodgram.transport.ApiServer.from_base("http://:8080")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert no_host
+    let empty_port = try { let _ = bloodgram.transport.ApiServer.from_base("http://localhost:")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert empty_port
+}
+
 test "local preset points at the default local server and marks local mode" {
     let server = bloodgram.transport.ApiServer.local("/srv/bot-api")?
     assert server.is_local

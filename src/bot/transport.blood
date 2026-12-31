@@ -57,7 +57,11 @@ pub fn validate_origin(url: str) -> str fails { bloodgram.errors.BotError } {
         }
     }
     let authority_end = try { rest.find("/")? } catch { NotFound {} => rest.len() }
-    if rest[0..authority_end].contains("@") {
+    let authority = rest[0..authority_end].clone()
+    if authority.len() == 0u64 || authority.starts_with(":") || authority.ends_with(":") {
+        fail bloodgram.errors.BotError.InvalidInput("api server base_url must include a host")
+    }
+    if authority.contains("@") {
         fail bloodgram.errors.BotError.InvalidInput("api server base_url must not contain userinfo")
     }
     trimmed
