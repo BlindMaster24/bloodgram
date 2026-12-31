@@ -89,6 +89,21 @@ test "guarded webhook acknowledges a replay without dispatching twice" {
     }
 }
 
+test "guarded webhook retries an update whose dispatch failed" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${WS_TOKEN}/sendMessage", 400, r#"{"ok":false,"error_code":400,"description":"Bad Request"}"#)
+        let bot = bloodgram.bot.Bot.new(WS_TOKEN)
+        bot.max_retries = 0
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Any, ws_on_msg)
+        let guard = bloodgram.webhook.UpdateReplayGuard.new(16)
+        let first = bloodgram.webhook.handle_webhook_guarded(d, bot.clone(), "s3cret", "s3cret", WS_UPDATE_BODY, mut guard)
+        let second = bloodgram.webhook.handle_webhook_guarded(d, bot, "s3cret", "s3cret", WS_UPDATE_BODY, mut guard)
+        assert first.status == 500 && second.status == 500
+        assert http.ClientStubCtrl.request_count() == 2u64
+    }
+}
+
 test "guarded webhook does not record updates rejected by the secret check" {
     provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         http.ClientStubCtrl.on_post("/bot${WS_TOKEN}/sendMessage", 200, WS_SEND_JSON)

@@ -265,6 +265,13 @@ pub fn UpdateReplayGuard.new(capacity: u64) -> UpdateReplayGuard {
     UpdateReplayGuard { seen: [], capacity: if capacity == 0u64 { 1u64 } else { capacity } }
 }
 
+priv fn guard_contains(guard: UpdateReplayGuard, update_id: i64) -> bool {
+    for id in guard.seen {
+        if id == update_id { return true }
+    }
+    false
+}
+
 /// Record `update_id`; returns true when it is fresh, false on replay.
 pub fn UpdateReplayGuard.check_and_record(mut guard: UpdateReplayGuard, update_id: i64) -> bool {
     for id in guard.seen {
@@ -300,14 +307,17 @@ pub fn handle_webhook_guarded(
         return WebhookReply { status: 403, body: "forbidden" }
     }
     let update = try { std.json.decode<bloodgram.types.Update>(body)? } catch { std.json.Bad { .. } => return WebhookReply { status: 400, body: "bad update" } }
-    if !guard.check_and_record(update.update_id) {
+    if guard_contains(guard, update.update_id) {
         return WebhookReply { status: 200, body: "duplicate" }
     }
     let outcome: Result<bloodgram.dispatcher.DispatchReport, bloodgram.errors.BotError> = try {
         .Ok(d.dispatch(b, update)?)
     } catch { e => .Err(e) }
     match outcome {
-        .Ok(_) => WebhookReply { status: 200, body: "ok" },
+        .Ok(_) => {
+            let _ = guard.check_and_record(update.update_id)
+            WebhookReply { status: 200, body: "ok" }
+        }
         .Err(_) => WebhookReply { status: 500, body: "error" },
     }
 }
