@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- Merged PR #13 bug-hunt batch: constant-time secret comparison for secrets longer than 256 bytes, guarded webhook body cap and replay recording only after successful dispatch, WebhookApp authenticates before reading/parsing the body, middleware scopes cover all typed handler lists, FSM loaded once before middleware phases, SQLite TTL compares u64 nanoseconds, local-file traversal/symlink canonicalization and full URI percent-encoding, formatted/unparse/webapp/i18n/polling overflow and payload guards, bot helper validation, and HTML5 test-failure perturbation. Suite: 728 tests.
+
 - Upgraded pinned Blood toolchain to 0.0.28: workspace.blood, package.lock at commit c3b7430d145ebedb7248e0b92a86780d14c8c211, CI setup-blood pin; no OpenSSL backend usage (tls.Unaudited remains), docs and resource metadata synced; check/test/lint/build green.
 
 ### Changed
@@ -24,7 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Performance
 - `escape_html` / `escape_markdown_v2` are single-pass with bulk run copies (was three full `replace` scans / byte-by-byte pushes); `utf16_slice` locates both boundaries in one scan; formatted-text entity sort is a stable in-place insertion sort and span placement writes by index instead of rebuilding the entity vector per swap/placement (was cubic in entity count).
-Test totals in individual entries below are snapshots from the batch that added them; the current suite total is **709 tests** (see README/PLAN/TESTING).
+Test totals in individual entries below are snapshots from the batch that added them; the current suite total is **728 tests** (see README/PLAN/TESTING).
 
 ### Documentation
 - Single source of truth for status/test counts: removed duplicated, contradictory status lines from README, `docs/PLAN.md` and `docs/TESTING.md` (now 609 tests: 585 in `tests/`, 13 in `tools/`, 1 in `src/`, 10 in `examples/`); README now states plainly that the documented API is unreleased `main`, not the `@v1.1.0` install.
