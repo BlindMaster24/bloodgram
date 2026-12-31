@@ -2275,6 +2275,13 @@ pub struct WidgetSendOutcome {
     pub used_fallback: bool
 }
 
+priv fn widget_fallback_parse_mode(fallback: WidgetFallback, caption_parse_mode: Option<str>) -> Option<str> {
+    match fallback.parse_mode.clone() {
+        .Some(mode) => Option.Some(mode),
+        .None => if fallback.text.len() == 0u64 { caption_parse_mode } else { Option<str>.None },
+    }
+}
+
 priv fn validate_widget_fallback(fallback: WidgetFallback, caption: Option<str>, caption_parse_mode: Option<str>) -> str fails { bloodgram.errors.BotError } {
     let text = if fallback.text.len() != 0u64 {
         fallback.text.clone()
@@ -2285,20 +2292,14 @@ priv fn validate_widget_fallback(fallback: WidgetFallback, caption: Option<str>,
         }
     }
     validate_required_text(text, 4096u64, "fallback text")?
-    let parse_mode = match fallback.parse_mode {
-        .Some(_) => fallback.parse_mode.clone()
-        .None => caption_parse_mode.clone()
-    }
+    let parse_mode = widget_fallback_parse_mode(fallback.clone(), caption_parse_mode)
     validate_text_parse_mode(Option.Some(text.clone()), parse_mode)?
     text
 }
 
 priv fn Bot.send_widget_fallback_message(b: Bot, chat_id: bloodgram.types.ChatIdUnion, message_thread_id: Option<i64>, disable_notification: Option<bool>, protect_content: Option<bool>, caption: Option<str>, caption_parse_mode: Option<str>, fallback: WidgetFallback) -> bloodgram.types.Message needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
     let text = validate_widget_fallback(fallback.clone(), caption, caption_parse_mode)?
-    let parse_mode = match fallback.parse_mode {
-        .Some(_) => fallback.parse_mode.clone()
-        .None => caption_parse_mode.clone()
-    }
+    let parse_mode = widget_fallback_parse_mode(fallback.clone(), caption_parse_mode)
     let reply_markup = match fallback.reply_markup {
         .Some(markup) => Option.Some(bloodgram.types.ReplyMarkupUnion.InlineKeyboardMarkup(markup.clone()))
         .None => Option<bloodgram.types.ReplyMarkupUnion>.None
