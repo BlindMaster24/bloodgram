@@ -63,7 +63,7 @@ pub fn internal_error() -> StubFailure {
 pub fn perturbed_failure(failure: StubFailure) -> StubFailure {
     StubFailure {
         status: failure.status,
-        body: failure.body.replace("\"}", " (perturbed)\"}"),
+        body: failure.body.replace("\"description\":\"", "\"description\":\"perturbed "),
     }
 }
 
