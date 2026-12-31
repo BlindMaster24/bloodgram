@@ -10,6 +10,11 @@ priv fn audit_on_action_error(_ctx: bloodgram.dispatcher.EventContext, _err: blo
     bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(10), "fallback")
 }
 
+priv fn audit_on_args_error(ctx: bloodgram.dispatcher.EventContext, _err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
+    let args = ctx.data.lookup("command_args") ?? "missing"
+    bloodgram.dispatcher.HandlerOutput.text(bloodgram.types.ChatIdUnion.Integer(10), args)
+}
+
 test "a command mentioning the bot resolves getMe on a fresh Bot and dispatches" {
     provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
         bloodgram.test.stub_method(AUDIT_TOKEN, "getMe")
@@ -252,6 +257,68 @@ test "dispatch_with_identity returns a cache reused by the next call" {
             if reqs[i].url.contains("getMe") { me_calls += 1u64 }
         }
         assert me_calls == 1u64
+    }
+}
+
+test "dispatch_with_identity_mut keeps a resolved cache when dispatch fails" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        bloodgram.test.stub_method(AUDIT_TOKEN, "getMe")
+        bloodgram.test.stub_failure(AUDIT_TOKEN, "sendMessage", bloodgram.test.chat_not_found())
+        let bot = bloodgram.bot.Bot.new(AUDIT_TOKEN)
+        bot.max_retries = 0
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.on_message(bloodgram.dispatcher.MessageFilter.Command { name: "ping" }, audit_on_ping)
+        let cache: Option<bloodgram.types.BotFullInfo> = Option.None
+        let first_failed = try {
+            let _ = d.dispatch_with_identity_mut(bot, bloodgram.test.message_update(1i64, 10i64, 42i64, "/ping@fake_bot"), mut cache)?
+            false
+        } catch { e => e.method() == "sendMessage" }
+        assert first_failed
+        let has_cache = match cache.clone() {
+            .Some(_) => true,
+            .None => false,
+        }
+        assert has_cache
+        let second_failed = try {
+            let _ = d.dispatch_with_identity_mut(bot, bloodgram.test.message_update(2i64, 10i64, 42i64, "/ping@fake_bot"), mut cache)?
+            false
+        } catch { e => e.method() == "sendMessage" }
+        assert second_failed
+        let reqs = http.ClientStubCtrl.requests()
+        let me_calls = 0u64
+        for i in 0..reqs.len() {
+            if reqs[i].url.contains("getMe") { me_calls += 1u64 }
+        }
+        assert me_calls == 1u64
+    }
+}
+
+test "run_polling_outcome starts from a supplied offset" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${AUDIT_TOKEN}/getUpdates", 200, r#"{"ok":true,"result":[]}"#)
+        let bot = bloodgram.bot.Bot.new(AUDIT_TOKEN)
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let out = bloodgram.polling.run_polling_outcome(d, bot, bloodgram.polling.PollingConfig {}, 1, 123i64)?
+        assert out.next_offset == 123i64
+    }
+}
+
+test "throttle notice errors receive filter extraction context" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        bloodgram.test.stub_failure(AUDIT_TOKEN, "sendChatAction", bloodgram.test.bad_request("chat unavailable"))
+        bloodgram.test.stub_method(AUDIT_TOKEN, "sendMessage")
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        let rule = bloodgram.util.RateLimitRule { limit: 0u64, window_ms: 1000u64 }
+        let notice = bloodgram.dispatcher.Action.chat_action(bloodgram.types.ChatIdUnion.Integer(10), "typing")
+        let meta = bloodgram.dispatcher.HandlerMeta.new("ping").with_throttle_actions(rule, [notice], bloodgram.dispatcher.ThrottleKey.User)
+        d.on_message_with_meta(bloodgram.dispatcher.MessageFilter.Command { name: "ping" }, meta, audit_on_ping)
+        d.on_error(audit_on_args_error)
+        let report = d.dispatch(bloodgram.bot.Bot.new(AUDIT_TOKEN), bloodgram.test.message_update(1i64, 10i64, 42i64, "/ping hello"))?
+        assert report.throttled
+        let reqs = http.ClientStubCtrl.requests()
+        let last = reqs[reqs.len() - 1u64]
+        let saw_args = match last.body { .Json { data } => data.contains("\"text\":\"hello\""), _ => false }
+        assert saw_args
     }
 }
 

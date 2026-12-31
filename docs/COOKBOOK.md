@@ -217,7 +217,7 @@ Inclusion is ordered and snapshot-based: handlers, middleware and error handlers
 
 - Catch `bloodgram.errors.BotError`; inspect `TelegramError.retry_after` and `migrate_to_chat_id` for API failures.
 - The transport already retries `429`/`5xx` and retryable transport failures when retry budget remains, for every method including non-idempotent ones; tune via `BotConfig.max_retries` (set `0` where a duplicate send/payment is worse than a failure), `retry_base_ms` and `retry_max_ms`. A positive server `retry_after` is honoured as the wait; `retry_max_ms` bounds only exponential backoff.
-- In polling, retryable fetch failures back off exponentially (`backoff_initial_ms`/`backoff_max_ms`, `max_fetch_errors`); non-retryable failures propagate. Use `run_polling_outcome` or `run_polling_controlled` with a `PollingControl` when dispatch `failures`, the final offset or graceful shutdown must be observed; plain `run_polling` returns reports only. Persist a resume offset with `save_offset`/`load_offset`.
+- In polling, retryable fetch failures back off exponentially (`backoff_initial_ms`/`backoff_max_ms`, `max_fetch_errors`); non-retryable failures propagate. Use `run_polling_outcome` (which accepts a `start_offset`) or `run_polling_controlled` with a `PollingControl` when dispatch `failures`, the final offset or graceful shutdown must be observed; plain `run_polling` returns reports only. Persist a resume offset with `save_offset`/`load_offset`.
 ## Error handlers
 
 ```blood
@@ -838,9 +838,10 @@ local files from an incoming document, the pure dispatcher handler cannot do
 that. Run those flows with a manual `getUpdates` loop using `Bot.download_by_id_to`
 or `Bot.download_file_any` and `Bot.send_document` with an `InputFile`, while
 keeping pure `Action` handlers for ordinary dialogs and buttons. In a manual
-loop call `bot.get_me()` once (or use `Dispatcher.dispatch_with_identity` and
-carry the returned cache) so commands with `@botusername` do not fetch `getMe`
-on every update. Pure
+loop call `bot.get_me()` once (or carry the cache returned by
+`Dispatcher.dispatch_with_identity`, or pass a mutable cache to
+`dispatch_with_identity_mut` so it survives a failed dispatch) so commands with
+`@botusername` do not fetch `getMe` on every update. Pure
 `HandlerOutput.long_text` / `long_text_in_thread` and `HandlerOutput.text_in_thread`
 cover split text and forum-topic replies inside the dispatcher.
 

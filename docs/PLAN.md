@@ -1,6 +1,6 @@
 # bloodgram development plan
 
-Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on **Blood 0.0.28** with **752 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries below are historical snapshots from parallel branches, so they are not monotonic; the current total is 752.
+Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on **Blood 0.0.28** with **755 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries below are historical snapshots from parallel branches, so they are not monotonic; the current total is 755.
 
 ## Done
 
@@ -73,7 +73,7 @@ Schema finding: pinned Bot API 10.5 has no dedicated `sendEphemeralMessage` meth
 
 - [x] FSM key dimensions and scene lifecycle hooks: `business_connection_id`/`sender_chat_id`/`is_guest` dimensions on `StorageKey` (default dimensions keep historical key text), `EventContext` carries them from message/business/guest updates, dispatcher keys FSM by them; `SceneDef.on_enter`/`on_leave` hooks registered via `Dispatcher.register_scene`/`Router.register_scene` fire on scene changes during dispatch (3 tests).
 
-- [x] User-experience audit fixes: lazy `getMe` for command `@mention` filters, `retry_after` honoured above `retry_max_ms`, `max_fetch_errors` boundary fix, pure `HandlerOutput.long_text`/thread helpers, throttle `on_limit` actions, `run_polling_outcome`, valid install/quick-start manifests, local HTTP Bot API recipe and file/result-workflow docs; 752 tests.
+- [x] User-experience audit fixes: lazy `getMe` for command `@mention` filters, `retry_after` honoured above `retry_max_ms`, `max_fetch_errors` boundary fix, pure `HandlerOutput.long_text`/thread helpers, throttle `on_limit` actions (with matched filter extraction in error handlers), `dispatch_with_identity` and mutable-cache `dispatch_with_identity_mut`, `run_polling_outcome` with `start_offset`, valid install/quick-start manifests, local HTTP Bot API recipe and file/result-workflow docs; 755 tests.
 
 ## Next
 
