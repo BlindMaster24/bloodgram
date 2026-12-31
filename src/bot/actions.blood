@@ -572,6 +572,32 @@ pub fn Bot.save_prepared_keyboard_button_of(b: Bot, user_id: i64, button: bloodg
     match button.request_chat.clone() { .Some(_) => kinds += 1u64, .None => {} }
     match button.request_managed_bot.clone() { .Some(_) => kinds += 1u64, .None => {} }
     if kinds != 1u64 { fail bloodgram.errors.BotError.InvalidInput("prepared keyboard button must use exactly one of request_users, request_chat or request_managed_bot") }
+    match button.request_users.clone() {
+        .Some(request) => {
+            if request.request_id < -2147483648i64 || request.request_id > 2147483647i64 {
+                fail bloodgram.errors.BotError.InvalidInput("request_id must fit in a signed 32-bit integer")
+            }
+            match request.max_quantity {
+                .Some(q) => if q < 1i64 || q > 10i64 {
+                    fail bloodgram.errors.BotError.InvalidInput("request_users max_quantity must be 1-10")
+                },
+                .None => {}
+            }
+        }
+        .None => {}
+    }
+    match button.request_chat.clone() {
+        .Some(request) => if request.request_id < -2147483648i64 || request.request_id > 2147483647i64 {
+            fail bloodgram.errors.BotError.InvalidInput("request_id must fit in a signed 32-bit integer")
+        },
+        .None => {}
+    }
+    match button.request_managed_bot.clone() {
+        .Some(request) => if request.request_id < -2147483648i64 || request.request_id > 2147483647i64 {
+            fail bloodgram.errors.BotError.InvalidInput("request_id must fit in a signed 32-bit integer")
+        },
+        .None => {}
+    }
     let params = bloodgram.methods.SavePreparedKeyboardButton { user_id, button: button.clone() }
     b.save_prepared_keyboard_button(params)?
 }
