@@ -3,6 +3,8 @@ namespace bloodgram.bot
 
 /// Send text in chunks of at most limit UTF-16 units, preserving entity offsets per chunk.
 pub fn Bot.send_long_text(b: Bot, chat_id: bloodgram.types.ChatIdUnion, text: str, entities: Vec<bloodgram.types.MessageEntity>, limit: u64 = 4096u64) -> Vec<bloodgram.types.Message> needs { http.Client, std.sys.Clock } fails { bloodgram.errors.BotError } {
+    if text.len() == 0u64 { fail bloodgram.errors.BotError.InvalidInput("text must not be empty") }
+    if limit == 0u64 { fail bloodgram.errors.BotError.InvalidInput("limit must be positive") }
     let chunks = bloodgram.util.split_text(text, entities, limit)
     let sent: Vec<bloodgram.types.Message> = Vec.new()
     for i in 0..chunks.len() {
