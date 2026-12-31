@@ -737,6 +737,18 @@ pub fn Bot.create_invoice_link_of(b: Bot, spec: InvoiceLinkSpec) -> str needs { 
     if desc_len == 0u64 || desc_len > 255u64 { fail bloodgram.errors.BotError.InvalidInput("invoice description must be 1-255 characters") }
     if spec.payload.len() == 0u64 || spec.payload.len() > 128u64 { fail bloodgram.errors.BotError.InvalidInput("invoice payload must be 1-128 bytes") }
     if !valid_currency_code(spec.currency) { fail bloodgram.errors.BotError.InvalidInput("currency must be a three-letter uppercase ISO 4217 code") }
+    match spec.provider_token.clone() {
+        .Some(token) => {
+            if spec.currency == "XTR" {
+                if token.len() > 0u64 { fail bloodgram.errors.BotError.InvalidInput("XTR invoices require an empty provider_token") }
+            } else if token.len() == 0u64 {
+                fail bloodgram.errors.BotError.InvalidInput("non-XTR invoices require a provider_token")
+            }
+        }
+        .None => if spec.currency != "XTR" {
+            fail bloodgram.errors.BotError.InvalidInput("non-XTR invoices require a provider_token")
+        }
+    }
     if spec.prices.len() == 0u64 || spec.prices.len() > 100u64 { fail bloodgram.errors.BotError.InvalidInput("prices must contain between 1 and 100 items") }
     for i in 0..spec.prices.len() {
         let price = spec.prices[i].clone()
