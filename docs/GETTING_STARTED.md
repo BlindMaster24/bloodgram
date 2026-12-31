@@ -36,9 +36,9 @@ Package {
         Dep { name: "tls", source: .Blood, caps: [.Fs] },
     ]
     grants: [
-        Grant { via: ["bloodgram", "bsqlite"], caps: [.Clock, .Fs, .Random, .Stdio] },
-        Grant { via: ["bloodgram", "http", "schedule"], caps: [.Clock] },
-        Grant { via: ["bloodgram", "http", "tls.io"], caps: [.Fs, .Net] },
+        Grant { source: .Blood, via: ["bloodgram", "bsqlite"], caps: [.Clock, .Fs, .Random, .Stdio] },
+        Grant { source: .Blood, via: ["bloodgram", "http", "schedule"], caps: [.Clock] },
+        Grant { source: .Blood, via: ["bloodgram", "http", "tls.io"], caps: [.Fs, .Net] },
     ]
 }
 ```
