@@ -1,10 +1,10 @@
 # bloodgram development plan
 
-Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on **Blood 0.0.28** with **728 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries below are historical snapshots from parallel branches, so they are not monotonic; the current total is 709.
+Status: `v1.1.0` released (Blood 0.0.25, 196 tests); `main` carries unreleased post-1.1 work on **Blood 0.0.28** with **730 tests**. Legend: `[x]` done, `[~]` in progress, `[ ]` pending. Test counts in individual batch entries below are historical snapshots from parallel branches, so they are not monotonic; the current total is 730.
 
 ## Done
 
-- [x] Upgraded pinned toolchain to Blood 0.0.28 (`workspace.blood`, `package.lock` at `c3b7430d145e`, CI `setup-blood` pin); 0.0.27 migration already added `source: .Blood` Grants, direct `tls` dependency with `tls.Unaudited` in examples and `bsqlite` `.Random`; suite 728 tests; check/test/lint/build and deterministic generator green.
+- [x] Upgraded pinned toolchain to Blood 0.0.28 (`workspace.blood`, `package.lock` at `c3b7430d145e`, CI `setup-blood` pin); 0.0.27 migration already added `source: .Blood` Grants, direct `tls` dependency with `tls.Unaudited` in examples and `bsqlite` `.Random`; suite 730 tests; check/test/lint/build and deterministic generator green.
 - [x] Pinned Bot API 10.5 schema and deterministic generator: 38 enums, 395 structs, 37 unions, 194 method parameter structs, 193 typed `Bot` wrappers.
 - [x] Typed errors/token utilities, HTTP transport on `pkg/http`, multipart uploads, downloads, retries/backoff, `DefaultBotProperties`.
 - [x] Bot convenience helpers (text/media/polls/contacts/dice/chats/members/callbacks/webhooks/long text).
