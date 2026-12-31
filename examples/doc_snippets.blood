@@ -2023,3 +2023,28 @@ priv fn cookbook_13_logging(ctx: bloodgram.dispatcher.EventContext, update: bloo
 priv fn cookbook_13_on_error(_ctx: bloodgram.dispatcher.EventContext, _err: bloodgram.errors.BotError) -> bloodgram.dispatcher.HandlerOutput {
     bloodgram.dispatcher.HandlerOutput.handled()
 }
+
+// docs/COOKBOOK.md local Bot API provider
+test "cookbook local Bot API provider compiles" {
+    assert true
+    let token = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11z"
+    if false {
+        provide {
+            std.sys.Host,
+            std.tasks.PoolTasks,
+            http.DnsLookup,
+            tls.Unaudited,
+            http.ClientFetch(http.ClientFetchConfig { allow_http: true, allow_private_ips: true }),
+            bloodgram.fsm.MemoryStorage,
+            bloodgram.util.MemoryRateLimiter,
+        } {
+            let server = bloodgram.transport.ApiServer.from_base("http://127.0.0.1:8081")?
+            let bot = bloodgram.bot.Bot.from_config(bloodgram.bot.BotConfig {
+                token,
+                transport: bloodgram.transport.TransportConfig { server },
+            })
+            let d = bloodgram.dispatcher.Dispatcher.new()
+            let _ = bloodgram.polling.run_polling(d, bot, bloodgram.polling.PollingConfig { timeout_secs: 0 }, 1)?
+        }
+    }
+}

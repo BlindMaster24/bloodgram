@@ -216,8 +216,8 @@ Inclusion is ordered and snapshot-based: handlers, middleware and error handlers
 ## Handling errors and retries
 
 - Catch `bloodgram.errors.BotError`; inspect `TelegramError.retry_after` and `migrate_to_chat_id` for API failures.
-- The transport already retries `429`/`5xx` and retryable transport failures when retry budget remains, for every method including non-idempotent ones; tune via `BotConfig.max_retries` (set `0` where a duplicate send/payment is worse than a failure), `retry_base_ms` and `retry_max_ms` (a longer server `retry_after` is capped at `retry_max_ms`).
-- In polling, retryable fetch failures back off exponentially (`backoff_initial_ms`/`backoff_max_ms`, `max_fetch_errors`); non-retryable failures propagate. Use `run_polling_controlled` with a `PollingControl` for graceful shutdown, routed dispatch `failures`, `drop_pending` and a resume offset persisted with `save_offset`/`load_offset`.
+- The transport already retries `429`/`5xx` and retryable transport failures when retry budget remains, for every method including non-idempotent ones; tune via `BotConfig.max_retries` (set `0` where a duplicate send/payment is worse than a failure), `retry_base_ms` and `retry_max_ms`. A positive server `retry_after` is honoured as the wait; `retry_max_ms` bounds only exponential backoff.
+- In polling, retryable fetch failures back off exponentially (`backoff_initial_ms`/`backoff_max_ms`, `max_fetch_errors`); non-retryable failures propagate. Use `run_polling_outcome` or `run_polling_controlled` with a `PollingControl` when dispatch `failures`, the final offset or graceful shutdown must be observed; plain `run_polling` returns reports only. Persist a resume offset with `save_offset`/`load_offset`.
 ## Error handlers
 
 ```blood
@@ -800,6 +800,50 @@ curl -i -X POST https://bot.example.com/webhook \
 - `pending_update_count` growing with `last_error_message` usually means TLS/certificate, wrong URL, firewall or a `5xx` from the app.
 - Use `WebhookRouter` with `Router.on_error` to recover from action failures instead of returning `500`; keep handler code side-effect-free and return actions, since webhook handlers run on `http.App` worker threads.
 - For local verification without Telegram, test `handle_webhook` with status `403`, `400`, `500` and `200` cases as described in [TESTING.md](TESTING.md).
+## Local Bot API server and test harness
+
+`ApiServer.local(...)` and `ApiServer.from_base("http://...")` work only with an
+`http.Client` that permits cleartext HTTP and loopback/private addresses.
+`http.Client.Host` intentionally rejects both by default. For a trusted local
+Bot API server or a local fake Bot API harness, provide the configured client
+explicitly:
+
+```blood
+provide {
+    std.sys.Host,
+    std.tasks.PoolTasks,
+    http.DnsLookup,
+    tls.Unaudited,
+    http.ClientFetch(http.ClientFetchConfig { allow_http: true, allow_private_ips: true }),
+    bloodgram.fsm.MemoryStorage,
+    bloodgram.util.MemoryRateLimiter,
+} {
+    let server = bloodgram.transport.ApiServer.from_base("http://127.0.0.1:8081")?
+    let bot = bloodgram.bot.Bot.from_config(bloodgram.bot.BotConfig {
+        token: token.clone(),
+        transport: bloodgram.transport.TransportConfig { server },
+    })
+    let d = bloodgram.dispatcher.Dispatcher.new()
+    // register handlers and run polling or serve a WebhookApp here
+    let _ = bloodgram.polling.run_polling(d, bot, bloodgram.polling.PollingConfig { timeout_secs: 0 }, 1)?
+}
+```
+
+Keep `allow_http` and `allow_private_ips` limited to local/test endpoints; the
+default `http.Client.Host` remains fail-closed for production HTTPS.
+
+When a flow needs the result of one Bot API call (for example create a forum
+topic and then post into its new `message_thread_id`) or needs to read/write
+local files from an incoming document, the pure dispatcher handler cannot do
+that. Run those flows with a manual `getUpdates` loop using `Bot.download_by_id_to`
+or `Bot.download_file_any` and `Bot.send_document` with an `InputFile`, while
+keeping pure `Action` handlers for ordinary dialogs and buttons. In a manual
+loop call `bot.get_me()` once (or use `Dispatcher.dispatch_with_identity` and
+carry the returned cache) so commands with `@botusername` do not fetch `getMe`
+on every update. Pure
+`HandlerOutput.long_text` / `long_text_in_thread` and `HandlerOutput.text_in_thread`
+cover split text and forum-topic replies inside the dispatcher.
+
 ## Localized messages with a typed catalog
 
 Do not load gettext files at runtime. Define the locales you ship as an enum

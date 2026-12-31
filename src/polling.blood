@@ -16,7 +16,7 @@ pub struct PollingConfig {
     pub backoff_initial_ms: u64 = 1000
     /// Upper bound for the fetch-error backoff delay in milliseconds.
     pub backoff_max_ms: u64 = 60000
-    /// Consecutive retryable fetch failures tolerated before giving up (0 retries forever).
+    /// Consecutive retryable fetch failures that stop the run (0 retries forever).
     pub max_fetch_errors: u64 = 0
 }
 
@@ -47,7 +47,7 @@ pub enum PollStopReason {
     MaxBatches
     /// Stop was requested through PollingControl.
     Requested
-    /// Retryable fetch failures exceeded PollingConfig.max_fetch_errors.
+    /// Retryable fetch failures reached PollingConfig.max_fetch_errors.
     FetchErrors
 }
 
@@ -137,12 +137,12 @@ pub fn load_offset(path: str) -> Option<i64> needs { std.sys.Fs } fails { std.sy
     try { .Some(std.num.parse_i64(text.trim())?) } catch { std.Malformed { .. } => .None, std.Overflow { .. } => .None }
 }
 
-/// Fetch available updates and dispatch them once.
-pub fn poll_once(
+priv fn poll_once_with_cache(
     d: bloodgram.dispatcher.Dispatcher,
     b: bloodgram.bot.Bot,
     cfg: PollingConfig,
     offset: i64,
+    mut cached: Option<bloodgram.types.BotFullInfo>,
 ) -> PollOutcome needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
     let params = bloodgram.methods.GetUpdates {
         offset: .Some(offset),
@@ -164,11 +164,29 @@ pub fn poll_once(
     for i in 0..updates.len() {
         let u = updates[i].clone()
         let uid = u.update_id
-        let outcome: Result<bloodgram.dispatcher.DispatchReport, bloodgram.errors.BotError> = try {
-            .Ok(d.dispatch(b, u)?)
-        } catch { e => .Err(e) }
-        match outcome {
-            .Ok(r) => reports.push(r),
+        let identity: Result<Option<bloodgram.types.BotFullInfo>, bloodgram.errors.BotError> = if cached is .None && bloodgram.dispatcher.update_has_command_mention(u) {
+            let probe = b.clone()
+            try { .Ok(Option.Some(probe.get_me()?)) } catch { e => .Err(e) }
+        } else {
+            .Ok(cached.clone())
+        }
+        match identity {
+            .Ok(identity_value) => {
+                cached = identity_value.clone()
+                let outcome: Result<(bloodgram.dispatcher.DispatchReport, Option<bloodgram.types.BotFullInfo>), bloodgram.errors.BotError> = try {
+                    .Ok(d.dispatch_with_identity(b, u, cached.clone())?)
+                } catch { e => .Err(e) }
+                match outcome {
+                    .Ok(r) => {
+                        reports.push(r.0)
+                        cached = r.1.clone()
+                    }
+                    .Err(e) => {
+                        errors += 1
+                        failures.push(PollFailure { update_id: uid, error: e })
+                    }
+                }
+            }
             .Err(e) => {
                 errors += 1
                 failures.push(PollFailure { update_id: uid, error: e })
@@ -178,6 +196,17 @@ pub fn poll_once(
         if candidate > next { next = candidate }
     }
     PollOutcome { reports, errors, failures, next_offset: next }
+}
+
+/// Fetch available updates and dispatch them once.
+pub fn poll_once(
+    d: bloodgram.dispatcher.Dispatcher,
+    b: bloodgram.bot.Bot,
+    cfg: PollingConfig,
+    offset: i64,
+) -> PollOutcome needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
+    let cached = b.cached_me.clone()
+    poll_once_with_cache(d, b, cfg, offset, mut cached)?
 }
 
 priv fn sleep_unless_stopped(control: PollingControl, delay_ms: u64) needs { std.sys.Clock } {
@@ -213,6 +242,7 @@ pub fn run_polling_controlled(
     let last_fetch_error: Option<bloodgram.errors.BotError> = .None
     let offset = start_offset
     let batches: u64 = 0
+    let cached_identity = b.cached_me.clone()
     if cfg.drop_pending && !control.stop_requested() {
         let dropped: Result<bool, bloodgram.errors.BotError> = try {
             .Ok(b.remove_webhook(true)?)
@@ -236,7 +266,7 @@ pub fn run_polling_controlled(
             break
         }
         let outcome: Result<PollOutcome, bloodgram.errors.BotError> = try {
-            .Ok(poll_once(d, b, cfg, offset)?)
+            .Ok(poll_once_with_cache(d, b, cfg, offset, mut cached_identity)?)
         } catch { e => .Err(e) }
         match outcome {
             .Ok(out) => {
@@ -254,7 +284,7 @@ pub fn run_polling_controlled(
                 fetch_errors += 1
                 consecutive_errors += 1
                 last_fetch_error = .Some(e)
-                if cfg.max_fetch_errors > 0 && consecutive_errors > cfg.max_fetch_errors {
+                if cfg.max_fetch_errors > 0 && consecutive_errors >= cfg.max_fetch_errors {
                     stopped = .FetchErrors
                     break
                 }
@@ -269,7 +299,8 @@ pub fn run_polling_controlled(
 /// Poll up to max_batches times (0 means until failure or shutdown) and return all dispatch reports.
 ///
 /// Retryable fetch failures back off according to the config; use
-/// run_polling_controlled for shutdown control and routed failures.
+/// run_polling_controlled or run_polling_outcome for shutdown control and
+/// dispatch failures.
 pub fn run_polling(
     d: bloodgram.dispatcher.Dispatcher,
     b: bloodgram.bot.Bot,
@@ -278,4 +309,15 @@ pub fn run_polling(
 ) -> Vec<bloodgram.dispatcher.DispatchReport> needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
     let out = run_polling_controlled(d, b, cfg, move PollingControl.new(), max_batches, 0)?
     out.reports
+}
+
+/// Poll up to max_batches times and return the full outcome, including
+/// dispatch failures, fetch errors, final offset and stop reason.
+pub fn run_polling_outcome(
+    d: bloodgram.dispatcher.Dispatcher,
+    b: bloodgram.bot.Bot,
+    cfg: PollingConfig,
+    max_batches: u64,
+) -> PollRunOutcome needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
+    run_polling_controlled(d, b, cfg, move PollingControl.new(), max_batches, 0)?
 }

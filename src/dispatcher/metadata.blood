@@ -31,6 +31,8 @@ pub enum ThrottleKey {
 pub struct ThrottleMeta {
     pub rule: bloodgram.util.RateLimitRule
     pub key: ThrottleKey = .User
+    /// Optional actions executed when the throttle denies the update.
+    pub on_limit: Vec<Action> = []
 }
 
 /// Typed metadata declared for one handler at registration time.
@@ -77,6 +79,13 @@ pub fn HandlerMeta.without_callback_answer(meta: HandlerMeta) -> HandlerMeta {
 pub fn HandlerMeta.with_throttle(meta: HandlerMeta, rule: bloodgram.util.RateLimitRule, key: ThrottleKey = .User) -> HandlerMeta {
     let next = meta.clone()
     next.throttle = Option.Some(ThrottleMeta { rule, key: key.clone() })
+    next
+}
+
+/// Declare a fixed-window throttle plus actions run when the handler is denied.
+pub fn HandlerMeta.with_throttle_actions(meta: HandlerMeta, rule: bloodgram.util.RateLimitRule, actions: Vec<Action>, key: ThrottleKey = .User) -> HandlerMeta {
+    let next = meta.clone()
+    next.throttle = Option.Some(ThrottleMeta { rule, key: key.clone(), on_limit: actions.clone() })
     next
 }
 

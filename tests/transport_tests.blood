@@ -77,9 +77,9 @@ test "retry_delay_ms doubles and caps exponential backoff" {
     assert bloodgram.transport.retry_delay_ms(10, .None, 100, 1000) == 1000
 }
 
-test "retry_delay_ms prefers a positive retry_after and caps it" {
+test "retry_delay_ms prefers a positive retry_after even above retry_max_ms" {
     assert bloodgram.transport.retry_delay_ms(2, .Some(2), 100, 5000) == 2000
-    assert bloodgram.transport.retry_delay_ms(2, .Some(10), 100, 5000) == 5000
+    assert bloodgram.transport.retry_delay_ms(2, .Some(10), 100, 5000) == 10000
     assert bloodgram.transport.retry_delay_ms(2, .Some(0), 100, 5000) == 400
 }
 
@@ -116,8 +116,8 @@ test "execute_with_retry does not retry a 400" {
     }
 }
 
-test "retry_delay_ms caps an overflowing retry_after" {
-    assert bloodgram.transport.retry_delay_ms(0, .Some(9_000_000_000_000_000_000i64), 100, 5000) == 5000
+test "retry_delay_ms caps an overflowing retry_after at the sleepable limit" {
+    assert bloodgram.transport.retry_delay_ms(0, .Some(9_000_000_000_000_000_000i64), 100, 5000) == 9_223_372_036_854_775_807u64
 }
 
 test "execute_raw attaches the method name to Api errors" {
