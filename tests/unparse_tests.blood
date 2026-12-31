@@ -78,6 +78,17 @@ test "unparse skips a MarkdownV2 text_mention without a user" {
     assert bloodgram.util.unparse_markdown_v2("abc", entities) == "abc"
 }
 
+test "unparse skips text links and custom emoji without required payload" {
+    let link: Vec<bloodgram.types.MessageEntity> = [ent("text_link", 0, 1)]
+    assert bloodgram.util.unparse_html("x", link.clone()) == "x"
+    assert bloodgram.util.unparse_markdown_v2("x", link) == "x"
+    let empty_link: Vec<bloodgram.types.MessageEntity> = [bloodgram.types.MessageEntity { type: "text_link", offset: 0, length: 1, url: .Some("") }]
+    assert bloodgram.util.unparse_html("x", empty_link.clone()) == "x"
+    assert bloodgram.util.unparse_markdown_v2("x", empty_link) == "x"
+    let emoji: Vec<bloodgram.types.MessageEntity> = [ent("custom_emoji", 0, 1)]
+    assert bloodgram.util.unparse_html("x", emoji) == "x"
+}
+
 test "unparse renders HTML date_time entities" {
     let entities: Vec<bloodgram.types.MessageEntity> = Vec.new()
     let e = bloodgram.types.MessageEntity {
