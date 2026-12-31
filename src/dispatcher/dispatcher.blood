@@ -1100,20 +1100,6 @@ priv struct MiddlewareRun {
 priv fn run_before_phase(d: Dispatcher, b: bloodgram.bot.Bot, fsm_key: bloodgram.fsm.StorageKey, phase: MiddlewarePhase, ctx: EventContext, update: bloodgram.types.Update, matched_routers: Vec<str>, mut ran: Vec<MiddlewareEntry>) -> MiddlewareRun needs { http.Client, std.sys.Clock, bloodgram.fsm.FsmStorage, bloodgram.util.RateLimiter } fails { bloodgram.errors.BotError } {
     let cur_ctx = ctx.clone()
     let cur_update = update.clone()
-    let fsm_chat: i64 = match cur_ctx.chat { .Some(c) => c.id, .None => 0 }
-    let fsm_user: i64 = match cur_ctx.user { .Some(u) => u.id, .None => 0 }
-    let fsm_thread: i64 = cur_ctx.thread_id ?? 0
-    let fsm_business: str = cur_ctx.business_connection_id ?? ""
-    let fsm_sender: i64 = match cur_ctx.sender_chat { .Some(c) => c.id, .None => 0 }
-    let fsm_key = bloodgram.fsm.key_for_event(d.fsm_strategy, cur_ctx.bot_id, fsm_chat, fsm_user, fsm_thread, fsm_business, fsm_sender, cur_ctx.is_guest)
-    let loaded: Option<bloodgram.fsm.FsmRecord> = try { bloodgram.fsm.FsmStorage.load(fsm_key)? } catch { e => fail bloodgram.errors.BotError.Storage(e) }
-    match loaded {
-        .Some(rec) => {
-            cur_ctx.state = rec.state.clone()
-            cur_ctx.fsm_data = rec.data.clone()
-        }
-        .None => {}
-    }
     for i in 0..d.middlewares.len() {
         let entry = d.middlewares[i].clone()
         if entry.phase != phase { continue }

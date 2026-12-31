@@ -55,6 +55,12 @@ priv fn mw_h_member_order(ctx: bloodgram.dispatcher.EventContext, _ev: bloodgram
     mw_text_out(ctx.data.lookup("order") ?? "none")
 }
 
+priv fn mw_force_state(ctx: bloodgram.dispatcher.EventContext, update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareDecision {
+    let next = ctx.clone()
+    next.state = Option.Some("promoted")
+    bloodgram.dispatcher.MiddlewareDecision.Continue { ctx: next, update: update.clone() }
+}
+
 priv fn mw_throttle_user(ctx: bloodgram.dispatcher.EventContext, update: bloodgram.types.Update) -> bloodgram.dispatcher.MiddlewareDecision {
     let user_id = match ctx.user.clone() { .Some(u) => u.id, .None => 0 }
     bloodgram.dispatcher.MiddlewareDecision.Throttle {
@@ -190,6 +196,22 @@ test "router middleware runs for my_chat_member handlers" {
         let report = d.dispatch(bot, bloodgram.test.my_chat_member_update(1i64, 10i64, 42i64))?
         assert report.handled
         assert mw_body_contains(0u64, "\"text\":\"B\"")
+    }
+}
+
+test "outer middleware state changes survive inner phase reload" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Clock.Fixed, bloodgram.fsm.MemoryStorage, bloodgram.util.MemoryRateLimiter } {
+        http.ClientStubCtrl.on_post("/bot${MW_TOKEN}/sendMessage", 200, MW_MSG_JSON)
+        let key = bloodgram.fsm.key_for_event(.UserInChat, 123456i64, 10i64, 42i64, 0i64, "", 0i64, false)
+        bloodgram.fsm.FsmStorage.set_state(key, Option.Some("before"))?
+        let d = bloodgram.dispatcher.Dispatcher.new()
+        d.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.outer("promote", bloodgram.dispatcher.MiddlewareScope.All, mw_force_state))
+        d.use_middleware_entry(bloodgram.dispatcher.MiddlewareEntry.inner("inner", bloodgram.dispatcher.MiddlewareScope.All, mw_before_b))
+        d.on_message(bloodgram.dispatcher.MessageFilter.State { state: "promoted" }, mw_h_order)
+        let bot = bloodgram.bot.Bot.new(MW_TOKEN.clone())
+        let report = d.dispatch(bot, bloodgram.test.message_update(1i64, 10i64, 42i64, "hi"))?
+        assert report.handled
+        assert mw_body_contains(0u64, "\"text\":\"BH\"")
     }
 }
 
