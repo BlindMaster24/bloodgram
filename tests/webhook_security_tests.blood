@@ -18,6 +18,14 @@ test "secret matching accepts only the exact secret" {
     assert !bloodgram.webhook.secret_matches("", "")
 }
 
+test "secret matching compares secrets longer than 256 bytes in full" {
+    let prefix = "a".repeat(256)
+    let first = "${prefix}X"
+    let second = "${prefix}Y"
+    assert !bloodgram.webhook.secret_matches(first, second)
+    assert bloodgram.webhook.secret_matches(first, first)
+}
+
 test "telegram ip allowlist accepts telegram ranges and rejects others" {
     let allow = bloodgram.webhook.IpAllowlist.telegram()
     assert allow.allows("149.154.160.1")

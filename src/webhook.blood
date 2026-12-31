@@ -22,7 +22,9 @@ pub const WEBHOOK_MAX_BODY_BYTES: u64 = 1_048_576u64
 pub fn secret_matches(configured: str, presented: str) -> bool {
     let diff: u64 = configured.len() ^ presented.len()
     if configured.len() == 0 { diff = diff | 1u64 }
-    for i in 0..256u64 {
+    let max_len = if configured.len() > presented.len() { configured.len() } else { presented.len() }
+    let scan_len = if max_len > 256u64 { max_len } else { 256u64 }
+    for i in 0..scan_len {
         let a: u8 = if i < configured.len() { configured.byte(i) } else { 0u8 }
         let b: u8 = if i < presented.len() { presented.byte(i) } else { 0u8 }
         diff = diff | (a ^ b).to_u64()
