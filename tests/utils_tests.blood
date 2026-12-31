@@ -136,6 +136,14 @@ test "verify_webapp_init_data rejects tampered data, wrong token and bad input" 
     assert bloodgram.util.verify_webapp_init_data(WEBAPP_INIT_DATA.replace("9138", "zzzz"), WEBAPP_TOKEN.clone()) is .None
 }
 
+test "auth_date_fresh does not overflow near the largest timestamp" {
+    let m = 9_223_372_036_854_775_807i64
+    assert bloodgram.util.auth_date_fresh(m, m, 100i64)
+    assert bloodgram.util.auth_date_fresh(m - 50i64, m, 100i64)
+    assert !bloodgram.util.auth_date_fresh(m - 101i64, m, 100i64)
+    assert !bloodgram.util.auth_date_fresh(m, m - 301i64, 100i64)
+}
+
 test "escape_html handles specials at both ends and empty input" {
     assert bloodgram.util.escape_html("&<>") == "&amp;&lt;&gt;"
     assert bloodgram.util.escape_html("") == ""

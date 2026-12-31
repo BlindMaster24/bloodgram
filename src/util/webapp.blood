@@ -61,7 +61,7 @@ priv fn constant_time_eq(a: [u8], b: [u8]) -> bool {
 /// Whether auth_date is within max_age_secs of now_unix (300s future skew).
 pub fn auth_date_fresh(auth_date: i64, now_unix: i64, max_age_secs: i64) -> bool {
     if auth_date <= 0i64 || now_unix <= 0i64 || max_age_secs <= 0i64 { return false }
-    if auth_date > now_unix + 300i64 { return false }
+    if auth_date > now_unix && auth_date - now_unix > 300i64 { return false }
     now_unix - auth_date <= max_age_secs
 }
 
