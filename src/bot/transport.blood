@@ -225,22 +225,22 @@ pub fn local_file_uri(path: str) -> str fails { bloodgram.errors.BotError } {
         .None => fail bloodgram.errors.BotError.InvalidInput("local file path escapes the filesystem root"),
     }
     let normalized = join_absolute(parts)
-    let out = "file://"
+    let hex: str = "0123456789ABCDEF"
+    let out = std.bytes.Bytes.new()
+    out.push_str("file://")
     for i in 0..normalized.len() {
         let c = normalized.byte(i)
-        if c == ' ' {
-            out.push("%20")
-        } else if c == '#' {
-            out.push("%23")
-        } else if c == '?' {
-            out.push("%3F")
-        } else if c == '%' {
-            out.push("%25")
+        let allowed = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
+            || c == '-' || c == '.' || c == '_' || c == '~' || c == '/'
+        if allowed {
+            out.push_byte(c)
         } else {
-            out.push(normalized[i..i + 1].clone())
+            out.push_byte('%')
+            out.push_byte(hex.byte((c / 16u8).to_u64()))
+            out.push_byte(hex.byte((c % 16u8).to_u64()))
         }
     }
-    out
+    out.to_str() ?? ""
 }
 
 /// Transport configuration for Bot API HTTP requests.

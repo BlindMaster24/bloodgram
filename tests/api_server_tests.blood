@@ -75,6 +75,10 @@ test "local file uri helper builds a file uri for absolute paths only" {
     assert bloodgram.transport.local_file_uri("/srv/media/a b.mp4")? == "file:///srv/media/a%20b.mp4"
     let relative = try { let _ = bloodgram.transport.local_file_uri("media/a.mp4")?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
     assert relative
+    let backslash = try { let _ = bloodgram.transport.local_file_uri(r#"/srv/a\b.mp4"#)?; false } catch { e => match e { .InvalidInput(_) => true, _ => false } }
+    assert backslash
+    let special = bloodgram.transport.local_file_uri("/srv/a\nb\"c<d>e%f#g?h.mp4")?
+    assert special == "file:///srv/a%0Ab%22c%3Cd%3Ee%25f%23g%3Fh.mp4"
 }
 
 test "bot on the test preset calls the test endpoint" {
