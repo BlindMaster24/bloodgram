@@ -306,6 +306,9 @@ pub fn handle_webhook_guarded(
     if !secret_matches(secret, header_secret) {
         return WebhookReply { status: 403, body: "forbidden" }
     }
+    if body.len() > WEBHOOK_MAX_BODY_BYTES {
+        return WebhookReply { status: 413, body: "body too large" }
+    }
     let update = try { std.json.decode<bloodgram.types.Update>(body)? } catch { std.json.Bad { .. } => return WebhookReply { status: 400, body: "bad update" } }
     if guard_contains(guard, update.update_id) {
         return WebhookReply { status: 200, body: "duplicate" }
